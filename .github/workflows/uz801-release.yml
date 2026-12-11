@@ -83,14 +83,20 @@ jobs:
         run: |
           set -euo pipefail
           out=$(mktemp -d)
-          git worktree add --detach "$out" HEAD
-          git -C "$out" config user.name 'github-actions[bot]'
-          git -C "$out" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git fetch origin refs/heads/uz801-dist; then
-            git -C "$out" checkout --detach FETCH_HEAD
+          # FETCH_HEAD belongs to the worktree that ran fetch. Resolve the
+          # revision in that same worktree before creating the release tree.
+          if git ls-remote --exit-code origin refs/heads/uz801-dist; then
+            git fetch --no-tags origin refs/heads/uz801-dist
+            parent=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach "$out" "$parent"
           else
+            status=$?
+            test "$status" -eq 2
+            git worktree add --detach "$out" HEAD
             git -C "$out" checkout --orphan uz801-dist-initial
           fi
+          git -C "$out" config user.name 'github-actions[bot]'
+          git -C "$out" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git -C "$out" rm -rf --ignore-unmatch .
           cp -a dist/. "$out/"
           git -C "$out" add -f .
