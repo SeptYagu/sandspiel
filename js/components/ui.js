@@ -18,6 +18,8 @@ import { elementInfo, elementGroups } from "../element-info";
 
 window.species = Species;
 let pallette_data = pallette();
+const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
+const groupNames = { Environment: "自然环境", Life: "生命", Tools: "辅助工具", Classic: "经典元素", Other: "其他" };
 
 const ElementButton = (name, selectedElement, setElement) => {
   const elementID = name === "Wind" ? -1 : Species[name];
@@ -33,7 +35,7 @@ const ElementButton = (name, selectedElement, setElement) => {
       onClick={() => setElement(elementID)}
     >
       <span className="element-swatch" style={{ backgroundColor: color.replace("0.25", "1") }} />
-      <span>{name}</span>
+      <span>{selfHosted ? (elementInfo[name]?.zh || name) : name}</span>
       <span className="element-check" aria-hidden="true">{selected ? "✓" : ""}</span>
     </button>
   );
@@ -67,6 +69,7 @@ class Index extends React.Component {
   }
 
   componentDidMount() {
+    if (selfHosted) return;
     this.unregisterAuthObserver = firebase.auth().onAuthStateChanged((user) => {
       if (user && this.state.currentSubmission) {
         this.checkLiked(this.state.currentSubmission.id);
@@ -306,6 +309,7 @@ class Index extends React.Component {
   }
 
   load() {
+    if (selfHosted) return;
     let { location } = this.props;
     let id = location.hash.replace(/#/, "");
     if (id === "") {
@@ -457,7 +461,7 @@ class Index extends React.Component {
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
-      if (!window.confirm("Changing world size starts a new world. Continue?")) return;
+      if (!window.confirm(selfHosted ? "切换地图尺寸将新建或恢复对应尺寸的画布，继续？" : "Changing world size starts a new world. Continue?")) return;
       const url = new URL(window.location.href);
       url.searchParams.set("size", String(next));
       url.hash = "";
@@ -472,7 +476,7 @@ class Index extends React.Component {
         <div className="game-panel">
         <div className="panel-heading"><strong>Sandspiel</strong><span>{width} × {height}</span></div>
         <div className="panel-scroll">
-        <label className="world-size">World size <select value={width} onChange={changeSize}><option value={300}>300 × 300 (classic)</option><option value={450}>450 × 450</option></select></label>
+        <label className="world-size">{selfHosted ? "地图大小" : "World size"} <select value={width} onChange={changeSize}><option value={300}>300 × 300 (classic)</option><option value={450}>450 × 450</option></select></label>
         <div className="game-toolbar" role="group" aria-label="Simulation controls">
         <button
           aria-label={paused ? "Play" : "Pause"}
@@ -491,7 +495,7 @@ class Index extends React.Component {
           )}
         </button>
 
-        {width === 300 && !window.location.pathname.includes("school") && (
+        {!selfHosted && width === 300 && !window.location.pathname.includes("school") && (
           <>
             <button onClick={() => this.upload()}>Upload</button>
             <Link
@@ -505,18 +509,18 @@ class Index extends React.Component {
           </>
         )}
 
-        <button onClick={() => this.reset()}>Reset</button>
+        <button onClick={() => this.reset()}>{selfHosted ? "重置" : "Reset"}</button>
         <Link
           to={{
             pathname: "/info/",
             hash,
           }}
         >
-          <button>Info</button>
+          <button>{selfHosted ? "说明" : "Info"}</button>
         </Link>
 
         </div>
-        {width !== 300 && <p className="world-note">Original online sharing is available in classic size.</p>}
+        {!selfHosted && width !== 300 && <p className="world-note">Original online sharing is available in classic size.</p>}
         <div className="brush-controls" role="group" aria-label="Brush size and undo">
         <span className="sizes">
           {sizeMap.map((v, i) => (
@@ -551,7 +555,7 @@ class Index extends React.Component {
             if (!members.length) return null;
             return (
               <section className="element-group" key={group} aria-label={group}>
-                <h3>{group}</h3>
+                <h3>{selfHosted ? groupNames[group] : group}</h3>
                 <div className="element-grid">
                   {members.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id })))}
                 </div>
