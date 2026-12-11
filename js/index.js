@@ -3,6 +3,7 @@ import { Integrations } from "@sentry/tracing";
 import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
+import { prepareWorld, attachWorld } from "./worlds";
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
   Sentry.init({
@@ -73,56 +74,51 @@ if (!selfHosted && "serviceWorker" in navigator) {
   });
 }
 
-const requestedSize = Number(new URLSearchParams(window.location.search).get("size"));
-const legacyRoute = isBench || Boolean(window.location.hash) || window.location.pathname !== "/";
-const n = requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute || hasClassicDraft() ? 300 : 450);
-const universe = isBench && window.u ? window.u : Universe.new(n, n);
-
-let width = universe.width();
-let height = universe.height();
+let universe, width, height, fluid, drawSand;
 const canvas = document.getElementById("sand-canvas");
-const canvas2 = document.getElementById("fluid-canvas");
 
-canvas.height = height * Math.ceil(window.devicePixelRatio);
-canvas.width = width * Math.ceil(window.devicePixelRatio);
+async function initialize() {
+  const requestedSize = Number(new URLSearchParams(window.location.search).get("size"));
+  const legacyRoute = isBench || Boolean(window.location.hash) || window.location.pathname !== "/";
+  const prepared = legacyRoute ? null : await prepareWorld(requestedSize);
+  const n = prepared?.size || (requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute || hasClassicDraft() ? 300 : 450));
+  universe = isBench && window.u ? window.u : Universe.new(n, n);
+  width = universe.width();
+  height = universe.height();
+  canvas.height = height * Math.ceil(window.devicePixelRatio);
+  canvas.width = width * Math.ceil(window.devicePixelRatio);
 
-// Initialize the exported world dimensions before React reads them.
-mountApp();
-
-document.getElementById("world-stage").addEventListener("touchmove", (e) => {
-  if (!window.paused) {
-    if (e.cancelable) {
-      e.preventDefault();
+  if (!isBench) {
+    fluid = startFluid({ universe });
+    drawSand = startWebGL({ canvas, universe });
+  } else {
+    fluid = window.f;
+    drawSand = window.r;
+  }
+  window.u = universe;
+  const restored = !isBench && (prepared ? attachWorld(universe, prepared) : installDraft(universe));
+  // Mount after the saved world is loaded so the controls reflect its state.
+  mountApp();
+  document.getElementById("world-stage").addEventListener("touchmove", e => {
+    if (e.cancelable) e.preventDefault();
+  });
+  const renderLoop = () => {
+    if (!window.paused) {
+      fps.render();
+      universe.tick();
+      fluid.update();
     }
-  }
+    drawSand();
+    window.animationId = requestAnimationFrame(renderLoop);
+  };
+  renderLoop();
+  if (!isBench && !restored) boot(width, height);
+}
+initialize().catch(error => {
+  console.error("Game initialization failed", error);
+  const ui = document.getElementById("ui");
+  ui.textContent = /^zh/i.test(navigator.language) ? "游戏初始化失败，请刷新重试。" : "Game initialization failed. Please reload.";
 });
-
-let fluid;
-let drawSand;
-if (!isBench) {
-  fluid = startFluid({ universe });
-  drawSand = startWebGL({ canvas, universe });
-} else {
-  fluid = window.f;
-  drawSand = window.r;
-}
-const renderLoop = () => {
-  if (!window.paused) {
-    fps.render(); // new
-    universe.tick();
-    fluid.update();
-  }
-  drawSand();
-
-  window.animationId = requestAnimationFrame(renderLoop);
-};
-window.u = universe;
-const restored = !isBench && installDraft(universe);
-renderLoop();
-
-if (!isBench && !restored) {
-  boot(width, height);
-}
 
 function reset() {
   fluid.reset();
@@ -135,6 +131,7 @@ function reset() {
 
 document.addEventListener("keydown", function (event) {
   if ((event.ctrlKey || event.metaKey) && event.key === "z") {
+    if (!universe) return;
     reset();
     universe.pop_undo();
   }
@@ -144,7 +141,7 @@ document.addEventListener("paste", function (event) {
   const text = event.clipboardData.getData("text/plain");
   if (text.includes("<svg")) {
     event.preventDefault();
-    window.UI.loadSVG(text);
+    if (window.UI) window.UI.loadSVG(text);
   }
 });
 
