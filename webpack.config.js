@@ -24,7 +24,13 @@ module.exports = (env, argv) => {
         { from: "assets/*" },
       ],
     }),
-    new HtmlWebpackPlugin({ template: "index.html" }),
+    new HtmlWebpackPlugin({
+      template: "index.html",
+      buildVersion: process.env.GITHUB_RUN_NUMBER
+        ? "v0.1." + process.env.GITHUB_RUN_NUMBER + " · " + (process.env.GITHUB_SHA || "").slice(0, 7)
+        : "v0.1-dev",
+      buildCommit: process.env.GITHUB_SHA || "local build",
+    }),
   ];
 
   // Only add service worker in production to avoid watch mode warnings
