@@ -152,7 +152,7 @@ class Index extends React.Component {
     });
   }
   reset() {
-    if (window.confirm("Are you sure you want to reset?")) {
+    if (window.confirm("\u786e\u5b9a\u6e05\u7a7a\u753b\u5e03\u5417？")) {
       this.play();
       window.location = "#";
       this.setState({ currentSubmission: null });

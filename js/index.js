@@ -1,21 +1,7 @@
-import * as Sentry from "@sentry/browser";
-import { Integrations } from "@sentry/tracing";
-import { Wasm as WasmIntegration } from "@sentry/wasm";
+import "./local-zh";
+import "./local-canvas-draft";
 import { boot } from "./boot";
-if (!window.location.host.startsWith("localhost")) {
-  Sentry.init({
-    dsn: "https://4bf8c3ab764f40569d573fc4021efe40@o40136.ingest.sentry.io/1331284",
-
-    // Alternatively, use `process.env.npm_package_version` for a dynamic release version
-    // if your build tool supports it.
-    integrations: [new Integrations.BrowserTracing(), new WasmIntegration()],
-
-    // Set tracesSampleRate to 1.0 to capture 100%
-    // of transactions for performance monitoring.
-    // We recommend adjusting this value in production
-    tracesSampleRate: 0.01,
-  });
-}
+import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 
 import "./api";
 import { Universe } from "../crate/pkg";
@@ -57,19 +43,6 @@ if (mobileAndTabletcheck()) {
   };
 }
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/service-worker.js")
-      .then((registration) => {
-        console.log("SW registered: ", registration);
-        fetch("index.html"); // refresh cache (?)
-      })
-      .catch((registrationError) => {
-        console.log("SW registration failed: ", registrationError);
-      });
-  });
-}
 
 let n = 300;
 const universe = isBench ? window.u : Universe.new(n, n);
@@ -113,7 +86,18 @@ renderLoop();
 window.u = universe;
 
 if (!isBench) {
-  boot(width, height);
+  window.uzSandDraft({
+    view: () => new Uint8Array(wasm.memory.buffer, universe.cells(), width * height * 4),
+    width: () => width,
+    height: () => height,
+    checkpoint() {
+      universe.flush_undos();
+      universe.push_undo();
+    },
+    pause: () => window.UI.pause(),
+  });
+  // The draft sets this flag before the intro routine starts.
+  if (!window.stopboot) boot(width, height);
 }
 
 function reset() {
@@ -140,5 +124,4 @@ document.addEventListener("paste", function (event) {
   }
 });
 
-(adsbygoogle = window.adsbygoogle || []).push({});
 export { canvas, width, height, universe, reset };
