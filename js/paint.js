@@ -79,11 +79,15 @@ canvas.addEventListener("touchend", (event) => {
   clearInterval(repeat);
 });
 
+canvas.addEventListener("touchcancel", () => {
+  lastPaint = null;
+  painting = false;
+  clearInterval(repeat);
+});
+
 canvas.addEventListener("touchmove", (event) => {
-  if (!window.paused) {
-    if (event.cancelable) {
-      event.preventDefault();
-    }
+  if (event.cancelable) {
+    event.preventDefault();
   }
   clearInterval(repeat);
   handleTouches(event);
@@ -140,8 +144,8 @@ const paint = (event) => {
   const canvasLeft = (event.clientX - boundingRect.left) * scaleX;
   const canvasTop = (event.clientY - boundingRect.top) * scaleY;
 
-  const x = Math.min(Math.floor(canvasLeft), width - 1);
-  const y = Math.min(Math.floor(canvasTop), height - 1);
+  const x = Math.max(0, Math.min(Math.floor(canvasLeft), width - 1));
+  const y = Math.max(0, Math.min(Math.floor(canvasTop), height - 1));
   if (window.UI.state.selectedElement < 0) return;
   universe.paint(
     x,

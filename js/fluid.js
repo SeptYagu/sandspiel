@@ -999,12 +999,14 @@ function startFluid({ universe }) {
     pointers[0].down = false;
   });
 
-  window.addEventListener("touchend", (e) => {
+  const finishTouch = (e) => {
     const touches = e.changedTouches;
     for (let i = 0; i < touches.length; i++)
       for (let j = 0; j < pointers.length; j++)
         if (touches[i].identifier == pointers[j].id) pointers[j].down = false;
-  });
+  };
+  window.addEventListener("touchend", finishTouch);
+  window.addEventListener("touchcancel", finishTouch);
 
   return { update, reset };
 }

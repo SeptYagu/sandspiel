@@ -74,7 +74,37 @@ jobs:
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);
               if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');
-              console.log('450x450, selection, description, drawing and 300x300 smoke passed');
+              const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'en-US' });
+              await mobile.goto('http://127.0.0.1:8080/?size=450', { waitUntil: 'domcontentloaded' });
+              await mobile.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
+              for (const [w, h] of [[390,844],[320,568],[412,915],[883,387],[667,375],[568,320],[1280,800]]) {
+                await mobile.setViewportSize({width:w,height:h});
+                await mobile.waitForTimeout(250);
+                const m = await mobile.evaluate(() => {
+                  const rect = s => document.querySelector(s).getBoundingClientRect().toJSON();
+                  return { canvas:rect('#sand-canvas'), fluid:rect('#fluid-canvas'), ui:rect('#ui'), desc:rect('.element-description'), palette:rect('.element-palette'), vw:innerWidth,vh:innerHeight, scroll:document.documentElement.scrollWidth };
+                });
+                if (m.scroll > m.vw + 1 || m.canvas.width < 100 || Math.abs(m.canvas.width-m.canvas.height)>1 || Math.abs(m.canvas.x-m.fluid.x)>1 || Math.abs(m.canvas.y-m.fluid.y)>1) throw Error('Invalid world geometry '+w+'x'+h+': '+JSON.stringify(m));
+                if (m.desc.bottom > m.vh + 1 || m.desc.top < m.ui.top || m.palette.height < 30) throw Error('Controls not visible '+w+'x'+h+': '+JSON.stringify(m));
+                if (w<h ? m.canvas.top < m.ui.bottom-1 : m.canvas.right > m.ui.left+1) throw Error('Canvas overlaps controls '+w+'x'+h);
+                console.log('Layout',w,h,'canvas',m.canvas.width,'palette',m.palette.height);
+              }
+              await mobile.setViewportSize({width:390,height:844});
+              await mobile.waitForTimeout(250);
+              await mobile.locator('.game-toolbar button').first().tap();
+              await mobile.locator('.element-button').filter({hasText:/^Wall$/}).tap();
+              await mobile.evaluate(() => {
+                window.testPaintCalls = [];
+                const paint = window.u.paint.bind(window.u);
+                window.u.paint = (...args) => { window.testPaintCalls.push(args); return paint(...args); };
+              });
+              const box = await mobile.locator('#sand-canvas').boundingBox();
+              await mobile.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+              if (!(await mobile.evaluate(() => window.testPaintCalls.some(([x,y]) => Math.abs(x-225)<4 && Math.abs(y-225)<4)))) throw Error('Mobile touch drawing failed');
+              await mobile.locator('.language-toggle').tap();
+              if ((await mobile.locator('.element-button.selected').innerText()).trim() !== '墙') throw Error('Mobile language switch failed');
+              await mobile.close();
+              console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
           JS
