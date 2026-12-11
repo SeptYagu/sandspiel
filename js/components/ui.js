@@ -14,6 +14,8 @@ import { svgToImageData, rgbaToSpecies } from "../convertSVG";
 import { fetchVotedIds } from "../votes.js";
 
 import Menu from "./menu";
+import WorldMenu from "./worldMenu";
+import { worlds } from "../worlds";
 import { elementInfo } from "../element-info";
 import { getLanguage, saveLanguage } from "../language";
 
@@ -71,7 +73,9 @@ class Index extends React.Component {
 
     this.state = {
       submissionMenuOpen: false,
-      paused: false,
+      paused: !!window.paused,
+      worldMenuOpen: false,
+      worldStorage: worlds.state,
       submitting: false,
       size: 2,
       dataURL: {},
@@ -93,6 +97,7 @@ class Index extends React.Component {
   }
 
   componentDidMount() {
+    this.unsubscribeWorlds = worlds.subscribe(worldStorage => this.setState({ worldStorage }));
     if (selfHosted) return;
     this.unregisterAuthObserver = firebase.auth().onAuthStateChanged((user) => {
       if (user && this.state.currentSubmission) {
@@ -102,6 +107,7 @@ class Index extends React.Component {
   }
 
   componentWillUnmount() {
+    if (this.unsubscribeWorlds) this.unsubscribeWorlds();
     if (this.unregisterAuthObserver) {
       this.unregisterAuthObserver();
     }
@@ -141,6 +147,15 @@ class Index extends React.Component {
       this.load();
     }
   }
+  openWorlds() {
+    this.worldWasPaused = this.state.paused;
+    this.pause();
+    this.setState({ worldMenuOpen: true });
+  }
+  closeWorlds() {
+    this.setState({ worldMenuOpen: false });
+    if (!this.worldWasPaused) this.play();
+  }
   toggleLanguage() {
     const language = this.state.language === "zh" ? "en" : "zh";
     saveLanguage(language);
@@ -168,7 +183,7 @@ class Index extends React.Component {
   reset() {
     if (window.confirm(this.state.language === "zh" ? "确定清空画布吗？" : "Are you sure you want to reset?")) {
       this.play();
-      window.location = "#";
+      if (window.location.hash) window.location = "#";
       this.setState({ currentSubmission: null });
       reset();
     }
@@ -483,7 +498,7 @@ class Index extends React.Component {
   }
 
   render() {
-    let { size, paused, selectedElement, currentSubmission, language } = this.state;
+    let { size, paused, selectedElement, currentSubmission, language, worldStorage } = this.state;
     const zh = language === "zh";
     const t = (en, cn) => zh ? cn : en;
     const selectedName = selectedElement === -1 ? "Wind" : Species[selectedElement];
@@ -548,7 +563,9 @@ class Index extends React.Component {
         </Link>
 
         <button type="button" className="language-toggle" aria-label={t("Switch to Chinese", "切换为英语")} onClick={() => this.toggleLanguage()}>{zh ? "EN" : "中文"}</button>
-        <select className="world-size" aria-label={t("World size", "地图大小")} value={width} onChange={changeSize}><option value={300}>300 × 300</option><option value={450}>450 × 450</option></select>
+        {this.props.location.pathname === "/" && !this.props.location.hash ? (
+          <button type="button" className="world-manager-button" title={worldStorage.current?.name || t("Manage worlds", "管理世界")} aria-label={t("Manage worlds", "管理世界")} onClick={() => this.openWorlds()}>{t("Worlds", "世界")}{worldStorage.status === "error" ? " !" : ""}</button>
+        ) : <select className="world-size" aria-label={t("World size", "地图大小")} value={width} onChange={changeSize}><option value={300}>300 × 300</option><option value={450}>450 × 450</option></select>}
         </div>
         {!selfHosted && width !== 300 && <p className="world-note">{t("Sharing: classic size only.", "仅经典尺寸支持分享。")}</p>}
         <div className="brush-controls" role="group" aria-label={t("Brush size and undo", "画笔大小与撤销")}>
@@ -602,6 +619,7 @@ class Index extends React.Component {
         )}
 
         </div>
+        {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>
             <h4>{t("Share your creation with the people! (try using #hashtags)", "分享你的作品（可使用 #标签）！")}</h4>
