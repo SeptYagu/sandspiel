@@ -2,7 +2,9 @@ import * as Sentry from "@sentry/browser";
 import { Integrations } from "@sentry/tracing";
 import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
-if (!window.location.host.startsWith("localhost")) {
+import { hasClassicDraft, installDraft } from "./draft";
+const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
+if (!selfHosted && !window.location.host.startsWith("localhost")) {
   Sentry.init({
     dsn: "https://4bf8c3ab764f40569d573fc4021efe40@o40136.ingest.sentry.io/1331284",
 
@@ -57,7 +59,7 @@ if (mobileAndTabletcheck()) {
   };
 }
 
-if ("serviceWorker" in navigator) {
+if (!selfHosted && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/service-worker.js")
@@ -73,7 +75,7 @@ if ("serviceWorker" in navigator) {
 
 const requestedSize = Number(new URLSearchParams(window.location.search).get("size"));
 const legacyRoute = isBench || Boolean(window.location.hash) || window.location.pathname !== "/";
-const n = requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute ? 300 : 450);
+const n = requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute || hasClassicDraft() ? 300 : 450);
 const universe = isBench && window.u ? window.u : Universe.new(n, n);
 
 let width = universe.width();
@@ -111,10 +113,11 @@ const renderLoop = () => {
 
   window.animationId = requestAnimationFrame(renderLoop);
 };
-renderLoop();
 window.u = universe;
+const restored = !isBench && installDraft(universe);
+renderLoop();
 
-if (!isBench) {
+if (!isBench && !restored) {
   boot(width, height);
 }
 
@@ -142,5 +145,5 @@ document.addEventListener("paste", function (event) {
   }
 });
 
-(adsbygoogle = window.adsbygoogle || []).push({});
+if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
 export { canvas, width, height, universe, reset };
