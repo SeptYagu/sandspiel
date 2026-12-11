@@ -64,7 +64,8 @@ jobs:
               page.on('pageerror', e => console.error(e.message));
               await page.goto('http://127.0.0.1:8080/', { waitUntil: 'domcontentloaded' });
               await page.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
-              if (!(await page.locator('#build-version').innerText()).startsWith('v0.1.')) throw Error('Missing build version');
+              if (!(await page.locator('#ui #build-version').innerText()).startsWith('v0.1.')) throw Error('Missing control-panel build version');
+              if (await page.locator('#world-stage #build-version').count()) throw Error('Build version must stay outside sandbox');
               await page.locator('.element-button').filter({ hasText: 'Sand' }).click();
               if (!(await page.locator('.element-button.selected').innerText()).includes('Sand')) throw Error('Selection did not update');
               if (!(await page.locator('.element-description').innerText()).includes('Sand')) throw Error('Description did not update');
@@ -95,12 +96,13 @@ jobs:
                 await mobile.waitForTimeout(100);
                 const m = await mobile.evaluate(() => {
                   const rect = s => document.querySelector(s).getBoundingClientRect().toJSON();
-                  return { canvas:rect('#sand-canvas'), fluid:rect('#fluid-canvas'), ui:rect('#ui'), desc:rect('.element-description'), palette:rect('.element-palette'), vw:innerWidth,vh:innerHeight, scroll:document.documentElement.scrollWidth };
+                  return { canvas:rect('#sand-canvas'), fluid:rect('#fluid-canvas'), ui:rect('#ui'), desc:rect('.element-description'), version:rect('#build-version'), palette:rect('.element-palette'), vw:innerWidth,vh:innerHeight, scroll:document.documentElement.scrollWidth };
                 });
                 if (m.scroll > m.vw + 1 || m.canvas.width < 100 || Math.abs(m.canvas.width-m.canvas.height)>1 || Math.abs(m.canvas.x-m.fluid.x)>1 || Math.abs(m.canvas.y-m.fluid.y)>1) throw Error('Invalid world geometry '+w+'x'+h+': '+JSON.stringify(m));
                 if (m.desc.bottom > m.vh + 1 || m.desc.top < m.ui.top || m.palette.height < 30) throw Error('Controls not visible '+w+'x'+h+': '+JSON.stringify(m));
                 if (w<h ? m.canvas.bottom > m.ui.top+1 : m.canvas.right > m.ui.left+1) throw Error('Incorrect world/control placement '+w+'x'+h+': '+JSON.stringify(m));
-                console.log('Layout',w,h,'canvas',m.canvas.width,'palette',m.palette.height);
+                if(m.version.bottom>m.vh+1 || m.version.top<m.desc.bottom-1 || m.version.left<m.ui.left-1 || m.version.right>m.ui.right+1) throw Error('Version footer outside controls '+w+'x'+h+': '+JSON.stringify(m));
+                console.log('Layout',w,h,'canvas',m.canvas.width,'palette',m.palette.height,'version outside sandbox');
               }
               await mobile.setViewportSize({width:390,height:844});
               await mobile.waitForTimeout(250);

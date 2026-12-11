@@ -661,3 +661,13 @@ button.element-button.selected {
   .world-create { grid-template-columns: minmax(0, 1fr) auto; }
   .world-create input { grid-column: 1 / -1; }
 }
+
+/* Build information belongs to the control panel, never the simulation. */
+#build-version {
+  flex: 0 0 auto;
+  padding: 2px 1px 0;
+  color: #667069;
+  font: 10px/12px system-ui, sans-serif;
+  text-align: right;
+  user-select: none;
+}

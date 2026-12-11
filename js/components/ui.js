@@ -604,6 +604,7 @@ class Index extends React.Component {
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
+        <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
         {this.state.currentSubmission && (
           <div className="submission-title">
             <button
