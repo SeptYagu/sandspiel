@@ -65,9 +65,15 @@ jobs:
               await page.locator('.element-button').filter({ hasText: 'Sand' }).click();
               if (!(await page.locator('.element-button.selected').innerText()).includes('Sand')) throw Error('Selection did not update');
               if (!(await page.locator('.element-description').innerText()).includes('Sand')) throw Error('Description did not update');
+              await page.locator('.language-toggle').click();
+              if ((await page.locator('.element-button.selected').innerText()).trim() !== '沙') throw Error('Chinese selection not preserved');
+              if (!(await page.locator('.element-description').innerText()).includes('受重力') || (await page.locator('.element-description').innerText()).includes('Falls under gravity')) throw Error('Chinese description must not be bilingual');
+              await page.locator('.language-toggle').click();
+              if (!(await page.locator('.element-description').innerText()).includes('Falls under gravity') || (await page.locator('.element-description').innerText()).includes('受重力')) throw Error('English description must not be bilingual');
               await page.locator('#sand-canvas').click({ position: { x: 100, y: 100 } });
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);
+              if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');
               console.log('450x450, selection, description, drawing and 300x300 smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

@@ -1,6 +1,23 @@
 import React from "react";
+import { getLanguage } from "../language";
+import { elementInfo } from "../element-info";
 
 const Info = () => {
+  if (getLanguage() === "zh") {
+    return (
+      <div className="Info" lang="zh-CN">
+        <h1>Sandspiel</h1>
+        <p>原作作者：<a href="https://maxbittker.com">Max Bittker</a></p>
+        <p>这是一款自由创造的落沙沙盒游戏。选择元素和画笔大小，在地图上绘制，观察不同物质的自然交互。</p>
+        <p>本项目基于原作的 MIT 许可，向自然生态模拟方向发展。<a href="https://github.com/SeptYagu/sandspiel">项目源码</a></p>
+        <hr />
+        <h2>元素说明</h2>
+        {Object.entries(elementInfo).map(([name, item]) => (
+          <React.Fragment key={name}><h4>{item.zh}</h4><p>{item.detail}</p></React.Fragment>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="Info">
       <h1>Sandspiel </h1>

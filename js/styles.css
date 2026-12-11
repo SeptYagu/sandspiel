@@ -432,13 +432,12 @@ img {
   transform: rotate(180deg);
 }
 
-/* Responsive game shell: world first, independent scrolling controls second. */
+/* Compact original-style palette; keep the canvas independent of controls. */
 #background {
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 206px;
   grid-template-rows: minmax(0, 1fr);
-  background: #e9ece8;
 }
 #world-stage {
   position: relative;
@@ -447,111 +446,79 @@ img {
   overflow: hidden;
   touch-action: none;
 }
-#world-stage canvas {
-  inset: 0;
-  margin: auto;
-  max-width: none;
-  max-height: none;
-}
+#world-stage canvas { inset: 0; margin: auto; max-width: none; max-height: none; }
 #world-stage #fps { right: 6px; bottom: 6px; }
-#ui {
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  float: none;
-}
+#ui { display: block; min-width: 0; min-height: 0; float: none; }
 .adslot_1 { display: none !important; }
 .game-panel {
   box-sizing: border-box;
-  height: 100%;
+  max-height: 100%;
   overflow-y: auto;
+  padding: 3px;
   overscroll-behavior: contain;
-  padding: 12px;
-  background: #f8faf7;
-  border-left: 1px solid #cbd3c8;
-  color: #24342b;
   touch-action: pan-y;
 }
-.panel-heading, .world-size, .game-toolbar, .brush-controls, .sizes {
+.game-toolbar, .brush-controls, .sizes, .element-palette {
   display: flex;
-  align-items: center;
-  gap: 5px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
 }
-.panel-heading { justify-content: space-between; margin-bottom: 12px; }
-.panel-heading strong { font-size: 22px; }
-.panel-heading span, .world-note { font-size: 12px; color: #54655a; }
-.world-size { justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
-.world-size select { max-width: 100%; font-size: 13px; padding: 5px; }
-.game-toolbar button, .brush-controls button { border-radius: 5px; font-size: 15px; height: 32px; }
+.game-toolbar button, .brush-controls button { height: 30px; font-size: 16px; }
 .game-toolbar a { display: flex; flex-grow: 1; text-decoration: none; }
 .game-toolbar a button { max-width: none; }
-.world-note { margin: 5px 0; }
-.brush-controls { margin: 8px 0 12px; justify-content: space-between; }
-.brush-controls .sizes { flex: 1; }
-.brush-controls .sizes button { min-width: 26px; }
-.element-group { margin-bottom: 10px; }
-.element-group h3 { font-size: 12px; color: #53655a; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .06em; }
-.element-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-button.element-button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 6px;
-  height: 34px;
+.world-size {
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: none;
-  line-height: 1.2;
-  font-size: 14px;
-  border: 2px solid #d7ded6;
-  border-radius: 6px;
-  color: #26382c;
-  background: #fff;
+  height: 30px;
+  font: 13px system-ui, sans-serif;
+  background: whitesmoke;
+  border: 2px solid gainsboro;
+}
+.language-toggle { flex: 0 0 auto; }
+.world-note { margin: 2px 0; font-size: 12px; }
+.brush-controls .sizes { flex: 1 1 auto; }
+.brush-controls .sizes button { flex: 1 0 26px; min-width: 26px; max-width: none; }
+button.element-button {
+  height: 30px;
+  min-width: 30px;
+  max-width: 150px;
+  flex: 1 1 auto;
+  padding: 1px 5px;
+  font-size: 16px;
+  line-height: 1;
+  color: #111;
+  border: 2px solid gainsboro;
+  border-radius: 0;
   text-shadow: none;
 }
-.element-swatch { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 3px; border: 1px solid #0002; }
-.element-check { margin-left: auto; width: 12px; text-align: center; }
 button.element-button.selected {
-  background: #204c3c;
-  border-color: #0d3528;
-  color: #fff;
-  text-shadow: none;
+  color: #111;
+  border-color: #222;
+  box-shadow: inset 0 0 0 1px #222;
   font-weight: bold;
-  box-shadow: 0 0 0 1px #204c3c;
+  text-shadow: none;
 }
-button.element-button:hover:not(.selected) { background: #e9f1e8; }
-.game-panel button:focus-visible, .world-size select:focus-visible { outline: 2px solid #2b79af; outline-offset: 2px; }
+.game-panel button:focus-visible, .world-size:focus-visible { outline: 2px solid #285d91; outline-offset: -2px; }
 .element-description {
   box-sizing: border-box;
-  background: #fff;
-  border: 1px solid #ccd8cc;
-  border-left: 4px solid #204c3c;
-  border-radius: 7px;
-  padding: 10px;
-  margin: 12px 0 4px;
-  min-height: 108px;
-  font-size: 14px;
-  line-height: 1.4;
+  border: 1px solid #bbb;
+  background: whitesmoke;
+  padding: 5px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  min-height: 48px;
 }
-.description-label { color: #54655a; font-size: 11px; }
-.element-description h3 { font-size: 17px; margin: 4px 0; }
-.element-detail { margin-top: 6px; font-family: system-ui, sans-serif; font-size: 13px; color: #45574b; }
-@media (max-width: 760px), (orientation: portrait) {
-  #background { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 43%); }
-  .game-panel { border-left: none; border-top: 1px solid #cbd3c8; padding: 8px 12px; }
-  .element-grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
-  .panel-heading { margin-bottom: 5px; }
+.element-description strong { font-size: 14px; }
+.element-description p { margin-top: 2px; }
+@media (orientation: portrait) {
+  #background {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #ui { grid-row: 1; max-height: 46vh; overflow-y: auto; }
+  #world-stage { grid-row: 2; }
+  .game-panel { max-height: none; }
   .element-description { min-height: 0; }
-}
-
-/* The description remains visible while the palette grows or scrolls. */
-.game-panel { display: flex; flex-direction: column; overflow: hidden; }
-.panel-heading { flex: 0 0 auto; }
-.panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
-.element-description { flex: 0 0 auto; margin-top: 8px; max-height: 36%; overflow-y: auto; }
-@media (max-width: 760px), (orientation: portrait) {
-  .element-description { max-height: 48%; padding: 6px 8px; }
-  .element-description h3 { margin: 2px 0; font-size: 15px; }
-  .element-description p { font-size: 12px; line-height: 1.3; }
-  .element-detail { margin-top: 3px; }
 }

@@ -14,29 +14,51 @@ import { svgToImageData, rgbaToSpecies } from "../convertSVG";
 import { fetchVotedIds } from "../votes.js";
 
 import Menu from "./menu";
-import { elementInfo, elementGroups } from "../element-info";
+import { elementInfo } from "../element-info";
+import { getLanguage, saveLanguage } from "../language";
 
 window.species = Species;
 let pallette_data = pallette();
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
-const groupNames = { Environment: "自然环境", Life: "生命", Tools: "辅助工具", Classic: "经典元素", Other: "其他" };
 
-const ElementButton = (name, selectedElement, setElement) => {
-  const elementID = name === "Wind" ? -1 : Species[name];
-  const selected = elementID === selectedElement;
-  const color = pallette_data[elementID] || "#cbd5e1";
+const ElementButton = (name, selectedElement, setElement, language) => {
+  let elementID = name === "Wind" ? -1 : Species[name];
+
+  let color = pallette_data[elementID] || "rgba(180,180,180,0.25)";
+  let selected = elementID == selectedElement;
+
+  let background = "inherit";
+  if (elementID == 14) {
+    background = `linear-gradient(45deg, 
+    rgba(202, 121, 125, 0.25), 
+    rgba(169, 120, 200, 0.25), 
+    rgba(117, 118, 195, 0.25), 
+    rgba(117, 196, 193, 0.25), 
+    rgba(122, 203, 168, 0.25), 
+    rgba(185, 195, 117, 0.25), 
+    rgba(204, 186, 122, 0.25))`;
+    if (selected) {
+      background = background.replace(/0.25/g, "1.0");
+    }
+  }
   return (
     <button
-      type="button"
       className={`element-button ${selected ? "selected" : ""}`}
-      key={name}
+      type="button"
       aria-pressed={selected}
-      title={elementInfo[name]?.description || name}
-      onClick={() => setElement(elementID)}
+      title={(language === "zh" ? elementInfo[name]?.detail : elementInfo[name]?.description) || name}
+      key={name}
+      onClick={() => {
+        setElement(elementID);
+      }}
+      style={{
+        background,
+        backgroundColor: selected ? color.replace("0.25", "0.9") : color,
+      }}
     >
-      <span className="element-swatch" style={{ backgroundColor: color.replace("0.25", "1") }} />
-      <span>{selfHosted ? (elementInfo[name]?.zh || name) : name}</span>
-      <span className="element-check" aria-hidden="true">{selected ? "✓" : ""}</span>
+      {"  "}
+      {language === "zh" ? (elementInfo[name]?.zh || name) : name}
+      {"  "}
     </button>
   );
 };
@@ -55,8 +77,10 @@ class Index extends React.Component {
       dataURL: {},
       currentSubmission: null,
       selectedElement: Species.Water,
+      language: getLanguage(),
     };
     window.UI = this;
+    saveLanguage(this.state.language);
     //if we start in the background, pause;
     if (
       this.props.location.pathname !== "/" &&
@@ -117,6 +141,11 @@ class Index extends React.Component {
       this.load();
     }
   }
+  toggleLanguage() {
+    const language = this.state.language === "zh" ? "en" : "zh";
+    saveLanguage(language);
+    this.setState({ language });
+  }
   togglePause() {
     window.paused = !this.state.paused;
     this.setState({ paused: !this.state.paused });
@@ -137,7 +166,7 @@ class Index extends React.Component {
     });
   }
   reset() {
-    if (window.confirm("Are you sure you want to reset?")) {
+    if (window.confirm(this.state.language === "zh" ? "确定清空画布吗？" : "Are you sure you want to reset?")) {
       this.play();
       window.location = "#";
       this.setState({ currentSubmission: null });
@@ -454,14 +483,16 @@ class Index extends React.Component {
   }
 
   render() {
-    let { size, paused, selectedElement, currentSubmission } = this.state;
+    let { size, paused, selectedElement, currentSubmission, language } = this.state;
+    const zh = language === "zh";
+    const t = (en, cn) => zh ? cn : en;
     const selectedName = selectedElement === -1 ? "Wind" : Species[selectedElement];
     const info = elementInfo[selectedName];
     const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x)))];
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
-      if (!window.confirm(selfHosted ? "切换地图尺寸将新建或恢复对应尺寸的画布，继续？" : "Changing world size starts a new world. Continue?")) return;
+      if (!window.confirm(zh ? "切换地图尺寸将新建或恢复对应尺寸的画布，继续？" : "Changing world size starts a new world. Continue?")) return;
       const url = new URL(window.location.href);
       url.searchParams.set("size", String(next));
       url.hash = "";
@@ -474,12 +505,9 @@ class Index extends React.Component {
     return (
       <React.Fragment>
         <div className="game-panel">
-        <div className="panel-heading"><strong>Sandspiel</strong><span>{width} × {height}</span></div>
-        <div className="panel-scroll">
-        <label className="world-size">{selfHosted ? "地图大小" : "World size"} <select value={width} onChange={changeSize}><option value={300}>300 × 300 (classic)</option><option value={450}>450 × 450</option></select></label>
-        <div className="game-toolbar" role="group" aria-label="Simulation controls">
+        <div className="game-toolbar" role="group" aria-label={t("Simulation controls", "模拟控制")}>
         <button
-          aria-label={paused ? "Play" : "Pause"}
+          aria-label={paused ? t("Play", "播放") : t("Pause", "暂停")}
           onClick={() => this.togglePause()}
           className={paused ? "selected" : ""}
         >
@@ -497,36 +525,38 @@ class Index extends React.Component {
 
         {!selfHosted && width === 300 && !window.location.pathname.includes("school") && (
           <>
-            <button onClick={() => this.upload()}>Upload</button>
+            <button onClick={() => this.upload()}>{t("Upload", "上传")}</button>
             <Link
               to={{
                 pathname: "/browse/",
                 hash,
               }}
             >
-              <button>Browse</button>
+              <button>{t("Browse", "浏览")}</button>
             </Link>
           </>
         )}
 
-        <button onClick={() => this.reset()}>{selfHosted ? "重置" : "Reset"}</button>
+        <button onClick={() => this.reset()}>{t("Reset", "重置")}</button>
         <Link
           to={{
             pathname: "/info/",
             hash,
           }}
         >
-          <button>{selfHosted ? "说明" : "Info"}</button>
+          <button>{t("Info", "说明")}</button>
         </Link>
 
+        <button type="button" className="language-toggle" aria-label={t("Switch to Chinese", "切换为英语")} onClick={() => this.toggleLanguage()}>{zh ? "EN" : "中文"}</button>
+        <select className="world-size" aria-label={t("World size", "地图大小")} value={width} onChange={changeSize}><option value={300}>300 × 300</option><option value={450}>450 × 450</option></select>
         </div>
-        {!selfHosted && width !== 300 && <p className="world-note">Original online sharing is available in classic size.</p>}
-        <div className="brush-controls" role="group" aria-label="Brush size and undo">
+        {!selfHosted && width !== 300 && <p className="world-note">{t("Sharing: classic size only.", "仅经典尺寸支持分享。")}</p>}
+        <div className="brush-controls" role="group" aria-label={t("Brush size and undo", "画笔大小与撤销")}>
         <span className="sizes">
           {sizeMap.map((v, i) => (
             <button
               key={i}
-              aria-label={`Brush size ${v}`}
+              aria-label={`${t("Brush size", "画笔大小")} ${v}`}
               aria-pressed={i === size}
               className={i == size ? "selected" : ""}
               onClick={(e) => this.setSize(e, i)}
@@ -543,32 +573,18 @@ class Index extends React.Component {
             reset();
             universe.pop_undo();
           }}
-          aria-label="Undo"
+          aria-label={t("Undo", "撤销")}
           style={{ fontSize: 27 }}
         >
           ↜
         </button>
         </div>
         <div className="element-palette">
-          {[...elementGroups, "Other"].map((group) => {
-            const members = names.filter((name) => (elementInfo[name]?.category || "Other") === group);
-            if (!members.length) return null;
-            return (
-              <section className="element-group" key={group} aria-label={group}>
-                <h3>{selfHosted ? groupNames[group] : group}</h3>
-                <div className="element-grid">
-                  {members.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id })))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
-          <span className="description-label">Selected element · 当前元素</span>
-          <h3>{selectedName}{info ? ` · ${info.zh}` : ""}</h3>
-          <p>{info?.description || "No description available yet."}</p>
-          {info && <p lang="zh-CN" className="element-detail">{info.detail}</p>}
+          <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
+          <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
         {this.state.currentSubmission && (
           <div className="submission-title">
@@ -588,24 +604,23 @@ class Index extends React.Component {
         </div>
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>
-            <h4>Share your creation with the people! (try using #hashtags)</h4>
+            <h4>{t("Share your creation with the people! (try using #hashtags)", "分享你的作品（可使用 #标签）！")}</h4>
             <p>
-              Please be nice. Users who post hateful or sexually explicit
-              content will be banned.
+              {t("Please be nice. Users who post hateful or sexually explicit content will be banned.", "请友善交流。发布仇恨或色情内容的用户将被封禁。")}
             </p>
             <img src={this.state.data.dataURL} className="submissionImg" />
             <SignInButton>
               <div style={{ display: "flex" }}>
                 <input
                   maxlength="200"
-                  placeholder="Title"
+                  placeholder={t("Title", "标题")}
                   onChange={(e) => this.setState({ title: e.target.value })}
                 />
                 <button
                   disabled={this.state.submitting || this.rateLimited()}
                   onClick={() => this.submit()}
                 >
-                  Submit
+                  {t("Submit", "提交")}
                 </button>
               </div>
             </SignInButton>
