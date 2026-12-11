@@ -1,0 +1,63 @@
+name: UZ801 static release
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: uz801-static-release
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Install web dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+      - name: Build
+        run: pnpm run build
+      - name: Validate static output
+        run: |
+          test -s dist/index.html
+          test -s dist/styles.css
+          grep -q world-stage dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          cp LICENSE dist/LICENSE.txt
+          printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
+          find dist -type f -name '*.map' -delete
+          # Retire old service workers instead of caching stale HTML.
+          printf '%s\n' "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim().then(()=>self.registration.unregister())));" > dist/service-worker.js
+      - name: Publish static build branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=$(mktemp -d)
+          git worktree add --detach "$out" HEAD
+          git -C "$out" config user.name 'github-actions[bot]'
+          git -C "$out" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch origin refs/heads/uz801-dist; then
+            git -C "$out" checkout --detach FETCH_HEAD
+          else
+            git -C "$out" checkout --orphan uz801-dist-initial
+          fi
+          git -C "$out" rm -rf --ignore-unmatch .
+          cp -a dist/. "$out/"
+          git -C "$out" add -f .
+          git -C "$out" commit -m "Build $GITHUB_SHA"
+          git -C "$out" push origin HEAD:refs/heads/uz801-dist
