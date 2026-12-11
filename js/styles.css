@@ -561,6 +561,11 @@ button.element-button.selected {
   }
   .element-description { max-height: 80px; }
 }
+/* Older phones in landscape: keep the full palette visible at 320px height. */
+@media (orientation: landscape) and (max-height: 350px) {
+  #background { --control-height: 30px; }
+  .element-description { font-size: 12px; max-height: 64px; }
+}
 /* Portrait: retain the original controls-above-world order, without a gap. */
 @media (orientation: portrait) {
   #background {
@@ -586,6 +591,7 @@ button.element-button.selected {
     height: min(100vw, 100vh);
     height: min(100vw, 100dvh);
   }
+  button.element-button { font-size: 14px; padding-inline: 1px; }
   .element-description { max-height: 80px; }
 }
 @media (max-width: 350px) and (orientation: portrait) {
