@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-import time
+from html.parser import HTMLParser
 
 STATE = pathlib.Path("/var/lib/uz801-sandspiel")
 SITE = pathlib.Path("/srv/uz801-sandspiel")
@@ -25,6 +25,17 @@ def git(*args, **kwargs):
 
 def output(*args):
     return git(*args, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+class ScriptSources(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.sources = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script":
+            src = dict(attrs).get("src")
+            if src and src.startswith("/") and not src.startswith("//"):
+                self.sources.append(src)
 
 def main():
     STATE.mkdir(parents=True, exist_ok=True)
@@ -72,8 +83,10 @@ def main():
             html = (stage / "index.html").read_text()
             if "world-stage" not in html or not (stage / "styles.css").is_file():
                 raise RuntimeError("Unexpected site layout")
-            scripts = re.findall(r'<script[^>]+src=["\'](/[^"\']+\.js)["\']', html)
-            if not scripts or not all((stage / p.lstrip("/")).is_file() for p in scripts):
+            parser = ScriptSources()
+            parser.feed(html)
+            scripts = parser.sources
+            if not scripts or not all(".." not in pathlib.PurePosixPath(p).parts and (stage / p.lstrip("/")).is_file() for p in scripts):
                 raise RuntimeError("Missing entry scripts")
             if not list(stage.rglob("*.wasm")):
                 raise RuntimeError("Missing WebAssembly")
