@@ -1,0 +1,60 @@
+import React from "react";
+import { worlds } from "../worlds";
+
+export default class WorldMenu extends React.Component {
+  state = { name: "", size: 450, busy: false, error: "" };
+  async run(fn) {
+    if (this.state.busy) return;
+    this.setState({ busy: true, error: "" });
+    try { await fn(); }
+    catch (e) { this.setState({ error: e?.message || String(e) }); }
+    finally { this.setState({ busy: false }); }
+  }
+  render() {
+    const { language, storage, close } = this.props;
+    const t = (en, zh) => language === "zh" ? zh : en;
+    const { name, size, busy, error } = this.state;
+    const current = storage.current;
+    const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
+    return (
+      <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
+        <section className="menu world-menu" role="dialog" aria-modal="true" aria-label={t("Worlds", "世界管理")}>
+          <header className="world-menu-heading"><strong>{t("Worlds", "世界管理")}</strong><button type="button" onClick={close} disabled={busy} aria-label={t("Close", "关闭")}>×</button></header>
+          <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
+          {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
+          {storage.ready && <>
+            <div className="world-list">
+              {storage.list.map(w => (
+                <div className="world-row" key={w.id}>
+                  <button type="button" className="world-open" data-world-id={w.id} aria-current={current?.id === w.id ? "true" : undefined} disabled={busy || current?.id === w.id} onClick={() => this.run(() => worlds.open(w.id))}>
+                    <strong>{w.name}</strong><small>{w.size}×{w.size}{current?.id === w.id ? " · " + t("Current", "当前") : ""}</small>
+                  </button>
+                  <button type="button" className="world-rename" disabled={busy} onClick={() => {
+                    const value = window.prompt(t("Rename world", "重命名世界"), w.name);
+                    if (value !== null) this.run(() => worlds.rename(w.id, value));
+                  }}>{t("Rename", "重命名")}</button>
+                  <button type="button" className="world-delete" disabled={busy || current?.id === w.id} title={current?.id === w.id ? t("Switch to another world first", "请先切换到其他世界") : t("Delete world", "删除世界")} onClick={() => {
+                    if (window.confirm(t("Permanently delete ", "永久删除世界：") + w.name + "?")) this.run(() => worlds.remove(w.id));
+                  }}>{t("Delete", "删除")}</button>
+                </div>
+              ))}
+            </div>
+            <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size)); }}>
+              <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
+              <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value) })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
+              <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{t("Create", "新建")}</button>
+            </form>
+            <div className="world-menu-actions">
+              <button type="button" className="world-save" disabled={busy} onClick={() => this.run(() => worlds.save())}>{t("Save now", "立即保存")}</button>
+              <button type="button" disabled={busy} onClick={() => this.run(async () => {
+                const persistent = await worlds.requestPersistence();
+                window.alert(persistent ? t("Persistent browser storage granted.", "浏览器已允许持久存储。") : t("Storage is saved locally, but the browser did not grant eviction protection.", "存档已保存在本地，但浏览器未授予防自动清理权限。"));
+              })}>{t("Protect storage", "保护存档")}</button>
+            </div>
+          </>}
+          <p className="world-storage-note">{t("Saved on this browser. Worlds are paused while closed; clearing site data removes saves. Switch worlds before deleting the current one.", "存档保存在此浏览器。关闭后世界暂停；清除网站数据会删除存档。删除当前世界前请先切换。")}</p>
+        </section>
+      </div>
+    );
+  }
+}
