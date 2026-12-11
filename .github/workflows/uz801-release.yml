@@ -36,6 +36,9 @@ jobs:
         run: |
           test -s dist/index.html
           test -s dist/styles.css
+          css=$(grep -oE '/styles\.[0-9a-f]{16}\.css' dist/index.html | head -1)
+          test -n "$css" && test -s "dist$css"
+          cmp dist/styles.css "dist$css"
           grep -q world-stage dist/index.html
           grep -q "$GITHUB_SHA" dist/index.html
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
@@ -113,6 +116,30 @@ jobs:
               await mobile.locator('.language-toggle').tap();
               if ((await mobile.locator('.element-button.selected').innerText()).trim() !== '墙') throw Error('Mobile language switch failed');
               await mobile.close();
+              // A new HTML build must never fetch the mutable old stylesheet URL.
+              const layoutPage = await browser.newPage({ viewport:{width:390,height:700}, locale:'zh-CN', hasTouch:true, isMobile:true });
+              let staleCSS = false;
+              await layoutPage.route('**/styles.css', r => { staleCSS = true; return r.abort(); });
+              await layoutPage.goto('http://127.0.0.1:8080/', {waitUntil:'domcontentloaded'});
+              await layoutPage.waitForFunction(() => window.UI?.state.worldStorage.ready);
+              if(staleCSS || !await layoutPage.locator('link[rel=stylesheet][href^="/styles."]').count()) throw Error('Mutable CSS URL used');
+              for(const language of ['zh','en']) {
+                if(await layoutPage.evaluate(()=>window.UI.state.language)!==language) await layoutPage.locator('.language-toggle').click();
+                await layoutPage.locator('.world-manager-button').click();
+                for(const [w,h] of [[320,568],[390,700],[412,700],[883,387],[1280,800]]) {
+                  await layoutPage.setViewportSize({width:w,height:h});
+                  await layoutPage.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[w,h]);
+                  const g = await layoutPage.evaluate(()=>{
+                    const rect = s=>document.querySelector(s).getBoundingClientRect().toJSON();
+                    const palette = document.querySelector('.element-palette');
+                    return {menu:rect('.world-menu'),header:rect('.world-menu-heading'),close:rect('.world-menu-heading button'),name:rect('.world-open strong'),meta:rect('.world-open small'),row:rect('.world-row'),rename:rect('.world-rename'),del:rect('.world-delete'),input:rect('.world-name'),select:rect('.world-new-size'),create:rect('.world-create-button'),cols:getComputedStyle(palette).gridTemplateColumns.split(' ').length,menuOverflow:document.querySelector('.world-menu').scrollWidth-document.querySelector('.world-menu').clientWidth};
+                  });
+                  if(g.cols<3 || g.menuOverflow>1 || g.menu.left<0 || g.menu.right>w+1 || g.close.right<g.header.right-2 || g.name.bottom>g.meta.top+1 || g.rename.right>g.del.left+1 || (g.input.right>g.select.left+1 && g.input.bottom>g.select.top+1) || g.select.right>g.create.left+1) throw Error('World dialog layout '+language+' '+w+'x'+h+' '+JSON.stringify(g));
+                  console.log('World dialog layout passed',language,w,h,g.cols);
+                }
+                await layoutPage.locator('.world-menu-heading button').click();
+              }
+              await layoutPage.close();
               // Persistent profile: close the entire browser, then reopen with
               // the same profile. SessionStorage alone cannot pass this test.
               const profile = require('path').join(process.env.RUNNER_TEMP, 'world-storage-profile');

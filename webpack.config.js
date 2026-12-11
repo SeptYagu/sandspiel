@@ -1,4 +1,7 @@
 const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const cssSource = path.resolve(__dirname, "js/styles.css");
 const dist = path.resolve(__dirname, "dist");
 
 const CopyWebpackPlugin = require("copy-webpack-plugin");
@@ -10,6 +13,7 @@ const { GenerateSW } = require("workbox-webpack-plugin");
 
 module.exports = (env, argv) => {
   const isProduction = argv.mode === "production";
+  const stylesheet = "styles." + crypto.createHash("sha256").update(fs.readFileSync(cssSource)).digest("hex").slice(0, 16) + ".css";
 
   const plugins = [
     new CleanWebpackPlugin(),
@@ -19,13 +23,15 @@ module.exports = (env, argv) => {
     }),
     new CopyWebpackPlugin({
       patterns: [
-        "js/styles.css",
+        { from: cssSource, to: stylesheet },
+        "js/styles.css", // Legacy deploy validator; never used by new HTML.
         "manifest.json",
         { from: "assets/*" },
       ],
     }),
     new HtmlWebpackPlugin({
       template: "index.html",
+      stylesheet,
       buildVersion: process.env.GITHUB_RUN_NUMBER
         ? "v0.1." + process.env.GITHUB_RUN_NUMBER + " · " + (process.env.GITHUB_SHA || "").slice(0, 7)
         : "v0.1-dev",
