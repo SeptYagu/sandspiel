@@ -32,9 +32,13 @@ def main():
     if not (REPO / ".git").exists():
         REPO.mkdir(exist_ok=True)
         git("init", "-q")
-    remote = run("git", "ls-remote", "--exit-code", REMOTE, BRANCH,
-                 stdout=subprocess.PIPE, text=True).stdout.strip()
-    sha = remote.split()[0]
+    remote = subprocess.run(["git", "ls-remote", "--exit-code", REMOTE, BRANCH],
+                            env=ENV, timeout=90, stdout=subprocess.PIPE, text=True)
+    if remote.returncode == 2:
+        print("No successful GitHub build published yet; keeping existing site")
+        return
+    remote.check_returncode()
+    sha = remote.stdout.split()[0]
     if not re.fullmatch(r"[a-f0-9]{40}", sha):
         raise RuntimeError("Invalid build revision")
     target = RELEASES / sha
