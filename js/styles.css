@@ -566,7 +566,7 @@ button.element-button.selected {
   #background { --control-height: 30px; }
   .element-description { font-size: 12px; max-height: 64px; }
 }
-/* Portrait: retain the original controls-above-world order, without a gap. */
+/* Portrait: world above controls, as requested; keep them adjacent. */
 @media (orientation: portrait) {
   #background {
     --control-height: 38px;
@@ -578,14 +578,14 @@ button.element-button.selected {
     max-width: none;
   }
   #ui {
-    order: 0;
+    order: 1;
     flex: 0 0 auto;
     max-height: 52vh;
     max-height: calc(100dvh - min(100vw, 48dvh));
   }
   .game-panel { max-height: inherit; padding: 2px; }
   #world-stage {
-    order: 1;
+    order: 0;
     flex: 0 1 auto;
     width: 100%;
     height: min(100vw, 100vh);

@@ -90,7 +90,7 @@ jobs:
                   return Math.abs(innerWidth-w)<2 && Math.abs(innerHeight-h)<2 &&
                     c.width>100 && Math.abs(c.width-c.height)<1 &&
                     Math.abs(c.width-(Math.min(s.width,s.height)-8))<2 &&
-                    (w<h ? c.top>=u.bottom-1 : c.right<=u.left+1);
+                    (w<h ? c.bottom<=u.top+1 && s.bottom<=u.top+1 : c.right<=u.left+1);
                 }, [w,h], { timeout: 15000 });
                 await mobile.waitForTimeout(100);
                 const m = await mobile.evaluate(() => {
@@ -99,7 +99,7 @@ jobs:
                 });
                 if (m.scroll > m.vw + 1 || m.canvas.width < 100 || Math.abs(m.canvas.width-m.canvas.height)>1 || Math.abs(m.canvas.x-m.fluid.x)>1 || Math.abs(m.canvas.y-m.fluid.y)>1) throw Error('Invalid world geometry '+w+'x'+h+': '+JSON.stringify(m));
                 if (m.desc.bottom > m.vh + 1 || m.desc.top < m.ui.top || m.palette.height < 30) throw Error('Controls not visible '+w+'x'+h+': '+JSON.stringify(m));
-                if (w<h ? m.canvas.top < m.ui.bottom-1 : m.canvas.right > m.ui.left+1) throw Error('Canvas overlaps controls '+w+'x'+h+': '+JSON.stringify(m));
+                if (w<h ? m.canvas.bottom > m.ui.top+1 : m.canvas.right > m.ui.left+1) throw Error('Incorrect world/control placement '+w+'x'+h+': '+JSON.stringify(m));
                 console.log('Layout',w,h,'canvas',m.canvas.width,'palette',m.palette.height);
               }
               await mobile.setViewportSize({width:390,height:844});
