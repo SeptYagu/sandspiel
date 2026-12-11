@@ -71,18 +71,20 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-let n = 300;
-const universe = isBench ? window.u : Universe.new(n, n);
+const requestedSize = Number(new URLSearchParams(window.location.search).get("size"));
+const legacyRoute = isBench || Boolean(window.location.hash) || window.location.pathname !== "/";
+const n = requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute ? 300 : 450);
+const universe = isBench && window.u ? window.u : Universe.new(n, n);
 
-let width = n;
-let height = n;
+let width = universe.width();
+let height = universe.height();
 const canvas = document.getElementById("sand-canvas");
 const canvas2 = document.getElementById("fluid-canvas");
 
-canvas.height = n * Math.ceil(window.devicePixelRatio);
-canvas.width = n * Math.ceil(window.devicePixelRatio);
+canvas.height = height * Math.ceil(window.devicePixelRatio);
+canvas.width = width * Math.ceil(window.devicePixelRatio);
 
-document.getElementById("background").addEventListener("touchmove", (e) => {
+document.getElementById("world-stage").addEventListener("touchmove", (e) => {
   if (!window.paused) {
     if (e.cancelable) {
       e.preventDefault();

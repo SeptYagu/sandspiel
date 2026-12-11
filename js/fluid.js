@@ -934,6 +934,7 @@ function startFluid({ universe }) {
   window.addEventListener("deviceorientation", resize, true);
 
   sandCanvas.addEventListener("mousemove", (e) => {
+    resize();
     const canvasLeft = (e.clientX - boundingRect.left) * scaleX;
     const canvasTop = (e.clientY - boundingRect.top) * scaleY;
     pointers[0].moved = pointers[0].down;
@@ -951,6 +952,7 @@ function startFluid({ universe }) {
           e.preventDefault();
         }
       }
+      resize();
       const touches = e.targetTouches;
       for (let i = 0; i < touches.length; i++) {
         let pointer = pointers[i];
@@ -977,6 +979,7 @@ function startFluid({ universe }) {
     if (e.cancelable) {
       e.preventDefault();
     }
+    resize();
     const touches = e.targetTouches;
     for (let i = 0; i < touches.length; i++) {
       if (i >= pointers.length) pointers.push(new pointerPrototype());

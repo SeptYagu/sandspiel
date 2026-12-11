@@ -14,45 +14,27 @@ import { svgToImageData, rgbaToSpecies } from "../convertSVG";
 import { fetchVotedIds } from "../votes.js";
 
 import Menu from "./menu";
+import { elementInfo, elementGroups } from "../element-info";
 
 window.species = Species;
 let pallette_data = pallette();
 
 const ElementButton = (name, selectedElement, setElement) => {
-  let elementID = Species[name];
-
-  let color = pallette_data[elementID];
-  let selected = elementID == selectedElement;
-
-  let background = "inherit";
-  if (elementID == 14) {
-    background = `linear-gradient(45deg, 
-    rgba(202, 121, 125, 0.25), 
-    rgba(169, 120, 200, 0.25), 
-    rgba(117, 118, 195, 0.25), 
-    rgba(117, 196, 193, 0.25), 
-    rgba(122, 203, 168, 0.25), 
-    rgba(185, 195, 117, 0.25), 
-    rgba(204, 186, 122, 0.25))`;
-    if (selected) {
-      background = background.replace(/0.25/g, "1.0");
-    }
-  }
+  const elementID = name === "Wind" ? -1 : Species[name];
+  const selected = elementID === selectedElement;
+  const color = pallette_data[elementID] || "#cbd5e1";
   return (
     <button
-      className={selected ? "selected" : ""}
+      type="button"
+      className={`element-button ${selected ? "selected" : ""}`}
       key={name}
-      onClick={() => {
-        setElement(elementID);
-      }}
-      style={{
-        background,
-        backgroundColor: selected ? color.replace("0.25", "1.5") : color,
-      }}
+      aria-pressed={selected}
+      title={elementInfo[name]?.description || name}
+      onClick={() => setElement(elementID)}
     >
-      {"  "}
-      {name}
-      {"  "}
+      <span className="element-swatch" style={{ backgroundColor: color.replace("0.25", "1") }} />
+      <span>{name}</span>
+      <span className="element-check" aria-hidden="true">{selected ? "✓" : ""}</span>
     </button>
   );
 };
@@ -294,7 +276,7 @@ class Index extends React.Component {
   }
 
   async loadSVG(svgString) {
-    const imgData = await svgToImageData(svgString);
+    const imgData = await svgToImageData(svgString, width, height);
 
     const cellsData = new Uint8Array(
       memory.buffer,
@@ -327,6 +309,12 @@ class Index extends React.Component {
     let { location } = this.props;
     let id = location.hash.replace(/#/, "");
     if (id === "") {
+      return;
+    }
+    if (width !== 300) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("size", "300");
+      window.location.replace(url.toString());
       return;
     }
 
@@ -463,13 +451,30 @@ class Index extends React.Component {
 
   render() {
     let { size, paused, selectedElement, currentSubmission } = this.state;
+    const selectedName = selectedElement === -1 ? "Wind" : Species[selectedElement];
+    const info = elementInfo[selectedName];
+    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x)))];
+    const changeSize = (event) => {
+      const next = Number(event.target.value);
+      if (next === width) return;
+      if (!window.confirm("Changing world size starts a new world. Continue?")) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("size", String(next));
+      url.hash = "";
+      window.location.assign(url.toString());
+    };
     let hash =
       currentSubmission && currentSubmission.id
         ? `#${currentSubmission.id}`
         : "";
     return (
       <React.Fragment>
+        <div className="game-panel">
+        <div className="panel-heading"><strong>Sandspiel</strong><span>{width} × {height}</span></div>
+        <label className="world-size">World size <select value={width} onChange={changeSize}><option value={300}>300 × 300 (classic)</option><option value={450}>450 × 450</option></select></label>
+        <div className="game-toolbar" role="group" aria-label="Simulation controls">
         <button
+          aria-label={paused ? "Play" : "Pause"}
           onClick={() => this.togglePause()}
           className={paused ? "selected" : ""}
         >
@@ -485,7 +490,7 @@ class Index extends React.Component {
           )}
         </button>
 
-        {!window.location.pathname.includes("school") && (
+        {width === 300 && !window.location.pathname.includes("school") && (
           <>
             <button onClick={() => this.upload()}>Upload</button>
             <Link
@@ -509,11 +514,15 @@ class Index extends React.Component {
           <button>Info</button>
         </Link>
 
-        {/* {paused && <button onClick={() => universe.tick()}>Tick</button>} */}
+        </div>
+        {width !== 300 && <p className="world-note">Original online sharing is available in classic size.</p>}
+        <div className="brush-controls" role="group" aria-label="Brush size and undo">
         <span className="sizes">
           {sizeMap.map((v, i) => (
             <button
               key={i}
+              aria-label={`Brush size ${v}`}
+              aria-pressed={i === size}
               className={i == size ? "selected" : ""}
               onClick={(e) => this.setSize(e, i)}
               style={{ padding: "0px" }}
@@ -529,32 +538,32 @@ class Index extends React.Component {
             reset();
             universe.pop_undo();
           }}
-          style={{ fontSize: 35 }}
+          aria-label="Undo"
+          style={{ fontSize: 27 }}
         >
           ↜
         </button>
-        <button
-          className={-1 == selectedElement ? "selected" : ""}
-          key={name}
-          onClick={() => {
-            this.setState({ selectedElement: -1 });
-          }}
-        >
-          Wind
-        </button>
-        {Object.keys(Species)
-          .filter((x) => !Number.isInteger(Number.parseInt(x)))
-          .map((n) =>
-            ElementButton(n, selectedElement, (id) =>
-              this.setState({ selectedElement: id })
-            )
-          )}
-        {/* <span className="promo">
-          *new*{" "}
-          <a href="https://orb.farm" target="_blank">
-            orb.farm
-          </a>
-        </span> */}
+        </div>
+        <div className="element-palette">
+          {[...elementGroups, "Other"].map((group) => {
+            const members = names.filter((name) => (elementInfo[name]?.category || "Other") === group);
+            if (!members.length) return null;
+            return (
+              <section className="element-group" key={group} aria-label={group}>
+                <h3>{group}</h3>
+                <div className="element-grid">
+                  {members.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id })))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <section className="element-description" aria-live="polite" aria-atomic="true">
+          <span className="description-label">Selected element · 当前元素</span>
+          <h3>{selectedName}{info ? ` · ${info.zh}` : ""}</h3>
+          <p>{info?.description || "No description available yet."}</p>
+          {info && <p lang="zh-CN" className="element-detail">{info.detail}</p>}
+        </section>
         {this.state.currentSubmission && (
           <div className="submission-title">
             <button
@@ -570,6 +579,7 @@ class Index extends React.Component {
           </div>
         )}
 
+        </div>
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>
             <h4>Share your creation with the people! (try using #hashtags)</h4>

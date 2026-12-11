@@ -66,7 +66,7 @@ canvas.addEventListener("touchstart", (event) => {
     event.preventDefault();
   }
   painting = true;
-  lastPaint = event;
+  lastPaint = null;
   handleTouches(event);
 });
 
@@ -98,7 +98,8 @@ function smoothPaint(event) {
   }
   let size = sizeMap[window.UI.state.size];
   let i = 0;
-  let step = Math.max(size / 5, 1);
+  const rect = canvas.getBoundingClientRect();
+  let step = Math.max(0.5, size / 5 * rect.width / width);
   if (lastPaint) {
     while (eventDistance(startEvent, lastPaint) > step) {
       let d = eventDistance(startEvent, lastPaint);
@@ -133,10 +134,8 @@ const paint = (event) => {
   }
   const boundingRect = canvas.getBoundingClientRect();
 
-  const scaleX =
-    canvas.width / Math.ceil(window.devicePixelRatio) / boundingRect.width;
-  const scaleY =
-    canvas.height / Math.ceil(window.devicePixelRatio) / boundingRect.height;
+  const scaleX = width / boundingRect.width;
+  const scaleY = height / boundingRect.height;
 
   const canvasLeft = (event.clientX - boundingRect.left) * scaleX;
   const canvasTop = (event.clientY - boundingRect.top) * scaleY;

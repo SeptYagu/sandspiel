@@ -1,54 +1,24 @@
-let resize = () => {
-  const canvas = document.getElementById("sand-canvas");
-  const canvas2 = document.getElementById("fluid-canvas");
-  const ui = document.getElementById("ui");
+// Keep the two canvas layers aligned. Fit the square world inside its own
+// responsive viewport; the controls never cover the simulation.
+const stage = document.getElementById("world-stage");
+const sand = document.getElementById("sand-canvas");
+const fluid = document.getElementById("fluid-canvas");
 
-  if (!canvas || !canvas2 || !ui) return;
-
-  let screen_width = window.innerWidth;
-  let uiheight = 50;
-  let screen_height = window.innerHeight - uiheight;
-
-  let canvasStyle = "";
-  let uiStyle = "";
-  let adStyle = "display:none;";
-
-  if (screen_width > screen_height) {
-    if (screen_width - window.innerHeight < 400) {
-      // landscape compressed
-      canvasStyle = `height: ${window.innerHeight}px; margin:3px`;
-      uiStyle = `width: ${
-        screen_width - window.innerHeight - 12
-      }px; margin: 2px;`;
-    } else {
-      // landscape wide
-      canvasStyle = `
-       height: ${window.innerHeight}px;
-       width:${window.innerHeight}px;
-       margin:0;
-       left: auto;
-       right: 206px`;
-      uiStyle = `width: 200px; margin: 2px;`;
-      adStyle = `width: ${
-        screen_width - window.innerHeight - (206 + 150)
-      }px; margin: 1px;`;
-    }
-  } else {
-    //portrait (mobile)
-    canvasStyle = `width: ${screen_width}px; bottom:3px;`;
-    uiStyle = "";
+function resize() {
+  if (!stage || !sand || !fluid) return;
+  const bounds = stage.getBoundingClientRect();
+  const side = Math.max(1, Math.floor(Math.min(bounds.width, bounds.height) - 8));
+  for (const canvas of [sand, fluid]) {
+    canvas.style.width = side + "px";
+    canvas.style.height = side + "px";
   }
-  ui.style = uiStyle;
-  canvas.style = canvasStyle;
-  canvas2.style = canvasStyle;
-  const adSlot = document.getElementsByClassName("adslot_1")[0];
-  if (adSlot) adSlot.style = adStyle;
-};
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', resize);
-} else {
-  resize();
 }
-window.addEventListener("deviceorientation", resize, true);
-window.addEventListener("resize", resize);
+if (stage) {
+  resize();
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+  }
+  window.addEventListener("resize", resize);
+  window.addEventListener("deviceorientation", resize);
+}

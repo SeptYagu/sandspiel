@@ -78,9 +78,7 @@ export function rgbaToSpecies(r, g, b, a) {
   return species ? species : Species.Empty;
 }
 
-export async function svgToImageData (svgString) {
-  const width = 300;
-  const height = 300;
+export async function svgToImageData (svgString, width = 300, height = 300) {
 
   return new Promise((resolve, reject) => {
     const parser = new DOMParser();
@@ -121,10 +119,12 @@ export async function svgToImageData (svgString) {
       ctx.drawImage(img, 0, 0);
   
       const imgData = ctx.getImageData(0, 0, width, height);
+      URL.revokeObjectURL(img.src);
       resolve(imgData);
     });
 
     img.addEventListener('error', function (error) {
+      URL.revokeObjectURL(img.src);
       reject(error);
     })
 
