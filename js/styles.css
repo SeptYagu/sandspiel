@@ -599,3 +599,12 @@ button.element-button.selected {
   button.element-button { font-size: 14px; }
 }
 .menu { max-height: calc(100% - 32px); overflow-y: auto; touch-action: pan-y; }
+
+/* Use the stage's actual dimensions, even during a live orientation change. */
+@supports (width: 1cqw) and (height: 1cqh) {
+  #world-stage { container-type: size; }
+  #world-stage canvas {
+    width: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
+    height: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
+  }
+}
