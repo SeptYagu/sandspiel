@@ -432,11 +432,21 @@ img {
   transform: rotate(180deg);
 }
 
-/* Compact original-style palette; keep the canvas independent of controls. */
+/* Compact original controls; center the square world and palette together. */
+html, body { overflow: hidden; height: 100%; }
 #background {
-  height: 100%;
+  --panel-width: 206px;
+  --control-height: 30px;
+  --palette-min: 59px;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  max-width: calc(100vh + var(--panel-width));
+  max-width: calc(100dvh + var(--panel-width));
+  inset: 0;
+  margin: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 206px;
+  grid-template-columns: minmax(0, 1fr) var(--panel-width);
   grid-template-rows: minmax(0, 1fr);
 }
 #world-stage {
@@ -448,49 +458,76 @@ img {
 }
 #world-stage canvas { inset: 0; margin: auto; max-width: none; max-height: none; }
 #world-stage #fps { right: 6px; bottom: 6px; }
-#ui { display: block; min-width: 0; min-height: 0; float: none; }
+#ui { display: block; min-width: 0; min-height: 0; float: none; max-height: 100%; }
 .adslot_1 { display: none !important; }
 .game-panel {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   max-height: 100%;
-  overflow-y: auto;
+  min-height: 0;
   padding: 3px;
+  overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
-.game-toolbar, .brush-controls, .sizes, .element-palette {
+.game-toolbar, .brush-controls, .sizes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0;
 }
-.game-toolbar button, .brush-controls button { height: 30px; font-size: 16px; }
+.game-toolbar, .brush-controls, .world-note, .element-description, .submission-title { flex: 0 0 auto; }
+.game-toolbar button, .brush-controls button {
+  height: var(--control-height);
+  min-width: 30px;
+  font-size: 15px;
+  line-height: 1;
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
 .game-toolbar a { display: flex; flex-grow: 1; text-decoration: none; }
 .game-toolbar a button { max-width: none; }
 .world-size {
-  flex: 1 1 auto;
+  flex: 1 0 90px;
   min-width: 0;
-  height: 30px;
+  height: var(--control-height);
   font: 13px system-ui, sans-serif;
   background: whitesmoke;
   border: 2px solid gainsboro;
+  box-sizing: border-box;
 }
 .language-toggle { flex: 0 0 auto; }
 .world-note { margin: 2px 0; font-size: 12px; }
-.brush-controls .sizes { flex: 1 1 auto; }
-.brush-controls .sizes button { flex: 1 0 26px; min-width: 26px; max-width: none; }
+.brush-controls .sizes { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
+.brush-controls .sizes button { flex: 1 1 30px; min-width: 26px; max-width: none; }
+.brush-controls > button { flex: 0 0 32px; }
+.element-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--palette-min), 1fr));
+  grid-auto-rows: var(--control-height);
+  align-content: start;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 button.element-button {
-  height: 30px;
-  min-width: 30px;
-  max-width: 150px;
-  flex: 1 1 auto;
-  padding: 1px 5px;
-  font-size: 16px;
+  width: 100%;
+  height: var(--control-height);
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 1px 2px;
+  font-size: 15px;
   line-height: 1;
+  white-space: nowrap;
   color: #111;
   border: 2px solid gainsboro;
   border-radius: 0;
   text-shadow: none;
+  touch-action: manipulation;
 }
 button.element-button.selected {
   color: #111;
@@ -504,21 +541,70 @@ button.element-button.selected {
   box-sizing: border-box;
   border: 1px solid #bbb;
   background: whitesmoke;
-  padding: 5px;
-  margin-top: 4px;
+  padding: 4px 5px;
+  margin-top: 3px;
   font-size: 13px;
-  line-height: 1.35;
-  min-height: 48px;
+  line-height: 1.3;
+  min-height: 42px;
+  max-height: 104px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 .element-description strong { font-size: 14px; }
-.element-description p { margin-top: 2px; }
+.element-description p { margin-top: 1px; }
+/* Short landscape: give otherwise-unused width to palette columns. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #background {
+    --panel-width: clamp(206px, calc(100vw - 100vh), 400px);
+    --panel-width: clamp(206px, calc(100vw - 100dvh), 400px);
+    --control-height: 34px;
+  }
+  .element-description { max-height: 80px; }
+}
+/* Older phones in landscape: keep the full palette visible at 320px height. */
+@media (orientation: landscape) and (max-height: 350px) {
+  #background { --control-height: 30px; }
+  .element-description { font-size: 12px; max-height: 64px; }
+}
+/* Portrait: retain the original controls-above-world order, without a gap. */
 @media (orientation: portrait) {
   #background {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    --control-height: 38px;
+    --palette-min: 58px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    max-width: none;
   }
-  #ui { grid-row: 1; max-height: 46vh; overflow-y: auto; }
-  #world-stage { grid-row: 2; }
-  .game-panel { max-height: none; }
-  .element-description { min-height: 0; }
+  #ui {
+    order: 0;
+    flex: 0 0 auto;
+    max-height: 52vh;
+    max-height: calc(100dvh - min(100vw, 48dvh));
+  }
+  .game-panel { max-height: inherit; padding: 2px; }
+  #world-stage {
+    order: 1;
+    flex: 0 1 auto;
+    width: 100%;
+    height: min(100vw, 100vh);
+    height: min(100vw, 100dvh);
+  }
+  button.element-button { font-size: 14px; padding-inline: 1px; }
+  .element-description { max-height: 80px; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  #background { --control-height: 36px; }
+  button.element-button { font-size: 14px; }
+}
+.menu { max-height: calc(100% - 32px); overflow-y: auto; touch-action: pan-y; }
+
+/* Use the stage's actual dimensions, even during a live orientation change. */
+@supports (width: 1cqw) and (height: 1cqh) {
+  #world-stage { container-type: size; }
+  #world-stage canvas {
+    width: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
+    height: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
+  }
 }
