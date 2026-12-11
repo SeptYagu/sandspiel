@@ -58,6 +58,8 @@ function AppRouter() {
   );
 }
 
-ReactDOM.render(<AppRouter />, document.getElementById("ui"));
+export function mountApp() {
+  ReactDOM.render(<AppRouter />, document.getElementById("ui"));
+}
 
 export { sizeMap };
