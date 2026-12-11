@@ -37,6 +37,7 @@ jobs:
           test -s dist/index.html
           test -s dist/styles.css
           grep -q world-stage dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
           cp LICENSE dist/LICENSE.txt
           printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
@@ -59,7 +60,8 @@ jobs:
               const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
               page.on('pageerror', e => console.error(e.message));
               await page.goto('http://127.0.0.1:8080/', { waitUntil: 'domcontentloaded' });
-              await page.waitForFunction(() => window.u && window.UI && window.u.width() === 450, { timeout: 45000 });
+              await page.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
+              if (!(await page.locator('#build-version').innerText()).startsWith('v0.1.')) throw Error('Missing build version');
               await page.locator('.element-button').filter({ hasText: 'Sand' }).click();
               if (!(await page.locator('.element-button.selected').innerText()).includes('Sand')) throw Error('Selection did not update');
               if (!(await page.locator('.element-description').innerText()).includes('Sand')) throw Error('Description did not update');
