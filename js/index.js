@@ -25,7 +25,7 @@ import { Universe } from "../crate/pkg";
 import { startWebGL } from "./render";
 import { fps } from "./fps";
 import {} from "./paint";
-import {} from "./app";
+import { mountApp } from "./app";
 import { startFluid } from "./fluid";
 import {} from "./layout";
 
@@ -85,6 +85,9 @@ const canvas2 = document.getElementById("fluid-canvas");
 
 canvas.height = height * Math.ceil(window.devicePixelRatio);
 canvas.width = width * Math.ceil(window.devicePixelRatio);
+
+// Initialize the exported world dimensions before React reads them.
+mountApp();
 
 document.getElementById("world-stage").addEventListener("touchmove", (e) => {
   if (!window.paused) {
