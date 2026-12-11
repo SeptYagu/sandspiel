@@ -48,6 +48,7 @@ const ElementButton = (name, selectedElement, setElement, language) => {
       className={`element-button ${selected ? "selected" : ""}`}
       type="button"
       aria-pressed={selected}
+      data-species={name}
       title={(language === "zh" ? elementInfo[name]?.detail : elementInfo[name]?.description) || name}
       key={name}
       onClick={() => {
