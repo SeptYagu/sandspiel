@@ -77,7 +77,7 @@ jobs:
               const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'en-US' });
               await mobile.goto('http://127.0.0.1:8080/?size=450', { waitUntil: 'domcontentloaded' });
               await mobile.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
-              await mobile.locator('.game-toolbar button').first().tap();
+              await mobile.evaluate(() => window.UI.pause());
               for (const [w, h] of [[390,844],[320,568],[412,915],[883,387],[667,375],[568,320],[1280,800]]) {
                 await mobile.setViewportSize({width:w,height:h});
                 await mobile.waitForFunction(([w,h]) => {
@@ -101,7 +101,7 @@ jobs:
               }
               await mobile.setViewportSize({width:390,height:844});
               await mobile.waitForTimeout(250);
-              await mobile.locator('.element-button').filter({hasText:/^Wall$/}).tap();
+              await mobile.locator('[data-species=Wall]').tap();
               await mobile.evaluate(() => {
                 window.testPaintCalls = [];
                 const paint = window.u.paint.bind(window.u);
@@ -113,6 +113,70 @@ jobs:
               await mobile.locator('.language-toggle').tap();
               if ((await mobile.locator('.element-button.selected').innerText()).trim() !== '墙') throw Error('Mobile language switch failed');
               await mobile.close();
+              // Persistent profile: close the entire browser, then reopen with
+              // the same profile. SessionStorage alone cannot pass this test.
+              const profile = require('path').join(process.env.RUNNER_TEMP, 'world-storage-profile');
+              const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+              const url = 'http://127.0.0.1:8080/';
+              let ctx = await chromium.launchPersistentContext(profile, { args, locale:'en-US', viewport:{width:390,height:844}, hasTouch:true, isMobile:true });
+              let wp = ctx.pages()[0] || await ctx.newPage();
+              const ready = async (p, size) => p.waitForFunction(n => window.u && window.UI && window.u.width() === n && window.UI.state.worldStorage.ready, size, { timeout:45000 });
+              const openMenu = async p => p.locator('.world-manager-button').click();
+              const closeMenu = async p => p.locator('.world-menu-heading button').click();
+              const marker = async p => p.evaluate(() => {
+                window.UI.pause();
+                window.u.paint(100,100,3,window.species.Wall);
+              });
+              const cell = async p => p.evaluate(() => {
+                // Verify the exact live cell through the saved binary snapshot.
+                const id = new URL(location.href).searchParams.get('world');
+                return new Promise((resolve,reject) => {
+                  const request=indexedDB.open('sandspiel-worlds',1);
+                  request.onerror=()=>reject(request.error);
+                  request.onsuccess=()=>{
+                    const db=request.result;
+                    const r=db.transaction('snapshots').objectStore('snapshots').get(id);
+                    r.onsuccess=()=>{const value=r.result?.bytes[(100*window.u.height()+100)*4];db.close();resolve(value);};
+                    r.onerror=()=>{db.close();reject(r.error);};
+                  };
+                });
+              });
+              await wp.goto(url); await ready(wp,450);
+              const firstId = new URL(wp.url()).searchParams.get('world');
+              await marker(wp);
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if (await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('World A snapshot missing marker');
+              await wp.locator('.world-name').fill('Second world');
+              await wp.locator('.world-new-size').selectOption('300');
+              await wp.locator('.world-create-button').click();
+              await ready(wp,300);
+              const secondId = new URL(wp.url()).searchParams.get('world');
+              if(firstId===secondId) throw Error('World IDs not independent');
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==0) throw Error('New world inherited old cells');
+              await wp.locator('[data-world-id="'+firstId+'"]').click();
+              await ready(wp,450);
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('World A did not restore');
+              await closeMenu(wp);
+              await ctx.close();
+              ctx=await chromium.launchPersistentContext(profile,{args,locale:'en-US'});
+              wp=ctx.pages()[0]||await ctx.newPage();
+              await wp.goto(url); await ready(wp,450);
+              if(new URL(wp.url()).searchParams.get('world')!==firstId) throw Error('Active world not persisted after browser restart');
+              await openMenu(wp);
+              if(await wp.locator('.world-row').count()!==2) throw Error('World list lost across restart');
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('Persistent snapshot lost after restart');
+              await ctx.close();
+              console.log('Independent worlds, actual saved cells and browser restart persistence passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
