@@ -471,6 +471,7 @@ class Index extends React.Component {
       <React.Fragment>
         <div className="game-panel">
         <div className="panel-heading"><strong>Sandspiel</strong><span>{width} × {height}</span></div>
+        <div className="panel-scroll">
         <label className="world-size">World size <select value={width} onChange={changeSize}><option value={300}>300 × 300 (classic)</option><option value={450}>450 × 450</option></select></label>
         <div className="game-toolbar" role="group" aria-label="Simulation controls">
         <button
@@ -557,6 +558,7 @@ class Index extends React.Component {
               </section>
             );
           })}
+        </div>
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <span className="description-label">Selected element · 当前元素</span>

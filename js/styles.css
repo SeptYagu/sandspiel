@@ -543,3 +543,15 @@ button.element-button:hover:not(.selected) { background: #e9f1e8; }
   .panel-heading { margin-bottom: 5px; }
   .element-description { min-height: 0; }
 }
+
+/* The description remains visible while the palette grows or scrolls. */
+.game-panel { display: flex; flex-direction: column; overflow: hidden; }
+.panel-heading { flex: 0 0 auto; }
+.panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.element-description { flex: 0 0 auto; margin-top: 8px; max-height: 36%; overflow-y: auto; }
+@media (max-width: 760px), (orientation: portrait) {
+  .element-description { max-height: 48%; padding: 6px 8px; }
+  .element-description h3 { margin: 2px 0; font-size: 15px; }
+  .element-description p { font-size: 12px; line-height: 1.3; }
+  .element-detail { margin-top: 3px; }
+}
