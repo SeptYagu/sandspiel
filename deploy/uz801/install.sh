@@ -67,7 +67,7 @@ if grep -qF "root $legacy;" "$config"; then
   fi
   sleep 1
 fi
-curl --fail --silent --show-error --header=Host:sandspiel.yagu1.us.ci http://127.0.0.1:18766/ -o /dev/null
+curl --fail --silent --show-error -H 'Host: sandspiel.yagu1.us.ci' http://127.0.0.1:18766/ -o /dev/null
 systemctl daemon-reload
 systemctl enable --now uz801-sandspiel.timer
 systemctl start uz801-sandspiel.service
