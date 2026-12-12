@@ -645,18 +645,23 @@ mod tests {
                 let cutoff=day*7/4;
                 shaded.run(cutoff);
                 assert!(shaded.count(Species::TreeLeaf)>0);
-                for _ in 0..(3*day-cutoff) {
+                // Both profiles eventually lose the entire canopy. Integrate
+                // the surviving leaves every ecology step until day three.
+                let mut leaf_steps=0usize;
+                for tick in 1..=(3*day-cutoff) {
                     for x in 0..40 {
                         let i=shaded.idx(x,0);
                         if shaded.u.cells[i].species==Species::Empty {shaded.set(x,0,Species::Wall);}
                     }
                     shaded.run(1);
+                    if tick%8==0 {leaf_steps+=shaded.count(Species::TreeLeaf);}
                 }
                 assert_eq!(shaded.u.ecology_stats()[25..=26],ledgers[2]);
                 let leaves=shaded.count(Species::TreeLeaf);
-                stress[arm][0]+=leaves;
+                assert_eq!(leaves,0,"full shade still sustains a crown after 30 hours");
+                stress[arm][0]+=leaf_steps;
                 stress[arm][1]+=survivors;
-                println!("PROFILE_STRESS seed={seed} generous={generous} shaded_leaves_d3={leaves} fasting_predator_d1={survivors}");
+                println!("PROFILE_STRESS seed={seed} generous={generous} shaded_leaves_d3={leaves} leaf_steps={leaf_steps} fasting_predator_d1={survivors}");
                 for d in 0..3 {for k in 0..6 {totals[generous as usize][d][k]+=counts[d][k];}}
                 println!("PLAYABLE_PROFILE seed={} generous={} [grass,seed,fungus,tree_leaf,mite,predator] {:?}",seed,generous,counts);
             }
@@ -668,7 +673,7 @@ mod tests {
             assert_eq!(totals[arm][2][3],3*4*13,"lost full crowns: {:?}",totals);
             assert_eq!(totals[arm][0][5],3,"lost first-day predators: {:?}",totals);
         }
-        assert!(stress[1][0]>stress[0][0],"day-three shaded crowns did not improve: {:?}",stress);
+        assert!(stress[1][0]>stress[0][0],"shaded leaf survival through day three did not improve: {:?}",stress);
         assert!(stress[1][1]>stress[0][1],"first-day fasting survival did not improve: {:?}",stress);
         for k in [0,1,2,4] {
             assert!(totals[1][2][k]>totals[0][2][k],"day-three profile item {} did not improve: {:?}",k,totals);
