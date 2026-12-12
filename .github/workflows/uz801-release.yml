@@ -45,11 +45,13 @@ jobs:
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
       - name: Report native state and resource checkpoints for review
+        id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests
         id: native
+        if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}
         run: |
           set -o pipefail
           cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
@@ -62,6 +64,8 @@ jobs:
       - name: Verify emergency animal vitality on matched terrain without new resources
         if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
         run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
+      - name: Confirm reviewed native replay before longer trials
+        run: node tests/engine-replay.cjs --native "$RUNNER_TEMP/native-ecology.log"
       - name: Verify LIFE-120 across three native processes and four starting seasons
         env:
           LIFE_DIR: ${{ runner.temp }}/life

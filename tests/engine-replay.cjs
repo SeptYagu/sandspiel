@@ -1,4 +1,4 @@
-const bytes=require("node:fs").readFileSync(process.argv[2]);
+const nativeOnly=process.argv[2]==="--native";
 // Porous living cover, partial water and soil transmission, and dark
 // germination change the first ecological pass. Pin native and release
 // state at 32 ticks and at the end, and check every brush and undo cost.
@@ -15,6 +15,21 @@ const {createHash} = require("node:crypto");
 const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\n/)
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
+const cases=[
+  [93,79,0,512,"264c26270dcfbb197abba7cb8415c332ab18ef51d04ce75626847cad5beae031"],
+  [300,300,30,160,"c4926545719f91020aa948784f1ba9491dafca16231925053eb7385f21adbbc0"],
+  [450,450,12,160,"4260cff4cd54591306f192667ae8410935e640ac962fa4938487e84ed98cf130"]
+];
+if(nativeOnly){
+  for(const [x,,,steps,expected] of cases){
+    const row=t=>parity.find(line=>line.startsWith("ENGINE_PARITY "+x+" "+t+" ")).split(" ");
+    assert.deepEqual([row(32)[3],...row(steps).slice(3,5)],[previous[x].prefix,expected,previous[x].ledger],
+      "review ecology change for "+x);
+  }
+  console.log("Reviewed native checkpoints match");
+  process.exit(0);
+}
+const bytes=require("node:fs").readFileSync(process.argv[2]);
 const imports = {};
 const mod = new WebAssembly.Module(bytes);
 for(const {module:ns,name,kind} of WebAssembly.Module.imports(mod)) {
@@ -152,11 +167,7 @@ for(const start of [127,128,255,256]){
   assert.equal(results[0][1],start%128?77:78);
 }
 const drift=[];
-for(const [x,y,d,t,expected] of [
-  [93,79,0,512,"264c26270dcfbb197abba7cb8415c332ab18ef51d04ce75626847cad5beae031"],
-  [300,300,30,160,"c4926545719f91020aa948784f1ba9491dafca16231925053eb7385f21adbbc0"],
-  [450,450,12,160,"4260cff4cd54591306f192667ae8410935e640ac962fa4938487e84ed98cf130"]
-]) {
+for(const [x,y,d,t,expected] of cases) {
   const actual=replay(x,y,d,t);
   if(actual!==expected)drift.push({x,y,d,t,expected,actual});
   else console.log("WASM_REPLAY",x,y,"matched reviewed dispatch and resource ledger at",t/8,"checkpoints");

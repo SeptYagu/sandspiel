@@ -300,7 +300,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
                 u.cells[i+1].species==Species::Plant &&
                 matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
-                (phase+x*13)%(if generous {96}else{192})==0 {
+                // Stagger seed heads across the patch so some shoots
+                // keep photosynthesizing while others ripen.
+                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
                 #[cfg(test)]
                 super::lifetime::seed_head(u,i);
                 lifecycle::born(u,i);

@@ -155,6 +155,7 @@ pub(super) struct Scratch {
     vapor:Vec<u32>,
     cloud:Vec<u32>,
     mean_temp:Vec<i32>,
+    air_heat:Vec<i32>,
 }
 
 /// Recompute the coarse field. One pass over the grid every `INTERVAL` ticks.
@@ -165,7 +166,9 @@ pub fn step(u: &mut Universe) {
     let (bw, bh) = (u.climate.blocks_w, u.climate.blocks_h);
     if bw == 0 || bh == 0 { return; }
 
-    let Scratch{vapor,cloud,mean_temp}=&mut u.weather_work;
+    let Scratch{vapor,cloud,mean_temp,air_heat}=&mut u.weather_work;
+    air_heat.resize(bw*bh,0);
+    air_heat.fill(0);
     vapor.resize(bw*bh,0);
     cloud.resize(bw*bh,0);
     mean_temp.resize(bw,0);
@@ -188,6 +191,10 @@ pub fn step(u: &mut Universe) {
             let i = x * h + y;
             let b = bx * bh + y / BLOCK;
             let c = u.cells[i];
+            if matches!(c.species,Species::Empty|Species::Gas|Species::Cloud) ||
+                (c.species==Species::Steam && c.rb==super::climate::HUMID_VAPOR) {
+                air_heat[b]+=u.temperatures[i] as i32;
+            }
             match c.species {
                 Species::Steam if c.rb == super::climate::HUMID_VAPOR => { vapor[b] += 1; air[b] += 1; }
                 Species::Cloud => { cloud[b] += 1; air[b] += 1; }
@@ -201,7 +208,7 @@ pub fn step(u: &mut Universe) {
         }
         mean_temp[bx]+=surface.unwrap_or(20);
     }
-    // All heights inherit the same surface temperature at this x.
+    // Horizontal land/sea contrast stays separate from vertical air heat.
     for (bx,t) in mean_temp.iter_mut().enumerate() {
         *t/=(w-bx*BLOCK).min(BLOCK) as i32;
     }
@@ -224,7 +231,10 @@ pub fn step(u: &mut Universe) {
         // Warm air carries more vapor before the same parcel reads as humid.
         // This is still the model's vapor fraction, not a thermodynamic RH,
         // but the seasonal capacity prevents winter from behaving like summer.
-        let saturated = if air[b] == 0 { 0 } else { (vapor[b] * capacity / air[b]).min(100) as u8 };
+        // Spring saturation is 1/8. Other seasons scale that reference
+        // by capacity/800. At 10% vapor: spring 80, summer 64, winter 100.
+        let saturated=(vapor[b]*RH_SATURATION*RH_SATURATION/(sky*capacity)).min(100) as u8;
+        if air[b]>0 {air_heat[b]/=air[b] as i32;}
         // A block that is already raining reads as very humid.
         u.climate.humidity[b] = saturated.max(u.climate.cloud[b].min(100));
     }
@@ -249,10 +259,20 @@ pub fn step(u: &mut Universe) {
         let target_x = ((right - left) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
         for by in 0..bh {
             let b = bx * bh + by;
-            // The surface-only model has no vertical gradient. Preserve the
-            // decay of any vertical wind already stored in the checkpoint.
+            // Positive y points down. A hot lower block drives upward
+            // motion. Ignore the normal altitude gradient (12 C over the
+            // map), small temperature noise and completely solid blocks.
+            let above=if by>0 && air[b-1]>0 {b-1}else{b};
+            let below=if by+1<bh && air[b+1]>0 {b+1}else{b};
+            let pairs=below-above;
+            let target_y=if air[b]==0 || pairs==0 {0} else {
+                let delta=air_heat[above]-air_heat[below];
+                let lapse=(12*BLOCK*pairs).div_ceil(h.saturating_sub(1).max(1)) as i32;
+                let excess=(delta.abs()-lapse-2).max(0);
+                (delta.signum()*excess*WIND_GAIN/(2*pairs as i32)).clamp(-WIND_MAX,WIND_MAX)
+            };
             u.climate.wind_x[b] = ((u.climate.wind_x[b] as i32 * 3 + target_x as i32) / 4) as i16;
-            u.climate.wind_y[b] = ((u.climate.wind_y[b] as i32 * 3) / 4) as i16;
+            u.climate.wind_y[b] = ((u.climate.wind_y[b] as i32 * 3 + target_y) / 4) as i16;
             // Keep the smoothed field usable: the particle thresholds start at
             // 5 units, so a field that rounds to zero everywhere would never
             // move a cloud.
@@ -380,6 +400,41 @@ mod tests {
             }
             step(&mut u);
             assert_eq!(peak_wind(&u),0,"width {}",width);
+        }
+    }
+
+    #[test]
+    fn vertical_air_contrast_reverses_without_spurious_surface_wind() {
+        for w in [16,17,33] {
+            for (top,base,direction) in [(20,20,0),(10,40,-1),(40,10,1),(10,16,0)] {
+                let mut u=Universe::new(w,32);
+                for (i,t) in u.temperatures.iter_mut().enumerate() {
+                    *t=if i%32<16 {top}else{base};
+                }
+                for _ in 0..8 {step(&mut u);}
+                for x in [0,w as usize-1] {
+                    for y in [0,31] {
+                        let (a,b)=u.climate.wind_at(x,y);
+                        assert_eq!(a,0);
+                        assert_eq!(b.signum(),direction);
+                        if direction!=0 {assert!(b.abs()>14);}
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn seasonal_saturation_capacity_is_a_denominator() {
+        for (day,expected) in [(0,80),(10,64),(20,75),(30,100)] {
+            let mut u=Universe::new(16,16);
+            u.restore_simulation_ticks(day*crate::climate::DAY_TICKS);
+            for c in &mut u.cells[10..] {c.species=Species::Wall;}
+            u.cells[0]=Cell{species:Species::Steam,ra:110,rb:crate::climate::HUMID_VAPOR,clock:0};
+            let water=u.ecology_stats()[25];
+            step(&mut u);
+            assert_eq!(u.climate.humidity_at(0,0),expected);
+            assert_eq!(u.ecology_stats()[25],water);
         }
     }
 
