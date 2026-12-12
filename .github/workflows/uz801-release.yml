@@ -30,6 +30,8 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
+      - name: Rust thermal unit tests
+        run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Build
         run: pnpm run build
       - name: Validate static output
@@ -173,6 +175,7 @@ jobs:
               await wp.goto(url); await ready(wp,450);
               const firstId = new URL(wp.url()).searchParams.get('world');
               await marker(wp);
+              await wp.evaluate(()=>{window.u.heat_brush(100,100,1,60);});
               await openMenu(wp);
               await wp.locator('.world-save').click();
               await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
@@ -204,8 +207,33 @@ jobs:
               await wp.locator('.world-save').click();
               await wp.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
               if(await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('Persistent snapshot lost after restart');
+              if(await wp.evaluate(()=>window.u.temperature_at(100,100))!==80) throw Error('Thermal snapshot lost after browser restart');
               await ctx.close();
               console.log('Independent worlds, actual saved cells and browser restart persistence passed');
+              const thermal = await browser.newPage({ viewport:{width:390,height:844}, hasTouch:true, isMobile:true, locale:'en-US' });
+              await thermal.goto(url); await ready(thermal,450);
+              for(const name of ['Steam','Heat','Cool','Temp']) if(!await thermal.locator('[data-species='+name+']').count()) throw Error('Missing thermal palette '+name);
+              // Enclose a water cell; test actual heat and phase through persisted data.
+              const result=await thermal.evaluate(()=>{
+                window.UI.pause(); const u=window.u,s=window.species;
+                for(let x=98;x<=102;x++) for(let y=98;y<=102;y++) if(x!==100||y!==100) u.paint(x,y,1,s.Wall);
+                u.paint(100,100,1,s.Water);
+                u.heat_brush(100,100,1,300);
+                for(let i=0;i<2;i++) u.tick();
+                return {temp:u.temperature_at(100,100)};
+              });
+              if(result.temp<90) throw Error('Thermal field failed to retain heating '+JSON.stringify(result));
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              if(await cell(thermal)!==await thermal.evaluate(()=>window.species.Steam)) throw Error('Boiling did not produce steam');
+              await closeMenu(thermal);
+              await thermal.locator('[data-species=Temp]').tap();
+              const b=await thermal.locator('#sand-canvas').boundingBox();
+              await thermal.touchscreen.tap(b.x+b.width*100.5/450,b.y+b.height*100.5/450);
+              if(!(await thermal.locator('.element-description').innerText()).includes('°C')) throw Error('Temperature probe failed');
+              await thermal.close();
+              console.log('Steam, thermal field and touch temperature probe passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
