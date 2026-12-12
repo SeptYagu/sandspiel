@@ -171,12 +171,14 @@ mod tests {
     #[test]
     #[ignore]
     fn predator_encounter_calibration() {
+        let (mut baseline_catches,mut routed_catches)=(0,0);
         for seed in [16u32,73,191] {
-            for (stride,sight) in [(1u32,4i32),(1,7),(8,4),(8,7)] {
+            for (stride,sight,route) in [(1u32,4i32,false),(1,7,false),(1,7,true),(8,7,false),(8,7,true)] {
                 let mut s=Scenario::new(40,26);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_animal_cost_stride=stride;
                 s.u.test_predator_sight=sight;
+                s.u.test_predator_route=route;
                 for x in 0..40{s.set(x,25,Species::Wall);}
                 s.soil(0,19,40,25,6,7);
                 // Standing forage runs along the surface, with occasional
@@ -190,12 +192,17 @@ mod tests {
                     s.run(super::super::climate::DAY_TICKS/24);
                     assert_eq!(ledger,s.u.ecology_stats()[25..=26]);
                     if matches!(hour,1|3|6|12|24) {
-                        println!("ENCOUNTER seed={seed} stride={stride} sight={sight} hour={hour} counts={:?} events={:?}",
+                        println!("ENCOUNTER seed={seed} stride={stride} sight={sight} routed={route} hour={hour} counts={:?} events={:?}",
                             [s.count(Species::Mite),s.count(Species::Predator)],s.u.test_fauna_tally);
                     }
                 }
+                if stride==1&&sight==7 {
+                    if route {routed_catches+=s.u.test_fauna_tally[1];}
+                    else {baseline_catches+=s.u.test_fauna_tally[1];}
+                }
             }
         }
+        assert!(routed_catches>baseline_catches,"matched default-energy route did not improve catches: {routed_catches} vs {baseline_catches}");
     }
 
     /// Fixed, independently seeded outdoor basins; moisture is varied without

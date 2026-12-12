@@ -129,6 +129,8 @@ pub struct Universe {
     #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
+    test_predator_route: bool,
+    #[cfg(test)]
     test_fauna_tally: [u32; 6],
 }
 
@@ -673,7 +675,9 @@ impl Universe {
             #[cfg(test)]
             test_animal_cost_stride:1,
             #[cfg(test)]
-            test_predator_sight:4,
+            test_predator_sight:7,
+            #[cfg(test)]
+            test_predator_route:true,
             #[cfg(test)]
             test_fauna_tally:[0;6],
         }

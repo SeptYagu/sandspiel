@@ -68,7 +68,7 @@ fn move_to(u:&mut Universe,i:usize,j:usize) {
 }
 fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let mut best=None;let mut d=99;
-    let radius=4i32;
+    let radius=if s==Species::Predator&&!threat {7i32}else{4i32};
     #[cfg(test)]
     let radius=if s==Species::Predator&&!threat {u.test_predator_sight}else{radius};
     for dx in -radius..=radius {for dy in -radius..=radius {
@@ -78,6 +78,39 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
         if if threat {t==Species::Predator||hazard(t)}else{food(s,t)} {d=dist;best=Some((x+dx,y+dy));}
     }}best
 }
+// Only a predator with local scent gets a route search. Match the actual
+// one-cell motion and gravity/obstacle rules; targets behind a solid barrier
+// must not attract it to a permanently blocked edge.
+fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    const R:i32=7;
+    const W:usize=(2*R+1) as usize;
+    let mut queue=[(0i32,0i32,usize::MAX);W*W];
+    let mut visited=[false;W*W];
+    queue[0]=(x,y,usize::MAX);
+    visited[(R as usize)*W+R as usize]=true;
+    let mut head=0;
+    let mut end=1;
+    while head<end {
+        let (cx,cy,first)=queue[head];head+=1;
+        if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
+            return Some(first);
+        }
+        let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
+        for &(dx,dy) in ADJ.iter().cycle().skip(offset).take(8) {
+            if falling&&(dx!=0||dy!=1){continue;}
+            let (a,b)=(cx+dx,cy+dy);
+            let (rx,ry)=(a-x,b-y);
+            if rx.abs()+ry.abs()>R||!safe(u,a,b)||(dy<0&&!support(u,a,b)&&!support(u,cx,cy)){continue;}
+            let key=((rx+R) as usize)*W+(ry+R) as usize;
+            if visited[key]{continue;}
+            visited[key]=true;
+            let j=index(u,a,b).unwrap();
+            queue[end]=(a,b,if first==usize::MAX{j}else{first});end+=1;
+        }
+    }
+    None
+}
+
 fn drinkable(u:&Universe,i:usize)->bool {
     let c=u.cells[i];
     c.species==Species::Water||(c.species==Species::Soil&&c.rb>0&&u.temperatures[i]>0)
@@ -184,7 +217,16 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     }
 
     let thirsty=water(a.rb)==0&&a.ra>25;
-    let target=food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None});
+    #[cfg(test)]
+    let use_route=u.test_predator_route;
+    #[cfg(not(test))]
+    let use_route=true;
+    let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
+        if let Some(j)=hunt_step(u,x,y,offset) {move_to(u,i,j);return;}
+        if thirsty {nearby_water(u,x,y)}else{None}
+    } else {
+        food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
+    };
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -211,6 +253,21 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn hunt_routes_around_cover_but_ignores_sealed_prey() {
+        let mut u=Universe::new(12,6);
+        for x in 0..12 {
+            let i=u.get_index(x,5);u.cells[i]=cell(Species::Wall,0,0,0);
+        }
+        let place=|u:&mut Universe,x,y,s|{let i=u.get_index(x,y);u.cells[i]=cell(s,60,0,0);};
+        place(&mut u,3,4,Species::Predator);place(&mut u,7,4,Species::Mite);
+        place(&mut u,4,4,Species::Wall);
+        let hop=hunt_step(&u,3,4,0).expect("predator should climb over the low obstacle");
+        assert_eq!(hop,u.get_index(4,3));
+        for y in 0..5 {place(&mut u,4,y,Species::Wall);}
+        assert_eq!(hunt_step(&u,3,4,0),None);
+    }
+
     #[test]
     fn moving_animal_keeps_its_age_and_natural_death_returns_resources(){
         let mut u=Universe::new(3,1);
