@@ -59,20 +59,25 @@ fn transport_pair(u:&mut Universe,source:usize,dest:usize,vertical:bool) {
 /// Caller already runs this at an ecology step. Connectivity storage is
 /// derived; no persisting pointers or introducing a separate save register.
 pub fn transport(u:&mut Universe) {
+    let positions:Vec<_>=(0..u.cells.len()).filter(|&i|tissue(u.cells[i].species)).collect();
+    transport_at(u,&positions);
+}
+pub(super) fn transport_at(u:&mut Universe,positions:&[usize]) {
+    if positions.is_empty(){return;}
     let (w,h)=(u.width as usize,u.height as usize);
-    let mut positions=Vec::new();
-    let mut queue=Vec::new();
-    for i in 0..u.cells.len() {
+    // Grass has finished its flood fill, so the same workspace is free.
+    let mut queue=std::mem::take(&mut u.root_queue);
+    queue.clear();
+    for &i in positions {
         let s=u.cells[i].species;
-        if !tissue(s){continue;}
-        positions.push(i);
         if s==Species::TreeRoot&&edges(i/h,i%h,w,h).iter().flatten().any(|&j|
             matches!(u.cells[j].species,Species::Soil|Species::Organic)) {
             queue.push(i);
         }
     }
-    if positions.is_empty(){return;}
-    let mut connected=vec![false;u.cells.len()];
+    let mut connected=std::mem::take(&mut u.rooted_plants);
+    connected.resize(u.cells.len(),false);
+    connected.fill(false);
     for &root in &queue{connected[root]=true;}
     let mut cursor=0;
     while cursor<queue.len() {
@@ -83,7 +88,7 @@ pub fn transport(u:&mut Universe) {
             }
         }
     }
-    for i in positions {
+    for &i in positions {
         if !connected[i]{dead(u,i);continue;}
         let d=edges(i/h,i%h,w,h);
         if let Some(j)=d[3] {transport_pair(u,i,j,true);}
@@ -97,6 +102,8 @@ pub fn transport(u:&mut Universe) {
             u.cells[i].rb=pack(w,n);
         }
     }
+    u.root_queue=queue;
+    u.rooted_plants=connected;
 }
 
 pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {

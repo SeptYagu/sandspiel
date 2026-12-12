@@ -247,6 +247,49 @@ mod tests {
     }
 
     #[test]
+    fn calm_and_driven_weather_match_full_scans_across_resets() {
+        let (mut a,mut b)=(new(47),new(47));
+        for u in [&mut a,&mut b] {
+            // Even a small bias in calm RGBA8 values matters when a
+            // natural wind lies just below a particle threshold.
+            u.winds.fill(Wind{dx:128,dy:128,pressure:0,density:0});
+            u.confirm_calm_wind();
+            u.climate.wind_x.fill(7);
+            u.climate.wind_y.fill(-9);
+            u.paint(5,4,4,Species::Gas);
+            u.paint(18,8,5,Species::Steam);
+            u.paint(28,9,3,Species::Cloud);
+            u.paint(17,31,9,Species::Soil);
+            u.paint(18,25,3,Species::Plant);
+            u.paint(25,14,3,Species::Predator);
+            u.paint(22,15,3,Species::Mite);
+            u.paint(2,21,3,Species::TreeLeaf);
+            u.push_undo();
+        }
+        for tick in 0..160 {
+            for u in [&mut a,&mut b] {
+                if tick==24 {
+                    u.winds();
+                    assert!(!u.calm_gpu);
+                    prime_comparison(u);
+                    u.confirm_calm_wind();
+                    assert!(!u.calm_gpu);
+                }
+                if tick==40 {u.reset();}
+                if tick==48 {assert!(u.pop_undo());u.confirm_calm_wind();}
+            }
+            a.tick_engine::<true,true,false>();
+            b.tick();
+            assert_eq!(a.cells,b.cells,"cell drift at {tick}");
+            assert_eq!(a.temperatures,b.temperatures);
+            assert_eq!(a.birth,b.birth);
+            assert_eq!(a.weather_checkpoint(),b.weather_checkpoint());
+            assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+            assert_eq!(a.burns,b.burns);
+        }
+    }
+
+    #[test]
     fn very_low_fire_energy_expires_without_wraparound() {
         let mut u=new(16);
         for x in 2..14 {
@@ -276,21 +319,26 @@ mod tests {
     #[test]
     #[ignore]
     fn perf_inert_dispatch_comparison() {
-        compare::<false,true>("PERF03");
-        compare::<true,false>("HEAT_AND_SOURCES");
+        compare::<false,true,true>("PERF03");
+        compare::<true,false,true>("HEAT_AND_SOURCES");
+        compare::<true,true,false>("ECO_WORK");
     }
 
-    fn compare<const SKIP:bool,const FAST:bool>(label:&str) {
+    fn compare<const SKIP:bool,const FAST:bool,const LOCAL:bool>(label:&str) {
         let (mut baseline_sum,mut candidate_sum)=(0.0,0.0);
         for size in [300,450] {
             for (a,b) in bench_worlds(size).into_iter().zip(bench_worlds(size)) {
                 let (mut previous,mut candidate)=(a.universe,b.universe);
-                for _ in 0..48 {previous.tick_engine::<SKIP,FAST>();candidate.tick_dispatch::<true>();}
+                if !LOCAL && a.name!="fire" {
+                    previous.confirm_calm_wind();
+                    candidate.confirm_calm_wind();
+                }
+                for _ in 0..48 {previous.tick_engine::<SKIP,FAST,LOCAL>();candidate.tick_dispatch::<true>();}
                 check_load(a.name, &previous);
                 check_load(b.name, &candidate);
                 let (mut base,mut next)=(Vec::new(),Vec::new());
                 for i in 0..100 {
-                    let mut old=||{let start=Instant::now();previous.tick_engine::<SKIP,FAST>();base.push(start.elapsed())};
+                    let mut old=||{let start=Instant::now();previous.tick_engine::<SKIP,FAST,LOCAL>();base.push(start.elapsed())};
                     let mut new=||{let start=Instant::now();candidate.tick_dispatch::<true>();next.push(start.elapsed())};
                     if i%2==0 {old();new();} else {new();old();}
                 }

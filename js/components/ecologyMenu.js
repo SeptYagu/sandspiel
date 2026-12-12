@@ -37,8 +37,9 @@ export default class EcologyMenu extends React.Component {
   state={data:null,rows:[]};
   refresh=()=>{
     const u=this.props.universe;
-    sampleEcology(u);
-    this.setState({data:census(u),rows:observationHistory()});
+    const data=census(u);
+    sampleEcology(u,false,data);
+    this.setState({data,rows:observationHistory()});
   };
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}

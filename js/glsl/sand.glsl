@@ -31,7 +31,10 @@ void main() {
   float hue = 0.0;
   float saturation = 0.6;
   float lightness = 0.3 + data.g * 0.5;
-  float noise = snoise3(vec3(floor(uv * resolution / dpi), t * 0.05));
+  float noise = 0.0;
+  if (type == 3 || type == 6 || type == 8 || type == 12 || type == 20 || type == 21) {
+    noise = snoise3(vec3(floor(uv * resolution / dpi), t * 0.05));
+  }
   float a = 1.0;
 
   if (type == 0) {

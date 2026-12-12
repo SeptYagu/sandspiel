@@ -10,6 +10,7 @@ mod undo;
 mod thermal;
 mod climate;
 mod soil;
+mod ecology_work;
 mod botany;
 mod fauna;
 mod lifecycle;
@@ -113,11 +114,15 @@ pub struct Universe {
     winds: Vec<Wind>,
     burns: Vec<Wind>,
     fluid_source: bool,
+    calm_gpu: bool,
     generation: u8,
     rng: SimulationRandom,
     climate: weather::Climate,
     rooted_plants: Vec<bool>,
     root_queue: Vec<usize>,
+    ecology_work: ecology_work::Work,
+    weather_work: weather::Scratch,
+    ambient: Vec<i16>,
     #[cfg(test)]
     life_trial: Option<lifetime::Trial>,
     #[cfg(test)]
@@ -472,6 +477,10 @@ impl Universe {
     /// Weather readout for the panel: cloud cover %, the dampest surface air
     /// (%), wind x and y (bias 126), the share of the cloud deck precipitating
     /// (0..100) and the vapor cell count.
+    // The panel already knows the steam count from the same census.
+    pub fn weather_from_census(&self,vapor:u32)->Vec<i32> {
+        weather::summary_with_vapor(self,vapor as i32).to_vec()
+    }
     pub fn weather_summary(&self) -> Vec<i32> {
         weather::summary(self).to_vec()
     }
@@ -557,8 +566,17 @@ impl Universe {
         self.cells.as_ptr()
     }
 
-    pub fn winds(&self) -> *const Wind {
+    pub fn winds(&mut self) -> *const Wind {
+        // The JS solver asks for this view before every GPU write.
+        self.calm_gpu=false;
         self.winds.as_ptr()
+    }
+
+    pub fn confirm_calm_wind(&mut self) {
+        // Even the lightest particle needs >5 units. Use the actual GPU
+        // bytes, since RGBA8 quantization of still air can vary.
+        self.calm_gpu=self.winds.iter().all(|v|
+            v.dx.abs_diff(126)<=5 && v.dy.abs_diff(126)<=5);
     }
 
     // CPU weather affects particles directly. Only set_fluid injects
@@ -693,12 +711,16 @@ impl Universe {
             next_undo_id: 0,
             burns,
             fluid_source:false,
+            calm_gpu:false,
             winds,
             generation: 0,
             rng,
             climate: weather::Climate::new(width as usize, height as usize),
             rooted_plants: Vec::new(),
             root_queue: Vec::new(),
+            ecology_work: Default::default(),
+            weather_work: Default::default(),
+            ambient: Vec::new(),
             #[cfg(test)]
             life_trial: None,
             #[cfg(test)]
@@ -738,35 +760,32 @@ impl Universe {
     }
 
     fn tick_dispatch<const SKIP: bool>(&mut self) {
-        self.tick_engine::<SKIP,true>();
+        self.tick_engine::<SKIP,true,true>();
     }
 
-    fn tick_engine<const SKIP:bool,const FAST:bool>(&mut self) {
+    fn tick_engine<const SKIP:bool,const FAST:bool,const LOCAL:bool>(&mut self) {
         // A nonempty source grid is consumed only by the GPU. No particle
         // reads it, so clear it in one pass, and only when written last tick.
         if FAST && self.fluid_source {
             self.burns.fill(Wind{dx:0,dy:0,pressure:0,density:0});
         }
         self.fluid_source=false;
-        for x in 0..self.width {
-            for y in 0..self.height {
-                let cell = self.get_cell(x, y);
-                // These cells cannot move in wind. Preserve the scan order for
-                // all other cells and read live neighbor updates as before.
-                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
-                    continue;
+        if LOCAL && self.calm_gpu {
+            // Climate wind is added only to these three airborne materials.
+            // Keep live reads and the original scan order for moving cells.
+            if self.climate.wind_x.iter().chain(&self.climate.wind_y).any(|&v|v!=0) {
+                for x in 0..self.width {
+                    for y in 0..self.height {
+                        let cell=self.get_cell(x,y);
+                        if matches!(cell.species,Species::Steam|Species::Cloud|Species::Gas) {
+                            let wind=self.get_wind(x,y);
+                            Universe::blow_wind(cell,wind,SandApi{universe:self,x,y});
+                        }
+                    }
                 }
-                let wind = self.get_wind(x, y);
-                Universe::blow_wind(
-                    cell,
-                    wind,
-                    SandApi {
-                        universe: self,
-                        x,
-                        y,
-                    },
-                )
             }
+        } else {
+            self.apply_wind::<SKIP>();
         }
         self.generation = self.generation.wrapping_add(1);
         for x in 0..self.width {
@@ -805,11 +824,25 @@ impl Universe {
         if self.thermal_tick % 2 == 0 { thermal::run::<FAST>(self); }
         if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
         if self.thermal_tick % 8 == 0 {
+            if LOCAL {ecology_work::step(self);return;}
             soil::step(self);
             botany::transport(self);
             woodland::transport(self);
             climate::step(self);
             fauna::step(self);
+        }
+    }
+
+    fn apply_wind<const SKIP:bool>(&mut self) {
+        for x in 0..self.width {
+            for y in 0..self.height {
+                let cell=self.get_cell(x,y);
+                if SKIP && matches!(cell.species,Species::Empty|Species::Wall|Species::Cloner|Species::Plant) {
+                    continue;
+                }
+                let wind=self.get_wind(x,y);
+                Universe::blow_wind(cell,wind,SandApi{universe:self,x,y});
+            }
         }
     }
 

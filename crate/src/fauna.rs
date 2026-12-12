@@ -285,7 +285,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if let Some(j)=best {if target.is_some()||u.rng.gen_range(0..3)==0 {move_to(u,i,j);}}
 }
 pub fn step(u:&mut Universe) {
-    for y in (0..u.height).rev(){for k in 0..u.width {
+    step_rows(u,0..u.height);
+}
+pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<i32>) {
+    for y in rows.rev(){for k in 0..u.width {
         let x=if (u.thermal_tick/8)%2==0{k}else{u.width-1-k};update(u,x,y);
     }}
 }

@@ -451,6 +451,7 @@ function startFluid({ universe }) {
   })();
 
   let needsDisplay = false;
+  let uploadedSources = false;
 
   // multipleSplats(parseInt(Math.random() * 20) + 5);
 
@@ -479,7 +480,7 @@ function startFluid({ universe }) {
   let calmReady = false;
   function reset() {
     readWind.discard();
-    active = calmReady = false;
+    active = calmReady = uploadedSources = false;
     windGesture = null;
     splatStack.length = 0;
     // The write targets are overwritten in full before use. Clear burns
@@ -504,14 +505,11 @@ function startFluid({ universe }) {
     }
     winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
 
-    burnsData = new Uint8Array(
-      memory.buffer,
-      universe.burns(),
-      width * height * 4
-    );
-
-    let cell_pointer = universe.cells();
-    cellsData = new Uint8Array(memory.buffer, cell_pointer, width * height * 4);
+    const sources = universe.has_fluid_source();
+    if (burnsData.buffer !== memory.buffer) {
+      burnsData = new Uint8Array(memory.buffer, universe.burns(), width * height * 4);
+      cellsData = new Uint8Array(memory.buffer, universe.cells(), width * height * 4);
+    }
 
     // resizeCanvas();
 
@@ -549,18 +547,12 @@ function startFluid({ universe }) {
     blit(velocity.write[1]);
     velocity.swap();
 
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      width,
-      height,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      burnsData
-    );
+    // Upload the falling edge once so old fire never injects again.
+    if (sources || uploadedSources) {
+      gl.bindTexture(gl.TEXTURE_2D, burns[0]);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,burnsData);
+      uploadedSources = sources;
+    }
 
     gl.bindTexture(gl.TEXTURE_2D, cells[0]);
     gl.texSubImage2D(
@@ -754,6 +746,7 @@ function startFluid({ universe }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
     if (readWind(winds) && !active) {
+      universe.confirm_calm_wind();
       calmReady = true;
       readWind.discard();
     }

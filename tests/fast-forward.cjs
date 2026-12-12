@@ -61,7 +61,10 @@ module.exports = async (browser,url)=>{
           for(let x=0;x<u.width();x++)for(let y=0;y<u.height();y++){
             if(u.species_at(x,y))cells.push(x,y,...u.spot_report(x,y));
           }
-          return {cells,stats:[...u.ecology_stats()],rng:[...u.simulation_random_state()],
+          const stats=[...u.ecology_stats()];
+          const summary=u.weather_from_census(stats[species.Steam]);
+          if (String(summary)!==String(u.weather_summary())) throw Error("weather census mismatch");
+          return {cells,stats,rng:[...u.simulation_random_state()],
             weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()};
         });
         assert(result.stats[25]>0);

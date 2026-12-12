@@ -92,8 +92,10 @@ pub(super) fn run<const COLUMNS:bool>(u:&mut Universe) {
     let ticks=u.simulation_ticks;
     // The atmospheric target only depends on the row, so compute it once per
     // step instead of once per cell: the altitude term is a division.
-    let mut ambient=Vec::with_capacity(h);
-    for y in 0..h { ambient.push(super::climate::ambient_at_time(y, h, ticks)); }
+    let offset=super::climate::ambient_at_time(0,h,ticks)-super::climate::ambient_at(0,h);
+    let ambient=&mut u.ambient;
+    ambient.clear();
+    for y in 0..h { ambient.push(super::climate::ambient_at(y,h)+offset); }
     let tick=u.thermal_tick;
     if COLUMNS {
         // Columns are contiguous. Pair slices once per column, avoiding a
@@ -101,7 +103,7 @@ pub(super) fn run<const COLUMNS:bool>(u:&mut Universe) {
         if h==0 { return; }
         for (x,(cells,temps)) in u.cells.chunks_exact_mut(h)
             .zip(u.temperatures.chunks_exact_mut(h)).enumerate() {
-            for (y,((c,t),&air)) in cells.iter_mut().zip(temps).zip(&ambient).enumerate() {
+            for (y,((c,t),&air)) in cells.iter_mut().zip(temps).zip(ambient.iter()).enumerate() {
                 phase_change(c,t,air,x*h+y,tick);
             }
         }

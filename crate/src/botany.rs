@@ -99,6 +99,10 @@ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
 }
 pub fn transport(u:&mut Universe) {
+    let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+    transport_at(u,&plants);
+}
+pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
     let (w,h)=(u.width as usize,u.height as usize);
     // Seed the flood fill with real substrate contacts. Explore only living
     // tissue reachable through face connections; a floating loop cannot keep
@@ -108,17 +112,14 @@ pub fn transport(u:&mut Universe) {
     rooted.resize(u.cells.len(),false);
     rooted.fill(false);
     queue.clear();
-    let mut has_plants=false;
-    for x in 0..w {for y in 0..h {
-        let i=x*h+y;
-        if u.cells[i].species!=Species::Plant {continue;}
-        has_plants=true;
+    for &i in plants {
+        let (x,y)=(i/h,i%h);
         let edges=near(x,y,w,h);
         if edges[..3].iter().flatten().any(|&j|matches!(u.cells[j].species,Species::Soil|Species::Organic)) {
             rooted[i]=true;
             queue.push(i);
         }
-    }}
+    }
     let mut head=0;
     while head<queue.len() {
         let i=queue[head];
@@ -130,20 +131,20 @@ pub fn transport(u:&mut Universe) {
             }
         }
     }
-    if has_plants {
+    if queue.len()!=plants.len() {
         // Detachment precedes resource delivery and growth. All severed
         // tissue becomes litter together, retaining its water and minerals.
         // New litter cannot support a different fragment in the same step.
-        for i in 0..u.cells.len() {
-            if !rooted[i]&&u.cells[i].species==Species::Plant {die(u,i);}
+        for &i in plants {
+            if !rooted[i] {die(u,i);}
         }
     }
     let has_roots=!queue.is_empty();
     u.rooted_plants=rooted;
     u.root_queue=queue;
     if !has_roots {return;}
-    for x in 0..w {for y in 0..h {
-        let i=x*h+y;
+    for &i in plants {
+        let (x,y)=(i/h,i%h);
         if u.cells[i].species!=Species::Plant {continue;}
         if y+1<h {move_reserves(u,i,i+1,true);}
         if x+1<w {move_reserves(u,i,i+h,false);}
@@ -171,7 +172,7 @@ pub fn transport(u:&mut Universe) {
             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
             u.cells[i].rb=pack(a,b);
         }
-    }}
+    }
 }
 fn fungus_water_source(u:&Universe,j:usize)->bool {
     let c=u.cells[j];

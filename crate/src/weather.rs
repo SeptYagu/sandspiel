@@ -149,6 +149,14 @@ impl Climate {
     }
 }
 
+// Temporary counts do not belong in the saved climate or undo stack.
+#[derive(Default)]
+pub(super) struct Scratch {
+    vapor:Vec<u32>,
+    cloud:Vec<u32>,
+    mean_temp:Vec<i32>,
+}
+
 /// Recompute the coarse field. One pass over the grid every `INTERVAL` ticks.
 pub fn step(u: &mut Universe) {
     let w = u.width as usize;
@@ -157,19 +165,25 @@ pub fn step(u: &mut Universe) {
     let (bw, bh) = (u.climate.blocks_w, u.climate.blocks_h);
     if bw == 0 || bh == 0 { return; }
 
-    let mut vapor = vec![0u32; bw * bh];
-    let mut cloud = vec![0u32; bw * bh];
-    let mut air = vec![0u32; bw * bh];
+    let Scratch{vapor,cloud,mean_temp}=&mut u.weather_work;
+    vapor.resize(bw*bh,0);
+    cloud.resize(bw*bh,0);
+    mean_temp.resize(bw,0);
+    vapor.fill(0);
+    cloud.fill(0);
+    mean_temp.fill(0);
+    let air=&mut u.climate.air;
+    air.fill(0);
     // The first ground cell in each column is that column's driving surface.
     // Averaging whole blocks would drown the land/water contrast in sky, and
     // using it only at the ground row would leave the air above without a
     // gradient, so every block inherits the surface below its columns.
-    let mut surface = vec![20i32; w];
-    let mut seen = vec![false; w];
-    let mut surface_air = vec![0u32; bw * bh];
+    let surface_air=&mut u.climate.surface_air;
+    surface_air.fill(0);
 
     for x in 0..w {
         let bx = x / BLOCK;
+        let mut surface=None;
         for y in 0..h {
             let i = x * h + y;
             let b = bx * bh + y / BLOCK;
@@ -180,29 +194,26 @@ pub fn step(u: &mut Universe) {
                 Species::Empty | Species::Gas => { air[b] += 1; }
                 _ => {}
             }
-            if !seen[x] && !matches!(c.species, Species::Empty | Species::Gas | Species::Steam | Species::Cloud) {
-                seen[x] = true;
-                surface[x] = u.temperatures[i] as i32;
+            if surface.is_none() && !matches!(c.species, Species::Empty | Species::Gas | Species::Steam | Species::Cloud) {
+                surface=Some(u.temperatures[i] as i32);
                 if y > 0 { surface_air[bx * bh + (y - 1) / BLOCK] += 1; }
             }
         }
+        mean_temp[bx]+=surface.unwrap_or(20);
     }
-
-    let mut acc = vec![0i32; bw * bh];
-    for x in 0..w {
-        let bx = x / BLOCK;
-        for by in 0..bh { acc[bx * bh + by] += surface[x]; }
+    // All heights inherit the same surface temperature at this x.
+    for (bx,t) in mean_temp.iter_mut().enumerate() {
+        *t/=(w-bx*BLOCK).min(BLOCK) as i32;
     }
-    let mean_temp: Vec<i32> = (0..bw * bh).map(|b| {
-        // The last block has only 12 columns at 300 and 2 at 450.
-        let columns = (w - (b / bh) * BLOCK).min(BLOCK);
-        acc[b] / columns as i32
-    }).collect();
-    u.climate.air.copy_from_slice(&air);
-    u.climate.surface_air.copy_from_slice(&surface_air);
     u.climate.cloud_cells = cloud.iter().sum();
 
     // Cloud cover and humidity.
+    let capacity=match super::climate::season_at(u.simulation_ticks) {
+        super::climate::Season::Summer=>1000,
+        super::climate::Season::Autumn=>850,
+        super::climate::Season::Winter=>600,
+        super::climate::Season::Spring=>RH_SATURATION,
+    };
     for b in 0..bw * bh {
         // Cover is the share of this block's air that is cloud, not of its
         // whole area: a thin cloud over a tall sky would otherwise round to
@@ -213,12 +224,6 @@ pub fn step(u: &mut Universe) {
         // Warm air carries more vapor before the same parcel reads as humid.
         // This is still the model's vapor fraction, not a thermodynamic RH,
         // but the seasonal capacity prevents winter from behaving like summer.
-        let capacity=match super::climate::season_at(u.simulation_ticks) {
-            super::climate::Season::Summer=>1000,
-            super::climate::Season::Autumn=>850,
-            super::climate::Season::Winter=>600,
-            super::climate::Season::Spring=>RH_SATURATION,
-        };
         let saturated = if air[b] == 0 { 0 } else { (vapor[b] * capacity / air[b]).min(100) as u8 };
         // A block that is already raining reads as very humid.
         u.climate.humidity[b] = saturated.max(u.climate.cloud[b].min(100));
@@ -236,26 +241,18 @@ pub fn step(u: &mut Universe) {
         }
     }
 
-    // Wind from horizontal and vertical temperature contrast. Surface air
-    // flows toward the warmer column (it is rising there); a warm block sends
-    // air upward. The result is smoothed so the field drifts instead of
-    // flickering with every update.
-    for by in 0..bh {
-        for bx in 0..bw {
+    // All blocks above a surface share the horizontal temperature contrast.
+    for bx in 0..bw {
+        let here = mean_temp[bx];
+        let left = if bx > 0 { mean_temp[bx-1] } else { here };
+        let right = if bx+1 < bw { mean_temp[bx+1] } else { here };
+        let target_x = ((right - left) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
+        for by in 0..bh {
             let b = bx * bh + by;
-            let here = mean_temp[b];
-            let left = if bx > 0 { mean_temp[(bx - 1) * bh + by] } else { here };
-            let right = if bx + 1 < bw { mean_temp[(bx + 1) * bh + by] } else { here };
-            let below = if by + 1 < bh { mean_temp[bx * bh + by + 1] } else { here };
-            let above = if by > 0 { mean_temp[bx * bh + by - 1] } else { here };
-
-            let target_x = ((right - left) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
-            // Warmer below than above means the block is convecting upward;
-            // `y` grows downward, so upward is negative.
-            let target_y = (-(below - above) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
-
+            // The surface-only model has no vertical gradient. Preserve the
+            // decay of any vertical wind already stored in the checkpoint.
             u.climate.wind_x[b] = ((u.climate.wind_x[b] as i32 * 3 + target_x as i32) / 4) as i16;
-            u.climate.wind_y[b] = ((u.climate.wind_y[b] as i32 * 3 + target_y as i32) / 4) as i16;
+            u.climate.wind_y[b] = ((u.climate.wind_y[b] as i32 * 3) / 4) as i16;
             // Keep the smoothed field usable: the particle thresholds start at
             // 5 units, so a field that rounds to zero everywhere would never
             // move a cloud.
@@ -296,6 +293,11 @@ pub fn peak_wind(u: &Universe) -> i32 {
 }
 
 pub fn summary(u: &Universe) -> [i32; 7] {
+    let vapor=u.cells.iter().filter(|x|x.species==Species::Steam).count() as i32;
+    summary_with_vapor(u,vapor)
+}
+
+pub(super) fn summary_with_vapor(u:&Universe,vapor:i32)->[i32;7] {
     let c = &u.climate;
     if c.cloud.is_empty() { return [0, 0, 126, 126, 0, 0, 0]; }
     let n = c.cloud.len() as i32;
@@ -320,7 +322,6 @@ pub fn summary(u: &Universe) -> [i32; 7] {
     let snow = if c.precipitation == 0 { 0 } else {
         (c.snow as i32 * 100 / c.precipitation as i32).min(100)
     };
-    let vapor = u.cells.iter().filter(|x| x.species == Species::Steam).count() as i32;
     [cloud, humidity, 126 + wx, 126 + wy, precipitation, vapor, snow]
 }
 

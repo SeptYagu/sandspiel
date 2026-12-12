@@ -121,7 +121,7 @@ pub fn step(u: &mut Universe) {
             let i = x*h+y;
             let species = u.cells[i].species;
             match species {
-                Species::Empty | Species::Gas => {},
+                Species::Empty | Species::Gas => continue,
                 Species::Steam if u.cells[i].rb == HUMID_VAPOR => {
                     let t = &mut u.temperatures[i];
                     let diff = *t - ambient_at_time(y,h,u.simulation_ticks);

@@ -272,7 +272,10 @@ function decodeBirth(encoded,size) {
 }
 
 function validateHeat(heat, size) {
-  if (!(heat instanceof Int16Array) || heat.length !== size*size || heat.some(t=>t < -100 || t > 1400)) throw Error("Invalid thermal snapshot");
+  if (!(heat instanceof Int16Array) || heat.length !== size*size) throw Error("Invalid thermal snapshot");
+  for (let i=0;i<heat.length;i++) {
+    if (heat[i] < -100 || heat[i] > 1400) throw Error("Invalid thermal snapshot");
+  }
   return heat;
 }
 function decodeHeat(encoded, size) {

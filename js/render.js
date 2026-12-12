@@ -24,14 +24,13 @@ let startWebGL = ({ canvas, universe, isSnapshot = false }) => {
     uniforms: {
       t: ({ tick }) => tick,
       data: () => {
-        // if (cell_pointer != universe.cells()) {
-        //   console.log(cell_pointer);
-        // }
-        cell_pointer = universe.cells();
-        cells = new Uint8Array(memory.buffer, cell_pointer, width * height * 4);
-        // }
-
-        return dataTexture({ width, height, data: cells });
+        const pointer = universe.cells();
+        if (cells.buffer !== memory.buffer || pointer !== cell_pointer) {
+          cell_pointer = pointer;
+          cells = new Uint8Array(memory.buffer, pointer, width * height * 4);
+        }
+        dataTexture.subimage({ width, height, data: cells });
+        return dataTexture;
       },
       resolution: ({ viewportWidth, viewportHeight }) => [
         viewportWidth,

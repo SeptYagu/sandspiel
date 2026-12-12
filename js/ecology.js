@@ -18,7 +18,7 @@ export function rewindObservation(u) {
 }
 export function census(u) {
   const s=u.ecology_stats();
-  const w=u.weather_summary();
+  const w=u.weather_from_census(s[Species.Steam]);
   // The legacy history columns keep their grass-only meaning. Slots 25/26
   // are resource totals, so woody counts start two slots after their IDs.
   const [treeSeeds,roots,stems,leaves]=s.subarray(27,31);
@@ -33,12 +33,17 @@ export function census(u) {
     weather:{ cloud:w[0], humidity:w[1]<0?null:w[1], windX:w[2]-126, windY:w[3]-126, rain:w[4], vapor:w[5], snow:w[6]||0,
       peakX:peak[0]-126, peakY:peak[1]-126 } };
 }
-export function sampleEcology(u, force=false) {
+export function sampleEcology(u, force=false, data=null) {
   const tick=u.simulation_ticks();
   const last=history[history.length-1];
   if(!force && last && tick-last[0]<SAMPLE_TICKS && tick>=last[0])return;
-  const c=census(u);
-  const row=[c.ticks,c.plants,c.mites,c.predators,c.fungi,c.seeds,c.water,c.minerals];
+  // History needs eight numbers, not the panel's wind and season summary.
+  let row;
+  if (data) row=[tick,data.plants,data.mites,data.predators,data.fungi,data.seeds,data.water,data.minerals];
+  else {
+    const s=u.ecology_stats();
+    row=[tick,s[Species.Plant],s[Species.Mite],s[Species.Predator],s[Species.Fungus],s[Species.Seed],s[25],s[26]];
+  }
   if(last && tick<last[0])history=[];
   else if(last && tick===last[0])history.pop();
   history.push(row);
