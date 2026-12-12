@@ -249,7 +249,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     if a>0 {a-=1;w=1;}
                     // Shoots share the founder's age. Only a new seed
                     // begins a distinct cohort; growing a branch is not rejuvenation.
-                    if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
+                    if species==Species::Plant {u.birth[j]=u.birth[i];} else {
+                        lifecycle::born(u,j);
+                        #[cfg(test)] { u.test_herb_seed_births+=1; }
+                    }
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
                 }

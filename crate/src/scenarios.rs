@@ -579,14 +579,15 @@ mod tests {
     #[test]
     fn watered_bed_becomes_a_persistent_meadow() {
         let mut s = planting_bed(15, 8);
-        let mut peak_seed = 0usize;
         for day in 0..2 {
             for _ in 0..4 { s.run(2400); }
             let plant = s.count(Species::Plant);
-            peak_seed = peak_seed.max(s.count(Species::Seed));
             assert!(plant > 20, "day {} has only {} plant cells", day + 1, plant);
         }
-        assert!(peak_seed > 0, "no seed was produced for the next generation");
+        // Count births, not seeds visible at two day boundaries: germination
+        // can consume the seed before either snapshot. Original hand-planted
+        // seeds cannot satisfy this counter.
+        assert!(s.u.test_herb_seed_births > 0, "no actual seed birth in the next generation");
     }
 
     /// A regularly watered bed keeps a living meadow for three days, which is
