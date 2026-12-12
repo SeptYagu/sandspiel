@@ -128,7 +128,15 @@ async function migrate() {
     if (!saved) continue;
     const fixedId = "legacy-" + size;
     if (!(await read("worlds", fixedId))) {
-      const bytes = decode(saved.cells, size);
+      let bytes;
+      try {
+        bytes = decode(saved.cells, size);
+      } catch (error) {
+        // A damaged old tab draft is independent of valid IndexedDB worlds.
+        // Keep it intact for possible recovery, but do not block the world list.
+        console.warn("Ignored unreadable legacy world draft:", error.message);
+        continue;
+      }
       await putNew(tr("Recovered " + size, "恢复世界 " + size), size, bytes, fixedId);
     }
     // Do not discard legacy data until a durable world exists.

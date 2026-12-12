@@ -216,6 +216,60 @@ mod tests {
         }
     }
 
+    fn prime_comparison(u: &mut Universe) {
+        for x in 0..u.width {
+            for y in 0..u.height {
+                let i=(x*u.height+y) as usize;
+                if (x+2*y)%13==0 {
+                    u.winds[i]=Wind{dx:208,dy:218,pressure:80,density:0};
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn inert_dispatch_matches_existing_physics_with_wind() {
+        for (a,b) in bench_worlds(48).into_iter().zip(bench_worlds(48)) {
+            let (mut previous,mut candidate)=(a.universe,b.universe);
+            prime_comparison(&mut previous);prime_comparison(&mut candidate);
+            for _ in 0..128 {
+                previous.tick_dispatch::<false>();
+                candidate.tick_dispatch::<true>();
+            }
+            assert_eq!(previous.cells,candidate.cells,"{}",a.name);
+            assert_eq!(previous.temperatures,candidate.temperatures,"{}",a.name);
+            assert_eq!(previous.burns,candidate.burns,"{}",a.name);
+            assert_eq!(previous.ecology_stats(),candidate.ecology_stats(),"{}",a.name);
+            assert_eq!(previous.simulation_ticks(),candidate.simulation_ticks(),"{}",a.name);
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn perf_inert_dispatch_comparison() {
+        let (mut baseline_sum,mut candidate_sum)=(0.0,0.0);
+        for size in [300,450] {
+            for (a,b) in bench_worlds(size).into_iter().zip(bench_worlds(size)) {
+                let (mut previous,mut candidate)=(a.universe,b.universe);
+                for _ in 0..48 {previous.tick_dispatch::<false>();candidate.tick_dispatch::<true>();}
+                let (mut base,mut next)=(Vec::new(),Vec::new());
+                for i in 0..100 {
+                    let mut old=||{let start=Instant::now();previous.tick_dispatch::<false>();base.push(start.elapsed())};
+                    let mut new=||{let start=Instant::now();candidate.tick_dispatch::<true>();next.push(start.elapsed())};
+                    if i%2==0 {old();new();} else {new();old();}
+                }
+                let (b50,b95)=stats(base);
+                let (n50,n95)=stats(next);
+                println!("PERF03 {size} {}: base {b50:.0}/{b95:.0} us; candidate {n50:.0}/{n95:.0} us",a.name);
+                baseline_sum+=b50;candidate_sum+=n50;
+                assert!(n50<=b50*1.12,"meaningful per-scene regression: {size} {}",a.name);
+                assert_eq!(previous.cells,candidate.cells,"{}",a.name);
+                assert_eq!(previous.temperatures,candidate.temperatures,"{}",a.name);
+            }
+        }
+        assert!(candidate_sum<baseline_sum*0.97,"no measurable aggregate gain: {baseline_sum:.0} → {candidate_sum:.0} us");
+    }
+
     /// A coarse guard so a regression that doubles the tick cost is noticed by
     /// the normal test run on the development machine. The bound is deliberately
     /// loose: it catches accidents, not hardware differences.

@@ -2,22 +2,11 @@ import { Species } from "../crate/pkg/sandtable";
 
 // Each row: simulation tick, plant, mite, predator, fungus, seed,
 // free+stored water, modeled mineral units. History is per world.
-export const DAY_TICKS = 9600;
-export const SAMPLE_TICKS = 120;
-export const MAX_SAMPLES = 240;
+import { DAY_TICKS, SAMPLE_TICKS, validTicks, retainHistory } from "./observation-history.mjs";
+export { DAY_TICKS, SAMPLE_TICKS, MAX_SAMPLES, validTicks } from "./observation-history.mjs";
 let history = [];
-export function validTicks(n) {
-  return Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
-}
-export function cleanHistory(rows, ticks) {
-  if (!Array.isArray(rows) || !validTicks(ticks)) return [];
-  const out = [];
-  for (const r of rows.slice(-MAX_SAMPLES)) {
-    if (!Array.isArray(r) || r.length !== 8 || r.some(n=>!validTicks(n)) ||
-        r[0] > ticks || (out.length && r[0] <= out[out.length-1][0])) continue;
-    out.push(r.slice());
-  }
-  return out;
+export function cleanHistory(rows,ticks) {
+  return retainHistory(rows,ticks).map(row=>row.slice());
 }
 export function restoreObservation(u, ticks=0, rows=[]) {
   u.restore_simulation_ticks(validTicks(ticks) ? ticks : 0);
@@ -50,7 +39,7 @@ export function sampleEcology(u, force=false) {
   if(last && tick<last[0])history=[];
   else if(last && tick===last[0])history.pop();
   history.push(row);
-  if(history.length>MAX_SAMPLES)history.splice(0,history.length-MAX_SAMPLES);
+  history=retainHistory(history,tick);
 }
 export function observationSnapshot(u) {
   sampleEcology(u,true);

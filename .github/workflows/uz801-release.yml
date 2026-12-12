@@ -31,9 +31,11 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
-        run: node tests/worldgen.mjs && node tests/data-overlay.cjs
+        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
+      - name: Compare inert particle dispatch on the same runner
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output
@@ -210,6 +212,9 @@ jobs:
                 });
                 localStorage.setItem('sandspiel-recovery:'+id,JSON.stringify({
                   at:meta.updatedAt+1,revision:meta.revision,writer:meta.writer,format:5,cells:''
+                }));
+                sessionStorage.setItem('yagu-sand-canvas-v1-300x300',JSON.stringify({
+                  cols:300,rows:300,cells:''
                 }));
               });
               await wp.reload();

@@ -226,66 +226,7 @@ impl Universe {
         }
     }
     pub fn tick(&mut self) {
-        // let mut next = self.cells.clone();
-        // let dx = self.winds[(self.width * self.height / 2) as usize].dx;
-        // let js: JsValue = (dx).into();
-        // console::log_2(&"dx: ".into(), &js);
-
-        for x in 0..self.width {
-            for y in 0..self.height {
-                let cell = self.get_cell(x, y);
-                let wind = self.get_wind(x, y);
-                Universe::blow_wind(
-                    cell,
-                    wind,
-                    SandApi {
-                        universe: self,
-                        x,
-                        y,
-                    },
-                )
-            }
-        }
-        self.generation = self.generation.wrapping_add(1);
-        for x in 0..self.width {
-            let scanx = if self.thermal_tick % 2 == 0 {
-                self.width - (1 + x)
-            } else {
-                x
-            };
-
-            for y in 0..self.height {
-                let idx = self.get_index(scanx, y);
-                let cell = self.get_cell(scanx, y);
-
-                self.burns[idx] = Wind {
-                    dx: 0,
-                    dy: 0,
-                    pressure: 0,
-                    density: 0,
-                };
-                Universe::update_cell(
-                    cell,
-                    SandApi {
-                        universe: self,
-                        x: scanx,
-                        y,
-                    },
-                );
-            }
-        }
-
-        self.generation = self.generation.wrapping_add(1);
-        self.thermal_tick = self.thermal_tick.wrapping_add(1);
-        self.simulation_ticks = self.simulation_ticks.saturating_add(1);
-        if self.thermal_tick % 2 == 0 { thermal::step(self); }
-        if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
-        if self.thermal_tick % 8 == 0 {
-            soil::step(self);
-            botany::transport(self);
-            climate::step(self);
-            fauna::step(self);
-        }
+        self.tick_dispatch::<true>();
     }
 
     pub fn seed_initial_simulation(&mut self, seed: u32) {
@@ -649,6 +590,75 @@ impl Universe {
     fn get_wind(&self, x: i32, y: i32) -> Wind {
         let i = self.get_index(x, y);
         return self.winds[i];
+    }
+
+    fn tick_dispatch<const SKIP: bool>(&mut self) {
+        for x in 0..self.width {
+            for y in 0..self.height {
+                let cell = self.get_cell(x, y);
+                // These cells cannot move in wind. Preserve the scan order for
+                // all other cells and read live neighbor updates as before.
+                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Cloner) {
+                    continue;
+                }
+                let wind = self.get_wind(x, y);
+                Universe::blow_wind(
+                    cell,
+                    wind,
+                    SandApi {
+                        universe: self,
+                        x,
+                        y,
+                    },
+                )
+            }
+        }
+        self.generation = self.generation.wrapping_add(1);
+        for x in 0..self.width {
+            let scanx = if self.thermal_tick % 2 == 0 {
+                self.width - (1 + x)
+            } else {
+                x
+            };
+
+            for y in 0..self.height {
+                let idx = self.get_index(scanx, y);
+                let cell = self.get_cell(scanx, y);
+
+                self.burns[idx] = Wind {
+                    dx: 0,
+                    dy: 0,
+                    pressure: 0,
+                    density: 0,
+                };
+                // Animals still take their separate ecology pass. The other
+                // skips have no per-particle behavior. Burn data is cleared
+                // even for skipped cells so the flame texture cannot linger.
+                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Mite | Species::Predator) {
+                    continue;
+                }
+                Universe::update_cell(
+                    cell,
+                    SandApi {
+                        universe: self,
+                        x: scanx,
+                        y,
+                    },
+                );
+            }
+        }
+
+        self.generation = self.generation.wrapping_add(1);
+        self.thermal_tick = self.thermal_tick.wrapping_add(1);
+        self.simulation_ticks = self.simulation_ticks.saturating_add(1);
+        if self.thermal_tick % 2 == 0 { thermal::step(self); }
+        if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
+        if self.thermal_tick % 8 == 0 {
+            soil::step(self);
+            botany::transport(self);
+            climate::step(self);
+            fauna::step(self);
+        }
     }
 
     fn blow_wind(cell: Cell, mut wind: Wind, mut api: SandApi) {
