@@ -77,6 +77,10 @@ if (!selfHosted && "serviceWorker" in navigator) {
 }
 
 let universe, width, height, fluid, drawSand;
+let dataRevision = 0;
+function markDataChanged() {
+  dataRevision++;
+}
 const canvas = document.getElementById("sand-canvas");
 
 async function initialize() {
@@ -111,11 +115,11 @@ async function initialize() {
       stepSimulation();
     }
     drawSand();
-    if(drawData && window.UI) drawData(window.UI.state.dataLayer,performance.now(),report=>window.UI.setState({dataSummary:report}));
+    if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}));
     window.animationId = requestAnimationFrame(renderLoop);
   };
   renderLoop();
-  if (!isBench && !restored) boot(width, height);
+  if (!isBench && !restored) boot(width, height, markDataChanged);
 }
 initialize().catch(error => {
   console.error("Game initialization failed", error);
@@ -125,6 +129,7 @@ initialize().catch(error => {
 
 function stepSimulation() {
   universe.tick();
+  markDataChanged();
   fluid.update();
   if(!isBench)sampleEcology(universe);
 }
@@ -136,6 +141,8 @@ function reset() {
   fluid.update();
 
   universe.reset();
+  // Undo and import also call reset, then update cells synchronously.
+  markDataChanged();
 }
 
 document.addEventListener("keydown", function (event) {
@@ -155,4 +162,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset, stepSimulation };
+export { canvas, width, height, universe, reset, stepSimulation, markDataChanged };

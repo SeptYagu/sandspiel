@@ -1,4 +1,4 @@
-import { height, universe, width } from "./index.js";
+import { height, universe, width, markDataChanged } from "./index.js";
 import { sizeMap } from "./components/ui";
 const canvas = document.getElementById("sand-canvas");
 
@@ -148,11 +148,11 @@ const paint = (event) => {
   const y = Math.max(0, Math.min(Math.floor(canvasTop), height - 1));
   const selected = window.UI.state.selectedElement;
   if (selected === -1) return;
-  if (selected === -2 || selected === -3) { universe.heat_brush(x, y, sizeMap[window.UI.state.size], selected === -2 ? 60 : -60); return; }
-  universe.paint(
-    x,
-    y,
-    sizeMap[window.UI.state.size],
-    window.UI.state.selectedElement
-  );
+  const size = sizeMap[window.UI.state.size];
+  if (selected === -2 || selected === -3) {
+    universe.heat_brush(x, y, size, selected === -2 ? 60 : -60);
+  } else {
+    universe.paint(x, y, size, selected);
+  }
+  markDataChanged();
 };

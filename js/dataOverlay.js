@@ -83,15 +83,31 @@ export function createDataOverlay(u,sand){
   const scratch=document.createElement("canvas");scratch.width=w;scratch.height=h;
   const sc=scratch.getContext("2d"),pixels=sc.createImageData(w,h);
   const field=new Float32Array(w*h);
-  let active="",last=-Infinity,previousSummary="";
-  return (id,now,onSummary)=>{
+  // Resize the displayed layer without re-scanning the simulation grid.
+  const fit = () => {
+    const rect = sand.getBoundingClientRect();
+    canvas.style.width = rect.width + "px";
+    canvas.style.height = rect.height + "px";
+  };
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(fit);
+    observer.observe(sand);
+  } else {
+    window.addEventListener("resize", fit);
+    window.addEventListener("deviceorientation", fit);
+  }
+
+  let active="",last=-Infinity,previousSummary="",lastRevision=-1;
+  return (id,now,revision,onSummary)=>{
     const m=metricById(id);
     if(!m){if(active){canvas.style.display="none";canvas.dataset.metric="";active="";previousSummary="";}return;}
-    if(active!==id||now-last>=250){
-      if(active!==id)previousSummary="";
-      const rect=sand.getBoundingClientRect();
-      canvas.style.width=rect.width+"px";canvas.style.height=rect.height+"px";
-      canvas.style.display="block";last=now;active=id;
+    if(active!==id||(revision!==lastRevision && now-last>=250)){
+      if(active!==id){
+        previousSummary="";
+        fit();
+        canvas.style.display="block";
+      }
+      last=now;active=id;lastRevision=revision;
       const summary=readField(u,m,field);
       const step=niceStep(m,summary.max-summary.min);
       const paths=new Map(),boundary=new Path2D();

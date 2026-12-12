@@ -4,7 +4,7 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function boot(width, height) {
+async function boot(width, height, onChange) {
   //   for (let r = 0; r <= width * 1.7; r += 28) {
   //     for (let s = 6; s >= 1; s -= 1) {
   //       let rr = r - s * 4;
@@ -36,6 +36,7 @@ async function boot(width, height) {
     //   Math.random() * 6 + 10,
     //   Species.Sand
     // );
+    onChange();
     if (window.stopboot) return;
     await sleep(16);
   }
@@ -46,6 +47,7 @@ async function boot(width, height) {
       6,
       Species.Seed
     );
+    onChange();
     if (window.stopboot) return;
 
     await sleep(180);
