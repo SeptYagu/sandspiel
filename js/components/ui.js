@@ -638,7 +638,7 @@ class Index extends React.Component {
         )}
 
         </div>
-        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} chooseLayer={id=>this.setState({dataLayer:id,dataSummary:null,ecologyMenuOpen:false})} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
+        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null,ecologyMenuOpen:false}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
         {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>
