@@ -1,0 +1,334 @@
+//! Coarse weather field: relative humidity, cloud cover and the wind that the
+//! temperature field itself drives.
+//!
+//! Nothing here invents water. Evaporation still happens cell by cell in the
+//! climate pass; this module only reads what is already in the air and decides
+//! how it is organised: how humid a block is, how much of it is cloud, and
+//! which way the air is moving because one block is warmer than the next.
+use super::{Species, Universe};
+
+/// Coarse block size. A 16x16 block is 1/256 of a 300 map, so the pass costs
+/// a single scan every `INTERVAL` ticks instead of a solver per tick.
+pub const BLOCK: usize = 16;
+/// Ticks between weather updates. 64 ticks is 1/150 of a day.
+pub const INTERVAL: u32 = 64;
+
+/// Vapor fraction that counts as fully saturated: about an eighth of a
+/// block's air being vapor. A block is never all vapor, so 100/air would
+/// never report humidity at all.
+const RH_SATURATION: u32 = 800;
+/// Wind per degree of horizontal temperature contrast, before smoothing.
+const WIND_GAIN: i32 = 10;
+/// Cap so a hot fire does not become a hurricane in the weather field.
+const WIND_MAX: i32 = 80;
+
+#[derive(Clone, Default)]
+pub struct Climate {
+    pub blocks_w: usize,
+    pub blocks_h: usize,
+    /// Relative humidity per block, 0..100.
+    pub humidity: Vec<u8>,
+    /// Cloud cover per block, 0..100.
+    pub cloud: Vec<u8>,
+    /// Wind per block in the same biased units as `Wind` (126 = calm), so the
+    /// particle pass can add it to the GPU field without rescaling.
+    pub wind_x: Vec<i16>,
+    pub wind_y: Vec<i16>,
+    /// Cloud cells that turned into rain since the last update.
+    pub rain: u32,
+    /// Total cloud cells in the world, so rain can be reported as the share of
+    /// the cloud deck that is actually precipitating.
+    pub cloud_cells: u32,
+    /// Air cells per block, so the summary can weight humid air instead of
+    /// averaging over solid ground that can never be humid.
+    pub air: Vec<u32>,
+    /// Columns whose lowest air cell sits in this block. Surface humidity is
+    /// averaged over these blocks only: a weather station measures the air
+    /// just above the ground, not the whole sky.
+    pub surface_air: Vec<u32>,
+}
+
+impl Climate {
+    pub fn new(width: usize, height: usize) -> Climate {
+        let bw = (width + BLOCK - 1) / BLOCK;
+        let bh = (height + BLOCK - 1) / BLOCK;
+        Climate {
+            blocks_w: bw,
+            blocks_h: bh,
+            humidity: vec![0; bw * bh],
+            cloud: vec![0; bw * bh],
+            wind_x: vec![0; bw * bh],
+            wind_y: vec![0; bw * bh],
+            rain: 0,
+            cloud_cells: 0,
+            air: vec![0; bw * bh],
+            surface_air: vec![0; bw * bh],
+        }
+    }
+
+    fn block_of(&self, x: usize, y: usize) -> usize {
+        (x / BLOCK) * self.blocks_h + (y / BLOCK)
+    }
+
+    /// Wind this block adds to the GPU field. Calm blocks add nothing.
+    pub fn wind_at(&self, x: usize, y: usize) -> (i16, i16) {
+        if self.wind_x.is_empty() { return (0, 0); }
+        let i = self.block_of(x.min(self.blocks_w * BLOCK - 1), y.min(self.blocks_h * BLOCK - 1));
+        (self.wind_x[i], self.wind_y[i])
+    }
+
+    /// Diagnostic: block humidity, air and wind, for tracing the field.
+    /// Diagnostic view of one block: humidity, air, wind x, wind y, cloud.
+    #[cfg(test)]
+    pub fn surface_debug(&self, b: usize) -> Vec<i32> {
+        if b >= self.humidity.len() { return vec![]; }
+        vec![self.humidity[b] as i32, self.air[b] as i32, self.wind_x[b] as i32, self.wind_y[b] as i32, self.cloud[b] as i32]
+    }
+
+    /// Rain wets the air it falls through, so a shower reads as humid at the
+    /// surface instead of dry air sitting under a wet cloud.
+    pub fn soak(&mut self, x: usize, y: usize, value: u8) {
+        let b = self.block_of(x, y);
+        if value > self.humidity[b] { self.humidity[b] = value; }
+    }
+
+    pub fn cloud_at(&self, x: usize, y: usize) -> u8 {
+        if self.cloud.is_empty() { return 0; }
+        self.cloud[self.block_of(x.min(self.blocks_w * BLOCK - 1), y.min(self.blocks_h * BLOCK - 1))]
+    }
+
+    pub fn humidity_at(&self, x: usize, y: usize) -> u8 {
+        if self.humidity.is_empty() { return 0; }
+        self.humidity[self.block_of(x.min(self.blocks_w * BLOCK - 1), y.min(self.blocks_h * BLOCK - 1))]
+    }
+
+    /// Dew point approximation: humid air condenses while still warm, dry air
+    /// only when it is genuinely cold. This is what makes "saturation" matter
+    /// instead of a fixed altitude rule.
+    pub fn dew_point(humidity: u8) -> i16 {
+        8 + (humidity as i16 * 16) / 100
+    }
+}
+
+/// Recompute the coarse field. One pass over the grid every `INTERVAL` ticks.
+pub fn step(u: &mut Universe) {
+    let w = u.width as usize;
+    let h = u.height as usize;
+    if w == 0 || h == 0 { return; }
+    let (bw, bh) = (u.climate.blocks_w, u.climate.blocks_h);
+    if bw == 0 || bh == 0 { return; }
+
+    let mut vapor = vec![0u32; bw * bh];
+    let mut cloud = vec![0u32; bw * bh];
+    let mut air = vec![0u32; bw * bh];
+    // The first ground cell in each column is that column's driving surface.
+    // Averaging whole blocks would drown the land/water contrast in sky, and
+    // using it only at the ground row would leave the air above without a
+    // gradient, so every block inherits the surface below its columns.
+    let mut surface = vec![20i32; w];
+    let mut seen = vec![false; w];
+    let mut surface_air = vec![0u32; bw * bh];
+
+    for x in 0..w {
+        let bx = x / BLOCK;
+        for y in 0..h {
+            let i = x * h + y;
+            let b = bx * bh + y / BLOCK;
+            let c = u.cells[i];
+            match c.species {
+                Species::Steam if c.rb == super::climate::HUMID_VAPOR => { vapor[b] += 1; air[b] += 1; }
+                Species::Cloud => { cloud[b] += 1; air[b] += 1; }
+                Species::Empty | Species::Gas => { air[b] += 1; }
+                _ => {}
+            }
+            if !seen[x] && !matches!(c.species, Species::Empty | Species::Gas | Species::Steam | Species::Cloud) {
+                seen[x] = true;
+                surface[x] = u.temperatures[i] as i32;
+                if y > 0 { surface_air[bx * bh + (y - 1) / BLOCK] += 1; }
+            }
+        }
+    }
+
+    let mut acc = vec![0i32; bw * bh];
+    for x in 0..w {
+        let bx = x / BLOCK;
+        for by in 0..bh { acc[bx * bh + by] += surface[x]; }
+    }
+    let mean_temp: Vec<i32> = (0..bw * bh).map(|b| acc[b] / BLOCK as i32).collect();
+    u.climate.air.copy_from_slice(&air);
+    u.climate.surface_air.copy_from_slice(&surface_air);
+    u.climate.cloud_cells = cloud.iter().sum();
+
+    // Cloud cover and humidity.
+    for b in 0..bw * bh {
+        // Cover is the share of this block's air that is cloud, not of its
+        // whole area: a thin cloud over a tall sky would otherwise round to
+        // zero and the panel would report a clear sky while it is clouding
+        // over. Rounded half up so one cloud cell in a small sky reads as 1%.
+        let sky = air[b].max(1);
+        u.climate.cloud[b] = (((cloud[b] * 200 + sky) / (2 * sky)).min(100)) as u8;
+        let saturated = if air[b] == 0 { 0 } else { (vapor[b] * RH_SATURATION / air[b]).min(100) as u8 };
+        // A block that is already raining reads as very humid.
+        u.climate.humidity[b] = saturated.max(u.climate.cloud[b].min(100));
+    }
+
+    // Humid air aloft keeps the ground damp. One downward mixing pass makes a
+    // raining sky read as humid at the surface instead of dry air sitting under
+    // a wet cloud; it is a coarse stand-in for turbulent mixing.
+    for by in (1..bh).rev() {
+        for bx in 0..bw {
+            let above = u.climate.humidity[bx * bh + by - 1] as u32;
+            let here = &mut u.climate.humidity[bx * bh + by];
+            let mixed = (above * 3 / 4) as u8;
+            if mixed > *here { *here = mixed; }
+        }
+    }
+
+    // Wind from horizontal and vertical temperature contrast. Surface air
+    // flows toward the warmer column (it is rising there); a warm block sends
+    // air upward. The result is smoothed so the field drifts instead of
+    // flickering with every update.
+    for by in 0..bh {
+        for bx in 0..bw {
+            let b = bx * bh + by;
+            let here = mean_temp[b];
+            let left = if bx > 0 { mean_temp[(bx - 1) * bh + by] } else { here };
+            let right = if bx + 1 < bw { mean_temp[(bx + 1) * bh + by] } else { here };
+            let below = if by + 1 < bh { mean_temp[bx * bh + by + 1] } else { here };
+            let above = if by > 0 { mean_temp[bx * bh + by - 1] } else { here };
+
+            let target_x = ((right - left) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
+            // Warmer below than above means the block is convecting upward;
+            // `y` grows downward, so upward is negative.
+            let target_y = (-(below - above) * WIND_GAIN / 2).clamp(-WIND_MAX, WIND_MAX) as i16;
+
+            u.climate.wind_x[b] = ((u.climate.wind_x[b] as i32 * 3 + target_x as i32) / 4) as i16;
+            u.climate.wind_y[b] = ((u.climate.wind_y[b] as i32 * 3 + target_y as i32) / 4) as i16;
+            // Keep the smoothed field usable: the particle thresholds start at
+            // 5 units, so a field that rounds to zero everywhere would never
+            // move a cloud.
+            if target_x != 0 && u.climate.wind_x[b] == 0 {
+                u.climate.wind_x[b] = target_x.signum();
+            }
+        }
+    }
+
+    u.climate.rain = 0;
+}
+
+/// Readouts for the panel: cloud cover %, humidity %, wind (bias 126), rain
+/// intensity 0..100, and the number of vapor cells in the air.
+/// Vector of the strongest block in the field, in `summary` units (bias 126).
+/// The block average cancels opposing flows, so a calm mean does not mean calm
+/// air: a lake breeze shows up as a strong peak next to the shore.
+pub fn peak_wind_vector(u: &Universe) -> [i32; 2] {
+    let c = &u.climate;
+    let mut best = [0i32, 0i32];
+    let mut best_mag = 0i32;
+    for b in 0..c.wind_x.len() {
+        let (x, y) = (c.wind_x[b] as i32, c.wind_y[b] as i32);
+        let mag = x.abs() + y.abs();
+        if mag > best_mag {
+            best_mag = mag;
+            best = [x, y];
+        }
+    }
+    best
+}
+
+/// Magnitude of the strongest circulation anywhere in the field.
+pub fn peak_wind(u: &Universe) -> i32 {
+    let [x, y] = peak_wind_vector(u);
+    x.abs() + y.abs()
+}
+
+pub fn summary(u: &Universe) -> [i32; 6] {
+    let c = &u.climate;
+    if c.cloud.is_empty() { return [0, 0, 126, 126, 0, 0]; }
+    let n = c.cloud.len() as i32;
+    let cloud: i32 = c.cloud.iter().map(|v| *v as i32).sum::<i32>() / n;
+    // Report the dampest air that is actually touching the ground. Averaging
+    // over the whole column drowns a lake shore in the dry sky above it, and
+    // averaging over every surface block reports a bone-dry world as soon as
+    // one puddle evaporates.
+    let humidity: i32 = c.humidity.iter().zip(c.surface_air.iter())
+        .filter(|(_, a)| **a > 0)
+        .map(|(h, _)| *h as i32)
+        .max()
+        .unwrap_or(0);
+    let wx: i32 = c.wind_x.iter().map(|v| *v as i32).sum::<i32>() / n;
+    let wy: i32 = c.wind_y.iter().map(|v| *v as i32).sum::<i32>() / n;
+    // Share of the cloud deck that is precipitating, so a drizzle does not read
+    // as a downpour.
+    let rain = if c.cloud_cells == 0 { 0 } else {
+        (c.rain as i32 * 100 / c.cloud_cells as i32).min(100)
+    };
+    let vapor = u.cells.iter().filter(|x| x.species == Species::Steam).count() as i32;
+    [cloud, humidity, 126 + wx, 126 + wy, rain, vapor]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cell, Wind};
+
+    fn calm(u: &mut Universe) {
+        for wind in u.winds.iter_mut() {
+            *wind = Wind { dx: 126, dy: 126, pressure: 0, density: 0 };
+        }
+    }
+
+    /// A ground surface whose temperature differs left from right. Wind is
+    /// driven by the surface, so a world of pure air has nothing to drive it.
+    fn heated(u: &mut Universe, warm_left: bool) {
+        let (w, h) = (u.width as usize, u.height as usize);
+        for x in 0..w {
+            let warm = if warm_left { x < w / 2 } else { x >= w / 2 };
+            let i = u.get_index(x as i32, (h - 1) as i32);
+            u.cells[i] = Cell { species: Species::Soil, ra: 4, rb: 4, clock: 0 };
+            u.temperatures[i] = if warm { 40 } else { 10 };
+        }
+    }
+
+    #[test]
+    fn surface_air_flows_toward_the_warmer_block() {
+        let mut u = Universe::new(64, 64);
+        calm(&mut u);
+        heated(&mut u, false);
+        for _ in 0..8 { step(&mut u); }
+        // x=24 is in the cool half next to the warm half, so it must flow +x.
+        let (to_warm, _) = u.climate.wind_at(24, 32);
+        assert!(to_warm > 3, "no inflow next to a warm block: {}", to_warm);
+
+        let mut v = Universe::new(64, 64);
+        calm(&mut v);
+        heated(&mut v, true);
+        for _ in 0..8 { step(&mut v); }
+        // Mirror image: the warm half is on the left, so inflow goes -x.
+        let (to_warm_left, _) = v.climate.wind_at(40, 32);
+        assert!(to_warm_left < -3, "wind did not reverse with the heat: {}", to_warm_left);
+    }
+
+    #[test]
+    fn humidity_and_cloud_cover_follow_the_air_not_the_terrain() {
+        let mut u = Universe::new(32, 32);
+        calm(&mut u);
+        for x in 0..16 {
+            for y in 10..20 {
+                let i = u.get_index(x, y);
+            u.cells[i] = Cell { species: Species::Steam, ra: 110, rb: super::super::climate::HUMID_VAPOR, clock: 0 };
+            }
+        }
+        step(&mut u);
+        let wet = u.climate.humidity_at(4, 12);
+        let dry = u.climate.humidity_at(28, 12);
+        assert!(wet > dry, "humid air was not detected: {} vs {}", wet, dry);
+        assert_eq!(u.climate.cloud_at(4, 12), 0, "vapor is not cloud yet");
+    }
+
+    #[test]
+    fn dew_point_rises_with_humidity() {
+        assert!(Climate::dew_point(90) > Climate::dew_point(30));
+        assert!(Climate::dew_point(0) < 10);
+    }
+}

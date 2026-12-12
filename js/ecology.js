@@ -25,11 +25,15 @@ export function restoreObservation(u, ticks=0, rows=[]) {
 }
 export function census(u) {
   const s=u.ecology_stats();
+  const w=u.weather_summary();
+  const peak=u.wind_peak_vector();
   return { ticks:u.simulation_ticks(), light:u.daylight(), plants:s[Species.Plant],
     mites:s[Species.Mite], predators:s[Species.Predator], fungi:s[Species.Fungus],
     seeds:s[Species.Seed], soil:s[Species.Soil], organic:s[Species.Organic],
     liquid:s[Species.Water], vapor:s[Species.Steam], clouds:s[Species.Cloud],
-    ice:s[Species.Ice], water:s[25], minerals:s[26] };
+    ice:s[Species.Ice], water:s[25], minerals:s[26],
+    weather:{ cloud:w[0], humidity:w[1], windX:w[2]-126, windY:w[3]-126, rain:w[4], vapor:w[5],
+      peakX:peak[0]-126, peakY:peak[1]-126 } };
 }
 export function sampleEcology(u, force=false) {
   const tick=u.simulation_ticks();

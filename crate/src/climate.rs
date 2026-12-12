@@ -64,7 +64,19 @@ pub fn step(u: &mut Universe) {
                     let diff = *t - ambient_at_time(y,h,u.simulation_ticks);
                     // Moist air approaches the local atmospheric temperature.
                     if diff != 0 { *t -= if diff.abs() < 8 { diff.signum() } else { diff / 8 }; }
-                    if y < h/3 && *t <= 25 {
+                    // Condensation needs both a saturated parcel and a reason to
+                    // cool: rising into the cold upper air, or being trapped
+                    // under a solid lid where it cools in place. Humid air
+                    // reaches its dew point earlier than dry air.
+                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y));
+                    // Only a real lid traps moisture. A leaf is not a lid: if
+                    // plant tissue counted, every transpired unit would condense
+                    // straight back onto the plant and a drought could never
+                    // kill anything.
+                    let trapped = y > 0 && matches!(u.cells[i-1].species,
+                        Species::Wall | Species::Stone | Species::Soil | Species::Wood |
+                        Species::Sand | Species::Ice);
+                    if *t <= dew && (y < h/3 || trapped) {
                         u.cells[i].species = Species::Cloud;
                         u.cells[i].rb = 0;
                     }
@@ -74,11 +86,22 @@ pub fn step(u: &mut Universe) {
                     light = light.saturating_sub(18);
                     let age = u.cells[i].rb.saturating_add(1);
                     u.cells[i].rb = age;
-                    let threshold = 10 + u.cells[i].ra % 10;
+                    // A big cloud rains sooner than a lone wisp: droplets grow
+                    // by collecting neighbours, so density is the trigger.
+                    let mut packed = 0u16;
+                    for (dx,dy) in [(-1i32,0i32),(1,0),(0,-1),(0,1)].iter() {
+                        let nx=dx+ x as i32; let ny=dy+ y as i32;
+                        if nx>=0&&ny>=0&&(nx as usize)<w&&(ny as usize)<h &&
+                            u.cells[nx as usize*h+ny as usize].species==Species::Cloud { packed+=1; }
+                    }
+                    let threshold = 8u8 + (12/(1+packed)) as u8;
                     // A cloud releases existing droplets, never creates water.
                     if age >= threshold && (y+1 == h || u.cells[i+1].species != Species::Cloud) {
                         u.cells[i].species = Species::Water;
                         u.cells[i].rb = 0;
+                        u.climate.rain += 1;
+                        // The air this drop falls through is saturated.
+                        u.climate.soak(x, y, 95);
                     }
                 },
                 Species::Water => {
@@ -86,13 +109,21 @@ pub fn step(u: &mut Universe) {
                     if light >= 35 {
                         let t = &mut u.temperatures[i];
                         if *t >= 0 && *t < 30 { *t += 1; }
-                        if *t >= 15 && *t < 100 && y > 0 && u.cells[i-1].species == Species::Empty {
-                            let chance = if *t >= 25 { 16 } else { 32 };
-                            if u.rng.gen_range(0..chance) == 0 {
-                                u.cells[i].species = Species::Steam;
-                                u.cells[i].rb = HUMID_VAPOR;
-                                *t -= 2;
-                            }
+                    }
+                    // Evaporation is driven by the water's own heat, not only by
+                    // sunlight: a pond keeps evaporating after dark, just more
+                    // slowly. A hard temperature gate made the whole night (and
+                    // then the following day) completely dry once rain had
+                    // cooled the surface below it.
+                    if u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
+                        y > 0 && u.cells[i-1].species == Species::Empty {
+                        let chance = if u.temperatures[i] >= 25 { 8 }
+                            else if u.temperatures[i] >= 15 { 16 }
+                            else if light >= 35 { 32 } else { 80 };
+                        if u.rng.gen_range(0..chance) == 0 {
+                            u.cells[i].species = Species::Steam;
+                            u.cells[i].rb = HUMID_VAPOR;
+                            u.temperatures[i] -= 2;
                         }
                     }
                     if sun==0 && y>0 && u.cells[i-1].species==Species::Empty &&
@@ -109,6 +140,13 @@ pub fn step(u: &mut Universe) {
                     light = shade(light, u.cells[i].species);
                 },
                 Species::Soil => {
+                    // Sunlit ground absorbs solar energy while evaporation keeps
+                    // open water cooler. That horizontal contrast is what gives
+                    // the weather field something to blow along.
+                    if light >= 35 && y > 0 && u.cells[i-1].species == Species::Empty {
+                        let target = ambient_at_time(y,h,u.simulation_ticks) + 4;
+                        if u.temperatures[i] < target { u.temperatures[i] += 1; }
+                    }
                     // Moisture evaporates from sunlit soil into a free air cell.
                     if light >= 35 && y > 0 && u.cells[i].rb > 0 &&
                         u.temperatures[i] >= 15 && u.cells[i-1].species == Species::Empty &&

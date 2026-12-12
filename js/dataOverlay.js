@@ -12,16 +12,26 @@ export const metrics=[
  {id:"plantNutrients",en:"Plant nutrients",zh:"植物养分",color:"#7c9c14",rgb:[124,156,20],unit:"/14",lo:0,hi:14,step:2,mask:"plant",reg:"n"},
  {id:"animalEnergy",en:"Animal energy",zh:"动物能量",color:"#9a42c5",rgb:[154,66,197],unit:"/100",lo:0,hi:100,step:20,mask:"animal",reg:"a"},
  {id:"animalWater",en:"Animal water",zh:"动物水分",color:"#3254cc",rgb:[50,84,204],unit:"/4",lo:0,hi:4,step:1,mask:"animal",reg:"w"},
- {id:"animalNutrients",en:"Animal nutrients",zh:"动物养分",color:"#c24283",rgb:[194,66,131],unit:"/14",lo:0,hi:14,step:2,mask:"animal",reg:"n"}
+ {id:"animalNutrients",en:"Animal nutrients",zh:"动物养分",color:"#c24283",rgb:[194,66,131],unit:"/14",lo:0,hi:14,step:2,mask:"animal",reg:"n"},
+ // Air humidity is a block field in the simulation; solid cells are masked so
+ // ground is never painted as if it were dry air.
+ {id:"humidity",en:"Humidity",zh:"相对湿度",color:"#2f7fbf",rgb:[47,127,191],unit:"%",lo:0,hi:100,step:20,mask:"air"}
 ];
 export const metricById=id=>metrics.find(m=>m.id===id);
 function matches(m,s) {
-  return !m.mask || (m.mask==="soil"?s===Species.Soil:m.mask==="plant"?s===Species.Plant:s===Species.Mite||s===Species.Predator);
+  if(!m.mask)return true;
+  if(m.mask==="soil")return s===Species.Soil;
+  if(m.mask==="plant")return s===Species.Plant;
+  if(m.mask==="air")return s===Species.Empty||s===Species.Gas||s===Species.Steam||s===Species.Cloud;
+  return s===Species.Mite||s===Species.Predator;
 }
 function readField(u,m,field) {
   const w=u.width(),h=u.height();
   const cells=new Uint8Array(wasm.memory.buffer,u.cells(),w*h*4);
   const heat=m.id==="temperature"?new Int16Array(wasm.memory.buffer,u.temperatures(),w*h):null;
+  // Humidity is a coarse block field: one wasm call per refresh instead of one
+  // per cell.
+  const humid=m.id==="humidity"?u.weather_field():null;
   let min=Infinity,max=-Infinity,count=0;
   const daylight=u.daylight();
   for(let x=0;x<w;x++){
@@ -30,6 +40,7 @@ function readField(u,m,field) {
       const i=x*h+y,k=i*4,s=cells[k];
       let v=NaN;
       if(heat)v=heat[i];
+      else if(humid)v=matches(m,s)?humid[i]:NaN;
       else if(m.id==="light"){
         v=light;
         if(s===Species.Cloud)light=Math.max(0,light-18);

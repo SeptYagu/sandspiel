@@ -379,6 +379,18 @@ pub fn update_oil(cell: Cell, mut api: SandApi) {
 
 pub fn update_steam(cell: Cell, mut api: SandApi) {
     let dx = api.rand_dir_2();
+    // Evaporated moisture lingers in the boundary layer and drifts sideways
+    // before it climbs; hot steam from fire keeps rising at full speed. Without
+    // this the plume leaves the ground block within a few ticks and the surface
+    // air never reads as humid.
+    if cell.rb == super::climate::HUMID_VAPOR && !api.once_in(3) {
+        for x in [dx, -dx].iter().cloned() {
+            if api.get(x, 0).species == Species::Empty {
+                api.move_to(x, 0, cell, false);
+                return;
+            }
+        }
+    }
     for (x, y) in [(0, -1), (dx, -1), (-dx, -1), (dx, 0), (-dx, 0)].iter().cloned() {
         if api.get(x, y).species == Species::Empty {
             api.move_to(x, y, cell, false);

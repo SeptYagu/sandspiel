@@ -62,6 +62,28 @@ impl Scenario {
 
 }
 
+/// A lake beside a sunlit shore, the ECO-00C experiment: the only input is
+/// sunlight. Differential heating, evaporation, cloud and rain have to appear
+/// on their own or the weather model is not causal.
+pub fn lake_and_shore(water_rows: usize, shore_water: u8) -> Scenario {
+    let (w, h) = (64usize, 64usize);
+    let mut s = Scenario::new(w, h);
+    for x in 0..w {
+        s.set(x, h - 1, Species::Wall);
+        s.set(x, h - 2, Species::Wall);
+    }
+    // Left half is open water, right half is bare soil at the same height.
+    // `soil` takes (water, fertility): the shore can be damp or bone dry, and
+    // the dry control must not start with stored water it never had.
+    s.soil(w / 2, h - 2 - 6, w, h - 2, shore_water, super::soil::INITIAL_FERTILITY);
+    for x in 0..w / 2 {
+        for k in 0..water_rows {
+            s.set(x, h - 3 - k, Species::Water);
+        }
+    }
+    s
+}
+
 /// The experiment reported in docs/REQUIREMENTS.md ECO-00A: a flat bed of
 /// soil with seeds resting on the surface and a fixed amount of water.
 /// `depth` soil rows sit on a wall floor; `water_rows` water cells cover it.
@@ -241,6 +263,52 @@ mod tests {
         assert!(grazed * 2 < ungrazed, "grazers did not suppress the colony: {} vs {}", grazed, ungrazed);
     }
 
+    /// ECO-00C: with nothing but sunlight, a lake and a shore must produce
+    /// evaporation, natural wind, cloud, rain and a clearing sky on their own.
+    #[test]
+    fn weather_cycles_from_sunlight_alone() {
+        let mut s = lake_and_shore(10, 2);
+        let water0 = s.u.ecology_stats()[25];
+        let (mut vapor, mut cloud, mut rain, mut cleared) = (false, false, false, false);
+        let mut wind = 0i32;
+        let mut humid = 0i32;
+        for _ in 0..(9600 * 2 / 8) {
+            s.run(8);
+            let sum = s.u.weather_summary();
+            vapor |= sum[5] > 0;
+            cloud |= sum[0] > 0;
+            rain |= sum[4] > 0;
+            wind = wind.max(s.u.wind_peak());
+            humid = humid.max(sum[1]);
+            // Overcast has to be able to clear without anyone touching it.
+            cleared |= s.u.simulation_ticks() > 3200 && sum[0] == 0;
+            assert_eq!(s.u.ecology_stats()[25], water0, "water changed at tick {}", s.u.simulation_ticks());
+        }
+        assert!(vapor, "nothing evaporated from the lake");
+        assert!(cloud, "vapor never condensed into cloud");
+        assert!(rain, "clouds never released rain");
+        assert!(cleared, "the sky never cleared");
+        assert!(wind >= 8, "no natural wind strong enough to move vapor: {}", wind);
+        // The panel reads surface air, so a lake has to register as humid even
+        // though the sky above it is dry.
+        assert!(humid > 5, "surface air never turned humid: {}%", humid);
+    }
+
+    /// The control: no water means no evaporation, so no cloud and no rain.
+    /// Sunlight may still drive wind off the dry ground.
+    #[test]
+    fn dry_world_never_makes_cloud_or_rain() {
+        let mut s = lake_and_shore(0, 0);
+        for _ in 0..(9600 * 2 / 8) {
+            s.run(8);
+            let sum = s.u.weather_summary();
+            assert_eq!(sum[5], 0, "vapor appeared without water");
+            assert_eq!(sum[0], 0, "cloud appeared without water");
+            assert_eq!(sum[4], 0, "rain appeared without water");
+            assert_eq!(sum[1], 0, "humid air appeared without water");
+        }
+    }
+
     /// The meadow test must not hide a resource leak: water and mineral units
     /// are checked while the bed is soaked and after the grass is established.
     #[test]
@@ -322,7 +390,11 @@ mod tests {
             assert_eq!(st[26], nutrient0, "minerals leaked during drought");
         }
         assert!(peak > 0, "a light watering never sprouted anything");
-        assert_eq!(s.count(Species::Plant), 0, "an unwatered bed cannot stay green");
+        // A closed world recycles its own rain, so a few shoots can hold on in
+        // a damp microsite; what must not happen is a meadow staying at its
+        // peak without any new water.
+        let left = s.count(Species::Plant);
+        assert!(left <= 3 && left * 8 < peak, "an unwatered bed stayed green: {} of peak {}", left, peak);
     }
 
     /// Grass keeps a moist root zone instead of the surface drying out and

@@ -11,6 +11,7 @@ mod climate;
 mod soil;
 mod botany;
 mod fauna;
+mod weather;
 mod utils;
 #[cfg(test)]
 mod scenarios;
@@ -78,6 +79,7 @@ pub struct Universe {
     burns: Vec<Wind>,
     generation: u8,
     rng: SplitMix64,
+    climate: weather::Climate,
 }
 
 pub struct SandApi<'a> {
@@ -267,6 +269,7 @@ impl Universe {
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
+        if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
         if self.thermal_tick % 8 == 0 {
             soil::step(self);
             botany::transport(self);
@@ -363,6 +366,44 @@ impl Universe {
     pub fn soil_fertility_at(&self, x: i32, y: i32) -> i16 {
         if self.species_at(x,y) != Species::Soil { return -1; }
         self.get_cell(x,y).ra as i16
+    }
+
+    /// Strongest wind anywhere in the field, so a lake breeze is visible even
+    /// when the block average cancels out.
+    pub fn wind_peak(&self) -> i32 { weather::peak_wind(self) }
+
+    /// Direction of the strongest wind, in the same units as `weather_summary`
+    /// (bias 126), so the panel can name the breeze the player can see.
+    pub fn wind_peak_vector(&self) -> Vec<i32> {
+        let [x, y] = weather::peak_wind_vector(self);
+        vec![126 + x, 126 + y]
+    }
+
+    /// Relative humidity of the air block at a cell, 0..100.
+    pub fn humidity_at(&self, x: i32, y: i32) -> u8 {
+        if x < 0 || y < 0 || x >= self.width || y >= self.height { return 0; }
+        self.climate.humidity_at(x as usize, y as usize)
+    }
+
+    /// Relative humidity expanded to one value per cell, for the data layer.
+    /// Solid cells still read their block value, so the layer masks them
+    /// instead of pretending dry ground is dry air.
+    pub fn weather_field(&self) -> Vec<u8> {
+        let (w, h) = (self.width as usize, self.height as usize);
+        let mut out = Vec::with_capacity(w * h);
+        for x in 0..w {
+            for y in 0..h {
+                out.push(self.climate.humidity_at(x, y));
+            }
+        }
+        out
+    }
+
+    /// Weather readout for the panel: cloud cover %, the dampest surface air
+    /// (%), wind x and y (bias 126), the share of the cloud deck precipitating
+    /// (0..100) and the vapor cell count.
+    pub fn weather_summary(&self) -> Vec<i32> {
+        weather::summary(self).to_vec()
     }
 
     pub fn temperature_at(&self, x: i32, y: i32) -> i16 {
@@ -531,6 +572,7 @@ impl Universe {
             winds,
             generation: 0,
             rng,
+            climate: weather::Climate::new(width as usize, height as usize),
         }
     }
 }
@@ -551,12 +593,20 @@ impl Universe {
         return self.winds[i];
     }
 
-    fn blow_wind(cell: Cell, wind: Wind, mut api: SandApi) {
+    fn blow_wind(cell: Cell, mut wind: Wind, mut api: SandApi) {
         if cell.clock.wrapping_sub(api.universe.generation) == 1 {
             return;
         }
         if cell.species == Species::Empty {
             return;
+        }
+        // Weather wind only pushes air-borne particles. Sand, water and solids
+        // keep obeying the fluid solve, so the two fields never fight over the
+        // same cell.
+        if matches!(cell.species, Species::Steam | Species::Cloud | Species::Gas) {
+            let (cx, cy) = api.universe.climate.wind_at(api.x as usize, api.y as usize);
+            if cx != 0 { wind.dy = (wind.dy as i16 + cx).clamp(0, 252) as u8; }
+            if cy != 0 { wind.dx = (wind.dx as i16 + cy).clamp(0, 252) as u8; }
         }
         let mut dx = 0;
         let mut dy = 0;

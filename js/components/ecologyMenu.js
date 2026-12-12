@@ -9,8 +9,18 @@ const lines=[
   {i:4,en:"Fungi",zh:"真菌",color:"#807045"},
   {i:5,en:"Seeds",zh:"种子",color:"#bb8b22"}
 ];
-function graph(rows,label) {
-  if(!rows.length)return null;
+// Weather is a continuous state, so the label is derived from the same numbers
+// the panel prints, not from a scripted cycle.
+const weatherLabel=(w,t)=>w.rain>0?t("Rain","雨"):w.cloud>=45?t("Overcast","阴"):w.cloud>=12?t("Cloudy","多云"):t("Clear","晴");
+function windDir(x,y,t){
+  if(Math.abs(x)+Math.abs(y)<4)return t("calm","静风");
+  const dirs=[["E","东"],["SE","东南"],["S","南"],["SW","西南"],["W","西"],["NW","西北"],["N","北"],["NE","东北"]];
+  // Screen y grows downward, so a negative y component blows toward the north.
+  const a=Math.atan2(-y,x);
+  const i=Math.round(((a+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8;
+  return t(dirs[i][0],dirs[i][1]);
+}
+function graph(rows,label) {  if(!rows.length)return null;
   const x0=rows[0][0],span=Math.max(1,rows[rows.length-1][0]-x0);
   const peak=Math.max(1,...rows.map(r=>Math.max(...r.slice(1,6))));
   return <svg className="ecology-chart" viewBox="0 0 300 124" role="img" aria-label={label}>
@@ -49,13 +59,19 @@ export default class EcologyMenu extends React.Component {
         </section>
         {c&&<>
           <div className="ecology-time"><strong data-ecology-clock={c.ticks}>{t("Day","第")} {Math.floor((c.ticks+DAY_TICKS/2)/DAY_TICKS)+1}{t("","天")} {clockLabel(c.ticks)}</strong><span>{t("Light","光照")} {c.light}% · {c.ticks} tick</span></div>
+          <div className="ecology-weather" data-weather={weatherLabel(c.weather,t)}>
+            <span>{weatherLabel(c.weather,t)}</span>
+            <span>{t("Humidity","湿度")} <b data-weather-humidity={c.weather.humidity}>{c.weather.humidity}%</b></span>
+            <span>{t("Wind","风")} {windDir(c.weather.peakX,c.weather.peakY,t)} <b data-weather-wind={Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY)}>{Math.round((Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY))*100/160)}%</b></span>
+            <span>{t("Rain","降雨")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b></span>
+          </div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
           <div className="ecology-counts">
             {[[t("Plants","植物"),c.plants,"plants"],[t("Seeds","种子"),c.seeds,"seeds"],[t("Mites","螨虫"),c.mites,"mites"],[t("Predators","捕食者"),c.predators,"predators"],[t("Fungi","真菌"),c.fungi,"fungi"],[t("Organic","有机质"),c.organic,"organic"],[t("Water units","总水量"),c.water,"water"],[t("Mineral units","总养分"),c.minerals,"minerals"]].map(([label,n,key])=><div key={key}><small>{label}</small><strong data-ecology-stat={key}>{n}</strong></div>)}
           </div>
           <div className="ecology-legend">{lines.map(l=><span key={l.i}><i style={{background:l.color}}/>{t(l.en,l.zh)}</span>)}</div>
           {graph(rows,t("Population trends","种群趋势"))}
-          <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples. Water and minerals include stored resources; classic reactions and editing can change totals.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。")}</p>
+          <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples. Water and minerals include stored resources; classic reactions and editing can change totals. Humidity is the dampest air touching the ground; rain is the share of the cloud deck that is precipitating.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。湿度取贴近地面最湿的一层空气，降雨为正在降水的云所占比例。")}</p>
         </>}
         </div>
       </section>;
