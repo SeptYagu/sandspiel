@@ -15,6 +15,7 @@ pub const TEMP_MIN:i16=5;
 pub const TEMP_MAX:i16=40;
 /// Photosynthetic tissue pays upkeep on alternating suitable, lit steps.
 pub const DAY_RESPIRATION_STRIDE:usize=2;
+pub const DAY_REST_RESERVE:u8=60;
 pub fn water(p:u8)->u8 {p&15}
 pub fn nutrient(p:u8)->u8 {p>>4}
 pub fn pack(w:u8,n:u8)->u8 {(n<<4)|w}
@@ -202,7 +203,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             #[cfg(test)]
             let upkeep_stride=u.test_plant_day_cost_stride.max(1);
             let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
-            let maintenance=if lit&&suitable&&phase%upkeep_stride!=0 {0}else{maintenance};
+            #[cfg(not(test))]
+            let reserve_cap=DAY_REST_RESERVE;
+            #[cfg(test)]
+            let reserve_cap=u.test_plant_day_energy_cap;
+            let maintenance=if lit&&suitable&&c.ra<=reserve_cap&&phase%upkeep_stride!=0 {0}else{maintenance};
 
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
@@ -637,6 +642,7 @@ mod tests {    use super::*;
     #[test]
     fn hydrated_mature_shoot_can_seed_through_a_gap_without_leaking() {
         let mut u=Universe::new(5,5);
+        u.test_plant_day_energy_cap=100; // isolate the seed-release geometry here
         let i=u.get_index(2,2);
         let diagonal=u.get_index(1,1);
         for (x,y) in [(1,2),(2,1),(3,2),(3,1)] {

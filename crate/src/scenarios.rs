@@ -262,13 +262,15 @@ mod tests {
     #[ignore]
     fn plant_vigour_calibration() {
         const W:usize=32;const H:usize=24;
+        let mut regressions=Vec::new();
         for seed in [16u32,73,191] {
           for wet in [0u8,2,6] {
             let mut old_d4=0;
-            for stride in [1usize,2,4]{
+            for (stride,reserve_cap) in [(1usize,100u8),(2,100),(2,60),(2,45),(4,100)] {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_plant_day_cost_stride=stride;
+                s.u.test_plant_day_energy_cap=reserve_cap;
                 for x in 0..W {s.set(x,H-1,Species::Wall);}
                 s.soil(0,16,W,H-1,wet,7);
                 for x in (3..W-3).step_by(3){s.set(x,15,Species::Seed);}
@@ -285,14 +287,16 @@ mod tests {
                 let final_alive=numbers[3][0];
                 if wet==0 {assert!(numbers.iter().all(|n|n[0]==0),"dry bed should never grow");}
                 if stride==1 {old_d4=final_alive;}
-                if stride==botany::DAY_RESPIRATION_STRIDE&&wet==6 {
-                    assert!(final_alive>old_d4,"day 4 decline, seed {seed}: {final_alive} vs {old_d4}");
-                    assert!(numbers[3][1]*4<final_alive,"most of the moist canopy must remain vigorous");
+                if stride==botany::DAY_RESPIRATION_STRIDE&&reserve_cap==botany::DAY_REST_RESERVE&&wet==6 {
+                    if final_alive<=old_d4||numbers[3][1]*4>=final_alive {
+                        regressions.push((seed,old_d4,numbers[3]));
+                    }
                 }
-                println!("PLANT_VIGOUR seed={seed} soil_water={wet} daytime_cost_stride={stride} [alive,weak,avg,seed,cloud] {numbers:?}");
+                println!("PLANT_VIGOUR seed={seed} soil_water={wet} daytime_cost_stride={stride} reserve_cap={reserve_cap} [alive,weak,avg,seed,cloud] {numbers:?}");
             }
           }
         }
+        assert!(regressions.is_empty(),"moist-bed acceptance failed: {:?}",regressions);
     }
 
     /// Fixed, independently seeded outdoor basins; moisture is varied without
