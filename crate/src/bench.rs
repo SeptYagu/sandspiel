@@ -228,6 +228,16 @@ mod tests {
     }
 
     #[test]
+    fn very_low_fire_energy_expires_without_wraparound() {
+        let mut u=new(16);
+        for x in 2..14 {
+            u.cells[x*16+8]=Cell{species:Species::Fire,ra:(x%3) as u8,rb:0,clock:0};
+        }
+        u.tick();
+        assert!(u.cells.iter().all(|cell| cell.species!=Species::Fire));
+    }
+
+    #[test]
     fn inert_dispatch_matches_existing_physics_with_wind() {
         for (a,b) in bench_worlds(48).into_iter().zip(bench_worlds(48)) {
             let (mut previous,mut candidate)=(a.universe,b.universe);
