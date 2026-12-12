@@ -29,6 +29,7 @@ pub fn initial_ra(s:Species)->Option<u8> {
 fn new_cell(s:Species,energy:u8,resources:u8,g:u8)->Cell {Cell{species:s,ra:energy,rb:resources,clock:g}}
 fn die(u:&mut Universe,i:usize) {
     let c=u.cells[i];
+    super::lifecycle::clear(u,i);
     u.cells[i]=new_cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
 fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
@@ -147,6 +148,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     match c.species {
         Species::Seed=>{
+            use super::lifecycle::{self,Stage};
+            lifecycle::ensure(u,i);
+            if matches!(lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]),Stage::Expired) {die(u,i);return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so
@@ -165,6 +169,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         let p=u.cells[j].ra;
                         u.cells[j].ra=pack(water(p)-1,nutrient(p)-1);
                     }
+                    lifecycle::clear(u,i);
                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+1,nutrient(c.rb)+1),u.generation.wrapping_add(1));
                 }
             }
@@ -227,6 +232,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     // it does not start out already desiccated.
                     let mut w=0;
                     if a>0 {a-=1;w=1;}
+                    super::lifecycle::on_change(u,j,species);
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
                 }
@@ -461,6 +467,18 @@ mod tests {    use super::*;
         assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
     }
 
+    #[test]
+    fn dormant_seed_expires_without_leaking_reserves() {
+        let mut u=Universe::new(3,3);
+        let i=4;
+        u.cells[i]=new_cell(Species::Seed,30,pack(2,3),0);
+        super::super::lifecycle::born(&mut u,i);
+        let before=totals(&u);
+        u.restore_simulation_ticks(800*super::super::lifecycle::TICKS_PER_PHASE);
+        step_cell(&mut u,1,1,0);
+        assert_eq!(u.cells[i].species,Species::Organic);
+        assert_eq!(totals(&u),before);
+    }
     #[test]
     fn germination_requires_moist_fertile_ground_and_light(){
         let mut u=Universe::new(3,4);

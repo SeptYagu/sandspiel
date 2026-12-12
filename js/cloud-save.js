@@ -3,7 +3,7 @@
 // a static host that has no reverse proxy should never show a login box that
 // cannot work, and ordinary visitors keep using browser-only saves.
 import { mountCloudPanel } from "../deploy/private-cloud-save/cloud-panel.mjs";
-import { cloudAdapter } from "./worlds";
+import { cloudAdapter, setCloudCheckpointSupport } from "./worlds";
 
 export async function cloudAvailable() {
   try {
@@ -18,6 +18,7 @@ export async function cloudAvailable() {
     // A static host or an SPA fallback answers with HTML, never this JSON.
     if (!(response.headers.get("content-type") || "").includes("application/json")) return false;
     const body = await response.json();
+    setCloudCheckpointSupport(body?.checkpoint===1);
     return typeof body?.authenticated === "boolean";
   } catch {
     return false;

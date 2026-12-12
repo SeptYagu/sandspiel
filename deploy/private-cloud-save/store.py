@@ -8,11 +8,12 @@ import sqlite3
 import time
 from pathlib import Path
 
-MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES = 3 * 1024 * 1024
 MAX_WORLDS = 32
 MAX_TICK = 0xffffffff
 KEY = re.compile(r"[A-Za-z0-9_-]{1,80}\Z")
-KEYS = ("format", "size", "cells", "heat", "ticks", "history")
+KEYS = frozenset(("format", "size", "cells", "heat", "ticks", "history"))
+CHECKPOINT_KEYS = frozenset(("random", "birth"))
 
 
 class Conflict(Exception):
@@ -31,12 +32,20 @@ def validate(raw):
         obj = json.loads(raw.decode("utf-8"), parse_constant=lambda _: None)
     except (ValueError, RecursionError) as exc:
         raise ValueError("invalid JSON") from exc
-    if not isinstance(obj, dict) or set(obj) != set(KEYS):
+    if not isinstance(obj, dict) or not KEYS <= obj.keys() or not obj.keys() <= (KEYS | CHECKPOINT_KEYS):
         raise ValueError("snapshot fields")
     size = obj["size"]
     if type(size) is not int or size not in (300, 450) or type(obj["format"]) is not int or obj["format"] != 5:
         raise ValueError("unsupported snapshot version or size")
-    for key, stride in (("cells", 4), ("heat", 2)):
+    fields = [("cells", 4), ("heat", 2)]
+    if "birth" in obj:
+        fields.append(("birth", 2))
+    if "random" in obj:
+        checkpoint = obj["random"]
+        if (not isinstance(checkpoint, list) or len(checkpoint) != 3 or
+                not all(map(valid_tick, checkpoint)) or checkpoint[2] > 254 or checkpoint[2] % 2):
+            raise ValueError("invalid random checkpoint")
+    for key, stride in fields:
         data = obj[key]
         if not isinstance(data, str) or len(data) != 4 * ((size * size * stride + 2) // 3):
             raise ValueError(f"{key} length")

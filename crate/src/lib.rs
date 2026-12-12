@@ -11,6 +11,7 @@ mod climate;
 mod soil;
 mod botany;
 mod fauna;
+mod lifecycle;
 mod weather;
 mod utils;
 #[cfg(test)]
@@ -96,6 +97,7 @@ struct UndoSnapshot {
     id:u32,
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
+    birth: Vec<u16>,
     thermal_tick: u8,
     simulation_ticks: u32,
     generation: u8,
@@ -109,6 +111,7 @@ pub struct Universe {
     height: i32,
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
+    birth: Vec<u16>,
     thermal_tick: u8,
     simulation_ticks: u32,
     undo_stack: VecDeque<UndoSnapshot>,
@@ -159,6 +162,7 @@ impl<'a> SandApi<'a> {
         // v.clock += 1;
         if self.universe.cells[i].species != v.species {
             self.universe.temperatures[i] = thermal::initial(v.species);
+            lifecycle::on_change(self.universe,i,v.species);
         }
         self.universe.cells[i] = v;
         if v.species == Species::Soil && v.ra > soil::MAX_FERTILITY {
@@ -176,10 +180,14 @@ impl<'a> SandApi<'a> {
         let old = self.universe.cells[dst];
         let a = self.universe.temperatures[src];
         let b = self.universe.temperatures[dst];
+        let birth_src=self.universe.birth[src];
+        let birth_dst=self.universe.birth[dst];
         self.set(0, 0, if swap { old } else { EMPTY_CELL });
         self.set(dx, dy, cell);
         self.universe.temperatures[src] = b;
         self.universe.temperatures[dst] = a;
+        if swap&&lifecycle::tracks_life(old.species){self.universe.birth[src]=birth_dst;}
+        if lifecycle::tracks_life(cell.species){self.universe.birth[dst]=birth_src;}
     }
     pub fn get_fluid(&mut self) -> Wind {
         let idx = self.universe.get_index(self.x, self.y);
@@ -257,6 +265,7 @@ impl Universe {
             for y in 0..self.height {
                 let idx = self.get_index(x, y);
                 self.cells[idx] = EMPTY_CELL;
+                self.birth[idx]=0;
                 self.temperatures[idx] = thermal::AMBIENT;
                 self.winds[idx] = Wind { dx:126,dy:126,pressure:0,density:0 };
                 self.burns[idx] = Wind { dx:0,dy:0,pressure:0,density:0 };
@@ -330,6 +339,15 @@ impl Universe {
             s[25]+=w;s[26]+=n;
         }
         s
+    }
+    pub fn birth_stamps(&self) -> *const u16 {self.birth.as_ptr()}
+    pub fn life_stage_at(&self,x:i32,y:i32)->Vec<i32> {
+        if x<0||y<0||x>=self.width||y>=self.height {return vec![-1,-1];}
+        let i=self.get_index(x,y);
+        let c=self.cells[i].species;
+        if !lifecycle::tracks_life(c) {return vec![-1,-1];}
+        let birth=self.birth[i];
+        vec![lifecycle::age(self.simulation_ticks,birth) as i32,lifecycle::stage(c,self.simulation_ticks,birth) as i32]
     }
     pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
 
@@ -442,9 +460,9 @@ impl Universe {
     /// One compact report for the ecology panel so the browser never has to
     /// re-implement simulation rules to explain a spot.
     /// [species, light, temperature, soil water, soil fertility,
-    ///  cell water, cell nutrients, cell energy, growth blocker]
+    ///  cell water, cell nutrients, cell energy, growth blocker, age phase, life stage]
     pub fn spot_report(&self, x: i32, y: i32) -> Vec<i32> {
-        let mut report = vec![-1i32; 9];
+        let mut report = vec![-1i32; 11];
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return report; }
         let (ux, uy) = (x as usize, y as usize);
         let i = self.get_index(x, y);
@@ -468,6 +486,11 @@ impl Universe {
             report[7] = c.ra as i32;
         }
         report[8] = botany::blocker(self, ux, uy, light) as i32;
+        if lifecycle::tracks_life(c.species) {
+            report[9]=lifecycle::age(self.simulation_ticks,self.birth[i]) as i32;
+            report[10]=lifecycle::stage(c.species,self.simulation_ticks,self.birth[i]) as i32;
+        }
+
         report
     }
 
@@ -537,6 +560,7 @@ impl Universe {
                 }
                 if self.get_cell(px, py).species == Species::Empty || species == Species::Empty {
                     self.temperatures[i] = thermal::initial(species);
+                    lifecycle::on_change(self,i,species);
                     self.cells[i] = Cell {
                         species: species,
                         ra: if let Some(ra) = botany::initial_ra(species) { ra } else { 60
@@ -558,6 +582,7 @@ impl Universe {
             id,
             cells: self.cells.clone(),
             temperatures: self.temperatures.clone(),
+            birth:self.birth.clone(),
             thermal_tick: self.thermal_tick,
             simulation_ticks: self.simulation_ticks,
             generation: self.generation,
@@ -577,6 +602,7 @@ impl Universe {
         };
         self.cells = state.cells;
         self.temperatures = state.temperatures;
+        self.birth=state.birth;
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
         self.generation = state.generation;
@@ -620,6 +646,7 @@ impl Universe {
             height,
             cells,
             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
+            birth:vec![0;(width*height) as usize],
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),

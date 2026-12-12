@@ -1,6 +1,7 @@
 //! One-cell terrestrial consumers. ra = energy; rb = mineral:4 | water:4.
 //! Local search, gravity, escape and reproduction, one update per eight ticks.
 use super::{Cell,Species,Universe,EMPTY_CELL};
+use super::lifecycle::{self,Stage};
 use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
@@ -31,6 +32,7 @@ fn support(u:&Universe,x:i32,y:i32)->bool {
 }
 fn die(u:&mut Universe,i:usize) {
     let c=u.cells[i];
+    lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
 // Food is converted into reserves; overflow remains as litter.
@@ -42,6 +44,7 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
     let left=pack(bw-take_w,bn-take_n);
+    lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
 }
@@ -49,12 +52,14 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
     let share=if w>=2{1}else{0};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=45;
+    lifecycle::born(u,j);
     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[i];
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
     u.cells[j]=u.cells[i];u.cells[j].clock=u.generation.wrapping_add(1);
     u.cells[i]=EMPTY_CELL;u.temperatures.swap(i,j);
+    u.birth[j]=u.birth[i];lifecycle::clear(u,i);
 }
 fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let mut best=None;let mut d=99;
@@ -92,9 +97,13 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
+    lifecycle::ensure(u,i);
+    let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+    if matches!(stage,Stage::Expired) {die(u,i);return;}
     let t=u.temperatures[i];
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
     let cost=if t<5||t>40{5}else if water(c.rb)>0{2}else{3};
+    let cost=cost+if matches!(stage,Stage::Old){1}else{0};
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {die(u,i);return;}
     let offset=u.rng.gen_range(0..8);
@@ -136,7 +145,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    if t>=5&&t<=40&&a.ra>=85&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..8)==0 {
+    if matches!(stage,Stage::Mature)&&t>=5&&t<=40&&a.ra>=85&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..8)==0 {
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).next() {reproduce(u,i,j);return;}
     }
@@ -175,6 +184,53 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn moving_animal_keeps_its_age_and_natural_death_returns_resources(){
+        let mut u=Universe::new(3,1);
+        u.cells[0]=cell(Species::Mite,100,pack(3,4),0);
+        lifecycle::born(&mut u,0);
+        u.restore_simulation_ticks(64*lifecycle::TICKS_PER_PHASE);
+        let ledger=totals(&u);
+        move_to(&mut u,0,1);
+        assert_eq!(lifecycle::age(u.simulation_ticks,u.birth[1]),64);
+        assert_eq!(u.birth[0],0);
+        u.generation=2;
+        update(&mut u,1,0);
+        assert_eq!(u.cells[1].species,Species::Organic);
+        assert_eq!(u.birth[1],0);
+        assert_eq!(totals(&u),ledger);
+    }
+
+    #[test]
+    fn young_mites_cannot_reproduce_with_full_reserves(){
+        let mut low=Universe::new(5,3);
+        for x in 0..5 {for y in [0,2] {let i=low.get_index(x,y);low.cells[i]=cell(Species::Wall,0,0,0);}}
+        let start=low.get_index(2,1);
+        low.cells[start]=cell(Species::Mite,100,pack(3,4),0);
+        lifecycle::born(&mut low,start);
+        for _ in 0..100 {
+            let i=low.cells.iter().position(|c|c.species==Species::Mite).unwrap();
+            low.cells[i].ra=100;low.cells[i].rb=pack(3,4);
+            low.generation=low.generation.wrapping_add(2);
+            update(&mut low,(i/3) as i32,1);
+            assert_eq!(low.cells.iter().filter(|c|c.species==Species::Mite).count(),1);
+        }
+        low.restore_simulation_ticks(2*lifecycle::TICKS_PER_PHASE);
+        let mut reproduced=false;
+        for _ in 0..100 {
+            let i=low.cells.iter().position(|c|c.species==Species::Mite).unwrap();
+            low.cells[i].ra=100;low.cells[i].rb=pack(3,4);
+            low.generation=low.generation.wrapping_add(2);
+            update(&mut low,(i/3) as i32,1);
+            if low.cells.iter().filter(|c|c.species==Species::Mite).count()==2 {
+                reproduced=true;
+                assert!(low.birth.iter().any(|&a|a==lifecycle::stamp(low.simulation_ticks)));
+                break;
+            }
+        }
+        assert!(reproduced);
+    }
+
     #[test]
     fn dehydrated_mite_prefers_a_reachable_shoreline() {
         let mut u=Universe::new(12,3);

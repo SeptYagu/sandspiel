@@ -123,8 +123,10 @@ class Index extends React.Component {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const x = Math.max(0, Math.min(Math.floor(((event.clientX - rect.left) * width) / rect.width), width - 1));
-    const y = Math.max(0, Math.min(Math.floor(((event.clientY - rect.top) * height) / rect.height), height - 1));
+    const pointer = event.touches?.[0] || event;
+    if(!Number.isFinite(pointer.clientX)||!Number.isFinite(pointer.clientY))return;
+    const x = Math.max(0, Math.min(Math.floor(((pointer.clientX - rect.left) * width) / rect.width), width - 1));
+    const y = Math.max(0, Math.min(Math.floor(((pointer.clientY - rect.top) * height) / rect.height), height - 1));
     this.spotPoint = { x, y };
     const now = performance.now();
     if (now - this.spotStamp < 200) return;
@@ -139,7 +141,7 @@ class Index extends React.Component {
 
   reportSpot = () => {
     const point = this.spotPoint;
-    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil];
+    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil, Species.Mite, Species.Predator];
     if (!point || !watched.includes(this.state.selectedElement)) {
       if (this.state.spot) this.setState({ spot: null });
       return;
@@ -594,6 +596,13 @@ class Index extends React.Component {
       parts.push(t("Vigour", "活力") + " " + cellEnergy);
       parts.push(t("Water", "水分") + " " + cellWater + " · " + t("Nutrients", "养分") + " " + cellNutrient);
     }
+    const age = r[9], stage = r[10];
+    if(age>=0) {
+      const phases = [t("juvenile", "幼年"),t("mature", "成熟"),t("aging", "衰老"),t("end of life", "寿命将尽")];
+      const phase = r[0] === Species.Seed ? t("seed bank", "休眠期") : phases[stage];
+      parts.push(t("Age", "年龄") + " " + age*3 + t(" sim h", " 模拟小时") + " · " + phase);
+    }
+    const animal=r[0]===Species.Mite||r[0]===Species.Predator;
     const reasons = [
       t("conditions suitable", "条件适宜"),
       t("dry soil", "土壤缺水"),
@@ -605,7 +614,7 @@ class Index extends React.Component {
     ];
     return (
       <p className="element-diagnosis" aria-live="off">
-        {parts.join(" · ")} · <b>{reasons[blocker] || reasons[0]}</b>
+        {parts.join(" · ")}{!animal&&<> · <b>{reasons[blocker] || reasons[0]}</b></>}
       </p>
     );
   }

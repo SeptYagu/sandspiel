@@ -4,6 +4,7 @@ import { validateCells as validate, validateAnimalCells } from "./snapshot-valid
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
+import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
 import { getLanguage } from "./language";
 import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
 
@@ -163,6 +164,7 @@ async function recover(meta) {
       if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
       observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
       if(observation&&journal.random!==undefined)observation.random=validateRandomCheckpoint(journal.random);
+      if(observation&&journal.birth!==undefined)observation.birth=decodeBirth(journal.birth,meta.size);
     } catch (error) {
       // An interrupted journal is not authoritative. Keep both the last
       // committed world and the original journal rather than replacing either.
@@ -197,6 +199,7 @@ export async function prepareWorld(requestedSize) {
     validateAnimalCells(snapshot.bytes, snapshot.format);
     if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
     const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
+    const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
     current = meta;
     setLocal(ACTIVE, meta.id);
     // Keep the current world explicit in the URL so refresh and multiple tabs
@@ -207,7 +210,7 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random };
+    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth };
   } catch (e) {
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
@@ -218,6 +221,16 @@ function view() { return new Uint8Array(wasm.memory.buffer, universe.cells(), cu
 function capture() { return new Uint8Array(view()); }
 function heatView() { return new Int16Array(wasm.memory.buffer, universe.temperatures(), current.size * current.size); }
 function captureHeat() { return new Int16Array(heatView()); }
+function birthView() { return new Uint16Array(wasm.memory.buffer, universe.birth_stamps(), current.size*current.size); }
+function validateBirth(stamps,size) {
+  if(!(stamps instanceof Uint16Array)||stamps.length!==size*size)throw Error("Invalid birth stamp length");
+  return stamps;
+}
+function decodeBirth(encoded,size) {
+  if(typeof encoded!=="string"||encoded.length!==4*Math.ceil(size*size*2/3))throw Error("Invalid birth encoding");
+  return birthStamps(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),size);
+}
+
 function validateHeat(heat, size) {
   if (!(heat instanceof Int16Array) || heat.length !== size*size || heat.some(t=>t < -100 || t > 1400)) throw Error("Invalid thermal snapshot");
   return heat;
@@ -229,13 +242,14 @@ function decodeHeat(encoded, size) {
   return validateHeat(new Int16Array(raw.buffer), size);
 }
 function checkpoint() {
-  return {...observationSnapshot(universe), random:Array.from(universe.simulation_random_state())};
+  return {...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView())};
 }
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ format: 5, ...checkpoint(), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const {birth,...state}=checkpoint();
+    const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -278,6 +292,7 @@ export function attachWorld(u, snapshot) {
   if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
   restoreObservation(u,snapshot.ticks,snapshot.history);
   if(snapshot.random)u.restore_simulation_random_state(...snapshot.random);
+  if(snapshot.birth)birthView().set(snapshot.birth);
   if(snapshot.format<5)dirty=true;
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
@@ -356,15 +371,16 @@ export const worlds = {
       const data=cloudSnapshot(meta,snapshot);
       if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
       if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
+      if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
       return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
     });
   },
   async importBackup(file) {
     return exclusive(async () => {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
-        throw Error(tr("The backup must be smaller than 2 MiB.", "请选择不超过 2 MiB 的世界备份。"));
+        throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation, random;
+      let clean, bytes, heat, observation, random, birth;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
@@ -376,6 +392,7 @@ export const worlds = {
         validateAnimalCells(bytes,incoming.format);
         observation=cleanHistory(incoming.history,incoming.ticks);
         if(incoming.random!==undefined)random=validateRandomCheckpoint(incoming.random);
+        if(incoming.birth!==undefined)birth=decodeBirth(incoming.birth,incoming.size);
       } catch (error) {
         throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
                        "这个文件不是可读取的沙盒备份，当前世界没有被替换。"));
@@ -384,7 +401,7 @@ export const worlds = {
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
       const entry={id:id(),name,size:clean.snapshot.size,format:CLOUD_FORMAT,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth);
       navigate(created);
     });
   },
@@ -462,6 +479,8 @@ function cloudSnapshot(meta, snapshot) {
     history: cleanHistory(snapshot.history, ticks),
   };
 }
+let cloudCheckpointSupport = false;
+export function setCloudCheckpointSupport(supported) {cloudCheckpointSupport=!!supported;}
 async function cloudReadLocal(worldId) {
   if (!db) return null;
   // Uploads describe committed state, so finish a pending edit first. Without
@@ -471,15 +490,19 @@ async function cloudReadLocal(worldId) {
   const meta = await read("worlds", worldId);
   const snapshot = meta ? await read("snapshots", worldId) : null;
   const data = cloudSnapshot(meta, snapshot);
+  if(data&&cloudCheckpointSupport) {
+    if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
+    if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
+  }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew, random) {
+function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}) });
+      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}) });
       done(meta);
       return;
     }
@@ -492,7 +515,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random) {
       }
       const next = { ...live, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
-      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}) });
+      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}) });
       done(next);
     };
   });
@@ -510,6 +533,8 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   catch (error) {
     throw Error(tr("Cloud save has invalid animals.", "云端存档的动物状态无效。"));
   }
+  const random=incoming.random===undefined?undefined:validateRandomCheckpoint(incoming.random);
+  const birth=incoming.birth===undefined?undefined:decodeBirth(incoming.birth,size);
   const ticks = incoming.ticks;
   const history = cleanHistory(incoming.history, ticks);
   const base = String(remote.name || "").trim().slice(0, 60) || tr("Cloud world", "云端世界");
@@ -517,7 +542,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   if (asCopy) {
     const copyName = (base + tr(" (copy)", " · 副本")).slice(0, 60);
     const meta = { id: id(), name: copyName, size, format: CLOUD_FORMAT, revision: 1, createdAt: now, updatedAt: now, writer };
-    const created = await writeImported(meta, bytes, heat, ticks, history, true);
+    const created = await writeImported(meta, bytes, heat, ticks, history, true, random, birth);
     await refresh();
     return created;
   }
@@ -527,7 +552,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
       throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
     }
     const meta = { id: remote.id, name: base, size, format: CLOUD_FORMAT, revision: 1, createdAt: now, updatedAt: now, writer };
-    const created = await writeImported(meta, bytes, heat, ticks, history, true);
+    const created = await writeImported(meta, bytes, heat, ticks, history, true, random, birth);
     await refresh();
     return created;
   }
@@ -544,7 +569,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
     setTimeout(() => { if (!stopped) { frozen = false; autoSave(); } }, 8000);
   }
   try {
-    const next = await writeImported(existing, bytes, heat, ticks, history, false);
+    const next = await writeImported(existing, bytes, heat, ticks, history, false, random, birth);
     if (wasCurrent) { current = next; emit({ current, status: "saved", error: "" }); }
     await refresh();
     return next;

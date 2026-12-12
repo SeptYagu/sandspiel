@@ -1,6 +1,6 @@
 export const BACKUP_KIND="sandspiel-world-backup";
 export const BACKUP_VERSION=1;
-export const MAX_BACKUP_BYTES=2*1024*1024;
+export const MAX_BACKUP_BYTES=3*1024*1024;
 const ENVIRONMENTS=new Set(["grassland","wetland","mountain","desert"]);
 
 function terrainMetadata(value) {

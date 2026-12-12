@@ -25,6 +25,20 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(json.dumps(obj).encode())
 
+    def test_extended_checkpoint_preserves_legacy_and_rejects_malformed_optional_fields(self):
+        obj=json.loads(example(450,30000))
+        obj["birth"]=obj["heat"]
+        obj["random"]=[0xFFFFFFFF,0x80000000,250]
+        self.assertEqual(validate(json.dumps(obj).encode()),(5,450))
+        for bad in [[1,2,3], [True,1,0], [0,0,256], [1,2]]:
+            obj["random"]=bad
+            with self.assertRaises(ValueError):
+                validate(json.dumps(obj).encode())
+        del obj["random"]
+        obj["birth"]="AAAA"
+        with self.assertRaises(ValueError):
+            validate(json.dumps(obj).encode())
+
     def test_store(self):
         with tempfile.TemporaryDirectory() as d:
             path=pathlib.Path(d)/"saves.db"
