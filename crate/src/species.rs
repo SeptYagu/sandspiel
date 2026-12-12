@@ -36,6 +36,8 @@ pub enum Species {
     Rocket = 17,
     Steam = 20,
     Cloud = 21,
+    Soil = 22,
+    Organic = 23,
 }
 
 impl Species {
@@ -50,6 +52,8 @@ impl Species {
             Species::Gas => update_gas(cell, api),
             Species::Steam => update_steam(cell, api),
             Species::Cloud => update_cloud(cell, api),
+            Species::Soil => update_soil(cell, api),
+            Species::Organic => update_organic(cell, api),
             Species::Cloner => update_cloner(cell, api),
             Species::Rocket => update_rocket(cell, api),
             Species::Fire => update_fire(cell, api),
@@ -89,6 +93,21 @@ pub fn update_sand(cell: Cell, mut api: SandApi) {
     } else {
         api.set(0, 0, cell);
     }
+}
+
+pub fn update_soil(cell: Cell, mut api: SandApi) {
+    let below = api.get(0, 1).species;
+    if matches!(below, Species::Empty | Species::Water | Species::Steam | Species::Cloud) {
+        api.move_to(0, 1, cell, true);
+    } else if cell.rb == 0 {
+        let dx = api.rand_dir_2();
+        if api.get(dx, 1).species == Species::Empty { api.move_to(dx, 1, cell, false); }
+    }
+}
+
+pub fn update_organic(cell: Cell, mut api: SandApi) {
+    // Litter settles on a surface; decomposition is handled by soil::step.
+    if api.get(0, 1).species == Species::Empty { api.move_to(0, 1, cell, false); }
 }
 
 pub fn update_dust(cell: Cell, mut api: SandApi) {

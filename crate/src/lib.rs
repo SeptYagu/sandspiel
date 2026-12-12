@@ -8,6 +8,7 @@ extern crate web_sys;
 mod species;
 mod thermal;
 mod climate;
+mod soil;
 mod utils;
 
 use rand::{Rng, SeedableRng};
@@ -41,7 +42,7 @@ impl Cell {
     pub fn new(species: Species) -> Cell {
         Cell {
             species: species,
-            ra: 100 + (js_sys::Math::random() * 50.) as u8,
+            ra: if species == Species::Soil { soil::INITIAL_FERTILITY } else { 100 + (js_sys::Math::random() * 50.) as u8 },
             rb: 0,
             clock: 0,
         }
@@ -111,6 +112,9 @@ impl<'a> SandApi<'a> {
             self.universe.temperatures[i] = thermal::initial(v.species);
         }
         self.universe.cells[i] = v;
+        if v.species == Species::Soil && v.ra > soil::MAX_FERTILITY {
+            self.universe.cells[i].ra = soil::INITIAL_FERTILITY;
+        }
         self.universe.cells[i].clock = self.universe.generation.wrapping_add(1);
     }
     // Move the particle together with its heat.
@@ -253,7 +257,10 @@ impl Universe {
         self.generation = self.generation.wrapping_add(1);
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
-        if self.thermal_tick % 8 == 0 { climate::step(self); }
+        if self.thermal_tick % 8 == 0 {
+            soil::step(self);
+            climate::step(self);
+        }
     }
 
     pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
@@ -267,6 +274,16 @@ impl Universe {
     pub fn species_at(&self, x: i32, y: i32) -> Species {
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return Species::Wall; }
         self.get_cell(x, y).species
+    }
+
+    pub fn soil_moisture_at(&self, x: i32, y: i32) -> i16 {
+        if self.species_at(x,y) != Species::Soil { return -1; }
+        self.get_cell(x,y).rb as i16
+    }
+
+    pub fn soil_fertility_at(&self, x: i32, y: i32) -> i16 {
+        if self.species_at(x,y) != Species::Soil { return -1; }
+        self.get_cell(x,y).ra as i16
     }
 
     pub fn temperature_at(&self, x: i32, y: i32) -> i16 {
@@ -330,10 +347,10 @@ impl Universe {
                     self.temperatures[i] = thermal::initial(species);
                     self.cells[i] = Cell {
                         species: species,
-                        ra: 60
+                        ra: if species == Species::Soil { soil::INITIAL_FERTILITY } else { 60
                             + (size as u8)
                             + (self.rng.gen::<f32>() * 30.) as u8
-                            + ((self.generation % 127) as i8 - 60).abs() as u8,
+                            + ((self.generation % 127) as i8 - 60).abs() as u8 },
                         rb: 0,
                         clock: self.generation,
                     }
@@ -450,6 +467,8 @@ impl Universe {
             Species::Gas => 5,
             Species::Steam => 8,
             Species::Cloud => 14,
+            Species::Soil => if cell.rb > 0 { 110 } else { 60 },
+            Species::Organic => 42,
             /*
              Some hacked species values exist outside of the enum values.
              Making sure the default case is emitted allows "BELP" to have a defined wind threshold.

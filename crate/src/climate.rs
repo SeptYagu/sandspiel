@@ -59,6 +59,18 @@ pub fn step(u: &mut Universe) {
                     }
                     light = 0;
                 },
+                Species::Soil => {
+                    // Moisture evaporates from sunlit soil into a free air cell.
+                    if light >= 35 && y > 0 && u.cells[i].rb > 0 &&
+                        u.temperatures[i] >= 15 && u.cells[i-1].species == Species::Empty &&
+                        u.rng.gen_range(0..32) == 0 {
+                        u.cells[i].rb -= 1;
+                        u.temperatures[i] -= 1;
+                        u.cells[i-1] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
+                        u.temperatures[i-1] = u.temperatures[i];
+                    }
+                    light = 0;
+                },
                 Species::Ice => {
                     if light >= 35 && u.temperatures[i] < 2 { u.temperatures[i] += 1; }
                     light = 0;
