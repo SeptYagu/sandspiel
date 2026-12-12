@@ -229,10 +229,12 @@ jobs:
               if(await cell(thermal)!==await thermal.evaluate(()=>window.species.Steam)) throw Error('Boiling did not produce steam');
               await closeMenu(thermal);
               const showLayer=async (id)=>{
-                await thermal.locator('[data-species=Data]').click();
-                await thermal.locator('.ecology-menu [data-layer="'+id+'"]').click();
+                if(!await thermal.locator('.ecology-inline').count())await thermal.locator('[data-species=Data]').click();
+                if(await thermal.locator('.menu-scrim').count()||await thermal.locator('.data-quick-select').count()||!await thermal.locator('.game-panel .ecology-inline').count())throw Error('Ecology data must be inline with a single selector');
+                await thermal.locator('.ecology-inline [data-layer="'+id+'"]').click();
+                if(!await thermal.locator('.ecology-inline').count())throw Error('Layer selection closed data panel');
                 await thermal.waitForFunction(id=>document.querySelector('#data-overlay').dataset.metric===id,id);
-                await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
+                if(id)await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
               };
               const layerStats=async()=>thermal.evaluate(()=>window.UI.state.dataSummary);
               const pixel=async (x,y)=>thermal.evaluate(([x,y])=>{
@@ -243,11 +245,13 @@ jobs:
               await showLayer('temperature');
               const ts=await layerStats();
               if(ts.count!==450*450||ts.max<90||ts.segments<1||!(await pixel(100,100))[3])throw Error('Temperature contour missing '+JSON.stringify(ts));
+              await thermal.locator('.ecology-back').click();
+              if(await thermal.locator('.ecology-inline').count() || await thermal.evaluate(()=>window.UI.state.dataLayer)!=='temperature')throw Error('Return to elements failed to keep contour');
               await thermal.locator('[data-species=Wall]').tap();
               const b=await thermal.locator('#sand-canvas').boundingBox();
               await thermal.touchscreen.tap(b.x+b.width*200.5/450,b.y+b.height*200.5/450);
               if(await thermal.evaluate(()=>window.u.species_at(200,200))!==await thermal.evaluate(()=>window.species.Wall))throw Error('Overlay intercepted brush');
-              await thermal.locator('.data-quick-select').selectOption('light');
+              await showLayer('light');
               await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='light');
               const ls=await layerStats();
               if(ls.count!==450*450||ls.min!==0||ls.max!==100||ls.segments<1)throw Error('Light shading contour failed '+JSON.stringify(ls));
@@ -257,11 +261,15 @@ jobs:
                   const a=document.querySelector('#sand-canvas').getBoundingClientRect(),b=document.querySelector('#data-overlay').getBoundingClientRect();
                   return ['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1);
                 });
-                const g=await thermal.locator('.status-footer').evaluate(el=>{const b=el.querySelector('select').getBoundingClientRect(),c=el.querySelector('footer').getBoundingClientRect();return {overlap:b.right-c.left,bottom:c.bottom,viewport:innerHeight};});
-                if(g.overlap>1||g.bottom>g.viewport+1)throw Error('Layer controls overlap or overflow '+JSON.stringify(g));
+                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect(),c=document.querySelector('#sand-canvas').getBoundingClientRect(),f=document.querySelector('#build-version').getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth,canvasBottom:c.bottom,canvasRight:c.right,footerTop:f.top,footerBottom:f.bottom};});
+                if(g.left<0||g.top<0||g.right>w+1||g.bottom>g.footerTop+1||g.footerBottom>h+1||g.overflow>1||(w<h?g.top<g.canvasBottom-1:g.left<g.canvasRight-1))throw Error('Inline data panel overlaps or overflows '+JSON.stringify(g));
+                const before=await thermal.locator('.ecology-inline').elementHandle();
+                await showLayer('temperature');await showLayer('light');
+                if(!await before.evaluate(el=>el.isConnected&&el===document.querySelector('.ecology-inline')))throw Error('Data panel replaced on layer switch');
               }
               await thermal.setViewportSize({width:390,height:844});
-              await thermal.locator('.data-quick-select').selectOption('');
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
               await thermal.waitForFunction(()=>getComputedStyle(document.querySelector('#data-overlay')).display==='none');
               // Paint an actual cloud, then run the live WASM simulation.
               if(!await thermal.locator('[data-species=Cloud]').count()) throw Error('Cloud missing from palette');
@@ -304,10 +312,11 @@ jobs:
               await showLayer('soilWater');
               const sw=await layerStats();
               if(sw.count!==1||sw.min!==1||sw.max!==1||!(await pixel(100,100))[3]||(await pixel(150,150))[3]!==0)throw Error('Soil moisture map/mask failed '+JSON.stringify(sw));
-              await thermal.locator('.data-quick-select').selectOption('fertility');
+              await showLayer('fertility');
               await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='fertility');
               if((await layerStats()).min!==4)throw Error('Fertility map failed');
-              await thermal.locator('.data-quick-select').selectOption('');
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
               await openMenu(thermal);
               await thermal.locator('.world-save').click();
               await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
@@ -338,11 +347,12 @@ jobs:
               await showLayer('plantEnergy');
               if((await layerStats()).min!==plant.energy||!(await pixel(100,102))[3])throw Error('Plant vitality layer failed');
               for(const [id,value] of [['plantWater',plant.water],['plantNutrients',plant.nutrients]]){
-                await thermal.locator('.data-quick-select').selectOption(id);
+                await showLayer(id);
                 await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
                 if((await layerStats()).min!==value)throw Error('Plant resource layer '+id);
               }
-              await thermal.locator('.data-quick-select').selectOption('');
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
               await openMenu(thermal);
               await thermal.locator('.world-save').click();
               await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
@@ -371,11 +381,12 @@ jobs:
               await showLayer('animalEnergy');
               if((await layerStats()).min!==animals.predator.energy||!(await pixel(99,100))[3])throw Error('Animal energy layer failed');
               for(const [id,value] of [['animalWater',animals.predator.water],['animalNutrients',animals.predator.nutrients]]){
-                await thermal.locator('.data-quick-select').selectOption(id);
+                await showLayer(id);
                 await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
                 if((await layerStats()).min!==value)throw Error('Animal resource layer '+id);
               }
-              await thermal.locator('.data-quick-select').selectOption('');
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
               await openMenu(thermal);
               await thermal.locator('.world-save').click();
               await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
@@ -406,10 +417,10 @@ jobs:
               if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Paused clock advanced');
               for(const [w,h] of [[320,568],[883,387],[1280,800]]) {
                 await thermal.setViewportSize({width:w,height:h});
-                const g=await thermal.locator('.ecology-menu').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth};});
+                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth};});
                 if(g.left<0||g.right>w+1||g.top<0||g.bottom>h+1||g.overflow>1)throw Error('Observer overflow '+JSON.stringify(g));
               }
-              await thermal.locator('.ecology-menu .world-menu-heading button').click();
+              await thermal.locator('.ecology-back').click();
               await openMenu(thermal);
               await thermal.locator('.world-save').click();
               await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');

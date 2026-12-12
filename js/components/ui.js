@@ -8,7 +8,6 @@ const memory = wasm.memory;
 
 import { height, universe, width, reset, stepSimulation } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
-import { metrics, metricById } from "../dataOverlay";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
 import SignInButton from "./signinButton.js";
@@ -529,7 +528,7 @@ class Index extends React.Component {
         : "";
     return (
       <React.Fragment>
-        <div className="game-panel">
+        <div className={"game-panel"+(this.state.ecologyMenuOpen?" data-panel-open":"")}>
         <div className="game-toolbar" role="group" aria-label={t("Simulation controls", "模拟控制")}>
         <button
           aria-label={paused ? t("Play", "播放") : t("Pause", "暂停")}
@@ -606,20 +605,20 @@ class Index extends React.Component {
           ↜
         </button>
         </div>
+        {this.state.ecologyMenuOpen ? (
+          <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>
+        ) : <>
         <div className="element-palette">
           {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
-          <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>
+          <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
-          {this.state.dataLayer && (()=>{const m=metricById(this.state.dataLayer),s=this.state.dataSummary;return <div className="data-layer-legend" style={{color:m.color}}><strong>{t(m.en,m.zh)}</strong> · {s?.id===m.id?(s.count? s.min+"–"+s.max+m.unit+" · "+t("Interval","间隔")+" "+s.step:t("No applicable cells","无适用区域")):t("Reading…","读取中…")}</div>;})()}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
+
+        </>}
         <div className="status-footer">
-          {this.state.dataLayer && <select className="data-quick-select" aria-label={t("Map layer","地图图层")} value={this.state.dataLayer} onChange={e=>this.setState({dataLayer:e.target.value,dataSummary:null})}>
-            <option value="">{t("Off","关闭")}</option>
-            {metrics.map(m=><option key={m.id} value={m.id}>{t(m.en,m.zh)}</option>)}
-          </select>}
           <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
         </div>
         {this.state.currentSubmission && (
@@ -638,7 +637,6 @@ class Index extends React.Component {
         )}
 
         </div>
-        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null,ecologyMenuOpen:false}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
         {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>

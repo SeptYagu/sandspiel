@@ -1,5 +1,5 @@
 import React from "react";
-import { metrics } from "../dataOverlay";
+import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
 const lines=[
@@ -30,19 +30,22 @@ export default class EcologyMenu extends React.Component {
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
-    const {language,paused,togglePause,step,close,universe,dataLayer,chooseLayer}=this.props;
+    const {language,paused,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer}=this.props;
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
-    return <div className="menu-scrim world-menu-scrim" onClick={e=>{if(e.target===e.currentTarget)close();}}>
-      <section className="menu world-menu ecology-menu" role="dialog" aria-modal="true" aria-label={t("Ecology data","生态数据")}>
-        <header className="world-menu-heading"><strong>{t("Ecology data","生态数据")}</strong><button type="button" onClick={close} aria-label={t("Close","关闭")}>×</button></header>
+    const m=metricById(dataLayer),s=dataSummary;
+    return <section className="ecology-menu ecology-inline" aria-label={t("Ecology data","生态数据")}>
+        <header className="ecology-heading"><strong>{t("Ecology data","生态数据")}</strong><button type="button" className="ecology-back" onClick={close}>{t("Elements","返回元素")}</button></header>
+        <div className="ecology-content">
         <section className="data-layer-menu">
           <strong>{t("Map contours","全图等值线")}</strong>
           <div className="data-layer-options">
             <button type="button" data-layer="" aria-pressed={!dataLayer} onClick={()=>chooseLayer("")}>{t("Off","关闭图层")}</button>
             {metrics.map(m=><button type="button" key={m.id} data-layer={m.id} aria-pressed={dataLayer===m.id} onClick={()=>chooseLayer(m.id)}><i style={{background:m.color}}/>{t(m.en,m.zh)}</button>)}
           </div>
-          <p className="world-storage-note">{t("Choose a layer to return to the live map. Only applicable cells are drawn; colors identify metrics.","选择指标后返回实时地图。仅显示适用区域，颜色对应不同指标。")}</p>
+          <div className="data-layer-legend" aria-live="off" style={{color:m?.color||"#555"}}>
+            {m ? <><strong>{t(m.en,m.zh)}</strong> · {s?.id===m.id?(s.count?s.min+"–"+s.max+m.unit+" · "+t("Interval","间隔")+" "+s.step:t("No applicable cells","无适用区域")):t("Reading…","读取中…")}</> : t("No layer displayed","未显示图层")}
+          </div>
         </section>
         {c&&<>
           <div className="ecology-time"><strong data-ecology-clock={c.ticks}>{t("Day","第")} {Math.floor((c.ticks+DAY_TICKS/2)/DAY_TICKS)+1}{t("","天")} {clockLabel(c.ticks)}</strong><span>{t("Light","光照")} {c.light}% · {c.ticks} tick</span></div>
@@ -54,7 +57,7 @@ export default class EcologyMenu extends React.Component {
           {graph(rows,t("Population trends","种群趋势"))}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples. Water and minerals include stored resources; classic reactions and editing can change totals.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。")}</p>
         </>}
-      </section>
-    </div>;
+        </div>
+      </section>;
   }
 }
