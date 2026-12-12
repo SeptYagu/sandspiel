@@ -16,6 +16,8 @@ struct Individual {
     parent: Option<usize>,
     birth: u32,
     finish: Option<(u32,Outcome)>,
+    last_brood:Option<u32>,
+    matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
     // cannot substitute its own root for one lost by this individual.
     parts:[usize;3],
@@ -23,7 +25,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {species:organism(species),parent,birth,finish:None,parts:[0;3]}
+        Self {species:organism(species),parent,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -40,13 +42,15 @@ pub struct Trial {
     positions: Vec<Option<usize>>,
     records: Vec<Individual>,
     pub(super) moving: bool,
+    pub(super) rest:bool,
+    cooldown:u32,
 }
 
 impl Trial {
     fn start(u: &mut Universe, no_expiry: bool) {
         assert_eq!(u.simulation_ticks, 0, "founders must be followed from birth");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -72,7 +76,14 @@ impl Trial {
 
     pub fn offspring(&mut self, i: usize, j: usize, species: Species, tick: u32) {
         let parent = self.positions[i].expect("parent identity missing");
+        self.records[parent].last_brood=Some(tick);
         self.register(j,species,tick,Some(parent));
+    }
+
+    pub(super) fn adult_ready(&mut self,i:usize,tick:u32)->bool {
+        let id=self.positions[i].expect("missing adult identity");
+        self.records[id].matured=true;
+        self.records[id].last_brood.map_or(true,|last|tick-last>=self.cooldown)
     }
 
     pub fn transfer(&mut self, src: usize, dst: usize, swap: bool) {
@@ -418,6 +429,66 @@ fn dormant_seed_lifetime_diagnostic() {
             assert_eq!(failures[k],0);
             if !no_expiry {assert_eq!(g.alive,0,"natural lifespan was bypassed");}
         }
+    }
+}
+
+
+// A bounded screen of candidate rules in the deficient reference basin.
+// Identical founders and resource budgets in every arm. An inconclusive
+// lower bound at day 20 stays pending, never promoted to a pass.
+#[test]
+#[ignore]
+fn lifetime_intervention_screen() {
+    // stride 40 / 60 maps to a real maintenance period of 56 / 84 ecology steps.
+    for (name,stride,bite,cooldown,rest) in [
+        ("current",40,false,0,false),
+        ("bite",40,true,0,false),
+        ("maintenance",60,false,0,false),
+        ("brood",40,false,DAY_TICKS/8,false),
+        ("rest",40,false,0,true),
+        ("bite+brood",40,true,DAY_TICKS/8,false),
+        ("combined",60,true,DAY_TICKS/8,true),
+    ] {
+        let mut groups:[Cohort;4]=Default::default();
+        let mut adults=[0;2];
+        for seed in [16,73,191] {
+            let mut s=basin(seed,true);
+            s.u.test_animal_cost_stride=stride;
+            s.u.test_partial_leaf_grazing=bite;
+            let trial=s.u.life_trial.as_mut().unwrap();
+            trial.cooldown=cooldown;
+            trial.rest=rest;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut daily=Vec::new();
+            for quarter in 1..=80 {
+                s.run(DAY_TICKS/4);
+                let t=s.u.life_trial.as_ref().unwrap();
+                t.audit(&s.u);
+                let stats=s.u.ecology_stats();
+                assert_eq!(stats[25..=26],ledger,"ledger drift {name} {seed}");
+                let counts=[stats[Plant as usize],stats[Mite as usize],stats[Predator as usize]];
+                let extinct=counts[1]+counts[2]==0;
+                if quarter%4==0 || extinct {daily.push((quarter,counts));}
+                if extinct {break;}
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            for r in t.records.iter().filter(|r|fauna::is_animal(r.species)) {
+                let species=usize::from(r.species==Predator);
+                let child=r.parent.is_some();
+                groups[species+2*usize::from(child)].include(r,s.u.simulation_ticks);
+                if child && r.matured {adults[species]+=1;}
+            }
+            println!("LIFE_TRAJECTORY {name} seed={seed} days={daily:?} events={:?}",s.u.test_fauna_tally);
+        }
+        assert_eq!((groups[0].count,groups[1].count),(12,3));
+        for (i,g) in groups.iter().enumerate() {
+            let species=if i%2==0 {Mite}else{Predator};
+            let mean=lifecycle::design_mean_ticks(species);
+            let days=if g.count==0 {None}else{Some(g.total_ticks as f64/g.count as f64/DAY_TICKS as f64)};
+            println!("LIFE_SCREEN {name} {species:?} founders={} n={} alive={} eaten={} days={days:?} status={}",
+                i<2,g.count,g.alive,g.eaten,g.verdict(mean));
+        }
+        println!("LIFE_MATURE {name} mites={} predators={}",adults[0],adults[1]);
     }
 }
 

@@ -187,6 +187,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
     lifecycle::ensure(u,i);
     let stage=lifecycle::stage_at(u,i);
+    let mature=matches!(stage,Stage::Mature);
+    #[cfg(test)]
+    let mature=mature && match &mut u.life_trial {
+        Some(t)=>t.adult_ready(i,u.simulation_ticks),
+        None=>true,
+    };
     if matches!(stage,Stage::Expired) {die(u,i);return;}
     let t=u.temperatures[i];
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
@@ -212,7 +218,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     }
     let offset=u.rng.gen_range(0..8);
     let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
-    if c.species==Species::Mite {
+    let flee=c.species==Species::Mite;
+    #[cfg(test)]
+    let flee=flee && !(phase%4==0 && u.life_trial.as_ref().map_or(false,|trial|trial.rest));
+    if flee {
         if let Some((tx,ty))=nearest(u,x,y,c.species,true) {
             let distance=|a:i32,b:i32|(a-tx).abs()+(b-ty).abs();
             let mut best=None;let mut score=distance(x,y);
@@ -249,7 +258,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    if matches!(stage,Stage::Mature)&&t>=5&&t<=40&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
+    if mature&&t>=5&&t<=40&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}

@@ -186,14 +186,14 @@ mod tests {
             assert_eq!(s.u.cells[1].species,kind);
             assert_eq!(s.count(Water),6);
             assert_eq!(s.u.ecology_stats()[25..=26],ledger);
-            for bed in [Soil,Organic,Stone] {
+            for bed in [Soil,Organic,Stone,Plant,TreeLeaf] {
                 let mut s=Scenario::new(1,3);
                 s.set(0,0,Water);
                 s.set(0,1,kind);
                 s.set(0,2,bed);
                 let c=s.u.cells[1];
                 c.update(SandApi{x:0,y:1,universe:&mut s.u});
-                let attached=bed==Soil || (bed==Organic && kind==Seed);
+                let attached=matches!(bed,Soil|Plant|TreeLeaf) || (bed==Organic && kind==Seed);
                 assert_eq!(s.u.cells[usize::from(attached)].species,kind);
                 assert_eq!(s.count(Water),1);
             }

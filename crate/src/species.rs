@@ -851,9 +851,12 @@ pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
     // A seed can lodge on a compatible bed. A stone or wall under
     // standing water must not pin a loose seed to the bottom.
-    let attached=below==Species::Soil ||
-        (cell.species==Species::Seed && below==Species::Organic);
-    if !attached && api.get(0,-1).species==Species::Water {
+    // Keep the normal downward pass through air and porous fungus.
+    // Embedded seeds stay in place in a living canopy. Only liquid and
+    // hard floors lack a grip under a continuous layer of water.
+    let loose=matches!(below,Species::Water|Species::Stone|Species::Wall|Species::Ice) ||
+        (below==Species::Organic && cell.species==Species::TreeSeed);
+    if loose && api.get(0,-1).species==Species::Water {
         api.move_to(0,-1,cell,true);
     } else if matches!(below,Species::Empty|Species::Fungus) {
         api.move_to(0,1,cell,true);
