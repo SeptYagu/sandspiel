@@ -1,6 +1,15 @@
 const bytes=require("node:fs").readFileSync(process.argv[2]);
-// Golden checkpoints from v0.1.104 (8a65aae). Update only when an
-// intentional change to physics, ecology or snapshot layout is reviewed.
+// 4255e9d changes upkeep from every 448 ticks to 672 and removes the
+// off-cycle cold charge. Preserve all pre-payment checkpoints from
+// v0.1.104/108 plus their water & mineral totals across the entire run.
+// The summer fixture never reaches a payment; it must match in full.
+const previous={
+  93:{step:432,prefix:"5d129c58d413c90c6ad1f70cf66261d01b7d054562fdbc877e47a972485dbb18",
+    ledger:"c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"},
+  300:{step:32,prefix:"258f82039eec2fd612ad66ad8e917615e49f4551a671f975a8dd440919b2c07c",
+    ledger:"a15c490b5e7ded36a8625c2e2928e19bd297ffde2cacfe905c111be70709c371"},
+  450:{ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
+};
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
 const imports = {};
@@ -15,7 +24,7 @@ function replay(width,height,day,steps) {
   const u=w.universe_new(width,height);
   const count=width*height;
   const paint=(x,y,r,id)=>w.universe_paint(u,x,y,r,id);
-  const hash=createHash("sha256");
+  const hash=createHash("sha256"),ledger=createHash("sha256");
   function checkpoint(){
     // Rebind after every allocation, including calls returning vectors.
     function digest(ptr,len){hash.update(new Uint8Array(w.memory.buffer,ptr,len));}
@@ -24,6 +33,10 @@ function replay(width,height,day,steps) {
     }
     for(const name of ["weather_checkpoint","simulation_random_state","ecology_stats"]) {
       const [ptr,len]=w["universe_"+name](u);
+      if(name==="ecology_stats"){
+        assert(len>=27);
+        ledger.update(new Uint8Array(w.memory.buffer,ptr+25*4,8));
+      }
       digest(ptr,len*4);
       w.__wbindgen_free(ptr,len*4,4);
     }
@@ -47,9 +60,14 @@ function replay(width,height,day,steps) {
       if(i===65){w.universe_push_undo(u);paint(22,12,4,22);}
       if(i===81){assert(w.universe_pop_undo(u));paint(42,14,5,3);}
       if(i===97)w.universe_heat_brush(u,42,18,7,5);
+      if(i===previous[width].step){
+        assert.equal((w.universe_simulation_ticks(u)+1)%448,0);
+        assert.equal(hash.copy().digest("hex"),previous[width].prefix,"drift before upkeep");
+      }
       w.universe_tick(u);
       if(i%8===0)checkpoint();
     }
+    assert.equal(ledger.digest("hex"),previous[width].ledger,"water/mineral drift at "+width);
     return hash.digest("hex");
   } finally {w.__wbg_universe_free(u,0);}
 }
@@ -106,12 +124,12 @@ for(const t of [-3,0,1])fixture(16,(cells,heat,step)=>{
 
 const drift=[];
 for(const [x,y,d,t,expected] of [
-  [93,79,0,512,"a7895abd64f55463a560c3bd90c158b12d971e0eab91356905de700d3f3a221a"],
-  [300,300,30,160,"00f0a8518d984518eca7b8475b1e6a5be8fdbe8fa428ee78023b19ac089a5a57"],
+  [93,79,0,512,"9bf1922a34f05318c3e892081a737607ea347a9546d5477c383b89f020c33a95"],
+  [300,300,30,160,"dcc91655ca5f1211b754ac49633b6b54c11923712d15393e0f02373d6927bd12"],
   [450,450,12,160,"8d0b26558ef36e96612869fadade096ad0838153d2024637affe0096c1e7e50e"]
 ]) {
   const actual=replay(x,y,d,t);
   if(actual!==expected)drift.push({x,y,d,t,expected,actual});
-  else console.log("WASM_REPLAY",x,y,"matched v0.1.104 at",t/8,"checkpoints");
+  else console.log("WASM_REPLAY",x,y,"matched reviewed state and v0.1.108 resource ledger at",t/8,"checkpoints");
 }
 assert.deepEqual(drift,[],"simulation drift; review all changed fixtures before updating a baseline");
