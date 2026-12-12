@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {makeFrameStepper} from "../js/simulation-speed.mjs";
+const p=makeFrameStepper();
+assert.deepEqual([p.next(true),p.next(true),p.next(false)],[1,1,0]);
+p.set(.5);
+assert.deepEqual([p.next(true),p.next(true),p.next(true),p.next(false),p.next(true),p.next(true)],[0,1,0,0,0,1]);
+p.set(2);
+assert.deepEqual([p.next(true),p.next(false),p.next(true)],[2,0,2]);
+assert.equal(p.set(99),1);
+assert.equal(p.next(true),1);
+console.log("Default unchanged, 0.5x/2x deterministic, and no paused catch-up");

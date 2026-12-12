@@ -41,7 +41,7 @@ export default class EcologyMenu extends React.Component {
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
-    const {language,paused,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer,docked}=this.props;
+    const {language,paused,speed,setSpeed,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer,docked}=this.props;
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
     const m=metricById(dataLayer),s=dataSummary;
@@ -67,6 +67,11 @@ export default class EcologyMenu extends React.Component {
             <span>{c.weather.snow>0?t("Snow","降雪"):t("Rain","降雨")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b></span>
           </div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
+          <label className="ecology-speed-row">{t("Simulation speed","模拟速度")}
+            <select className="ecology-speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))} title={t("Relative to normal speed on this device","以本设备的正常速度为基准")}>
+              <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
+            </select>
+          </label>
           <div className="ecology-counts">
             {[[t("Plants","植物"),c.plants,"plants"],[t("Seeds","种子"),c.seeds,"seeds"],[t("Mites","螨虫"),c.mites,"mites"],[t("Predators","捕食者"),c.predators,"predators"],[t("Fungi","真菌"),c.fungi,"fungi"],[t("Organic","有机质"),c.organic,"organic"],[t("Water units","总水量"),c.water,"water"],[t("Mineral units","总养分"),c.minerals,"minerals"]].map(([label,n,key])=><div key={key}><small>{label}</small><strong data-ecology-stat={key}>{n}</strong></div>)}
           </div>

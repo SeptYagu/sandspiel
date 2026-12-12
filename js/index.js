@@ -6,6 +6,18 @@ import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld } from "./worlds";
 import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
+import { makeFrameStepper } from "./simulation-speed.mjs";
+
+const SPEED_KEY="sandspiel-simulation-speed";
+function storedSpeed(){try{return Number(localStorage.getItem(SPEED_KEY)||"1");}catch{return 1;}}
+const frameStepper=makeFrameStepper(storedSpeed());
+function getSimulationSpeed(){return frameStepper.speed;}
+function setSimulationSpeed(value){
+  const speed=frameStepper.set(value);
+  try{localStorage.setItem(SPEED_KEY,String(speed));}catch{}
+  return speed;
+}
+
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
   Sentry.init({
@@ -110,10 +122,9 @@ async function initialize() {
   });
   const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
   const renderLoop = () => {
-    if (!window.paused) {
-      fps.render();
-      stepSimulation();
-    }
+    const ticks=frameStepper.next(!window.paused);
+    if(!window.paused)fps.render();
+    for(let i=0;i<ticks;i++)stepSimulation();
     drawSand();
     if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}));
     window.animationId = requestAnimationFrame(renderLoop);
@@ -186,4 +197,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset, clearCanvas, undo, stepSimulation, markDataChanged };
+export { canvas, width, height, universe, reset, clearCanvas, undo, stepSimulation, markDataChanged, getSimulationSpeed, setSimulationSpeed };

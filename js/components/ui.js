@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, clearCanvas, undo, stepSimulation } from "../index.js";
+import { height, universe, width, reset, clearCanvas, undo, stepSimulation, getSimulationSpeed, setSimulationSpeed } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
@@ -81,6 +81,7 @@ class Index extends React.Component {
     this.state = {
       submissionMenuOpen: false,
       paused: !!window.paused,
+      simulationSpeed:getSimulationSpeed(),
       worldMenuOpen: false,
       ecologyMenuOpen: false,
       ecologyDocked: shouldDockEcology(),
@@ -630,7 +631,7 @@ class Index extends React.Component {
         ? `#${currentSubmission.id}`
         : "";
     const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
-    const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
+    const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
         {this.state.ecologyDocked && createPortal(ecologyPanel, document.getElementById("ecology-dock"))}
