@@ -69,6 +69,8 @@ pub fn shade(light: u8, s: Species) -> u8 {
     match s {
         Species::Empty | Species::Gas | Species::Steam => light,
         Species::Cloud | Species::Plant => light.saturating_sub(18),
+        Species::TreeLeaf => light.saturating_sub(24),
+        Species::TreeSeed => light.saturating_sub(8),
         Species::Seed | Species::Fungus | Species::Organic => light.saturating_sub(8),
         _ => 0,
     }
@@ -188,6 +190,10 @@ pub fn step(u: &mut Universe) {
                     // its own lower leaves through internal transport.
                     light = shade(light, u.cells[i].species);
                 },
+                Species::TreeSeed | Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {
+                    super::woodland::step(u,x,y,light);
+                    light=shade(light,u.cells[i].species);
+                }
                 Species::Soil => {
                     // Sunlit ground absorbs solar energy while evaporation keeps
                     // open water cooler. That horizontal contrast is what gives

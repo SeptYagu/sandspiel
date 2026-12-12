@@ -154,6 +154,14 @@ void main() {
     hue = 0.015;
     saturation = 0.85;
     lightness = 0.40 + clamp(data.g*2.55,0.,1.)*0.42;
+  } else if (type == 25) { // acorn
+    hue = 0.135; saturation = 0.74; lightness = 0.58;
+  } else if (type == 26) { // root
+    hue = 0.09; saturation = 0.68; lightness = 0.34;
+  } else if (type == 27) { // stem
+    hue = 0.108; saturation = 0.63; lightness = 0.46;
+  } else if (type == 28) { // oak leaf
+    hue = 0.275; saturation = 0.71; lightness = 0.40 + clamp(data.g*1.27,0.,1.)*0.26;
   }
   if (isSnapshot == false) {
     lightness *= (0.975 + snoise2(floor(uv * resolution / dpi)) * 0.025);

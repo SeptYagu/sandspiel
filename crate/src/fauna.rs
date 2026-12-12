@@ -10,7 +10,7 @@ fn food(s:Species,t:Species)->bool {
     // consumer, so a bloom can be suppressed by animals rather than only by
     // erasing it.
     match s {
-        Species::Mite=>matches!(t,Species::Plant|Species::Seed|Species::Fungus),
+        Species::Mite=>matches!(t,Species::Plant|Species::Seed|Species::Fungus|Species::TreeSeed|Species::TreeLeaf),
         Species::Predator=>t==Species::Mite,_=>false
     }
 }

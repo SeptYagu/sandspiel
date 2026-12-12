@@ -1,0 +1,202 @@
+//! Early woody cohort prototype: a seed, root, stem and leaf retain their
+//! own roles while sharing the founder's age. Growth transfers existing
+//! water and minerals; nothing is minted by swapping soil for root tissue.
+use super::{botany, lifecycle::{self,Stage}, Cell, Species, Universe};
+use botany::{pack,water,nutrient,MAX_RESERVE,MAX_WATER};
+use rand::Rng;
+
+pub fn tissue(s:Species)->bool {
+    matches!(s,Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
+}
+pub fn organism(s:Species)->bool {
+    tissue(s)||s==Species::TreeSeed
+}
+fn cell(s:Species,e:u8,res:u8,clock:u8)->Cell {Cell{species:s,ra:e,rb:res,clock}}
+fn edges(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
+    let i=x*h+y;
+    [(y+1<h).then(||i+1),(x>0).then(||i-h),(x+1<w).then(||i+h),(y>0).then(||i-1)]
+}
+fn dead(u:&mut Universe,i:usize) {
+    let c=u.cells[i];
+    u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+    lifecycle::clear(u,i);
+}
+fn create_tissue(u:&mut Universe,parent:usize,j:usize,s:Species,e:u8,resources:u8) {
+    u.cells[j]=cell(s,e,resources,u.generation.wrapping_add(1));
+    u.temperatures[j]=u.temperatures[parent];
+    u.birth[j]=u.birth[parent];
+}
+fn make_root(u:&mut Universe,parent:usize,target:usize) -> bool {
+    let soil=u.cells[target];
+    if soil.species!=Species::Soil||soil.ra==0||soil.rb==0||u.temperatures[target]<=0 {return false;}
+    let temperature=u.temperatures[target];
+    // Soil fertility is capped at 15; one unit now belongs to root structure.
+    create_tissue(u,parent,target,Species::TreeRoot,30,pack(soil.rb,soil.ra-1));
+    u.temperatures[target]=temperature;
+    true
+}
+fn transport_pair(u:&mut Universe,lower:usize,upper:usize) {
+    if !tissue(u.cells[lower].species)||!tissue(u.cells[upper].species){return;}
+    let (a,b)=(u.cells[lower],u.cells[upper]);
+    let (mut aw,mut bw)=(water(a.rb),water(b.rb));
+    let (mut an,mut bn)=(nutrient(a.rb),nutrient(b.rb));
+    if aw>bw&&bw<MAX_WATER {aw-=1;bw+=1;}
+    if an>bn&&bn<MAX_RESERVE {an-=1;bn+=1;}
+    u.cells[lower].rb=pack(aw,an);u.cells[upper].rb=pack(bw,bn);
+    let transfer=(a.ra as i16-b.ra as i16)/5;
+    u.cells[lower].ra=(a.ra as i16-transfer) as u8;
+    u.cells[upper].ra=(b.ra as i16+transfer) as u8;
+}
+
+/// Caller already runs this at an ecology step. Connectivity storage is
+/// derived; no persisting pointers or introducing a separate save register.
+pub fn transport(u:&mut Universe) {
+    let (w,h)=(u.width as usize,u.height as usize);
+    let mut positions=Vec::new();
+    let mut queue=Vec::new();
+    for i in 0..u.cells.len() {
+        let s=u.cells[i].species;
+        if !tissue(s){continue;}
+        positions.push(i);
+        if s==Species::TreeRoot&&edges(i/h,i%h,w,h).iter().flatten().any(|&j|
+            matches!(u.cells[j].species,Species::Soil|Species::Organic)) {
+            queue.push(i);
+        }
+    }
+    if positions.is_empty(){return;}
+    let mut connected=vec![false;u.cells.len()];
+    for &root in &queue{connected[root]=true;}
+    let mut cursor=0;
+    while cursor<queue.len() {
+        let i=queue[cursor];cursor+=1;
+        for j in edges(i/h,i%h,w,h).iter().flatten().copied() {
+            if tissue(u.cells[j].species)&&!connected[j] {
+                connected[j]=true;queue.push(j);
+            }
+        }
+    }
+    for i in positions {
+        if !connected[i]{dead(u,i);continue;}
+        let d=edges(i/h,i%h,w,h);
+        if let Some(j)=d[3] {transport_pair(u,i,j);}
+        if let Some(j)=d[2] {
+            if u.cells[i].ra>u.cells[j].ra{transport_pair(u,i,j);}
+            else{transport_pair(u,j,i);}
+        }
+        if u.cells[i].species!=Species::TreeRoot{continue;}
+        for j in d.iter().flatten().copied() {
+            if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0{continue;}
+            let mut w=water(u.cells[i].rb);let mut n=nutrient(u.cells[i].rb);
+            if w<MAX_WATER&&u.cells[j].rb>0 {u.cells[j].rb-=1;w+=1;}
+            if w>0&&n<MAX_RESERVE&&u.cells[j].ra>0 {u.cells[j].ra-=1;n+=1;}
+            u.cells[i].rb=pack(w,n);
+        }
+    }
+}
+
+pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
+    let (w,h)=(u.width as usize,u.height as usize);
+    let i=x*h+y;
+    let c=u.cells[i];
+    if !organism(c.species)||c.clock==u.generation.wrapping_add(1){return;}
+    lifecycle::ensure(u,i);
+    let t=u.temperatures[i];
+    let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+    if matches!(stage,Stage::Expired)||t>58||t < -23 {dead(u,i);return;}
+    let d=edges(x,y,w,h);
+    let phase=u.simulation_ticks/8;
+    if c.species==Species::TreeSeed {
+        if t>=7&&t<=35&&light>=35&&u.rng.gen_range(0..8)==0 {
+            if let Some(j)=d[0] {
+                if make_root(u,i,j) {
+                    u.cells[i]=cell(Species::TreeStem,58,c.rb,u.generation.wrapping_add(1));
+                    lifecycle::born(u,i);u.birth[j]=u.birth[i];
+                }
+            }
+        }
+        return;
+    }
+    let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
+    let mut e=c.ra.min(100).saturating_sub(if phase%16==0 {1}else{0});
+    if e==0{dead(u,i);return;}
+    if c.species==Species::TreeRoot {
+        if a>0&&e>=66&&u.rng.gen_range(0..32)==0 {
+            if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0){
+                if make_root(u,i,j){e-=18;}
+            }
+        }
+    } else if c.species==Species::TreeLeaf {
+        if t>=6&&t<=42&&light>=33&&a>0&&e<=80 {
+            if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
+                a-=1;e=(e+22).min(100);
+                create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                lifecycle::clear(u,j);
+            }
+        }
+        if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=84&&u.rng.gen_range(0..128)==0 {
+            if let Some(j)=d[1..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
+                n-=1;a-=1;e-=36;
+                create_tissue(u,i,j,Species::TreeSeed,25,pack(1,0));lifecycle::born(u,j);
+            }
+        }
+    } else if t>=4&&t<=43&&a>0&&n>0&&e>=50&&u.rng.gen_range(0..12)==0 {
+        // Prefer a small crown near the stem. Leave the central vertical
+        // edge open until the trunk reaches the prototype's bounded height.
+        let height=((y+1)..h).take_while(|yy|u.cells[x*h+yy].species==Species::TreeStem).count();
+        let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
+        let options=if !have_leaf || height>=5 {
+            [(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf),(d[3],Species::TreeLeaf)]
+        }else{
+            [(d[3],Species::TreeStem),(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf)]
+        };
+        if let Some((j,s))=options.iter().filter_map(|&(j,s)|j.map(|j|(j,s))).find(|&(j,_)|u.cells[j].species==Species::Empty) {
+            a-=1;n-=1;e-=28;
+            create_tissue(u,i,j,s,48,pack(1,0));
+        }
+    }
+    u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn world() -> Universe {
+        let mut u=Universe::new(22,22);
+        for x in 0..22 {
+            let floor=u.get_index(x,21);
+            u.cells[floor]=cell(Species::Wall,0,0,0);
+            for y in 15..21 {
+                let i=u.get_index(x,y);
+                u.cells[i]=cell(Species::Soil,8,5,0);
+            }
+        }
+        u
+    }
+    #[test]
+    fn woody_seed_produces_root_and_foliage_without_new_resources() {
+        let mut u=world();
+        u.paint(11,13,1,Species::TreeSeed);
+        let totals=u.ecology_stats()[25..=26].to_vec();
+        for _ in 0..4800 {u.tick();}
+        let species_count=|s|u.cells.iter().filter(|c|c.species==s).count();
+        assert!(species_count(Species::TreeRoot)>0 && species_count(Species::TreeStem)>0);
+        assert!(species_count(Species::TreeLeaf)>0,"roots grew without a living canopy");
+        assert_eq!(totals,u.ecology_stats()[25..=26]);
+    }
+    #[test]
+    fn root_replacement_preserves_soil_inventory_and_detachment_returns_it() {
+        let mut u=world();
+        let stem=u.get_index(11,14);let root=u.get_index(11,15);let leaf=u.get_index(10,14);
+        u.cells[stem]=cell(Species::TreeStem,60,pack(2,2),0);lifecycle::born(&mut u,stem);
+        create_tissue(&mut u,stem,leaf,Species::TreeLeaf,60,pack(1,1));
+        let before=u.ecology_stats()[25..=26].to_vec();
+        assert!(make_root(&mut u,stem,root));
+        assert_eq!(before,u.ecology_stats()[25..=26]);
+        u.paint(11,15,1,Species::Empty); // separate mechanical edit
+        let after_edit=u.ecology_stats()[25..=26].to_vec();
+        transport(&mut u);
+        assert_eq!(u.cells[stem].species,Species::Organic);
+        assert_eq!(u.cells[leaf].species,Species::Organic);
+        assert_eq!(after_edit,u.ecology_stats()[25..=26]);
+    }
+}

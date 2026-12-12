@@ -38,6 +38,10 @@ pub enum Species {
     Soil = 22,
     Organic = 23,
     Predator = 24,
+    TreeSeed = 25,
+    TreeRoot = 26,
+    TreeStem = 27,
+    TreeLeaf = 28,
 }
 
 impl Species {
@@ -48,6 +52,7 @@ impl Species {
             6=>Fire, 7=>Wood, 8=>Lava, 9=>Ice, 11=>Plant, 12=>Acid,
             13=>Stone, 14=>Dust, 15=>Mite, 16=>Oil, 17=>Rocket, 18=>Fungus,
             19=>Seed, 20=>Steam, 21=>Cloud, 22=>Soil, 23=>Organic, 24=>Predator,
+            25=>TreeSeed, 26=>TreeRoot, 27=>TreeStem, 28=>TreeLeaf,
             _=>return None,
         })
     }
@@ -79,7 +84,8 @@ impl Species {
             Species::Mite | Species::Predator => {}, // fauna pass
             Species::Oil => update_oil(cell, api),
             Species::Fungus => update_fungus(cell, api),
-            Species::Seed => update_seed(cell, api),
+            Species::Seed | Species::TreeSeed => update_seed(cell, api),
+            Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {},
             // Species::X => update_x(cell, api),
         }
     }

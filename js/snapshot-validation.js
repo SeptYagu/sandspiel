@@ -11,6 +11,7 @@ export function validateCells(bytes, size) {
     const id = bytes[i], a = bytes[i+1], b = bytes[i+2];
     if (!speciesIds.has(id)) throw Error("Invalid species in snapshot");
     if (id === Species.Soil && (a > 15 || b > 6)) throw Error("Invalid soil state");
+    if (id>=Species.TreeSeed && id<=Species.TreeLeaf && (a>100||(b&15)>6||(b>>4)>14)) throw Error("Invalid woody reserves");
     if (id === Species.Cloner && !speciesIds.has(b)) throw Error("Invalid cloner target");
     if (id === Species.Rocket && b !== 100 && !speciesIds.has(b)) throw Error("Invalid rocket target");
   }

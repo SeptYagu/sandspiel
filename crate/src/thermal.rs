@@ -21,10 +21,10 @@ pub fn initial(s: Species) -> i16 {
 fn resistance(s: Species) -> i32 {
     match s {
         Species::Wall => 20,
-        Species::Wood => 8,
+        Species::Wood | Species::TreeRoot | Species::TreeStem => 8,
         Species::Empty | Species::Gas => 6,
         Species::Steam | Species::Cloud => 5,
-        Species::Plant | Species::Organic | Species::Seed | Species::Fungus => 4,
+        Species::Plant | Species::Organic | Species::Seed | Species::Fungus | Species::TreeSeed | Species::TreeLeaf => 4,
         Species::Ice => 2,
         Species::Water | Species::Lava | Species::Fire => 3,
         _ => 3,

@@ -12,6 +12,7 @@ mod soil;
 mod botany;
 mod fauna;
 mod lifecycle;
+mod woodland;
 mod weather;
 mod utils;
 #[cfg(test)]
@@ -329,14 +330,15 @@ impl Universe {
     }
     pub fn ecology_stats(&self)->Vec<u32> {
         // 0..24: species counts; 25,26: modeled water and mineral units.
-        let mut s=vec![0u32;27];
+        let mut s=vec![0u32;31];
         for c in self.cells.iter() {
             let k=c.species as usize;
-            if k<25{s[k]+=1;}
+            if k<25{s[k]+=1;} else if k<=28 {s[k+2]+=1;}
             let (w,n)=match c.species {
                 Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(1,0),
                 Species::Soil=>(c.rb as u32,c.ra as u32),
-                Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator=>
+                Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator|
+                Species::TreeSeed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf=>
                     (botany::water(c.rb) as u32,1+botany::nutrient(c.rb) as u32),
                 Species::Organic=>(botany::water(c.ra) as u32,botany::nutrient(c.ra) as u32),
                 Species::Wood=>(0,4),
@@ -486,7 +488,7 @@ impl Universe {
             report[3] = self.cells[j].rb as i32;
             report[4] = self.cells[j].ra as i32;
         }
-        if matches!(c.species, Species::Plant | Species::Seed | Species::Fungus | Species::Mite | Species::Predator) {
+        if matches!(c.species, Species::Plant | Species::Seed | Species::Fungus | Species::Mite | Species::Predator) || woodland::organism(c.species) {
             report[5] = botany::water(c.rb) as i32;
             report[6] = botany::nutrient(c.rb) as i32;
             report[7] = c.ra as i32;
@@ -750,6 +752,7 @@ impl Universe {
         if self.thermal_tick % 8 == 0 {
             soil::step(self);
             botany::transport(self);
+            woodland::transport(self);
             climate::step(self);
             fauna::step(self);
         }
@@ -759,7 +762,7 @@ impl Universe {
         if cell.clock.wrapping_sub(api.universe.generation) == 1 {
             return;
         }
-        if matches!(cell.species, Species::Empty | Species::Plant) {
+        if matches!(cell.species, Species::Empty | Species::Plant) || woodland::tissue(cell.species) {
             return;
         }
         // Weather wind only pushes air-borne particles. Sand, water and solids

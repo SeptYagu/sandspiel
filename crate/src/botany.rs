@@ -20,7 +20,8 @@ pub fn initial_ra(s:Species)->Option<u8> {
     match s {
         Species::Soil=>Some(super::soil::INITIAL_FERTILITY),
         Species::Plant=>Some(55),
-        Species::Seed=>Some(30),
+        Species::Seed|Species::TreeSeed=>Some(30),
+        Species::TreeRoot|Species::TreeStem|Species::TreeLeaf=>Some(45),
         Species::Fungus=>Some(55),
         Species::Mite|Species::Predator=>Some(65),
         Species::Organic=>Some(pack(0,12)),

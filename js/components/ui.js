@@ -141,7 +141,7 @@ class Index extends React.Component {
 
   reportSpot = () => {
     const point = this.spotPoint;
-    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil, Species.Mite, Species.Predator];
+    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil, Species.Mite, Species.Predator, Species.TreeSeed];
     if (!point || !watched.includes(this.state.selectedElement)) {
       if (this.state.spot) this.setState({ spot: null });
       return;
@@ -599,7 +599,7 @@ class Index extends React.Component {
     const age = r[9], stage = r[10];
     if(age>=0) {
       const phases = [t("juvenile", "幼年"),t("mature", "成熟"),t("aging", "衰老"),t("end of life", "寿命将尽")];
-      const phase = r[0] === Species.Seed ? t("seed bank", "休眠期") : phases[stage];
+      const phase = (r[0] === Species.Seed || r[0] === Species.TreeSeed) ? t("seed bank", "休眠期") : phases[stage];
       parts.push(t("Age", "年龄") + " " + age*3 + t(" sim h", " 模拟小时") + " · " + phase);
     }
     const animal=r[0]===Species.Mite||r[0]===Species.Predator;
@@ -625,7 +625,7 @@ class Index extends React.Component {
     const t = (en, cn) => zh ? cn : en;
     const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
-    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x))), "Heat", "Cool"];
+    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x)) && !["TreeRoot","TreeStem","TreeLeaf"].includes(x)), "Heat", "Cool"];
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
