@@ -92,6 +92,8 @@ pub struct Universe {
     generation: u8,
     rng: SplitMix64,
     climate: weather::Climate,
+    rooted_plants: Vec<bool>,
+    root_queue: Vec<usize>,
 }
 
 pub struct SandApi<'a> {
@@ -584,6 +586,8 @@ impl Universe {
             generation: 0,
             rng,
             climate: weather::Climate::new(width as usize, height as usize),
+            rooted_plants: Vec::new(),
+            root_queue: Vec::new(),
         }
     }
 }
@@ -610,7 +614,7 @@ impl Universe {
                 let cell = self.get_cell(x, y);
                 // These cells cannot move in wind. Preserve the scan order for
                 // all other cells and read live neighbor updates as before.
-                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Cloner) {
+                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
                     continue;
                 }
                 let wind = self.get_wind(x, y);
@@ -677,7 +681,7 @@ impl Universe {
         if cell.clock.wrapping_sub(api.universe.generation) == 1 {
             return;
         }
-        if cell.species == Species::Empty {
+        if matches!(cell.species, Species::Empty | Species::Plant) {
             return;
         }
         // Weather wind only pushes air-borne particles. Sand, water and solids
@@ -699,7 +703,6 @@ impl Universe {
             Species::Stone => 70,
             Species::Wood => 70,
 
-            Species::Plant => 60,
             Species::Lava => 60,
             Species::Ice => 60,
 

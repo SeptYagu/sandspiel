@@ -6,7 +6,7 @@ export const elementInfo = {
   Ice: { zh: "冰", category: "Environment", description: "Exchanges heat and melts at 2°C.", detail: "与周围物质交换热量，达到2°C融化。" },
   Gas: { zh: "气体", category: "Environment", description: "A mobile, highly flammable gas.", detail: "易流动、可燃的气体。" },
   Wood: { zh: "木材", category: "Life", description: "A sturdy material that burns and can be broken down by organisms.", detail: "坚固的有机物，可以燃烧，也可被生物分解。" },
-  Plant: { zh: "植物", category: "Life", description: "Draws soil water and nutrients through its base tissue, grows toward light, transpires vapor and wilts when the root zone dries out.", detail: "通过基部组织从土壤吸水吸肥，向光生长、蒸腾水汽；根层缺水会枯萎并成为有机质。" },
+  Plant: { zh: "植物", category: "Life", description: "Draws soil water and nutrients through its base tissue, grows toward light, transpires vapor and turns to litter when it dries out or loses contact with rooted tissue.", detail: "通过基部组织从土壤吸水吸肥，向光生长、蒸腾水汽；缺水或与根基断开时会变成有机质。" },
   Fungus: { zh: "真菌", category: "Life", description: "Absorbs moisture from damp soil or litter, rots wood into litter and spreads only where there is substrate left. Dries out and dies in drought; mites graze it.", detail: "从潮湿土壤或落叶中吸水，把木材分解为落叶，只在还有底物处扩张；干旱会失水枯死，螨虫取食菌体，可作为自然抑制手段。" },
   Seed: { zh: "种子", category: "Life", description: "Floats on water instead of sinking, and germinates gradually on moist fertile soil, litter or damp ground in light and suitable temperature.", detail: "浮在水面不会沉底；落在湿润有肥力的土壤或潮湿有机质上，在有光且温度适宜时逐步萌发，否则保持休眠。" },
   Mite: { zh: "螨虫", category: "Life", description: "Grazes plants and seeds, drinks water, escapes predators, reproduces when well fed and dies without food.", detail: "取食植物和种子，饮水，躲避捕食者；资源充足时繁殖，饥饿时死亡并形成有机质。" },

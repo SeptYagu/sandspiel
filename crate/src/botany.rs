@@ -71,8 +71,48 @@ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
 }
 pub fn transport(u:&mut Universe) {
     let (w,h)=(u.width as usize,u.height as usize);
-    // The exposed base acts as a local root interface; internal tissue
-    // transports reserves. No global search or per-plant identity.
+    // Seed the flood fill with real substrate contacts. Explore only living
+    // tissue reachable through face connections; a floating loop cannot keep
+    // itself rooted. The reused scratch vectors are not persistent state.
+    let mut rooted=std::mem::take(&mut u.rooted_plants);
+    let mut queue=std::mem::take(&mut u.root_queue);
+    rooted.resize(u.cells.len(),false);
+    rooted.fill(false);
+    queue.clear();
+    let mut has_plants=false;
+    for x in 0..w {for y in 0..h {
+        let i=x*h+y;
+        if u.cells[i].species!=Species::Plant {continue;}
+        has_plants=true;
+        let edges=near(x,y,w,h);
+        if edges[..3].iter().flatten().any(|&j|matches!(u.cells[j].species,Species::Soil|Species::Organic)) {
+            rooted[i]=true;
+            queue.push(i);
+        }
+    }}
+    let mut head=0;
+    while head<queue.len() {
+        let i=queue[head];
+        head+=1;
+        for j in near(i/h,i%h,w,h).iter().flatten().copied() {
+            if u.cells[j].species==Species::Plant&&!rooted[j] {
+                rooted[j]=true;
+                queue.push(j);
+            }
+        }
+    }
+    if has_plants {
+        // Detachment precedes resource delivery and growth. All severed
+        // tissue becomes litter together, retaining its water and minerals.
+        // New litter cannot support a different fragment in the same step.
+        for i in 0..u.cells.len() {
+            if !rooted[i]&&u.cells[i].species==Species::Plant {die(u,i);}
+        }
+    }
+    let has_roots=!queue.is_empty();
+    u.rooted_plants=rooted;
+    u.root_queue=queue;
+    if !has_roots {return;}
     for x in 0..w {for y in 0..h {
         let i=x*h+y;
         if u.cells[i].species!=Species::Plant {continue;}
@@ -354,6 +394,38 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn severed_branch_returns_reserves_while_the_rooted_plant_survives(){
+        let mut u=Universe::new(7,7);
+        let idx=|x:usize,y:usize|x*7+y;
+        let root=idx(2,4);
+        let joint=idx(2,3);
+        let detached=[idx(2,2),idx(3,2),idx(3,1),idx(2,1)];
+        u.cells[idx(2,5)]=new_cell(Species::Soil,5,2,0);
+        for i in [root,joint].iter().copied().chain(detached.iter().copied()){
+            u.cells[i]=new_cell(Species::Plant,80,pack(2,3),0);
+        }
+        transport(&mut u);
+        assert!(detached.iter().all(|&i|u.cells[i].species==Species::Plant));
+        u.cells[joint]=super::super::EMPTY_CELL; // explicit edit is outside the natural ledger
+        let after_cut=totals(&u);
+        transport(&mut u);
+        assert_eq!(u.cells[root].species,Species::Plant);
+        assert!(detached.iter().all(|&i|u.cells[i].species==Species::Organic));
+        assert_eq!(totals(&u),after_cut);
+    }
+
+    #[test]
+    fn diagonal_contact_and_floating_loops_cannot_anchor_plant_tissue(){
+        let mut u=Universe::new(4,4);
+        u.cells[2]=new_cell(Species::Soil,12,6,0);
+        for i in [4,5,8,9] {u.cells[i]=new_cell(Species::Plant,92,pack(2,4),0);}
+        let before=totals(&u);
+        transport(&mut u);
+        assert!([4,5,8,9].iter().all(|&i|u.cells[i].species==Species::Organic));
+        assert_eq!(totals(&u),before);
+    }
+
     #[test]
     fn healthy_plant_survives_dark_half_cycle(){
         let mut u=Universe::new(1,1);
