@@ -53,11 +53,64 @@ function replay(width,height,day,steps) {
     return hash.digest("hex");
   } finally {w.__wbg_universe_free(u,0);}
 }
+// Verify the same boundary cases through the published WASM ABI.
+function fixture(n,run) {
+  const u=w.universe_new(n,n);
+  try {
+    w.universe_reset(u);
+    w.universe_restore_simulation_random_state(u,16,0,0);
+    w.universe_confirm_calm_wind(u);
+    const cells=()=>new Uint8Array(w.memory.buffer,w.universe_cells(u),n*n*4);
+    const heat=new Int16Array(w.memory.buffer,w.universe_temperatures(u),n*n);
+    for(let i=0;i<n*n;i++)cells()[i*4]=1;
+    const step=n=>{for(let i=0;i<n;i++)w.universe_tick(u);};
+    return run(cells,heat,step);
+  } finally {w.__wbg_universe_free(u,0);}
+}
+
+const deaths=[-9,0,4,5,40,41,45,56].map(t=>fixture(8,(cells,heat,step)=>{
+  const i=(4*8+4)*4;
+  cells().set([24,65,0,0],i);
+  heat.fill(t);
+  for(let tick=8;tick<=12000;tick+=8){
+    step(8);
+    if(cells()[i]!==24)return tick;
+  }
+  throw Error("unfed predator did not die at "+t);
+}));
+console.log("WASM_TEMPERATURE",deaths.join(","));
+assert.equal(deaths[0],8);
+assert.equal(deaths[7],8);
+assert.equal(deaths[3],9856);
+assert.equal(deaths[4],9856);
+assert(deaths[2]*3>=2*deaths[3] && deaths[2]<deaths[3]);
+assert.equal(deaths[2],deaths[5]);
+assert(deaths[1]<deaths[2] && deaths[1]===deaths[6]);
+for(const species of [19,25])fixture(12,(cells,heat,step)=>{
+  const i=(5*12+3)*4;
+  for(let k=0;k<6;k++)cells()[i+4*k]=3;
+  cells().set([species,30,0,0],i+24);
+  step(64);
+  assert.equal(cells()[i],species);
+  for(let k=1;k<7;k++)assert.equal(cells()[i+4*k],3);
+});
+for(const t of [-3,0,1])fixture(16,(cells,heat,step)=>{
+  const i=(6*16+9)*4;
+  cells().set([22,14,1,0],i);
+  cells().set([22,2,1,0],i+64);
+  heat.fill(t);
+  step(8);
+  assert.deepEqual([cells()[i+1],cells()[i+65]],t>0?[13,3]:[14,2]);
+});
+
+const drift=[];
 for(const [x,y,d,t,expected] of [
   [93,79,0,512,"a7895abd64f55463a560c3bd90c158b12d971e0eab91356905de700d3f3a221a"],
   [300,300,30,160,"00f0a8518d984518eca7b8475b1e6a5be8fdbe8fa428ee78023b19ac089a5a57"],
   [450,450,12,160,"8d0b26558ef36e96612869fadade096ad0838153d2024637affe0096c1e7e50e"]
 ]) {
-  assert.equal(replay(x,y,d,t),expected,"simulation drift at "+x+"x"+y);
-  console.log("WASM_REPLAY",x,y,"matched v0.1.104 at",t/8,"checkpoints");
+  const actual=replay(x,y,d,t);
+  if(actual!==expected)drift.push({x,y,d,t,expected,actual});
+  else console.log("WASM_REPLAY",x,y,"matched v0.1.104 at",t/8,"checkpoints");
 }
+assert.deepEqual(drift,[],"simulation drift; review all changed fixtures before updating a baseline");

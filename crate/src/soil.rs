@@ -153,7 +153,8 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
             let a=x*h+y;
             let b=(x+1)*h+y;
             if u.cells[a].species == Species::Soil && u.cells[b].species == Species::Soil &&
-                u.cells[a].rb > 0 && u.cells[b].rb > 0 {
+                u.cells[a].rb > 0 && u.cells[b].rb > 0 &&
+                u.temperatures[a] > 0 && u.temperatures[b] > 0 {
                 let diff=u.cells[a].ra as i16-u.cells[b].ra as i16;
                 if diff >= 2 { u.cells[a].ra -= 1; u.cells[b].ra += 1; }
                 else if diff <= -2 { u.cells[a].ra += 1; u.cells[b].ra -= 1; }

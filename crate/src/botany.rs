@@ -218,7 +218,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     Species::Organic => water(u.cells[j].ra)>0 && nutrient(u.cells[j].ra)>0,
                     _=>false
                 };
-                if substrate&&u.rng.gen_range(0..if generous{2}else{4})==0 {
+                if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
                     if u.cells[j].species==Species::Soil {
                         u.cells[j].rb-=1;u.cells[j].ra-=1;
                     } else {
@@ -456,6 +456,7 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
             if y+1>=h {return 5;}
             let j=i+1;
             match u.cells[j].species {
+                Species::Soil|Species::Organic if u.temperatures[j]<=0=>4,
                 Species::Soil if u.cells[j].rb>0&&u.cells[j].ra>0=>0,
                 Species::Soil if u.cells[j].rb==0=>1,
                 Species::Soil=>2,

@@ -849,14 +849,15 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
 
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
-    if matches!(below,Species::Empty|Species::Fungus) { api.move_to(0,1,cell,true); }
-    else if below==Species::Water {
-        // Seeds are buoyant: a submerged seed rises to the surface instead of
-        // sinking below a light-blocking water layer where it can never sprout.
-        // Swap with the water above so the displaced unit is not destroyed.
-        if api.get(0,-1).species==Species::Water { api.move_to(0,-1,cell,true); }
+    // A seed can lodge on a compatible bed. A stone or wall under
+    // standing water must not pin a loose seed to the bottom.
+    let attached=below==Species::Soil ||
+        (cell.species==Species::Seed && below==Species::Organic);
+    if !attached && api.get(0,-1).species==Species::Water {
+        api.move_to(0,-1,cell,true);
+    } else if matches!(below,Species::Empty|Species::Fungus) {
+        api.move_to(0,1,cell,true);
     }
-    // On ground the seed remains dormant until conditions allow germination.
 }
 
 pub fn update_fungus(cell: Cell, mut api: SandApi) {

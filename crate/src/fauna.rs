@@ -171,6 +171,17 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     nearest
 }
 
+// Maintenance and movement use different clocks. Spread the fractional
+// surcharge over ten payments without storing a new per-animal register.
+// Constant conditions cost exactly 10% more per degree outside 5..=40.
+fn maintenance(t:i16,hydrated:bool,old:bool,payment:u32)->u8 {
+    let base=(if hydrated {2u32}else{3u32})+u32::from(old);
+    let excess=(5-t).max(t-40).max(0) as u32;
+    let tenth=base*excess;
+    let p=payment.wrapping_sub(1)%10;
+    (base+(p+1)*tenth/10-p*tenth/10) as u8
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
@@ -179,17 +190,16 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if matches!(stage,Stage::Expired) {die(u,i);return;}
     let t=u.temperatures[i];
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
-    let cost=if t<5||t>40{5}else if water(c.rb)>0{2}else{3};
-    let cost=cost+if matches!(stage,Stage::Old){1}else{0};
-    // Behavior still updates every eighth tick, while metabolic upkeep is
-    // measured on a slower clock. Hostile temperatures do not get this relief.
     #[cfg(not(test))]
     let stride=MAINTENANCE_STRIDE;
     #[cfg(test)]
     let stride=u.test_animal_cost_stride.max(1);
     let generous=u.generous_ecology();
     let stride=if generous&&stride>1 {stride*7/5}else{stride};
-    let cost=if t<5||t>40||(u.simulation_ticks/8)%stride==0{cost}else{0};
+    let phase=u.simulation_ticks/8;
+    let cost=if phase%stride==0 {
+        maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
+    } else {0};
 
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
@@ -296,6 +306,34 @@ mod tests {
             Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator=>(w+water(c.rb)as usize,n+1+nutrient(c.rb)as usize),
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
+    }
+    #[test]
+    fn nonlethal_temperature_stress_is_gradual() {
+        fn lifespan(t:i16)->u32 {
+            let mut u=Universe::new(1,1);
+            u.cells[0]=cell(Species::Predator,65,0,0);
+            u.temperatures[0]=t;
+            for _ in 0..1500 {
+                u.simulation_ticks+=8;
+                step(&mut u);
+                if !is_animal(u.cells[0].species){return u.simulation_ticks;}
+            }
+            panic!("Unfed predator did not exhaust reserves at {t}");
+        }
+        let curve:Vec<_>=(0..=45).map(lifespan).collect();
+        assert_eq!(curve[5],9856);
+        assert!(curve[5..=40].iter().all(|&ticks|ticks==curve[5]));
+        for delta in 1..=5 {
+            assert_eq!(curve[5-delta],curve[40+delta]);
+            assert!(curve[5-delta]<=curve[6-delta]);
+        }
+        assert!(curve[4]<curve[5] && curve[4]*3>=curve[5]*2);
+        assert_eq!((lifespan(-9),lifespan(56)),(8,8));
+        for temp in -8..=55 {
+            let cost:u32=(1..=10).map(|k|maintenance(temp,true,true,k) as u32).sum();
+            assert_eq!(cost,30+3*(5-temp).max(temp-40).max(0) as u32);
+        }
+        println!("TEMP_SWEEP 0..45 C: {:?}",curve);
     }
     #[test]
     fn moving_through_fungi_keeps_both_ages_and_reserves() {

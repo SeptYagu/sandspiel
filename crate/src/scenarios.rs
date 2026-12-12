@@ -166,6 +166,79 @@ mod tests {
     use super::*;
 
     #[test]
+    fn submerged_seeds_float_off_rock_and_attach_to_a_bed() {
+        use super::super::SandApi;
+        use super::Species::*;
+        for kind in [Seed,TreeSeed] {
+            let mut s=Scenario::new(1,9);
+            s.set(0,0,Wall);
+            for y in 1..7 {s.set(0,y,Water);}
+            s.set_with(0,7,kind,30,botany::pack(1,2));
+            s.set(0,8,Wall);
+            s.u.temperatures[7]=23;
+            s.u.birth[7]=17;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            s.run(1);
+            assert_eq!(s.u.cells[6].species,kind);
+            assert_eq!((s.u.temperatures[6],s.u.birth[6]),(23,17));
+            assert_eq!(s.u.cells[7].species,Water);
+            s.run(5);
+            assert_eq!(s.u.cells[1].species,kind);
+            assert_eq!(s.count(Water),6);
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+            for bed in [Soil,Organic,Stone] {
+                let mut s=Scenario::new(1,3);
+                s.set(0,0,Water);
+                s.set(0,1,kind);
+                s.set(0,2,bed);
+                let c=s.u.cells[1];
+                c.update(SandApi{x:0,y:1,universe:&mut s.u});
+                let attached=bed==Soil || (bed==Organic && kind==Seed);
+                assert_eq!(s.u.cells[usize::from(attached)].species,kind);
+                assert_eq!(s.count(Water),1);
+            }
+        }
+    }
+
+    #[test]
+    fn frozen_soil_keeps_minerals_and_blocks_germination_until_thaw() {
+        use super::super::soil;
+        use super::Species::*;
+        for (left,right) in [(-3,-3),(0,0),(0,12),(12,0)] {
+            let mut s=Scenario::new(2,1);
+            s.set_with(0,0,Soil,14,1);
+            s.set_with(1,0,Soil,2,1);
+            s.u.temperatures.copy_from_slice(&[left,right]);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            soil::step(&mut s.u);
+            assert_eq!((s.u.cells[0].ra,s.u.cells[1].ra),(14,2));
+            s.u.temperatures.fill(1);
+            soil::step(&mut s.u);
+            assert_eq!((s.u.cells[0].ra,s.u.cells[1].ra),(13,3));
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+        }
+        for bed in [Soil,Organic] {
+            let mut s=Scenario::new(1,2);
+            s.set(0,0,Seed);
+            if bed==Soil {s.set_with(0,1,Soil,5,2);}
+            else {s.set_with(0,1,Organic,botany::pack(2,5),0);}
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            s.u.temperatures[1]=0;
+            assert_eq!(botany::blocker(&s.u,0,0,100),4);
+            for _ in 0..64 {botany::step_cell(&mut s.u,0,0,100);}
+            assert_eq!(s.u.cells[0].species,Seed);
+            s.u.temperatures[1]=1;
+            assert_eq!(botany::blocker(&s.u,0,0,100),0);
+            for _ in 0..64 {
+                botany::step_cell(&mut s.u,0,0,100);
+                if s.u.cells[0].species==Plant {break;}
+            }
+            assert_eq!(s.u.cells[0].species,Plant);
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+        }
+    }
+
+    #[test]
     fn porous_fungi_pass_fluids_and_yield_to_falling_particles() {
         use super::super::SandApi;
         use super::Species::*;
