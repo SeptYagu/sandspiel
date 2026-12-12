@@ -8,6 +8,7 @@ const memory = wasm.memory;
 
 import { height, universe, width, reset, stepSimulation } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
+import { metrics, metricById } from "../dataOverlay";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
 import SignInButton from "./signinButton.js";
@@ -25,9 +26,9 @@ let pallette_data = pallette();
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 
 const ElementButton = (name, selectedElement, setElement, language) => {
-  let elementID = ({ Wind: -1, Heat: -2, Cool: -3, Temp: -4 })[name] ?? Species[name];
+  let elementID = ({ Wind: -1, Heat: -2, Cool: -3 })[name] ?? Species[name];
 
-  let color = ({ "-2": "rgba(230,100,50,0.25)", "-3": "rgba(80,150,230,0.25)", "-4": "rgba(160,160,160,0.25)" })[elementID] || pallette_data[elementID] || "rgba(180,180,180,0.25)";
+  let color = ({ "-2": "rgba(230,100,50,0.25)", "-3": "rgba(80,150,230,0.25)" })[elementID] || pallette_data[elementID] || "rgba(180,180,180,0.25)";
   let selected = elementID == selectedElement;
 
   let background = "inherit";
@@ -84,10 +85,8 @@ class Index extends React.Component {
       dataURL: {},
       currentSubmission: null,
       selectedElement: Species.Water,
-      sampleTemperature: null,
-      sampleSoil: null,
-      samplePlant: null,
-      sampleAnimal: null,
+      dataLayer: "",
+      dataSummary: null,
       language: getLanguage(),
     };
     window.UI = this;
@@ -512,9 +511,9 @@ class Index extends React.Component {
     let { size, paused, selectedElement, currentSubmission, language, worldStorage } = this.state;
     const zh = language === "zh";
     const t = (en, cn) => zh ? cn : en;
-    const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool", "-4": "Temp" })[selectedElement] || Species[selectedElement];
+    const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
-    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x))), "Heat", "Cool", "Temp"];
+    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x))), "Heat", "Cool"];
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
@@ -608,18 +607,19 @@ class Index extends React.Component {
         </button>
         </div>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null, sampleSoil: null, samplePlant: null, sampleAnimal: null }), language))}
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
+          <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
-          {selectedName === "Temp" && this.state.sampleTemperature !== null && <span> · {this.state.sampleTemperature}°C</span>}
-          {selectedName === "Temp" && this.state.sampleSoil && <span className="soil-probe"> · {t("Water", "含水")} {this.state.sampleSoil.moisture}/4 · {t("Fertility", "肥力")} {this.state.sampleSoil.fertility}/15</span>}
-          {selectedName === "Temp" && this.state.samplePlant && <span className="plant-probe"> · {t("Energy", "活力")} {this.state.samplePlant.energy}/100 · {t("Water", "水分")} {this.state.samplePlant.water}/4 · {t("Reserve", "养分")} {this.state.samplePlant.nutrients}</span>}
-          {selectedName === "Temp" && this.state.sampleAnimal && <span className="animal-probe"> · {t("Energy", "能量")} {this.state.sampleAnimal.energy}/100 · {t("Water", "水分")} {this.state.sampleAnimal.water}/4 · {t("Reserve", "养分")} {this.state.sampleAnimal.nutrients}</span>}
+          {this.state.dataLayer && (()=>{const m=metricById(this.state.dataLayer),s=this.state.dataSummary;return <div className="data-layer-legend" style={{color:m.color}}><strong>{t(m.en,m.zh)}</strong> · {s?.id===m.id?(s.count? s.min+"–"+s.max+m.unit+" · "+t("Interval","间隔")+" "+s.step:t("No applicable cells","无适用区域")):t("Reading…","读取中…")}</div>;})()}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
         <div className="status-footer">
-          <button type="button" className="ecology-button" onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Ecology","生态")}</button>
+          {this.state.dataLayer && <select className="data-quick-select" aria-label={t("Map layer","地图图层")} value={this.state.dataLayer} onChange={e=>this.setState({dataLayer:e.target.value,dataSummary:null})}>
+            <option value="">{t("Off","关闭")}</option>
+            {metrics.map(m=><option key={m.id} value={m.id}>{t(m.en,m.zh)}</option>)}
+          </select>}
           <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
         </div>
         {this.state.currentSubmission && (
@@ -638,7 +638,7 @@ class Index extends React.Component {
         )}
 
         </div>
-        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
+        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} chooseLayer={id=>this.setState({dataLayer:id,dataSummary:null,ecologyMenuOpen:false})} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
         {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>

@@ -122,8 +122,8 @@ const Info = () => {
       Mites graze plants and seeds; predators hunt mites. Both need food and water, reproduce from reserves, and become litter when they die.
       <h4>Plant ecology</h4>
       Seeds germinate on moist fertile soil. Plants grow with light, temperature, water and nutrients; transpiration returns water to the atmosphere. Dead plants become organic matter, and fungi accelerate decomposition.
-      <h4>Heat, Cool, Temp</h4>
-      Modify or measure local temperature.
+      <h4>Heat, Cool and Ecology data</h4>
+      Modify temperature with brushes. The Ecology data panel shows live contours for temperature, light and soil, plant and animal resources.
       <h4>Acid </h4>
       Corrodes other elements.
       <h4>Dust </h4>

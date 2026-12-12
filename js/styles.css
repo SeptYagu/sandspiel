@@ -685,3 +685,17 @@ button.element-button.selected {
 .ecology-legend span {display:flex;align-items:center;gap:3px;}
 .ecology-legend i {display:inline-block;width:8px;height:8px;}
 .ecology-chart {display:block;width:100%;height:auto;background:#fff;border:1px solid #ddd;}
+
+/* Read-only map layer; its pointer events pass through to the actual brush. */
+#world-stage #data-overlay {z-index:3;pointer-events:none;box-shadow:none;image-rendering:auto;}
+.status-footer {justify-content:flex-end;}
+.data-quick-select {flex:1 1 0;min-width:0;max-width:100%;height:22px;font:11px system-ui,sans-serif;}
+.data-layer-legend {font:11px/1.3 system-ui,sans-serif;overflow-wrap:anywhere;}
+.data-layer-legend strong {font-size:11px;}
+.data-layer-menu {margin-top:6px;}
+.data-layer-menu>strong {font-size:13px;}
+.data-layer-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:4px;}
+.data-layer-options button {display:flex;align-items:center;justify-content:center;gap:3px;white-space:normal;font-size:12px;min-width:0;max-width:none;min-height:32px;height:auto;}
+.data-layer-options button[aria-pressed="true"] {border-color:#333;background:#dce5d9;font-weight:bold;}
+.data-layer-options i {width:8px;height:8px;flex:0 0 8px;}
+@media(max-width:350px){.data-layer-options{grid-template-columns:repeat(2,minmax(0,1fr));}}

@@ -26,7 +26,6 @@ export const elementInfo = {
   Organic: { zh: "有机质", category: "Environment", description: "Litter decomposes near moist soil or water at 5–45°C, becoming fertile soil.", detail: "枯枝落叶等有机质在潮湿且5–45°C的环境中逐渐分解为肥沃土壤。" },
   Heat: { zh: "加热", category: "Tools", description: "Raise local temperature with the brush.", detail: "提高画笔范围内的温度，不改变物质数量。" },
   Cool: { zh: "冷却", category: "Tools", description: "Lower local temperature with the brush.", detail: "降低画笔范围内的温度，不改变物质数量。" },
-  Temp: { zh: "测温", category: "Tools", description: "Inspect temperature and soil, plant or animal resources.", detail: "读取温度，并检查土壤、植物或动物的资源状态。" },
   Wind: { zh: "风", category: "Tools", description: "Drag to move air and blow loose particles around.", detail: "在地图中拖动，产生气流并推动松散颗粒。" },
 };
 

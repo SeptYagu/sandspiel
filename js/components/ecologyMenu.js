@@ -1,4 +1,5 @@
 import React from "react";
+import { metrics } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
 const lines=[
@@ -29,12 +30,20 @@ export default class EcologyMenu extends React.Component {
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
-    const {language,paused,togglePause,step,close,universe}=this.props;
+    const {language,paused,togglePause,step,close,universe,dataLayer,chooseLayer}=this.props;
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
     return <div className="menu-scrim world-menu-scrim" onClick={e=>{if(e.target===e.currentTarget)close();}}>
-      <section className="menu world-menu ecology-menu" role="dialog" aria-modal="true" aria-label={t("Ecology","生态观测")}>
-        <header className="world-menu-heading"><strong>{t("Ecology","生态观测")}</strong><button type="button" onClick={close} aria-label={t("Close","关闭")}>×</button></header>
+      <section className="menu world-menu ecology-menu" role="dialog" aria-modal="true" aria-label={t("Ecology data","生态数据")}>
+        <header className="world-menu-heading"><strong>{t("Ecology data","生态数据")}</strong><button type="button" onClick={close} aria-label={t("Close","关闭")}>×</button></header>
+        <section className="data-layer-menu">
+          <strong>{t("Map contours","全图等值线")}</strong>
+          <div className="data-layer-options">
+            <button type="button" data-layer="" aria-pressed={!dataLayer} onClick={()=>chooseLayer("")}>{t("Off","关闭图层")}</button>
+            {metrics.map(m=><button type="button" key={m.id} data-layer={m.id} aria-pressed={dataLayer===m.id} onClick={()=>chooseLayer(m.id)}><i style={{background:m.color}}/>{t(m.en,m.zh)}</button>)}
+          </div>
+          <p className="world-storage-note">{t("Choose a layer to return to the live map. Only applicable cells are drawn; colors identify metrics.","选择指标后返回实时地图。仅显示适用区域，颜色对应不同指标。")}</p>
+        </section>
         {c&&<>
           <div className="ecology-time"><strong data-ecology-clock={c.ticks}>{t("Day","第")} {Math.floor((c.ticks+DAY_TICKS/2)/DAY_TICKS)+1}{t("","天")} {clockLabel(c.ticks)}</strong><span>{t("Light","光照")} {c.light}% · {c.ticks} tick</span></div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
