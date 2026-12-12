@@ -450,7 +450,7 @@ function startFluid({ universe }) {
     };
   })();
 
-  let lastTime = Date.now();
+  let needsDisplay = false;
 
   // multipleSplats(parseInt(Math.random() * 20) + 5);
 
@@ -472,56 +472,36 @@ function startFluid({ universe }) {
     width * height * 4
   );
 
+  // A freshly cleared solver stays exactly at rest until a source is
+  // injected. Let the GPU encode still air once (including async readback)
+  // so weather sees precisely the same bytes as with continuous solving.
+  let active = false;
+  let calmReady = false;
   function reset() {
+    readWind.discard();
+    active = calmReady = false;
     windGesture = null;
-    clearProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(clearProgram.uniforms.uWind, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, density.read[0]);
-    gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
-
-    gl.uniform1f(clearProgram.uniforms.value, 0);
-
-    blit(density.write[1]);
-    density.swap();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(clearProgram.uniforms.uWind, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-    gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
-
-    gl.uniform1f(clearProgram.uniforms.value, 0);
-
-    blit(pressure.write[1]);
-    pressure.swap();
-
-    texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(clearProgram.uniforms.uWind, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
-
-    gl.uniform1f(clearProgram.uniforms.value, 0);
-
-    blit(velocity.write[1]);
-    velocity.swap();
+    splatStack.length = 0;
+    // The write targets are overwritten in full before use. Clear burns
+    // too, since advection can sample the previous injection texture.
+    for (const target of [density.read, velocity.read, pressure.read, burns]) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target[1]);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    needsDisplay = true;
+    present();
   }
 
   const readWind = createWindReadback(gl, width, height, isWebGL2 && !isIOS);
 
-  function update() {
+  function update(deferDisplay = false) {
+    const dt = 1 / 60;
+    // Never infer rest from a quiet frame: advection can still be carrying
+    // smoke or pressure from an earlier stroke. Reset/undo proves rest.
+    if (!active) {
+      if (windGesture || splatStack.length || universe.has_fluid_source()) active = true;
+      else if (calmReady) return;
+    }
     winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
 
     burnsData = new Uint8Array(
@@ -534,9 +514,6 @@ function startFluid({ universe }) {
     cellsData = new Uint8Array(memory.buffer, cell_pointer, width * height * 4);
 
     // resizeCanvas();
-
-    const dt = Math.min((Date.now() - lastTime) / 1000, 0.016);
-    lastTime = Date.now();
 
     gl.viewport(0, 0, texWidth, texHeight);
 
@@ -776,7 +753,10 @@ function startFluid({ universe }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uTexture, velocity.read[2]);
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
-    readWind(winds);
+    if (readWind(winds) && !active) {
+      calmReady = true;
+      readWind.discard();
+    }
 
     // GRADIENT SUBTRACT
     // burns
@@ -815,6 +795,13 @@ function startFluid({ universe }) {
     blit(velocity.write[1]);
     velocity.swap();
 
+    needsDisplay = true;
+    if (!deferDisplay) present();
+  }
+
+  function present() {
+    if (!needsDisplay) return;
+    needsDisplay = false;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
 
     // DISPLAY
@@ -880,7 +867,7 @@ function startFluid({ universe }) {
   }
 
   function setWind(gesture) { windGesture = gesture; }
-  return { update, reset, setWind };
+  return { update, reset, setWind, present, ready:readWind.ready };
 }
 
 export { startFluid };

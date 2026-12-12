@@ -40,13 +40,23 @@ function fixture(asynchronous = true) {
   };
   return {gl,calls,fences,read:create(gl,2,2,asynchronous)};
 }
+const reset = fixture();
+assert.equal(reset.read(winds),false);
+reset.read.discard();
+assert.equal(reset.fences.size,0);
+assert.equal(reset.read(winds),false);
+assert.equal(reset.calls.filter(([op])=>op==="copy").length,0);
+assert.equal(reset.read(winds),true);
+reset.read.discard();
 const a = fixture();
 a.read(winds);
 a.gl.status=a.gl.TIMEOUT_EXPIRED;
+assert.equal(a.read.ready(),false);
 for(let i=0;i<12;i++)a.read(winds);
 assert.deepEqual(a.calls,[["read",0]]);
 assert.equal(a.fences.size,1);
 a.gl.status=a.gl.CONDITION_SATISFIED;
+assert.equal(a.read.ready(),true);
 for(let i=0;i<500;i++){
   a.read(winds);
   assert.equal(a.fences.size,1);

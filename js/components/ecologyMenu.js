@@ -1,4 +1,5 @@
 import React from "react";
+import { SPEEDS } from "../simulation-speed.mjs";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
@@ -70,7 +71,7 @@ export default class EcologyMenu extends React.Component {
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);markWorldChanged();this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
           <label className="ecology-speed-row">{t("Simulation speed","模拟速度")}
             <select className="ecology-speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))} title={t("Relative to normal speed on this device","以本设备的正常速度为基准")}>
-              <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
+              {SPEEDS.map(rate=><option key={rate} value={rate}>{rate}×</option>)}
             </select>
           </label>
           <div className="ecology-counts">

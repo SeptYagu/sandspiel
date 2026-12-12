@@ -127,10 +127,32 @@ async function initialize() {
   const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
   let drawnRevision = -1;
   canvas.addEventListener("webglcontextrestored", () => { drawnRevision = -1; });
+  // A display frame grants a bounded batch. Yield between GPU requests
+  // instead of blocking or advancing several steps on stale wind bytes.
+  let pending=0, retry, deadline, batchSpeed;
+  function advance() {
+    if (window.paused || document.hidden || batchSpeed!==frameStepper.speed) {
+      pending=0;
+      return;
+    }
+    while (pending>0 && !window.paused) {
+      if (!fluid.ready()) {
+        if (performance.now()<deadline) retry=setTimeout(advance,0);
+        return;
+      }
+      pending--;
+      stepSimulation();
+      if (performance.now()>=deadline) break;
+    }
+  }
   const renderLoop = () => {
-    const ticks=frameStepper.next(!window.paused);
+    clearTimeout(retry);
+    batchSpeed=frameStepper.speed;
+    pending=frameStepper.next(!window.paused && !document.hidden);
+    deadline=performance.now()+14;
     if(!window.paused)fps.render();
-    for(let i=0;i<ticks;i++)stepSimulation();
+    advance();
+    fluid.present();
     if (window.UI?.spotPoint && !window.UI.state.panMode && window.UI.state.inspectMode &&
         window.UI.spotRevision !== dataRevision && performance.now()-window.UI.spotStamp>=250) {
       window.UI.spotRevision=dataRevision;
@@ -156,17 +178,13 @@ initialize().catch(error => {
 function stepSimulation() {
   universe.tick();
   markDataChanged();
-  fluid.update();
+  fluid.update(true);
   if(!isBench)sampleEcology(universe);
 }
 
 function reset() {
-  fluid.reset();
-  fluid.update();
-  fluid.reset();
-  fluid.update();
-
   universe.reset();
+  fluid.reset();
   // Imports may update cells synchronously after this reset.
   markDataChanged();
 }

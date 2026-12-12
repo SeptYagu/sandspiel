@@ -112,6 +112,7 @@ pub struct Universe {
     next_undo_id: u32,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
+    fluid_source: bool,
     generation: u8,
     rng: SimulationRandom,
     climate: weather::Climate,
@@ -214,6 +215,7 @@ impl<'a> SandApi<'a> {
         let idx = self.universe.get_index(self.x, self.y);
 
         self.universe.burns[idx] = v;
+        self.universe.fluid_source = true;
     }
 
     pub fn fresh_cell(&mut self, species: Species) -> Cell {
@@ -277,6 +279,7 @@ impl<'a> SandApi<'a> {
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
+        self.fluid_source=false;
         for x in 0..self.width {
             for y in 0..self.height {
                 let idx = self.get_index(x, y);
@@ -558,6 +561,10 @@ impl Universe {
         self.winds.as_ptr()
     }
 
+    // CPU weather affects particles directly. Only set_fluid injects
+    // momentum, pressure or smoke into the separate WebGL solver.
+    pub fn has_fluid_source(&self)->bool { self.fluid_source }
+
     pub fn burns(&self) -> *const Wind {
         self.burns.as_ptr()
     }
@@ -627,6 +634,7 @@ impl Universe {
         self.rng = state.rng;
         self.climate = state.climate;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
+        self.fluid_source=false;
         self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
         state.id
     }
@@ -684,6 +692,7 @@ impl Universe {
             undo_budget:16*1024*1024,
             next_undo_id: 0,
             burns,
+            fluid_source:false,
             winds,
             generation: 0,
             rng,
@@ -729,6 +738,16 @@ impl Universe {
     }
 
     fn tick_dispatch<const SKIP: bool>(&mut self) {
+        self.tick_engine::<SKIP,true>();
+    }
+
+    fn tick_engine<const SKIP:bool,const FAST:bool>(&mut self) {
+        // A nonempty source grid is consumed only by the GPU. No particle
+        // reads it, so clear it in one pass, and only when written last tick.
+        if FAST && self.fluid_source {
+            self.burns.fill(Wind{dx:0,dy:0,pressure:0,density:0});
+        }
+        self.fluid_source=false;
         for x in 0..self.width {
             for y in 0..self.height {
                 let cell = self.get_cell(x, y);
@@ -758,15 +777,11 @@ impl Universe {
             };
 
             for y in 0..self.height {
-                let idx = self.get_index(scanx, y);
                 let cell = self.get_cell(scanx, y);
-
-                self.burns[idx] = Wind {
-                    dx: 0,
-                    dy: 0,
-                    pressure: 0,
-                    density: 0,
-                };
+                if !FAST {
+                    let idx = self.get_index(scanx, y);
+                    self.burns[idx]=Wind{dx:0,dy:0,pressure:0,density:0};
+                }
                 // Animals still take their separate ecology pass. The other
                 // skips have no per-particle behavior. Burn data is cleared
                 // even for skipped cells so the flame texture cannot linger.
@@ -787,7 +802,7 @@ impl Universe {
         self.generation = self.generation.wrapping_add(1);
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
-        if self.thermal_tick % 2 == 0 { thermal::step(self); }
+        if self.thermal_tick % 2 == 0 { thermal::run::<FAST>(self); }
         if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
         if self.thermal_tick % 8 == 0 {
             soil::step(self);

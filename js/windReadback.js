@@ -21,24 +21,39 @@ export function createWindReadback(gl, width, height, asynchronous) {
     if (!gl.isContextLost()) read(winds);
   };
 
-  return winds => {
-    if (gl.isContextLost()) return;
-    if (!buffer) return read(winds);
+  const transfer = winds => {
+    if (gl.isContextLost()) return false;
+    if (!buffer) { read(winds); return true; }
+    let copied = false;
 
     if (fence) {
       const status = gl.clientWaitSync(fence, 0, 0);
-      if (status === gl.TIMEOUT_EXPIRED) return;
+      if (status === gl.TIMEOUT_EXPIRED) return false;
       if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
         // A failed fence must not prevent all subsequent wind updates.
         useSynchronousRead(winds);
-        return;
+        return !gl.isContextLost();
       }
       gl.getBufferSubData(pack, 0, winds);
+      copied = true;
       gl.deleteSync(fence);
     }
 
     read(0);
     fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!fence) useSynchronousRead(winds);
+    if (!fence) {
+      useSynchronousRead(winds);
+      return !gl.isContextLost();
+    }
+    return copied;
   };
+  // Ignore the old transfer after a reset. Later transfers use the same
+  // buffer in GL command order, without a blocking wait or a stale copy.
+  transfer.ready = () => !fence || gl.isContextLost() ||
+    gl.clientWaitSync(fence, 0, 0) !== gl.TIMEOUT_EXPIRED;
+  transfer.discard = () => {
+    if (fence) gl.deleteSync(fence);
+    fence = null;
+  };
+  return transfer;
 }

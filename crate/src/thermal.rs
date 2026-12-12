@@ -67,7 +67,12 @@ fn exchange(u: &mut Universe, a: usize, b: usize) {
     u.temperatures[b] += delta as i16;
 }
 
+#[cfg(test)]
 pub fn step(u: &mut Universe) {
+    run::<true>(u);
+}
+
+pub(super) fn run<const COLUMNS:bool>(u:&mut Universe) {
     // Disjoint adjacent pairs, alternating axis and parity. Each bond is
     // visited once per eight simulation ticks, without a diffusion buffer.
     let phase = (u.thermal_tick / 2) % 4;
@@ -89,16 +94,33 @@ pub fn step(u: &mut Universe) {
     // step instead of once per cell: the altitude term is a division.
     let mut ambient=Vec::with_capacity(h);
     for y in 0..h { ambient.push(super::climate::ambient_at_time(y, h, ticks)); }
-    for (i, c) in u.cells.iter_mut().enumerate() {
-        let t = &mut u.temperatures[i];
+    let tick=u.thermal_tick;
+    if COLUMNS {
+        // Columns are contiguous. Pair slices once per column, avoiding a
+        // runtime remainder and repeated temperature indexing per cell.
+        if h==0 { return; }
+        for (x,(cells,temps)) in u.cells.chunks_exact_mut(h)
+            .zip(u.temperatures.chunks_exact_mut(h)).enumerate() {
+            for (y,((c,t),&air)) in cells.iter_mut().zip(temps).zip(&ambient).enumerate() {
+                phase_change(c,t,air,x*h+y,tick);
+            }
+        }
+    } else {
+        for (i,c) in u.cells.iter_mut().enumerate() {
+            phase_change(c,&mut u.temperatures[i],ambient[i%h],i,tick);
+        }
+    }
+}
+
+#[inline]
+fn phase_change(c:&mut super::Cell,t:&mut i16,air:i16,i:usize,tick:u8) {
         // Air drifts toward the local atmospheric temperature through a limited
         // exchange instead of being overwritten, so a warm plume is not erased
         // before it can spread to its neighbours.
-        let air = ambient[i % h];
         if c.species == Species::Empty {
             let diff = *t - air;
             if diff.abs() > 1 {
-                let d = scaled(diff as i32, 12, i, u.thermal_tick);
+                let d = scaled(diff as i32, 12, i, tick);
                 *t -= if d == 0 { diff.signum() } else { d as i16 };
             }
         }
@@ -115,7 +137,6 @@ pub fn step(u: &mut Universe) {
             c.rb = 0;
             *t = temp;
         }
-    }
 }
 
 #[cfg(test)]

@@ -276,16 +276,21 @@ mod tests {
     #[test]
     #[ignore]
     fn perf_inert_dispatch_comparison() {
+        compare::<false,true>("PERF03");
+        compare::<true,false>("HEAT_AND_SOURCES");
+    }
+
+    fn compare<const SKIP:bool,const FAST:bool>(label:&str) {
         let (mut baseline_sum,mut candidate_sum)=(0.0,0.0);
         for size in [300,450] {
             for (a,b) in bench_worlds(size).into_iter().zip(bench_worlds(size)) {
                 let (mut previous,mut candidate)=(a.universe,b.universe);
-                for _ in 0..48 {previous.tick_dispatch::<false>();candidate.tick_dispatch::<true>();}
+                for _ in 0..48 {previous.tick_engine::<SKIP,FAST>();candidate.tick_dispatch::<true>();}
                 check_load(a.name, &previous);
                 check_load(b.name, &candidate);
                 let (mut base,mut next)=(Vec::new(),Vec::new());
                 for i in 0..100 {
-                    let mut old=||{let start=Instant::now();previous.tick_dispatch::<false>();base.push(start.elapsed())};
+                    let mut old=||{let start=Instant::now();previous.tick_engine::<SKIP,FAST>();base.push(start.elapsed())};
                     let mut new=||{let start=Instant::now();candidate.tick_dispatch::<true>();next.push(start.elapsed())};
                     if i%2==0 {old();new();} else {new();old();}
                 }
@@ -293,9 +298,13 @@ mod tests {
                 check_load(b.name, &candidate);
                 let (b50,b95)=stats(base);
                 let (n50,n95)=stats(next);
-                println!("PERF03 {size} {}: base {b50:.0}/{b95:.0} us; candidate {n50:.0}/{n95:.0} us",a.name);
+                println!("{label} {size} {}: base {b50:.0}/{b95:.0} us; candidate {n50:.0}/{n95:.0} us",a.name);
                 baseline_sum+=b50;candidate_sum+=n50;
                 assert!(n50<=b50*1.12,"meaningful per-scene regression: {size} {}",a.name);
+                assert_eq!(previous.simulation_random_state(),candidate.simulation_random_state());
+                assert_eq!(previous.weather_checkpoint(),candidate.weather_checkpoint());
+                assert_eq!(previous.birth,candidate.birth);
+                assert_eq!(previous.burns,candidate.burns);
                 assert_eq!(previous.cells,candidate.cells,"{}",a.name);
                 assert_eq!(previous.temperatures,candidate.temperatures,"{}",a.name);
             }
