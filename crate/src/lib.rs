@@ -14,6 +14,8 @@ mod fauna;
 mod utils;
 #[cfg(test)]
 mod scenarios;
+#[cfg(test)]
+mod bench;
 
 use rand::{Rng, SeedableRng};
 use rand_xoshiro::SplitMix64;

@@ -57,6 +57,9 @@ fn scaled(diff: i32, div: i32, seed: usize, tick: u8) -> i32 {
 }
 
 fn exchange(u: &mut Universe, a: usize, b: usize) {
+    // Equal neighbours cannot exchange anything, and a uniform field is the
+    // common case in a settled world, so skip the divisors and the dither.
+    if u.temperatures[a] == u.temperatures[b] { return; }
     let div = divisor(u.cells[a].species, u.cells[b].species);
     let diff = u.temperatures[a] as i32 - u.temperatures[b] as i32;
     let delta = scaled(diff, div, a ^ b, u.thermal_tick);
@@ -82,12 +85,16 @@ pub fn step(u: &mut Universe) {
         }
     }
     let ticks=u.simulation_ticks;
+    // The atmospheric target only depends on the row, so compute it once per
+    // step instead of once per cell: the altitude term is a division.
+    let mut ambient=Vec::with_capacity(h);
+    for y in 0..h { ambient.push(super::climate::ambient_at_time(y, h, ticks)); }
     for (i, c) in u.cells.iter_mut().enumerate() {
         let t = &mut u.temperatures[i];
         // Air drifts toward the local atmospheric temperature through a limited
         // exchange instead of being overwritten, so a warm plume is not erased
         // before it can spread to its neighbours.
-        let air = super::climate::ambient_at_time(i % h, h, ticks);
+        let air = ambient[i % h];
         if c.species == Species::Empty {
             let diff = *t - air;
             if diff.abs() > 1 {

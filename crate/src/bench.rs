@@ -1,0 +1,237 @@
+//! Reproducible simulation benchmarks for PERF-01.
+//!
+//! These are not micro-optimisations in search of a problem: they exist so a
+//! change can be compared against the same worlds and the same tick count, and
+//! so the report can say which phase actually costs the time.
+//!
+//! Run with:
+//!   cargo test --release --lib perf_ -- --ignored --nocapture
+//!
+//! Every scenario is built from fixed rules (no GPU wind, no browser), so the
+//! numbers are comparable between runs on the same machine. They are *not* a
+//! claim about phone frame rates: the browser adds rendering, uploads and the
+//! wind solve on top of `tick`.
+use super::{botany, climate, fauna, soil, thermal, Cell, Species, Universe, Wind};
+use std::time::{Duration, Instant};
+
+/// One world size and one content pattern, built deterministically.
+pub struct Bench {
+    pub name: &'static str,
+    pub universe: Universe,
+}
+
+fn new(size: usize) -> Universe {
+    let mut u = Universe::new(size as i32, size as i32);
+    for wind in u.winds.iter_mut() {
+        *wind = Wind { dx: 126, dy: 126, pressure: 0, density: 0 };
+    }
+    u
+}
+
+fn ground(u: &mut Universe, rows_from_bottom: usize, species: Species, ra: u8, rb: u8) {
+    let (w, h) = (u.width as usize, u.height as usize);
+    for x in 0..w {
+        for k in 0..rows_from_bottom {
+            let y = h - 1 - k;
+            u.cells[x * h + y] = Cell { species, ra, rb, clock: 0 };
+        }
+    }
+}
+
+fn bench_worlds(size: usize) -> Vec<Bench> {
+    let mut worlds = Vec::new();
+
+    // Idle air with a stone floor: the cheapest possible world.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "empty", universe: u });
+
+    // Dense loose sand, the classic worst case for the particle pass.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 2, Species::Sand, 0, 0);
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "dense sand", universe: u });
+
+    // Standing water: liquid movement plus the climate pass.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 3, Species::Water, 110, 0);
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "dense water", universe: u });
+
+    // Static terrain: soil and stone that should be skipped cheaply.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 3, Species::Stone, 0, 0);
+    ground(&mut u, size / 4, Species::Soil, soil::INITIAL_FERTILITY, soil::CAPACITY);
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "static terrain", universe: u });
+
+    // A growing meadow on wet soil: photosynthesis, transport, hydrology.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 6, Species::Soil, soil::INITIAL_FERTILITY, soil::CAPACITY);
+    let (w, h) = (u.width as usize, u.height as usize);
+    let surface = h - size / 6 - 1;
+    for x in 0..w {
+        for y in surface.saturating_sub(6)..surface {
+            if (x + y) % 2 == 0 {
+                u.cells[x * h + y] = Cell { species: Species::Plant, ra: 55, rb: botany::pack(2, 2), clock: 0 };
+            }
+        }
+    }
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "meadow", universe: u });
+
+    // Mixed animals on the same meadow.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 6, Species::Soil, soil::INITIAL_FERTILITY, soil::CAPACITY);
+    let surface = h - size / 6 - 1;
+    for x in 0..w {
+        for y in surface.saturating_sub(4)..surface {
+            if (x + 2 * y) % 3 == 0 {
+                u.cells[x * h + y] = Cell { species: Species::Plant, ra: 60, rb: botany::pack(1, 1), clock: 0 };
+            }
+        }
+        if x % 12 == 0 {
+            u.cells[x * h + surface] = Cell { species: Species::Mite, ra: 70, rb: botany::pack(2, 2), clock: 0 };
+        }
+        if x % 48 == 0 {
+            u.cells[x * h + surface.saturating_sub(1)] = Cell { species: Species::Predator, ra: 80, rb: botany::pack(2, 2), clock: 0 };
+        }
+    }
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "animals", universe: u });
+
+    // Burning log pile: fire, smoke, phase changes and the heat field.
+    let mut u = new(size);
+    ground(&mut u, 4, Species::Wall, 0, 0);
+    ground(&mut u, size / 8, Species::Wood, 0, 90);
+    let surface = h - size / 8 - 1;
+    for x in 0..w {
+        if x % 5 < 2 {
+            u.cells[x * h + surface] = Cell { species: Species::Fire, ra: 110, rb: 0, clock: 0 };
+        }
+    }
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "fire", universe: u });
+
+    worlds
+}
+
+/// Median and p95 of one phase, in microseconds per call.
+fn stats(mut samples: Vec<Duration>) -> (f64, f64) {
+    samples.sort();
+    let n = samples.len().max(1);
+    let us = |d: Duration| d.as_secs_f64() * 1e6;
+    let median = us(samples[n / 2]);
+    let p95 = us(samples[(n * 95 / 100).min(n - 1)]);
+    (median, p95)
+}
+
+fn time<F: FnMut()>(samples: usize, mut f: F) -> (f64, f64) {
+    let mut v = Vec::with_capacity(samples);
+    for _ in 0..samples {
+        let start = Instant::now();
+        f();
+        v.push(start.elapsed());
+    }
+    stats(v)
+}
+
+/// Time one tick, then the individual phases that make up a tick.
+/// The phase numbers come from separate calls on the same state, so they add up
+/// to roughly one tick and show where the time goes.
+pub fn run(size: usize, tick_samples: usize, phase_samples: usize) {
+    println!("\n## size {size} ({size}x{size})");
+    println!("| world | tick median µs | tick p95 µs | ticks/s | per frame (3 ticks) ms |");
+    println!("|---|---:|---:|---:|---:|");
+    let mut per_world = Vec::new();
+    for world in bench_worlds(size) {
+        let mut u = world.universe;
+        for _ in 0..40 {
+            u.tick();
+        }
+        let (median, p95) = time(tick_samples, || u.tick());
+        println!(
+            "| {} | {:.0} | {:.0} | {:.0} | {:.2} |",
+            world.name,
+            median,
+            p95,
+            1e6 / median.max(0.001),
+            median * 3.0 / 1000.0
+        );
+        per_world.push((world.name, u));
+    }
+
+    println!("\n| world | particles | thermal | soil | transport | ecology | fauna | sum |");
+    println!("|---|---:|---:|---:|---:|---:|---:|---:|");
+    for (name, mut u) in per_world {
+        // Both particle passes of a tick: the wind-driven move and the
+        // per-species update. They are the only phases that run every tick.
+        let (particles, _) = time(phase_samples, || {
+            for x in 0..u.width {
+                for y in 0..u.height {
+                    let cell = u.get_cell(x, y);
+                    let wind = u.get_wind(x, y);
+                    Universe::blow_wind(cell, wind, super::SandApi { universe: &mut u, x, y });
+                }
+            }
+            u.generation = u.generation.wrapping_add(1);
+            for x in 0..u.width {
+                for y in 0..u.height {
+                    let cell = u.get_cell(x, y);
+                    Universe::update_cell(cell, super::SandApi { universe: &mut u, x, y });
+                }
+            }
+        });
+        let (heat, _) = time(phase_samples, || thermal::step(&mut u));
+        let (water, _) = time(phase_samples, || soil::step(&mut u));
+        let (moved, _) = time(phase_samples, || botany::transport(&mut u));
+        let (eco, _) = time(phase_samples, || climate::step(&mut u));
+        let (animals, _) = time(phase_samples, || fauna::step(&mut u));
+        let total = particles + heat / 2.0 + (water + moved + eco + animals) / 8.0;
+        println!(
+            "| {} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} |",
+            name, particles, heat, water, moved, eco, animals, total
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PERF-01 baseline. Ignored by default because it takes a few seconds and
+    /// prints a report rather than asserting: thresholds belong to the device,
+    /// not to this machine.
+    #[test]
+    #[ignore]
+    fn perf_report() {
+        for size in [300usize, 450] {
+            run(size, 60, 20);
+        }
+    }
+
+    /// A coarse guard so a regression that doubles the tick cost is noticed by
+    /// the normal test run on the development machine. The bound is deliberately
+    /// loose: it catches accidents, not hardware differences.
+    #[test]
+    fn perf_empty_world_tick_stays_cheap() {
+        let mut u = new(300);
+        ground(&mut u, 4, Species::Wall, 0, 0);
+        u.initialize_temperatures();
+        for _ in 0..40 {
+            u.tick();
+        }
+        let start = Instant::now();
+        for _ in 0..40 {
+            u.tick();
+        }
+        let per_tick = start.elapsed().as_secs_f64() / 40.0;
+        assert!(per_tick < 0.02, "an empty 300x300 tick took {:.1} ms", per_tick * 1000.0);
+    }
+}
