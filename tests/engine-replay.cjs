@@ -13,6 +13,9 @@ const previous={
 };
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
+const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\n/)
+  .filter(line=>line.startsWith("ENGINE_PARITY "));
+assert.equal(parity.length,104,"missing native replay samples");
 const imports = {};
 const mod = new WebAssembly.Module(bytes);
 for(const {module:ns,name,kind} of WebAssembly.Module.imports(mod)) {
@@ -46,6 +49,9 @@ function replay(width,height,day,steps) {
       w.__wbindgen_free(ptr,len*4,4);
     }
     hash.update(String(w.universe_simulation_ticks(u)));
+    const expected=parity.shift().split(" ").slice(0,5).join(" ");
+    assert.equal(["ENGINE_PARITY",width,step,hash.copy().digest("hex"),ledger.copy().digest("hex")].join(" "),
+      expected,"native/WASM full-state divergence at "+width+" step "+step);
   }
   try {
     w.universe_seed_initial_simulation(u,73);
@@ -90,7 +96,7 @@ function fixture(n,run) {
   } finally {w.__wbg_universe_free(u,0);}
 }
 
-const deaths=[-9,0,4,5,40,41,45,56].map(t=>fixture(8,(cells,heat,step)=>{
+const deaths=[-9,-2,2,3,42,43,47,56].map(t=>fixture(8,(cells,heat,step)=>{
   const i=(4*8+4)*4;
   cells().set([24,65,0,0],i);
   heat.fill(t);

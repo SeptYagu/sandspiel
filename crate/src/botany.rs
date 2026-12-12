@@ -11,8 +11,8 @@ pub const MAX_RESERVE:u8=14;
 // Shared growth thresholds: the ecology step and the panel diagnosis must use
 // the same numbers, otherwise the advice shown to the player can be wrong.
 pub const LIGHT_MIN:u8=35;
-pub const TEMP_MIN:i16=5;
-pub const TEMP_MAX:i16=40;
+pub const TEMP_MIN:i16=3;
+pub const TEMP_MAX:i16=42;
 pub fn water(p:u8)->u8 {p&15}
 pub fn nutrient(p:u8)->u8 {p>>4}
 pub fn pack(w:u8,n:u8)->u8 {(n<<4)|w}
@@ -211,7 +211,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so
             // a small watering only sprouts part of the seed bank.
-            if suitable&&light>=LIGHT_MIN&&y+1<h {
+            if suitable&&y+1<h&&super::sprout::cover_blocker(u,i,y)==0 {
                 let j=i+1;
                 let substrate=match u.cells[j].species {
                     Species::Soil => u.cells[j].rb>0 && u.cells[j].ra>0,
@@ -269,12 +269,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
                 die(u,i,Outcome::LeafFall);return;
             }
-            let vent=around(x,y,w,h).iter().flatten().copied()
-                .find(|&j|u.cells[j].species==Species::Empty);
             // Photosynthesis draws on sunlight and real absorbed water.
             // Transpiration creates exactly one cool-vapor particle per unit.
             if suitable&&light>=LIGHT_MIN&&e<=76 {
                 if a>0 {
+                    let vent=around(x,y,w,h).iter().flatten().copied()
+                        .find(|&j|u.cells[j].species==Species::Empty)
+                        .or_else(||super::climate::outlet(u,i,y));
                     if let Some(j)=vent {
                         a-=1;e=(e+24).min(100);
                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
@@ -289,7 +290,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i,Outcome::Exhausted);return;}
-            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{3}else{6})==0 {
+            if suitable && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+            }
+            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                 if let Some(j)=target {
@@ -411,7 +415,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Hyphae can also extend onto nearby open ground. Only
                 // mature tissue establishes an independent cohort there;
                 // young/old vegetative growth inherits the colony's age.
-                if e>=(if generous{68}else{80})&&nt>0&&wt>=2&&u.rng.gen_range(0..if generous{6}else{16})==0 {
+                if e>=(if generous{68}else{80})&&nt>0&&wt>=2&&u.rng.gen_range(0..if generous{u.brood_interval(6)}else{16})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
@@ -432,7 +436,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
 
 /// Why a living cell here cannot grow. 0 means no blocker is detetected:
 /// 1 dry soil, 2 no nutrients, 3 not enough light, 4 unsuitable temperature,
-/// 5 no moist germination bed, 6 no decomposable substrate. Shares every
+/// 5 no moist germination bed, 6 no decomposable substrate, 7 deep burial. Shares every
 /// threshold with `step_cell` so the panel cannot give advice that contradicts
 /// the simulation.
 pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
@@ -444,8 +448,9 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     if c.species==Species::TreeSeed {
         // Share the actual tree germination checks rather than reporting
         // that bare/dry ground is suitable for an acorn.
-        if t<7||t>35 {return 4;}
-        if light<35 {return 3;}
+        if !super::woodland::germination_temp(t) {return 4;}
+        let blocked=super::sprout::cover_blocker(u,i,y);
+        if blocked!=0 {return blocked;}
         if y+1>=h||u.cells[i+1].species!=Species::Soil {return 5;}
         if u.temperatures[i+1]<=0 {return 4;}
         if u.cells[i+1].rb==0 {return 1;}
@@ -455,7 +460,8 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     if t<TEMP_MIN||t>TEMP_MAX {return 4;}
     match c.species {
         Species::Seed=>{
-            if light<LIGHT_MIN {return 3;}
+            let blocked=super::sprout::cover_blocker(u,i,y);
+            if blocked!=0 {return blocked;}
             if y+1>=h {return 5;}
             let j=i+1;
             match u.cells[j].species {
@@ -682,18 +688,18 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
     #[test]
-    fn germination_requires_moist_fertile_ground_and_light(){
+    fn germination_requires_moist_fertile_ground_even_in_darkness(){
         let mut u=Universe::new(3,4);
         let i=5;
         u.cells[i]=new_cell(Species::Seed,30,0,0);
         u.cells[i+1]=new_cell(Species::Soil,4,0,0);
         step_cell(&mut u,1,1,100);assert_eq!(u.cells[i].species,Species::Seed);
         u.cells[i+1].rb=2;
-        step_cell(&mut u,1,1,0);assert_eq!(u.cells[i].species,Species::Seed);
+        assert_eq!(blocker(&u,1,1,0),0);
         let before=totals(&u);
         // Germination is staggered, so allow several ecological steps.
         for _ in 0..128 {
-            step_cell(&mut u,1,1,100);
+            step_cell(&mut u,1,1,0);
             if u.cells[i].species==Species::Plant { break; }
         }
         assert_eq!(u.cells[i].species,Species::Plant);

@@ -8,6 +8,7 @@ use rand::Rng;
 pub fn tissue(s:Species)->bool {
     matches!(s,Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
 }
+pub fn germination_temp(t:i16)->bool {(5..=37).contains(&t)}
 pub fn organism(s:Species)->bool {
     tissue(s)||s==Species::TreeSeed
 }
@@ -127,7 +128,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let phase=u.simulation_ticks/8;
     let generous=u.generous_ecology();
     if c.species==Species::TreeSeed {
-        if t>=7&&t<=35&&light>=35&&u.rng.gen_range(0..if generous{3}else{8})==0 {
+        if germination_temp(t)&&super::sprout::cover_blocker(u,i,y)==0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
             if let Some(j)=d[0] {
                 if make_root(u,i,j) {
                     #[cfg(test)]
@@ -149,8 +150,9 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
             }
         }
     } else if c.species==Species::TreeLeaf {
-        if t>=6&&t<=42&&light>=33&&a>0&&e<=80 {
-            if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
+        if t>=4&&t<=44&&light>=33&&a>0&&e<=80 {
+            if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
+                .or_else(||super::climate::outlet(u,i,y)) {
                 a-=1;e=(e+22).min(100);
                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
                 lifecycle::clear(u,j);
@@ -162,13 +164,16 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
                 create_tissue(u,i,j,Species::TreeSeed,25,pack(1,0));lifecycle::born(u,j);
             }
         }
-    } else if t>=4&&t<=43&&a>0&&n>0 {
+    } else if (2..=45).contains(&t) &&
+        super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+        // Emergence consumes this stem's growth opportunity.
+    } else if (2..=45).contains(&t)&&a>0&&n>0 {
         // Making the first leaf is cheaper. Before it exists, equalization
         // with the new roots can lower seed energy below the normal branch
         // threshold, yet it is still enough to start a small photosynthetic leaf.
         let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
         let (minimum,cost)=if have_leaf {(50,28)}else{(35,20)};
-        if e<minimum||u.rng.gen_range(0..if generous{5}else{12})!=0 {
+        if e<minimum||u.rng.gen_range(0..if generous{u.growth_interval(5)}else{12})!=0 {
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
         }
         // Prefer a small crown near the stem. Leave the central vertical

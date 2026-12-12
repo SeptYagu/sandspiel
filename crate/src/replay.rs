@@ -1,0 +1,53 @@
+//! Native counterpart to tests/engine-replay.cjs. Encode each field in
+//! wasm32 order explicitly, without hashing padding or host-sized integers.
+use super::{Species::*, Universe};
+use sha2::{Digest,Sha256};
+
+#[test]
+fn native_replay() {
+    for (w,h,day,steps) in [(93,79,0,512),(300,300,30,160),(450,450,12,160)] {
+        let mut u=Universe::new(w,h);
+        u.seed_initial_simulation(73);
+        u.restore_simulation_ticks(day*9600+32);
+        for x in 0..w {
+            u.paint(x,h-1,1,Wall);
+            for y in h-10..h-1 {u.paint(x,y,1,Soil);}
+            u.paint(x,h-11,1,[Plant,Seed,Organic,Fungus,TreeSeed,Wood,Water][x as usize%7]);
+            if x%9==0 {u.paint(x,h-12,1,if x%27!=0 {Mite}else{Predator});}
+        }
+        for c in &mut u.cells {if c.species==Soil {c.rb=5;}}
+        u.paint(8,15,10,Water);
+        u.paint(30,10,7,Cloud);
+        u.paint(55,20,6,Sand);
+        u.paint(41,6,2,Mite);
+        u.paint(23,42,3,Fungus);
+        u.paint(w-3,5,3,Fire);
+        let mut hash=Sha256::new();
+        let mut ledger=Sha256::new();
+        let mut buffer=Vec::with_capacity(w as usize*h as usize*12);
+        for i in 1..=steps {
+            match i {
+                65=>{u.push_undo();u.paint(22,12,4,Soil);}
+                81=>{assert!(u.pop_undo());u.paint(42,14,5,Water);}
+                97=>u.heat_brush(42,18,7,5),
+                _=>{}
+            }
+            u.tick();
+            if i%8!=0 {continue;}
+            buffer.clear();
+            for c in &u.cells {buffer.extend([c.species as u8,c.ra,c.rb,c.clock]);}
+            for t in &u.temperatures {buffer.extend(t.to_le_bytes());}
+            for b in &u.birth {buffer.extend(b.to_le_bytes());}
+            for f in &u.burns {buffer.extend([f.dx,f.dy,f.pressure,f.density]);}
+            for q in u.weather_checkpoint() {buffer.extend(q.to_le_bytes());}
+            for r in u.simulation_random_state() {buffer.extend(r.to_le_bytes());}
+            let stats=u.ecology_stats();
+            for n in &stats {buffer.extend(n.to_le_bytes());}
+            for n in &stats[25..=26] {ledger.update(n.to_le_bytes());}
+            hash.update(&buffer);
+            hash.update(u.simulation_ticks.to_string().as_bytes());
+            println!("ENGINE_PARITY {w} {i} {:x} {:x} {} {}",hash.clone().finalize(),
+                ledger.clone().finalize(),stats[25],stats[26]);
+        }
+    }
+}

@@ -37,7 +37,7 @@ impl State {
         assert!(!u.test_partial_leaf_grazing && u.test_animal_cost_stride==0 &&
             u.test_plant_day_cost_stride==1 && u.test_predator_sight==7);
         assert!(!trial.rest && trial.cooldown==0);
-        assert!(u.habitat.transmission==0 && !u.habitat.uptake &&
+        assert!(!u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             !u.habitat.part_grass && u.habitat.budget==0);
         Self {
             ticks:u.simulation_ticks,rng:u.simulation_random_state(),weather:u.weather_checkpoint(),

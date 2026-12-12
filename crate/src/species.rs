@@ -3,6 +3,7 @@ use Cell;
 use SandApi;
 use Wind;
 use EMPTY_CELL;
+use super::porosity::{self,porous};
 
 // use std::cmp;
 use wasm_bindgen::prelude::*;
@@ -217,7 +218,7 @@ pub fn update_stone(cell: Cell, mut api: SandApi) {
     }
 }
 
-pub fn update_water(cell: Cell, mut api: SandApi) {
+pub fn update_water(mut cell: Cell, mut api: SandApi) {
     let mut dx = api.rand_dir();
     let below = api.get(0, 1);
     let dx1 = api.get(dx, 1);
@@ -225,6 +226,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
         permeate(&mut api,cell,0,1);
         return;
     }
+    if porous(below.species) && porosity::flow(&mut api,cell,0,1,false) {return;}
     //fall down
     if matches!(below.species, Species::Empty | Species::Gas | Species::Oil | Species::Steam | Species::Cloud) {
         let mut ra = cell.ra;
@@ -250,6 +252,8 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
 
     if dx0.species==Species::Fungus && matches!(dxd.species,Species::Empty|Species::Fungus) {
         permeate(&mut api,cell,dx,0);
+    } else if porous(dx0.species) && porosity::flow(&mut api,cell,dx,0,false) {
+        return;
     } else if dx0.species == Species::Empty && dxd.species == Species::Empty {
         // scoot double
         api.move_to(2 * dx, 0, Cell { rb: 6, ..cell }, true);
@@ -264,6 +268,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
                     dy,
                     Cell {
                         ra: cell.ra,
+                        rb: if cell.rb>=64 || nbr.rb>=64 {nbr.rb} else {cell.rb},
                         ..cell
                     },
                 )
@@ -280,6 +285,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
                     dy,
                     Cell {
                         ra: cell.ra,
+                        rb: if cell.rb>=64 || nbr.rb>=64 {nbr.rb} else {cell.rb},
                         ..cell
                     },
                 )
@@ -287,6 +293,11 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
         }
     } else if api.get(-dx,0).species==Species::Fungus && matches!(api.get(-2*dx,0).species,Species::Empty|Species::Fungus) {
         permeate(&mut api,cell,-dx,0);
+    } else if porous(api.get(-dx,0).species) && porosity::flow(&mut api,cell,-dx,0,false) {
+        return;
+    } else if cell.rb>=64 {
+        porosity::clear_wait(&mut cell);
+        api.set(0,0,cell);
     } else if cell.rb == 0 {
         if api.get(-dx, 0).species == Species::Empty {
             // bump
@@ -426,6 +437,7 @@ pub fn update_steam(cell: Cell, mut api: SandApi) {
         permeate(&mut api,cell,0,-1);
         return;
     }
+    if porous(api.get(0,-1).species) && porosity::flow(&mut api,cell,0,-1,false) {return;}
     // Evaporated moisture lingers in the boundary layer and drifts sideways
     // before it climbs; hot steam from fire keeps rising at full speed. Without
     // this the plume leaves the ground block within a few ticks and the surface
@@ -451,6 +463,7 @@ pub fn update_cloud(cell: Cell, mut api: SandApi) {
     if !api.once_in(4) { return; }
     let dx = api.rand_dir_2();
     for x in [dx, -dx].iter().cloned() {
+        if porous(api.get(x,0).species) && porosity::flow(&mut api,cell,x,0,false) {return;}
         if api.get(x, 0).species == Species::Empty {
             api.move_to(x, 0, cell, false);
             return;
@@ -466,6 +479,7 @@ pub fn update_gas(cell: Cell, mut api: SandApi) {
         permeate(&mut api,cell,dx,dy);
         return;
     }
+    if porous(nbr.species) && porosity::flow(&mut api,cell,dx,dy,false) {return;}
     // api.set_fluid(Wind {
     //     dx: 0,
     //     dy: 0,

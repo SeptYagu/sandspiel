@@ -16,6 +16,8 @@ mod undo;
 mod thermal;
 mod climate;
 mod soil;
+mod porosity;
+mod sprout;
 mod ecology_work;
 mod dispatch;
 mod botany;
@@ -28,6 +30,8 @@ mod utils;
 mod scenarios;
 #[cfg(test)]
 mod bench;
+#[cfg(test)]
+mod replay;
 #[cfg(test)]
 mod lifetime;
 
@@ -210,7 +214,10 @@ impl<'a> SandApi<'a> {
         if nx < 0 || ny < 0 || nx >= self.universe.width || ny >= self.universe.height || (dx == 0 && dy == 0) { return; }
         let src = self.universe.get_index(self.x, self.y);
         let dst = self.universe.get_index(nx, ny);
-        let old = self.universe.cells[dst];
+        let mut old = self.universe.cells[dst];
+        let mut cell=cell;
+        porosity::clear_wait(&mut cell);
+        porosity::clear_wait(&mut old);
         let a = self.universe.temperatures[src];
         let b = self.universe.temperatures[dst];
         #[cfg(test)]
@@ -948,6 +955,10 @@ impl Universe {
             species::permeate(&mut api,cell,dx,dy);
             return;
         }
+        if porosity::porous(target) && matches!(cell.species,Species::Water|Species::Gas|Species::Steam|Species::Cloud) {
+            porosity::flow(&mut api,cell,dx,dy,true);
+            return;
+        }
         if target == Species::Empty {
             if dy == -1
                 && api.get(dx, -2).species == Species::Empty
@@ -1087,6 +1098,19 @@ mod reset_tests {
 
 
 impl Universe {
+    // Only the paired native trials can alter the pace of recruitment.
+    #[inline]
+    fn growth_interval(&self, normal:i32) -> i32 {
+        #[cfg(test)]
+        if self.habitat.growth {return normal-1;}
+        normal
+    }
+    #[inline]
+    fn brood_interval(&self, normal:i32) -> i32 {
+        #[cfg(test)]
+        if self.habitat.brood {return normal-1;}
+        normal
+    }
     pub(crate) fn generous_ecology(&self) -> bool {
         #[cfg(test)]
         {self.test_generous_ecology}

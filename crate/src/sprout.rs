@@ -1,0 +1,155 @@
+//! Germination and emergence use seed reserves even in darkness.
+//! A shoot can incorporate one thawed cover cell at a time. Its structural
+//! mineral and all its reserves come from the cover and parent together.
+use super::{botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE}, Species, Universe};
+use super::Species::*;
+
+const MAX_DEPTH:usize=3;
+fn cover(s:Species)->bool { matches!(s, Soil|Organic|Water) }
+
+pub fn cover_blocker(u:&Universe,i:usize,y:usize)->u8 {
+    for depth in 1..=y.min(MAX_DEPTH+1) {
+        if !cover(u.cells[i-depth].species) {break;}
+        if depth>MAX_DEPTH {return 7;}
+        if u.temperatures[i-depth]<=0 {return 4;}
+    }
+    0
+}
+
+pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bool {
+    if y==0 || *e<12 || !cover(u.cells[i-1].species) || cover_blocker(u,i,y)!=0 {return false;}
+    let j=i-1;
+    let c=u.cells[j];
+    // Push aside intact grains when the parent can build the shoot.
+    // Inside a compact bed a grid cell represents mixed tissue and bed,
+    // retaining all pore water and unspent minerals in the growing tip.
+    let h=u.height as usize;
+    let x=i/h;
+    let left=x.checked_sub(1).map(|_|j-h);
+    let right=(x+1<u.width as usize).then(||j+h);
+    let sides=if x%2==0 {[left,right]}else{[right,left]};
+    let space=sides.iter().flatten().copied().find(|&k|u.cells[k].species==Empty);
+    let (mut w,mut m)=if let Some(k)=space.filter(|_|*a>0 && *n>0) {
+        u.cells[k]=c;
+        u.temperatures[k]=u.temperatures[j];
+        (0,0)
+    } else {match c.species {
+        Soil=>(c.rb,c.ra),
+        Organic=>(water(c.ra),nutrient(c.ra)),
+        Water=>(1,0),
+        _=>return false,
+    }};
+    if w>MAX_WATER || m>MAX_RESERVE+1 || (w==0 && *a==0) || (m==0 && *n==0) {return false;}
+    if m==0 {*n-=1;} else {m-=1;}
+    if w==0 {*a-=1;w=1;}
+    let role=if u.cells[i].species==Plant {Plant}
+        else if y>1 && cover(u.cells[j-1].species) {TreeStem}
+        else {TreeLeaf};
+    #[cfg(test)]
+    super::lifetime::grow(u,i,j,role,false);
+    // Transfer reserves, age and energy. No new founder or extra growth
+    // during this ecology pass. Keep the temperature of the cover in place.
+    let energy=(*e).saturating_sub(5).min(36);
+    *e-=energy;
+    u.marks.write(j);
+    u.cells[j]=super::Cell{species:role,ra:energy,rb:pack(w,m),clock:u.generation.wrapping_add(1)};
+    u.birth[j]=u.birth[i];
+    true
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::{scenarios::Scenario,botany,climate,woodland};
+
+    fn bed(kind:Species,material:Species,depth:usize)->Scenario {
+        let mut s=Scenario::new(1,10);
+        s.u.seed_initial_simulation(73);
+        s.soil(0,6,1,10,5,8);
+        s.set(0,5,kind);
+        for y in 5-depth..5 {
+            match material {
+                Soil=>s.set_with(0,y,Soil,5,4),
+                Organic=>s.set_with(0,y,Organic,pack(3,4),0),
+                _=>s.set(0,y,material),
+            }
+        }
+        s
+    }
+    // Isolate the plant pass so even free water stays over the shoot.
+    fn grow(s:&mut Scenario) {
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
+        for _ in 0..48 {
+            s.u.simulation_ticks+=8;
+            botany::transport(&mut s.u);
+            woodland::transport(&mut s.u);
+            s.u.marks.clear();
+            for y in 0..10 {
+                let light=climate::light_at(&s.u,0,y);
+                match s.u.cells[y].species {
+                    Plant|Seed=>botany::step_cell(&mut s.u,0,y,light),
+                    TreeSeed|TreeRoot|TreeStem|TreeLeaf=>woodland::step(&mut s.u,0,y,light),
+                    _=>{}
+                }
+            }
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+            if matches!(s.u.cells[2].species,Plant|TreeLeaf) {break;}
+        }
+    }
+    #[test]
+    fn shallow_shoots_reach_surface_with_real_reserves() {
+        for kind in [Seed,TreeSeed] {
+            for material in [Soil,Organic,Water] {
+                let mut s=bed(kind,material,3);
+                assert_eq!(s.u.spot_report(0,5)[8],0);
+                grow(&mut s);
+                assert_eq!(s.u.cells[2].species,if kind==Seed {Plant}else{TreeLeaf},
+                    "failed to emerge: {kind:?} {material:?} {:?}",s.u.cells);
+                assert_eq!(s.u.birth[5],s.u.birth[2]);
+            }
+            let mut s=bed(kind,Soil,3);
+            s.set(0,3,Water);
+            s.set_with(0,4,Organic,pack(1,4),0);
+            grow(&mut s);
+            assert!(matches!(s.u.cells[2].species,Plant|TreeLeaf));
+        }
+    }
+    #[test]
+    fn dark_seeds_sprout_and_push_loose_cover_aside() {
+        for kind in [Seed,TreeSeed] {
+            let mut s=bed(kind,Wall,1);
+            s.u.restore_simulation_ticks(climate::DAY_TICKS/2);
+            assert_eq!(s.u.spot_report(0,5)[1],0);
+            assert_eq!(s.u.spot_report(0,5)[8],0);
+            grow(&mut s);
+            assert_ne!(s.u.cells[5].species,kind);
+            assert_eq!(s.u.cells[4].species,Wall);
+        }
+        let mut s=Scenario::new(3,4);
+        s.set_with(1,1,Soil,7,3);
+        s.set_with(1,2,Plant,55,pack(2,1));
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
+        botany::step_cell(&mut s.u,1,2,0);
+        assert_eq!(s.u.cells[5].species,Plant);
+        assert_eq!(s.count(Soil),1);
+        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+    }
+    #[test]
+    fn frozen_dry_and_deep_seeds_wait() {
+        for kind in [Seed,TreeSeed] {
+            for material in [Soil,Organic,Water] {
+                let mut s=bed(kind,material,4);
+                assert_ne!(s.u.spot_report(0,5)[8],0);
+                grow(&mut s);
+                assert_eq!(s.u.cells[5].species,kind);
+            }
+            let mut s=bed(kind,Soil,1);
+            s.u.temperatures[4]=-4;
+            grow(&mut s);
+            assert_eq!(s.u.cells[5].species,kind);
+            let mut s=bed(kind,Organic,1);
+            s.u.cells[6].rb=0;
+            grow(&mut s);
+            assert_eq!(s.u.cells[5].species,kind);
+        }
+    }
+}

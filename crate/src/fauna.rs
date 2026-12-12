@@ -202,10 +202,10 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
 
 // Maintenance and movement use different clocks. Spread the fractional
 // surcharge over ten payments without storing a new per-animal register.
-// Constant conditions cost exactly 10% more per degree outside 5..=40.
+// Constant conditions cost exactly 10% more per degree outside 3..=42.
 fn maintenance(t:i16,hydrated:bool,old:bool,payment:u32)->u8 {
     let base=(if hydrated {2u32}else{3u32})+u32::from(old);
-    let excess=(5-t).max(t-40).max(0) as u32;
+    let excess=(super::botany::TEMP_MIN-t).max(t-super::botany::TEMP_MAX).max(0) as u32;
     let tenth=base*excess;
     let p=payment.wrapping_sub(1)%10;
     (base+(p+1)*tenth/10-p*tenth/10) as u8
@@ -288,7 +288,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    if mature&&t>=5&&t<=40&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
+    if mature&&(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{u.brood_interval(3)}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
@@ -368,7 +368,7 @@ mod tests {
             }
             panic!("Unfed predator did not exhaust reserves at {}",t);
         }
-        let curve:Vec<_>=(0..=45).map(lifespan).collect();
+        let curve:Vec<_>=(-2..=47).map(lifespan).collect();
         assert_eq!(curve[5],14784);
         assert!(curve[5..=40].iter().all(|&ticks|ticks==curve[5]));
         for delta in 1..=5 {
@@ -379,9 +379,9 @@ mod tests {
         assert_eq!((lifespan(-9),lifespan(56)),(8,8));
         for temp in -8..=55 {
             let cost:u32=(1..=10).map(|k|maintenance(temp,true,true,k) as u32).sum();
-            assert_eq!(cost,30+3*(5-temp).max(temp-40).max(0) as u32);
+            assert_eq!(cost,30+3*(3-temp).max(temp-42).max(0) as u32);
         }
-        println!("TEMP_SWEEP 0..45 C: {:?}",curve);
+        println!("TEMP_SWEEP -2..47 C: {:?}",curve);
     }
     #[test]
     fn grass_route_is_optional_and_keeps_tissue_identity() {

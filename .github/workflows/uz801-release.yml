@@ -44,6 +44,8 @@ jobs:
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
+      - name: Report native state and resource checkpoints for review
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests
@@ -94,7 +96,7 @@ jobs:
           grep -q world-stage dist/index.html
           grep -q "$GITHUB_SHA" dist/index.html
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
-          node tests/engine-replay.cjs dist/*.module.wasm
+          node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           cp LICENSE dist/LICENSE.txt
           printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
@@ -395,7 +397,7 @@ jobs:
                 const values=u.light_field(),h=u.height();
                 const field=[75,76,77,78].map(y=>values[75*h+y]);
                 const probe=[75,76,77,78].map(y=>u.spot_report(75,y)[1]);
-                if(JSON.stringify(field)!==JSON.stringify([100,82,74,66])||field.some((v,i)=>v!==probe[i]))throw Error('Light overlay diverged from canopy/probe '+field+'/'+probe);
+                if(JSON.stringify(field)!==JSON.stringify([100,99,98,97])||field.some((v,i)=>v!==probe[i]))throw Error('Light overlay diverged from canopy/probe '+field+'/'+probe);
               });
               await showLayer('light');
               await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='light');

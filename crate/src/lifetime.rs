@@ -460,7 +460,9 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
-    pub transmission:u32,
+    pub transmission:Option<u32>,
+    pub growth:bool,
+    pub brood:bool,
     pub uptake:bool,
     pub absorbed:u32,
     pub part_grass:bool,
@@ -474,7 +476,7 @@ fn canopy_light_and_interception_use_real_drops() {
     for transmission in [0,85,92] {
         let mut s=Scenario::new(1,33);
         for y in 0..32 {s.set(0,y,Species::Water);}
-        s.u.habitat.transmission=transmission;
+        s.u.habitat.transmission=Some(transmission);
         let field=s.u.light_field();
         assert_eq!(field[1],transmission as u8);
         assert!(field[32]<botany::LIGHT_MIN);
@@ -521,7 +523,7 @@ fn canopy_factorial_screen() {
                         Trial::start(&mut s.u,false);
                     }
                     assert_eq!(s.u.ecology_stats()[25..=26],ledger);
-                    s.u.habitat.transmission=transmission;
+                    s.u.habitat.transmission=Some(transmission);
                     s.u.habitat.uptake=uptake;
                     for sample in 1..=480 {
                         s.run(120);
@@ -564,6 +566,9 @@ fn lifetime_intervention_screen() {
         ("reference",56,false,0,false,7,0,false),
         ("bite",56,true,0,false,7,0,false),
         ("maintenance",84,false,0,false,7,0,false),
+        ("growth",84,false,0,false,7,0,false),
+        ("brood-fast",84,false,0,false,7,0,false),
+        ("both-fast",84,false,0,false,7,0,false),
         ("brood",56,false,DAY_TICKS/8,false,7,0,false),
         ("rest",56,false,0,true,7,0,false),
         ("bite+brood",56,true,DAY_TICKS/8,false,7,0,false),
@@ -582,6 +587,8 @@ fn lifetime_intervention_screen() {
             s.u.test_animal_cost_stride=stride;
             s.u.test_partial_leaf_grazing=bite;
             s.u.test_predator_sight=sight;
+            s.u.habitat.growth=matches!(name,"growth"|"both-fast");
+            s.u.habitat.brood=matches!(name,"brood-fast"|"both-fast");
             s.u.habitat.budget=budget;
             s.u.habitat.part_grass=part;
             let trial=s.u.life_trial.as_mut().unwrap();

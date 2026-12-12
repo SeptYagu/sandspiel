@@ -12,7 +12,7 @@ pub const DECAY_DONE: u8 = 96;
 #[cfg(test)]
 const HUMUS_FERTILITY: u8 = 12;
 
-fn absorb(u: &mut Universe, soil: usize, water: usize) {
+pub(super) fn absorb(u: &mut Universe, soil: usize, water: usize) {
     debug_assert!(u.cells[soil].rb < CAPACITY);
     let n = u.cells[soil].rb as i32 + 1;
     u.temperatures[soil] = ((u.temperatures[soil] as i32 * n + u.temperatures[water] as i32) / (n + 1)) as i16;

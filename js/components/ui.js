@@ -634,6 +634,7 @@ class Index extends React.Component {
       t("unsuitable temperature", "温度不宜"),
       t("no moist seed bed", "缺少湿润基质"),
       t("no decomposable substrate", "缺少可分解底物"),
+      t("buried too deep", "埋得过深"),
     ];
     return (
       <p className="element-diagnosis" aria-live="off" data-tick={spot.tick}>
