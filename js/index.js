@@ -4,7 +4,7 @@ import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld } from "./worlds";
-import { sampleEcology, rewindObservation } from "./ecology";
+import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
@@ -145,12 +145,28 @@ function reset() {
   markDataChanged();
 }
 
+// Each clear temporarily starts a new graph segment but keeps the date.
+const clearedHistory=new Map();
+function clearCanvas() {
+  if (!universe) return;
+  const id=universe.push_undo();
+  clearedHistory.set(id,observationHistory());
+  if(clearedHistory.size>50)clearedHistory.delete(clearedHistory.keys().next().value);
+  reset();
+  clearObservation(universe);
+}
+
 function undo() {
-  if (!universe?.pop_undo()) return false;
+  const id=universe?.pop_undo_checkpoint();
+  if (!id) return false;
   // Do not reset the universe itself. Only reset visual fluid buffers after
   // a valid checkpoint, then discard observations from the abandoned future.
   fluid.reset();
-  rewindObservation(universe);
+  if(clearedHistory.has(id)){
+    restoreObservation(universe,universe.simulation_ticks(),clearedHistory.get(id));
+    clearedHistory.delete(id);
+    sampleEcology(universe,true);
+  } else rewindObservation(universe);
   markDataChanged();
   return true;
 }
@@ -170,4 +186,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset, undo, stepSimulation, markDataChanged };
+export { canvas, width, height, universe, reset, clearCanvas, undo, stepSimulation, markDataChanged };

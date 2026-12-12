@@ -67,6 +67,7 @@ static EMPTY_CELL: Cell = Cell {
 };
 
 struct UndoSnapshot {
+    id:u32,
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
     thermal_tick: u8,
@@ -85,6 +86,7 @@ pub struct Universe {
     thermal_tick: u8,
     simulation_ticks: u32,
     undo_stack: VecDeque<UndoSnapshot>,
+    next_undo_id: u32,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
     generation: u8,
@@ -224,6 +226,7 @@ impl Universe {
                 self.burns[idx] = Wind { dx:0,dy:0,pressure:0,density:0 };
             }
         }
+        self.climate=weather::Climate::new(self.width as usize,self.height as usize);
     }
     pub fn tick(&mut self) {
         self.tick_dispatch::<true>();
@@ -503,8 +506,11 @@ impl Universe {
         }
     }
 
-    pub fn push_undo(&mut self) {
+    pub fn push_undo(&mut self) -> u32 {
+        self.next_undo_id = self.next_undo_id.wrapping_add(1).max(1);
+        let id=self.next_undo_id;
         self.undo_stack.push_front(UndoSnapshot {
+            id,
             cells: self.cells.clone(),
             temperatures: self.temperatures.clone(),
             thermal_tick: self.thermal_tick,
@@ -514,14 +520,15 @@ impl Universe {
             climate: self.climate.clone(),
         });
         self.undo_stack.truncate(50);
+        id
     }
 
     /// Restore an edit checkpoint. GPU fluid history is intentionally cleared
     /// by the caller, but time, temperatures and modeled climate rewind.
-    pub fn pop_undo(&mut self) -> bool {
+    pub fn pop_undo_checkpoint(&mut self) -> u32 {
         let state = match self.undo_stack.pop_front() {
             Some(state) => state,
-            None => return false,
+            None => return 0,
         };
         self.cells = state.cells;
         self.temperatures = state.temperatures;
@@ -532,7 +539,11 @@ impl Universe {
         self.climate = state.climate;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
         self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
-        true
+        state.id
+    }
+
+    pub fn pop_undo(&mut self) -> bool {
+        self.pop_undo_checkpoint()!=0
     }
 
     pub fn flush_undos(&mut self) {
@@ -567,6 +578,7 @@ impl Universe {
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),
+            next_undo_id: 0,
             burns,
             winds,
             generation: 0,

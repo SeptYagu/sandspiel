@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, undo, stepSimulation } from "../index.js";
+import { height, universe, width, reset, clearCanvas, undo, stepSimulation } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
@@ -249,11 +249,12 @@ class Index extends React.Component {
     });
   }
   reset() {
-    if (window.confirm(this.state.language === "zh" ? "确定清空画布吗？" : "Are you sure you want to reset?")) {
-      this.play();
+    if (window.confirm(this.state.language === "zh"
+      ? "清空画布并重新记录曲线？日期不变，可以撤销。"
+      : "Clear the canvas and start a new graph segment? The date stays the same, and you can undo.")) {
       if (window.location.hash) window.location = "#";
       this.setState({ currentSubmission: null });
-      reset();
+      clearCanvas();
     }
   }
   menu() {
@@ -666,7 +667,7 @@ class Index extends React.Component {
           </>
         )}
 
-        <button onClick={() => this.reset()}>{t("Reset", "重置")}</button>
+        <button className="clear-canvas" onClick={() => this.reset()}>{t("Clear canvas", "清空")}</button>
         <Link
           to={{
             pathname: "/info/",

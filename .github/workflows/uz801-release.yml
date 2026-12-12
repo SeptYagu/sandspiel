@@ -94,6 +94,12 @@ jobs:
               await page.keyboard.press('Control+z');
               const undo=await page.evaluate(()=>[window.u.simulation_ticks(),window.u.species_at(60,60),window.u.species_at(80,80),window.species.Stone]);
               if(undo[0]!==9599||undo[1]!==undo[3]||undo[2]!==0)throw Error('Undo did not rewind time or empty history erased the world '+undo);
+              page.once('dialog',d=>d.accept());
+              await page.locator('.clear-canvas').click();
+              if(await page.evaluate(()=>window.u.simulation_ticks()!==9599||window.u.species_at(60,60)!==0||!window.paused))throw Error('Clear lost date or left material');
+              await page.locator('button[aria-label="Undo"]').click();
+              if(await page.evaluate(()=>window.u.simulation_ticks()!==9599||window.u.species_at(60,60)!==window.species.Stone))throw Error('Clear could not be undone');
+
 
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);

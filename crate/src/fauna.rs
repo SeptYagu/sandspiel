@@ -79,7 +79,7 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
             if distance==0||distance>=best {continue;}
             let (a,b)=(x+dx,y+dy);
             let si=match index(u,a,b) {Some(i)=>i,None=>continue};
-            if !drinkable(u,si) {continue;}
+            if u.cells[si].species!=Species::Water {continue;}
             // A pool behind solid material or buried damp soil has no
             // adjacent walkable tile, so don't chase it through the ground.
             if !ADJ.iter().any(|&(ex,ey)|safe(u,a+ex,b+ey)&&support(u,a+ex,b+ey)) {continue;}
@@ -143,12 +143,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if safe(u,x,y+1)&&!support(u,x,y) {
         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
     }
-    // A dehydrated animal searches nearby shorelines before ranging for
-    // food, unless close to starvation. Adjacent food, fleeing, and gravity
-    // keep their existing priority.
+    // Prefer food within sight. Only a dry animal without local forage
+    // searches for an exposed puddle; damp soil can still be used when
+    // adjacent, but does not draw a grazer away from its colony.
+    let food_target=nearest(u,x,y,c.species,false);
     let thirsty=water(a.rb)==0&&a.ra>25;
-    let water_target=if thirsty {nearby_water(u,x,y)}else{None};
-    let target=water_target.or_else(||nearest(u,x,y,c.species,false));
+    let target=food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None});
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -185,7 +185,7 @@ mod tests {
             }
         }
         let place=|u:&mut Universe,x,s,e,r|{let i=u.get_index(x,1);u.cells[i]=cell(s,e,r,0);};
-        place(&mut u,1,Species::Plant,70,0);
+        place(&mut u,11,Species::Plant,70,0);
         place(&mut u,7,Species::Water,110,0);
         place(&mut u,4,Species::Mite,74,0);
         let before=totals(&u);
