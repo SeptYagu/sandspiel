@@ -110,7 +110,7 @@ void main() {
   } else if (type == 15) { // mite
     hue = 0.8;
     saturation = 0.9;
-    lightness = 0.8;
+    lightness = 0.48 + clamp(data.g*2.55,0.,1.)*0.38;
   } else if (type == 16) { // oil
     hue = (data.g * 5.0) + t * .008;
 
@@ -149,6 +149,10 @@ void main() {
     hue = 0.12;
     saturation = 0.6;
     lightness = 0.50 + clamp(data.b * 255. / 32., 0., 1.) * 0.08;
+  } else if (type == 24) { // predator
+    hue = 0.015;
+    saturation = 0.85;
+    lightness = 0.40 + clamp(data.g*2.55,0.,1.)*0.42;
   }
   if (isSnapshot == false) {
     lightness *= (0.975 + snoise2(floor(uv * resolution / dpi)) * 0.025);

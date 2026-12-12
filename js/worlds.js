@@ -91,7 +91,7 @@ function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = i
     done(meta);
   });
 }
-function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer, format = heat ? 3 : 1) {
+function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer, format = heat ? 4 : 1) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const req = store.get(meta.id);
@@ -140,7 +140,7 @@ async function recover(meta) {
     const bytes = decode(journal.cells, meta.size);
     const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
     if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
-    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, journal.format === 3 ? 3 : (heat ? 2 : 1));
+    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, [3,4].includes(journal.format) ? journal.format : (heat ? 2 : 1));
   }
   if (getLocal(key) === raw) removeLocal(key);
   return meta;
@@ -162,9 +162,13 @@ export async function prepareWorld(requestedSize) {
     }
     meta = await recover(meta);
     const snapshot = await read("snapshots", meta.id);
-    if (![1, 2, 3].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+    if (![1, 2, 3, 4].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
     if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
+    if (snapshot.format >= 4) for (let i=0;i<snapshot.bytes.length;i+=4) {
+      const b=snapshot.bytes;
+      if ([Species.Mite,Species.Predator].includes(b[i]) && (b[i+1]>100 || (b[i+2]&15)>4 || (b[i+2]>>4)>14)) throw Error('Invalid animal state');
+    }
     current = meta;
     setLocal(ACTIVE, meta.id);
     // Keep the current world explicit in the URL so refresh and multiple tabs
@@ -200,7 +204,7 @@ function journal() {
   if (!current || !universe || stopped || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ format: 3, revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const ok = setLocal(key, JSON.stringify({ format: 4, revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -237,6 +241,7 @@ export function attachWorld(u, snapshot) {
   dest.set(snapshot.bytes);
   for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
   if (snapshot.format < 3) { u.migrate_legacy_biology(); dirty = true; }
+  if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
   u.flush_undos();

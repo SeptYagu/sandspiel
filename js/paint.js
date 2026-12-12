@@ -151,10 +151,12 @@ const paint = (event) => {
   if (selected === -4) {
     const moisture = universe.soil_moisture_at(x, y);
     const energy = universe.plant_energy_at(x, y);
+    const animalEnergy = universe.animal_energy_at(x, y);
     window.UI.setState({
       sampleTemperature: universe.temperature_at(x, y),
       sampleSoil: moisture < 0 ? null : { moisture, fertility: universe.soil_fertility_at(x, y) },
       samplePlant: energy < 0 ? null : { energy, water: universe.plant_water_at(x, y), nutrients: universe.plant_nutrients_at(x, y) },
+      sampleAnimal: animalEnergy < 0 ? null : { energy: animalEnergy, water: universe.animal_water_at(x,y), nutrients: universe.animal_nutrients_at(x,y) },
     });
     return;
   }

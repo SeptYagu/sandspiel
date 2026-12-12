@@ -311,8 +311,37 @@ jobs:
               await thermal.reload();await ready(thermal,450);
               const restoredPlant=await thermal.evaluate(()=>[window.u.plant_energy_at(100,102),window.u.plant_water_at(100,102),window.u.plant_nutrients_at(100,102)]);
               if(JSON.stringify(restoredPlant)!==JSON.stringify([plant.energy,plant.water,plant.nutrients]))throw Error('Biology state lost on reload');
+              // Animal feeding, predation, resource probe and durable state.
+              if(!await thermal.locator('[data-species=Predator]').count()) throw Error('Missing predator palette');
+              const animals=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.reset();window.UI.pause();
+                // Two enclosed cells eliminate escape and movement ambiguity.
+                const chamber=()=>{
+                  for(let x=98;x<=101;x++)for(let y=99;y<=101;y++){
+                    if(y!==100||x<99||x>100)u.paint(x,y,1,s.Wall);
+                  }
+                };
+                chamber();u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
+                for(let i=0;i<8;i++)u.tick();
+                const grazer={energy:u.animal_energy_at(99,100),nutrients:u.animal_nutrients_at(99,100),food:u.species_at(100,100)};
+                u.reset();chamber();u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
+                for(let i=0;i<8;i++)u.tick();
+                return {grazer,predator:{energy:u.animal_energy_at(99,100),water:u.animal_water_at(99,100),nutrients:u.animal_nutrients_at(99,100),prey:u.species_at(100,100)}};
+              });
+              if(animals.grazer.energy<=65||animals.grazer.nutrients!==1||animals.grazer.food!==0)throw Error('Grazing failed '+JSON.stringify(animals));
+              if(animals.predator.energy<=65||animals.predator.nutrients!==1||animals.predator.prey!==0)throw Error('Predation failed '+JSON.stringify(animals));
+              await thermal.locator('[data-species=Temp]').tap();
+              const ab=await thermal.locator('#sand-canvas').boundingBox();
+              await thermal.touchscreen.tap(ab.x+ab.width*99.5/450,ab.y+ab.height*100.5/450);
+              if(!(await thermal.locator('.animal-probe').innerText()).includes(animals.predator.energy+'/100'))throw Error('Animal probe failed');
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              const restoredAnimal=await thermal.evaluate(()=>[window.u.animal_energy_at(99,100),window.u.animal_water_at(99,100),window.u.animal_nutrients_at(99,100)]);
+              if(JSON.stringify(restoredAnimal)!==JSON.stringify([animals.predator.energy,animals.predator.water,animals.predator.nutrients]))throw Error('Animal state lost on reload');
               await thermal.close();
-              console.log('Steam, cloud rainfall, soil infiltration, plant germination, probes and persistence passed');
+              console.log('Steam, cloud rainfall, soil infiltration, plant germination, animal food chain, probes and persistence passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

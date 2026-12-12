@@ -28,7 +28,8 @@ export function installDraft(universe) {
         if (!valid.has(data.charCodeAt(i))) throw Error("Invalid draft species");
       }
       for (let i = 0; i < data.length; i++) dest[i] = i % 4 === 3 ? 0 : data.charCodeAt(i);
-      if (saved.format !== 3) universe.migrate_legacy_biology();
+      if (![3,4].includes(saved.format)) universe.migrate_legacy_biology();
+      if (saved.format !== 4) universe.migrate_legacy_animals();
       universe.initialize_temperatures();
       universe.flush_undos();
       universe.push_undo();
@@ -47,7 +48,7 @@ export function installDraft(universe) {
       for (let i = 0; i < bytes.length; i += 24000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 24000));
       }
-      sessionStorage.setItem(storageKey, JSON.stringify({ format: 3, cols: width, rows: height, cells: btoa(binary) }));
+      sessionStorage.setItem(storageKey, JSON.stringify({ format: 4, cols: width, rows: height, cells: btoa(binary) }));
       dirty = false;
     } catch (error) { console.warn("Draft save:", error); }
   }

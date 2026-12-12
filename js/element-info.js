@@ -9,7 +9,8 @@ export const elementInfo = {
   Plant: { zh: "植物", category: "Life", description: "Absorbs soil water and nutrients, grows in light, transpires and wilts without resources.", detail: "从邻近土壤吸收水分和养分，向光生长并蒸腾；资源不足会枯萎，成为有机质。" },
   Fungus: { zh: "真菌", category: "Life", description: "Decomposes wood and colonizes litter in moist conditions, accelerating nutrient recycling.", detail: "在潮湿环境中分解木材、利用有机质繁殖，并加速养分回归土壤。" },
   Seed: { zh: "种子", category: "Life", description: "Dormant until it reaches moist fertile soil with light and suitable temperature.", detail: "落在湿润、有肥力的土壤上，在有光且温度适宜时萌发；否则休眠。" },
-  Mite: { zh: "螨虫", category: "Life", description: "Moves around, eats wood and plants, and is attracted to dust.", detail: "能够活动、取食木材和植物，并与彩尘产生交互。" },
+  Mite: { zh: "螨虫", category: "Life", description: "Grazes plants and seeds, drinks water, escapes predators, reproduces when well fed and dies without food.", detail: "取食植物和种子，饮水，躲避捕食者；资源充足时繁殖，饥饿时死亡并形成有机质。" },
+  Predator: { zh: "捕食者", category: "Life", description: "Hunts mites nearby, consumes their resources, reproduces when well fed, and dies without prey.", detail: "追踪并捕食附近螨虫，获取其资源；食物充足时繁殖，猎物不足则衰弱死亡。" },
   Fire: { zh: "火", category: "Environment", description: "Ignites combustible neighbors and creates rising flow.", detail: "引燃附近可燃物，并产生上升气流。" },
   Lava: { zh: "熔岩", category: "Environment", description: "Hot liquid rock; transfers heat and solidifies at 700°C.", detail: "向周围传热，冷却至700°C凝固成岩石。" },
   Acid: { zh: "酸", category: "Environment", description: "Corrodes other materials on contact.", detail: "接触其他物质时发生腐蚀。" },
@@ -25,7 +26,7 @@ export const elementInfo = {
   Organic: { zh: "有机质", category: "Environment", description: "Litter decomposes near moist soil or water at 5–45°C, becoming fertile soil.", detail: "枯枝落叶等有机质在潮湿且5–45°C的环境中逐渐分解为肥沃土壤。" },
   Heat: { zh: "加热", category: "Tools", description: "Raise local temperature with the brush.", detail: "提高画笔范围内的温度，不改变物质数量。" },
   Cool: { zh: "冷却", category: "Tools", description: "Lower local temperature with the brush.", detail: "降低画笔范围内的温度，不改变物质数量。" },
-  Temp: { zh: "测温", category: "Tools", description: "Inspect temperature, soil moisture and fertility, or plant vitality and reserves.", detail: "读取温度；土壤显示含水量和肥力，植物显示活力、水分和养分。" },
+  Temp: { zh: "测温", category: "Tools", description: "Inspect temperature and soil, plant or animal resources.", detail: "读取温度，并检查土壤、植物或动物的资源状态。" },
   Wind: { zh: "风", category: "Tools", description: "Drag to move air and blow loose particles around.", detail: "在地图中拖动，产生气流并推动松散颗粒。" },
 };
 

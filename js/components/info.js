@@ -118,6 +118,8 @@ const Info = () => {
       Absorbs rain, holds water, supports seepage and slowly releases moisture to the atmosphere.
       <h4>Organic matter</h4>
       Decomposes into fertile soil near water or moist soil at suitable temperatures.
+      <h4>Animal food chain</h4>
+      Mites graze plants and seeds; predators hunt mites. Both need food and water, reproduce from reserves, and become litter when they die.
       <h4>Plant ecology</h4>
       Seeds germinate on moist fertile soil. Plants grow with light, temperature, water and nutrients; transpiration returns water to the atmosphere. Dead plants become organic matter, and fungi accelerate decomposition.
       <h4>Heat, Cool, Temp</h4>
