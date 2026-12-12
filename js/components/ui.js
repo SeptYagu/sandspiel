@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import * as Sentry from "@sentry/browser";
+import { community, selfHosted } from "../hosting";
 
 import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
@@ -9,12 +9,8 @@ const memory = wasm.memory;
 
 import { height, universe, width, reset, clearCanvas, undo, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, simulationRate } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
-import { snapshot, pallette } from "../render.js";
-import { functions, storage } from "../api.js";
-import SignInButton from "./signinButton.js";
+import { snapshot } from "../render.js";
 import { svgToImageData, rgbaToSpecies } from "../convertSVG";
-import { fetchVotedIds } from "../votes.js";
-
 import Menu from "./menu";
 import WorldMenu from "./worldMenu";
 import { worlds } from "../worlds";
@@ -23,8 +19,18 @@ import { getLanguage, saveLanguage } from "../language";
 
 window.species = Species;
 const watchableSpot = id => [Species.Seed,Species.Plant,Species.Fungus,Species.Soil,Species.Mite,Species.Predator,Species.TreeSeed].includes(id);
-let pallette_data = pallette();
-const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
+const { Sentry, functions, storage, SignInButton, fetchVotedIds }=community;
+// Sampled from the v0.1.105 button palette. Avoid constructing a second
+// sandbox and a throwaway WebGL context before the main canvas is ready.
+const colors={
+  Sand:[218,174,109],Stone:[140,126,139],Soil:[153,117,84],Organic:[127,106,51],
+  Wood:[119,96,84],Wall:[102,98,92],Water:[94,150,235],Ice:[194,235,239],
+  Steam:[193,217,228],Cloud:[214,225,235],Gas:[249,199,199],Seed:[166,149,234],
+  Plant:[128,171,75],TreeSeed:[148,127,38],Fungus:[178,162,138],Mite:[152,18,185],
+  Predator:[172,39,26],Fire:[255,148,82],Lava:[220,131,88],Oil:[61,66,76],
+  Acid:[217,234,23],Wind:[180,180,180],Heat:[230,100,50],Cool:[80,150,230],
+  Empty:[255,245,245],Cloner:[139,98,123],Dust:[204,136,122],Rocket:[229,138,138],
+};
 
 // Display order is independent of the Rust enum and stable save IDs.
 const groups = [
@@ -38,7 +44,7 @@ const groups = [
 const ElementButton = (name, selectedElement, setElement, language, category, first) => {
   let elementID = ({ Wind: -1, Heat: -2, Cool: -3 })[name] ?? Species[name];
 
-  let color = ({ "-2": "rgba(230,100,50,0.25)", "-3": "rgba(80,150,230,0.25)" })[elementID] || pallette_data[elementID] || "rgba(180,180,180,0.25)";
+  const color = "rgba("+(colors[name] || colors.Wind).join(",")+",0.25)";
   let selected = elementID == selectedElement;
 
   let background = "inherit";
@@ -783,7 +789,7 @@ class Index extends React.Component {
 
         </div>
         {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
-        {this.state.submissionMenuOpen && (
+        {!selfHosted && this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>
             <h4>{t("Share your creation with the people! (try using #hashtags)", "分享你的作品（可使用 #标签）！")}</h4>
             <p>

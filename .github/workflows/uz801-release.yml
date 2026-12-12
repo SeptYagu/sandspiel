@@ -634,6 +634,7 @@ jobs:
               await require('./tests/world-safety.cjs')(browser, url);
               await require('./tests/navigation.cjs')(browser, url);
               await require('./tests/fast-forward.cjs')(browser, url);
+              await require('./tests/startup.cjs')(browser, url);
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

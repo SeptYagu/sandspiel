@@ -1,6 +1,4 @@
-import * as Sentry from "@sentry/browser";
-import { Integrations } from "@sentry/tracing";
-import { Wasm as WasmIntegration } from "@sentry/wasm";
+import { community, selfHosted } from "./hosting";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
@@ -26,8 +24,8 @@ function setSimulationSpeed(value){
   return speed;
 }
 
-const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
-if (!selfHosted && !window.location.host.startsWith("localhost")) {
+if (!selfHosted) {
+  const { Sentry, Integrations, WasmIntegration }=community;
   Sentry.init({
     dsn: "https://4bf8c3ab764f40569d573fc4021efe40@o40136.ingest.sentry.io/1331284",
 
@@ -42,14 +40,14 @@ if (!selfHosted && !window.location.host.startsWith("localhost")) {
   });
 }
 
-import "./api";
 import { Universe } from "../crate/pkg";
 
 import { startWebGL } from "./render";
 import { fps } from "./fps";
 import { installInput } from "./paint";
 import { mountApp } from "./app";
-import { startFluid } from "./fluid";
+import { createFluidContext, startFluid } from "./fluid";
+import { showRecovery } from "./recovery";
 import {} from "./layout";
 
 const isBench = window.location.pathname === "/bench";
@@ -104,10 +102,32 @@ function markDataChanged() {
 }
 const canvas = document.getElementById("sand-canvas");
 
+let recovering=false;
+function recoverGraphics(lost) {
+  if(recovering)return;
+  recovering=true;
+  window.stopboot=true;
+  resetPlaybackClock();
+  window.UI?.pause();
+  window.UI?.camera?.cancel();
+  window.paused=true;
+  cancelAnimationFrame(window.animationId);
+  showRecovery(lost);
+}
 async function initialize() {
+  const context=isBench ? null : createFluidContext();
+  if(!isBench) {
+    for(const layer of [canvas,document.getElementById("fluid-canvas")]){
+      layer.addEventListener("webglcontextlost",e=>{
+        e.preventDefault();
+        recoverGraphics(true);
+      });
+    }
+  }
   const requestedSize = Number(new URLSearchParams(window.location.search).get("size"));
   const legacyRoute = isBench || Boolean(window.location.hash) || window.location.pathname !== "/";
   const prepared = legacyRoute ? null : await prepareWorld(requestedSize);
+  if(recovering)return;
   const n = prepared?.size || (requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute || hasClassicDraft() ? 300 : 450));
   universe = isBench && window.u ? window.u : Universe.new(n, n);
   const memoryGiB=Number(navigator.deviceMemory)||0;
@@ -118,7 +138,7 @@ async function initialize() {
   canvas.width = width * Math.ceil(window.devicePixelRatio);
 
   if (!isBench) {
-    fluid = startFluid({ universe });
+    fluid = startFluid({ universe, context });
     drawSand = startWebGL({ canvas, universe });
   } else {
     fluid = window.f;
@@ -134,7 +154,6 @@ async function initialize() {
   });
   const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
   let drawnRevision = -1;
-  canvas.addEventListener("webglcontextrestored", () => { drawnRevision = -1; });
   // A display frame grants a bounded batch. Yield between GPU requests
   // instead of blocking or advancing several steps on stale wind bytes.
   let pending=0, retry, deadline, batchSpeed;
@@ -186,8 +205,7 @@ async function initialize() {
 }
 initialize().catch(error => {
   console.error("Game initialization failed", error);
-  const ui = document.getElementById("ui");
-  ui.textContent = /^zh/i.test(navigator.language) ? "游戏初始化失败，请刷新重试。" : "Game initialization failed. Please reload.";
+  recoverGraphics(false);
 });
 
 function stepSimulation() {

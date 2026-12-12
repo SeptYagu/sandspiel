@@ -4,11 +4,11 @@ import { BrowserRouter as Router, Route, Link } from "react-router-dom";
 
 import Info from "./components/info";
 import { Index } from "./components/ui";
-import Browse from "./components/browse";
-import Admin from "./components/admin";
+import { community, selfHosted } from "./hosting";
 import Menu from "./components/menu";
-import SignInScreen from "./components/signin";
 import BenchmarkRunner from "./components/benchmarkRunner";
+
+const { Browse, Admin, SignInScreen }=community;
 
 let sizeMap = [2, 5, 10, 18, 30, 45];
 
@@ -50,10 +50,12 @@ function AppRouter() {
         )}
       />
       <Route exact path="/bench" component={BenchmarkRunner} />
-      <Route path="/browse" component={BrowseRouter} />
-      <Route path="/admin" component={AdminRouter} />
-      <Route path="/login" component={SigninRouter} />
-      <Route path="/__/auth/handler" component={SigninRouter} />
+      {!selfHosted && <>
+        <Route path="/browse" component={BrowseRouter} />
+        <Route path="/admin" component={AdminRouter} />
+        <Route path="/login" component={SigninRouter} />
+        <Route path="/__/auth/handler" component={SigninRouter} />
+      </>}
     </Router>
   );
 }

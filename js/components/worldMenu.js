@@ -1,5 +1,6 @@
 import React from "react";
 import { worlds } from "../worlds";
+import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 
 export default class WorldMenu extends React.Component {
@@ -25,13 +26,7 @@ export default class WorldMenu extends React.Component {
   backupInput = null;
   async downloadBackup() {
     const result=await worlds.exportBackup();
-    if(!result)return;
-    const url=URL.createObjectURL(new Blob([result.text],{type:"application/json"}));
-    const a=document.createElement("a");
-    a.href=url;a.download=result.filename;a.hidden=true;
-    document.body.appendChild(a);
-    a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    if(result) downloadBackup(result);
   }
   async run(fn) {
     if (this.state.busy) return;

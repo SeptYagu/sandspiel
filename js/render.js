@@ -1,7 +1,5 @@
 const reglBuilder = require("regl");
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
-import { Species } from "../crate/pkg/sandtable";
-import { Universe } from "../crate/pkg";
 const memory = wasm.memory;
 
 let fsh = require("./glsl/sand.glsl");
@@ -71,32 +69,4 @@ let snapshot = (universe) => {
   return canvas.toDataURL("image/png");
 };
 
-let pallette = () => {
-  let canvas = document.createElement("canvas");
-
-  let species = Object.values(Species).filter((x) => Number.isInteger(x));
-  let range = Math.max(...species) + 1;
-  let universe = Universe.new(range, 1);
-  canvas.width = 3;
-  canvas.height = range;
-  universe.reset();
-
-  species.forEach((id) => universe.paint(id, 0, 1, id));
-
-  let render = startWebGL({ universe, canvas, isSnapshot: true });
-  render();
-  let ctx = canvas.getContext("webgl");
-  let data = new Uint8Array(range * 4);
-  ctx.readPixels(0, 0, 1, range, ctx.RGBA, ctx.UNSIGNED_BYTE, data);
-  let colors = {};
-  species.forEach((id) => {
-    let index = (range - 1 - id) * 4;
-    let color = `rgba(${data[index]},${data[index + 1]}, ${
-      data[index + 2]
-    }, 0.25)`;
-    colors[id] = color;
-  });
-  return colors;
-};
-
-export { startWebGL, snapshot, pallette };
+export { startWebGL, snapshot };

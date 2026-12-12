@@ -397,6 +397,47 @@ function cleanName(name) {
   if (!value) throw Error(tr("Enter a world name.", "请输入世界名称。"));
   return value;
 }
+// A failed renderer must not run world creation, draft migration or autosave.
+// Recovery reads the committed pair. Older records are upgraded in a scratch
+// universe, never in the stored snapshot or in the running world.
+export async function recoveryList() {
+  if (!db) db=await openDB();
+  return read("worlds");
+}
+export async function saveBeforeRecovery() {
+  if(dirty) await save();
+  await saveTail;
+}
+export async function savedBackup(worldId) {
+  let {meta,snapshot}=await readWorld(worldId);
+  if(!meta || !snapshot || snapshot.format!==meta.format) throw Error("Missing snapshot");
+  if([1,2,3,4].includes(meta.format)){
+    const size=meta.size;
+    const cells=validate(snapshot.bytes,size);
+    validateBiology(cells,meta.format);
+    if(meta.format>=2 || snapshot.heat) validateHeat(snapshot.heat,size);
+    const copy=Universe.new(size,size);
+    try {
+      const grid=new Uint8Array(wasm.memory.buffer,copy.cells(),cells.length);
+      grid.set(cells);
+      if(!snapshot.random)for(let i=3;i<grid.length;i+=4)grid[i]=0;
+      if(meta.format<3)copy.migrate_legacy_biology();
+      if(meta.format<4)copy.migrate_legacy_animals();
+      if(!snapshot.heat)copy.initialize_temperatures();
+      snapshot={...snapshot,format:5,ticks:snapshot.ticks??0,history:snapshot.history??[],
+        bytes:new Uint8Array(wasm.memory.buffer,copy.cells(),cells.length).slice(),
+        heat:snapshot.heat || new Int16Array(wasm.memory.buffer,copy.temperatures(),size*size).slice()};
+      meta={...meta,format:5};
+    } finally {copy.free();}
+  }
+  const data=cloudSnapshot(meta,snapshot);
+  if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
+  if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
+  if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
+  if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
+  return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
+}
+
 export const worlds = {
   get state() { return state; },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -440,13 +481,7 @@ export const worlds = {
   async exportBackup() {
     return exclusive(async () => {
       await save(true);
-      const {meta, snapshot} = await readWorld(current.id);
-      const data=cloudSnapshot(meta,snapshot);
-      if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
-      if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
-      if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
-      if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
-      return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
+      return savedBackup(current.id);
     });
   },
   async importBackup(file) {

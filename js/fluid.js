@@ -20,7 +20,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 "use strict";
-import * as dat from "dat.gui";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { compileShaders } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
@@ -44,7 +43,126 @@ function iOS() {
 }
 
 const isIOS = iOS();
-function startFluid({ universe }) {
+export function createFluidContext() {
+  const params = {
+    alpha: false,
+    depth: false,
+    stencil: false,
+    antialias: false,
+    preserveDrawingBuffer: false,
+  };
+
+  let gl = canvas.getContext("webgl2", params);
+  const isWebGL2 = !!gl;
+  if (!isWebGL2)
+    gl =
+      canvas.getContext("webgl", params) ||
+      canvas.getContext("experimental-webgl", params);
+
+  if (!gl) throw Error('WebGL unavailable');
+  let halfFloat;
+  let supportLinearFiltering;
+  if (isWebGL2) {
+    halfFloat = gl.getExtension("EXT_color_buffer_float");
+    supportLinearFiltering = gl.getExtension("OES_texture_float_linear");
+  } else {
+    halfFloat = gl.getExtension("OES_texture_half_float");
+    supportLinearFiltering = gl.getExtension("OES_texture_half_float_linear");
+  }
+
+  if (!isWebGL2 && !halfFloat) throw Error('WebGL half-float textures unavailable');
+  gl.clearColor(0.0, 0.0, 0.0, 0.0);
+
+  const halfFloatTexType = isWebGL2
+    ? gl.HALF_FLOAT
+    : halfFloat.HALF_FLOAT_OES;
+  let formatRGBA;
+  let formatRG;
+  let formatR;
+
+  if (isWebGL2) {
+    formatRGBA = getSupportedFormat(
+      gl,
+      gl.RGBA16F,
+      gl.RGBA,
+      halfFloatTexType
+    );
+    formatRG = getSupportedFormat(gl, gl.RG16F, gl.RG, halfFloatTexType);
+    formatR = getSupportedFormat(gl, gl.R16F, gl.RED, halfFloatTexType);
+  } else {
+    formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+    formatRG = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+    formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+  }
+
+  if (!formatRGBA || !formatRG || !formatR) throw Error('Unsupported WebGL texture format');
+  return {
+    gl, isWebGL2,
+    ext: {
+      formatRGBA,
+      formatRG,
+      formatR,
+      halfFloatTexType,
+      supportLinearFiltering,
+    },
+  };
+}
+
+function getSupportedFormat(gl, internalFormat, format, type) {
+  if (!supportRenderTextureFormat(gl, internalFormat, format, type)) {
+    switch (internalFormat) {
+      case gl.R16F:
+        return getSupportedFormat(gl, gl.RG16F, gl.RG, type);
+      case gl.RG16F:
+        return getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, type);
+      default:
+        return null;
+    }
+  }
+
+  return {
+    internalFormat,
+    format,
+  };
+}
+
+function supportRenderTextureFormat(gl, internalFormat, format, type) {
+  let texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    internalFormat,
+    4,
+    4,
+    0,
+    format,
+    type,
+    null
+  );
+
+  let fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    texture,
+    0
+  );
+
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.deleteFramebuffer(fbo);
+  gl.deleteTexture(texture);
+  return status===gl.FRAMEBUFFER_COMPLETE;
+}
+
+function startFluid({ universe, context=createFluidContext() }) {
   canvas.width = universe.width();
   canvas.height = universe.height();
   let config = {
@@ -58,10 +176,8 @@ function startFluid({ universe }) {
   };
 
   let windGesture = null;
-  let splatStack = [];
-  let isWebGL2;
 
-  const { gl, ext } = getWebGLContext(canvas);
+  const { gl, ext, isWebGL2 } = context;
   let {
     baseVertexShader,
     clearShader,
@@ -76,152 +192,6 @@ function startFluid({ universe }) {
     gradientSubtractShader,
     velocityOutShader,
   } = compileShaders(gl);
-  startGUI();
-
-  function getWebGLContext(canvas) {
-    const params = {
-      alpha: false,
-      depth: false,
-      stencil: false,
-      antialias: false,
-      preserveDrawingBuffer: false,
-    };
-
-    let gl = canvas.getContext("webgl2", params);
-    isWebGL2 = !!gl;
-    if (!isWebGL2)
-      gl =
-        canvas.getContext("webgl", params) ||
-        canvas.getContext("experimental-webgl", params);
-
-    let halfFloat;
-    let supportLinearFiltering;
-    if (isWebGL2) {
-      halfFloat = gl.getExtension("EXT_color_buffer_float");
-      supportLinearFiltering = gl.getExtension("OES_texture_float_linear");
-    } else {
-      halfFloat = gl.getExtension("OES_texture_half_float");
-      supportLinearFiltering = gl.getExtension("OES_texture_half_float_linear");
-    }
-
-    gl.clearColor(0.0, 0.0, 0.0, 0.0);
-
-    const halfFloatTexType = isWebGL2
-      ? gl.HALF_FLOAT
-      : halfFloat.HALF_FLOAT_OES;
-    let formatRGBA;
-    let formatRG;
-    let formatR;
-
-    if (isWebGL2) {
-      formatRGBA = getSupportedFormat(
-        gl,
-        gl.RGBA16F,
-        gl.RGBA,
-        halfFloatTexType
-      );
-      formatRG = getSupportedFormat(gl, gl.RG16F, gl.RG, halfFloatTexType);
-      formatR = getSupportedFormat(gl, gl.R16F, gl.RED, halfFloatTexType);
-    } else {
-      formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
-      formatRG = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
-      formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
-    }
-
-    return {
-      gl,
-      ext: {
-        formatRGBA,
-        formatRG,
-        formatR,
-        halfFloatTexType,
-        supportLinearFiltering,
-      },
-    };
-  }
-
-  function getSupportedFormat(gl, internalFormat, format, type) {
-    if (!supportRenderTextureFormat(gl, internalFormat, format, type)) {
-      switch (internalFormat) {
-        case gl.R16F:
-          return getSupportedFormat(gl, gl.RG16F, gl.RG, type);
-        case gl.RG16F:
-          return getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, type);
-        default:
-          return null;
-      }
-    }
-
-    return {
-      internalFormat,
-      format,
-    };
-  }
-
-  function supportRenderTextureFormat(gl, internalFormat, format, type) {
-    let texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      internalFormat,
-      4,
-      4,
-      0,
-      format,
-      type,
-      null
-    );
-
-    let fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(
-      gl.FRAMEBUFFER,
-      gl.COLOR_ATTACHMENT0,
-      gl.TEXTURE_2D,
-      texture,
-      0
-    );
-
-    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-    if (status != gl.FRAMEBUFFER_COMPLETE) return false;
-    return true;
-  }
-
-  function startGUI() {
-    var gui = new dat.GUI({ width: 300 });
-    gui
-      .add(config, "TEXTURE_DOWNSAMPLE", { Full: 0, Half: 1, Quarter: 2 })
-      .name("resolution")
-      .onFinishChange(initFramebuffers);
-    gui.add(config, "DENSITY_DISSIPATION", 0.9, 1.0).name("density diffusion");
-    gui
-      .add(config, "VELOCITY_DISSIPATION", 0.9, 1.0)
-      .name("velocity diffusion");
-    gui
-      .add(config, "PRESSURE_DISSIPATION", 0.0, 1.0)
-      .name("pressure diffusion");
-    gui.add(config, "PRESSURE_ITERATIONS", 1, 60).name("iterations");
-    gui.add(config, "CURL", 0, 50).name("vorticity").step(1);
-    gui.add(config, "SPLAT_RADIUS", 0.0001, 0.01).name("splat radius");
-
-    gui
-      .add(
-        {
-          fun: () => {
-            splatStack.push(parseInt(Math.random() * 20) + 5);
-          },
-        },
-        "fun"
-      )
-      .name("Random splats");
-
-    gui.close();
-  }
 
   class GLProgram {
     constructor(vertexShader, fragmentShader) {
@@ -453,7 +423,6 @@ function startFluid({ universe }) {
   let needsDisplay = false;
   let uploadedSources = false;
 
-  // multipleSplats(parseInt(Math.random() * 20) + 5);
 
   let winds = new Uint8Array(
     memory.buffer,
@@ -482,7 +451,6 @@ function startFluid({ universe }) {
     readWind.discard();
     active = calmReady = uploadedSources = false;
     windGesture = null;
-    splatStack.length = 0;
     // The write targets are overwritten in full before use. Clear burns
     // too, since advection can sample the previous injection texture.
     for (const target of [density.read, velocity.read, pressure.read, burns]) {
@@ -500,7 +468,7 @@ function startFluid({ universe }) {
     // Never infer rest from a quiet frame: advection can still be carrying
     // smoke or pressure from an earlier stroke. Reset/undo proves rest.
     if (!active) {
-      if (windGesture || splatStack.length || universe.has_fluid_source()) active = true;
+      if (windGesture || universe.has_fluid_source()) active = true;
       else if (calmReady) return;
     }
     winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
@@ -515,8 +483,6 @@ function startFluid({ universe }) {
 
     gl.viewport(0, 0, texWidth, texHeight);
 
-    if (splatStack.length > 0) multipleSplats(splatStack);
-    // multipleSplats(1);
 
     // ADVECTION
     // velocityRead ->
@@ -846,17 +812,6 @@ function startFluid({ universe }) {
     gl.uniform3f(splatProgram.uniforms.color, color[0], color[1], color[2]);
     blit(density.write[1]);
     density.swap();
-  }
-
-  function multipleSplats(amount) {
-    for (let i = 0; i < amount; i++) {
-      const color = fluidColor;
-      const x = canvas.width * Math.random();
-      const y = canvas.height * Math.random();
-      const dx = 1000 * (Math.random() - 0.5);
-      const dy = 1000 * (Math.random() - 0.5);
-      splat(x, y, dx, dy, color);
-    }
   }
 
   function setWind(gesture) { windGesture = gesture; }
