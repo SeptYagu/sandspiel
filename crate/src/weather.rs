@@ -69,6 +69,39 @@ impl Climate {
         }
     }
 
+    // [version, precipitation, snow, clouds, then six values per column-
+    // major coarse block]. Independent of the GPU texture and its driver.
+    pub fn checkpoint(&self)->Vec<i32> {
+        let mut result=vec![1,self.precipitation as i32,self.snow as i32,self.cloud_cells as i32];
+        for b in 0..self.humidity.len(){
+            result.extend_from_slice(&[self.humidity[b] as i32,self.cloud[b] as i32,
+                self.wind_x[b] as i32,self.wind_y[b] as i32,self.air[b] as i32,self.surface_air[b] as i32]);
+        }
+        result
+    }
+
+    pub fn restore_checkpoint(&mut self, state:&[i32], area:usize)->bool {
+        let count=self.blocks_w*self.blocks_h;
+        if state.len()!=4+6*count || state[0]!=1 ||
+            !(0..=area.saturating_mul((INTERVAL/8) as usize) as i32).contains(&state[1]) ||
+            !(0..=state[1]).contains(&state[2]) || !(0..=area as i32).contains(&state[3]) {
+            return false;
+        }
+        let blocks=state[4..].chunks_exact(6);
+        if blocks.clone().any(|d|!(0..=100).contains(&d[0])||!(0..=100).contains(&d[1])||
+            !(-WIND_MAX..=WIND_MAX).contains(&d[2])||!(-WIND_MAX..=WIND_MAX).contains(&d[3])||
+            !(0..=(BLOCK*BLOCK) as i32).contains(&d[4])||!(0..=BLOCK as i32).contains(&d[5])) {
+            return false;
+        }
+        self.precipitation=state[1] as u32;self.snow=state[2] as u32;self.cloud_cells=state[3] as u32;
+        for (b,d) in blocks.enumerate(){
+            self.humidity[b]=d[0] as u8;self.cloud[b]=d[1] as u8;
+            self.wind_x[b]=d[2] as i16;self.wind_y[b]=d[3] as i16;
+            self.air[b]=d[4] as u32;self.surface_air[b]=d[5] as u32;
+        }
+        true
+    }
+
     fn block_of(&self, x: usize, y: usize) -> usize {
         (x / BLOCK) * self.blocks_h + (y / BLOCK)
     }

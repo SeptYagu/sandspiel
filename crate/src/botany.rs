@@ -248,6 +248,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
         },
         Species::Fungus=>{
+            lifecycle::ensure(u,i);
+            let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+            if matches!(stage,Stage::Expired) {die(u,i);return;}
             // Decomposers hold their own reserves like any living cell:
             // rb is water:4 | stored minerals:4. Damp soil nearby is not
             // moisture by itself -- a real unit has to be absorbed, so dry
@@ -276,7 +279,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             let cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {1} else if (phase+i)%24==0 {1} else {0};
-            let mut e=c.ra.min(100).saturating_sub(cost);
+            let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
+            let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
                 // colony only keeps working where the ground can replace it.
@@ -313,6 +317,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         let p=u.cells[j].ra;
                         let (cw,cn)=(water(p),nutrient(p));
                         if cw==0 {wt-=1;}
+                        // Mycelium entering the neighboring substrate is
+                        // the same colony, not a reset of its lifespan.
+                        u.birth[j]=u.birth[i];
                         u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e-=10;
                     }
@@ -331,12 +338,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         e=(e+8).min(100);
                     }
                 }
-                // Hyphae can also cross bare ground as a surface crust, but
-                // only from a mature colony investing stored minerals.
-                if e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
+                // A mature colony can send a propagule across the open
+                // surface. The new colony has its own age and must still
+                // find damp decaying material to maintain itself.
+                if matches!(stage,Stage::Mature)&&e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
+                        lifecycle::born(u,j);
                         u.cells[j]=new_cell(Species::Fungus,30,pack(1,0),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     }
@@ -475,6 +484,36 @@ mod tests {    use super::*;
         step_cell(&mut u,0,0,100);
         assert_eq!(u.cells[0].species,Species::Plant);
         assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
+    }
+
+    #[test]
+    fn mycelium_preserves_colony_age_and_dormancy_does_not_rejuvenate() {
+        let mut samples=0;
+        for seed in 0..96 {
+            let mut u=Universe::new(4,4);
+            u.seed_initial_simulation(seed);
+            let i=5;
+            let litter=9;
+            u.cells[i]=new_cell(Species::Fungus,95,pack(1,0),0);
+            u.cells[litter]=new_cell(Species::Organic,pack(2,4),0,0);
+            lifecycle::born(&mut u,i);
+            u.restore_simulation_ticks(4*lifecycle::TICKS_PER_PHASE);
+            let ledger=totals(&u);
+            step_cell(&mut u,1,1,LIGHT_MIN);
+            assert_eq!(totals(&u),ledger);
+            if u.cells[litter].species!=Species::Fungus {continue;}
+            assert_eq!(u.birth[i],u.birth[litter]);
+            samples+=1;
+            u.temperatures[litter]=0;
+            u.restore_simulation_ticks(32*lifecycle::TICKS_PER_PHASE);
+            u.generation=u.generation.wrapping_add(2);
+            step_cell(&mut u,1,1,0);
+            step_cell(&mut u,2,1,0);
+            assert_eq!(u.cells[i].species,Species::Organic);
+            assert_eq!(u.cells[litter].species,Species::Organic);
+            assert_eq!(totals(&u),ledger);
+        }
+        assert!(samples>0);
     }
 
     #[test]

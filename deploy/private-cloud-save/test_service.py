@@ -61,7 +61,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.req("POST","session",{"password":"incorrect fixture"})[0],401)
         cookie=self.sign_in()
         reply=self.req("GET","session",cookie=cookie)
-        self.assertEqual(reply[1],{"authenticated":True,"checkpoint":1})
+        self.assertEqual(reply[1],{"authenticated":True,"checkpoint":2})
         self.assertEqual(reply[2]["Cache-Control"],"private, no-store")
         self.assertEqual(self.req("PUT","worlds/test",{},cookie,origin="https://another.example.test")[0],403)
         self.assertEqual(self.req("DELETE","session",cookie=cookie)[0],204)
@@ -73,10 +73,14 @@ class ServiceTest(unittest.TestCase):
         a_start=json.loads(example(450,120))
         a_start["birth"]=a_start["heat"]  # same length; values are opaque 16-bit stamps
         a_start["random"]=[0xFFFFFFFF,0x80000000,250]
+        a_start["weather"]=[1,0,0,0]+[0,0,0,0,0,0]*(29*29)
         self.assertEqual(self.req("PUT","worlds/world1",{"name":"温室","snapshot":a_start,"expectedRevision":0},device_a)[1],{"revision":1})
         self.assertEqual(self.req("GET","worlds/world1",cookie=device_b)[1],{"revision":1,"snapshot":a_start})
+        legacy=json.loads(example(450,140))
+        self.assertEqual(self.req("PUT","worlds/world1",{"name":"旧客户端","snapshot":legacy,"expectedRevision":1},device_b)[0],409)
+        self.assertEqual(self.req("GET","worlds/world1",cookie=device_b)[1],{"revision":1,"snapshot":a_start})
         def upload(token,tick):
-            snap=json.loads(example(450,tick))
+            snap={**a_start,"ticks":tick}
             return self.req("PUT","worlds/world1",{"name":"温室","snapshot":snap,"expectedRevision":1},token)
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
             responses=[t.result() for t in (pool.submit(upload,device_a,300),pool.submit(upload,device_b,400))]

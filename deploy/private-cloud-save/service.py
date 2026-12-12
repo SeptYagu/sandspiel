@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path
         token = self.token()
         if path == PREFIX + "session" and method == "GET":
-            return self.reply(200, {"authenticated": self.server.sessions.valid(token), "checkpoint": 1})
+            return self.reply(200, {"authenticated": self.server.sessions.valid(token), "checkpoint": 2})
         if path == PREFIX + "session" and method == "POST":
             now = time.monotonic()
             attempts = self.server.attempts

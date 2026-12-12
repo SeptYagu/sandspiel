@@ -14,6 +14,7 @@ fn profile(s:Species)->Option<Profile> {
         Species::Predator=>(4,64,96,32),
         Species::Seed=>(0,320,640,160),
         Species::Plant=>(4,192,256,32),
+        Species::Fungus=>(1,12,24,8),
         _=>return None,
     };
     Some(Profile{mature,senescent,limit,variation})

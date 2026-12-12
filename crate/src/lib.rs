@@ -296,6 +296,10 @@ impl Universe {
         self.rng=SimulationRandom::new((hi as u64)<<32 | lo as u64);
         self.generation=generation & !1;
     }
+    pub fn weather_checkpoint(&self)->Vec<i32> { self.climate.checkpoint() }
+    pub fn restore_weather_checkpoint(&mut self,state:Vec<i32>)->bool {
+        self.climate.restore_checkpoint(&state,self.cells.len())
+    }
     pub fn daylight(&self)->u8 {climate::daylight(self.simulation_ticks)}
     /// Current light reaching each cell, column-major, before that cell's
     /// attenuation. One WASM call per visible light-overlay refresh.
@@ -850,6 +854,32 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    #[test]
+    fn coarse_weather_checkpoint_continues_matches_and_rejects_bad_restore_atomically() {
+        let mut world=Universe::new(24,24);
+        for x in 0..24 {world.paint(x,22,1,Species::Wall);}
+        for x in 2..10 {world.paint(x,21,1,Species::Water);}
+        for x in 12..20 {world.paint(x,19,1,Species::Cloud);}
+        for _ in 0..185 {world.tick();}
+        let checkpoint=world.weather_checkpoint();
+        assert!(checkpoint[4..].iter().any(|&n|n!=0));
+        let mut resumed=Universe::new(24,24);
+        resumed.cells=world.cells.clone();resumed.temperatures=world.temperatures.clone();resumed.birth=world.birth.clone();
+        resumed.restore_simulation_ticks(world.simulation_ticks());
+        let r=world.simulation_random_state();
+        resumed.restore_simulation_random_state(r[0],r[1],r[2] as u8);
+        assert!(resumed.restore_weather_checkpoint(checkpoint.clone()));
+        let mut invalid=checkpoint.clone();invalid[7]=200;
+        assert!(!resumed.restore_weather_checkpoint(invalid));
+        assert_eq!(resumed.weather_checkpoint(),checkpoint);
+        for _ in 0..192{
+            world.tick();resumed.tick();
+            assert_eq!(world.cells,resumed.cells);
+            assert_eq!(world.temperatures,resumed.temperatures);
+            assert_eq!(world.weather_checkpoint(),resumed.weather_checkpoint());
+        }
+    }
+
     #[test]
     fn random_checkpoint_preserves_upstream_stream_and_dispatch_phase() {
         let seed=0x734f6b89de5f83cc;

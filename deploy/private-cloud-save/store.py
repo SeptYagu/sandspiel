@@ -13,7 +13,7 @@ MAX_WORLDS = 32
 MAX_TICK = 0xffffffff
 KEY = re.compile(r"[A-Za-z0-9_-]{1,80}\Z")
 KEYS = frozenset(("format", "size", "cells", "heat", "ticks", "history"))
-CHECKPOINT_KEYS = frozenset(("random", "birth"))
+CHECKPOINT_KEYS = frozenset(("random", "birth", "weather"))
 
 
 class Conflict(Exception):
@@ -45,6 +45,19 @@ def validate(raw):
         if (not isinstance(checkpoint, list) or len(checkpoint) != 3 or
                 not all(map(valid_tick, checkpoint)) or checkpoint[2] > 254 or checkpoint[2] % 2):
             raise ValueError("invalid random checkpoint")
+    if "weather" in obj:
+        state = obj["weather"]
+        n_blocks = ((size + 15) // 16) ** 2
+        def integer(v, low, high):
+            return type(v) is int and low <= v <= high
+        if (not isinstance(state, list) or len(state) != 4 + n_blocks * 6 or
+                not integer(state[0], 1, 1) or not integer(state[1], 0, size * size * 8) or
+                not integer(state[2], 0, state[1]) or not integer(state[3], 0, size * size)):
+            raise ValueError("invalid weather checkpoint")
+        limits = ((0,100),(0,100),(-80,80),(-80,80),(0,256),(0,16))
+        for i, n in enumerate(state[4:]):
+            if not integer(n, *limits[i % 6]):
+                raise ValueError("invalid weather block")
     for key, stride in fields:
         data = obj[key]
         if not isinstance(data, str) or len(data) != 4 * ((size * size * stride + 2) // 3):
@@ -114,6 +127,13 @@ class WorldStore:
             live = prior[0] if prior else 0
             if live != expected:
                 raise Conflict(live)
+            if prior:
+                old_keys = CHECKPOINT_KEYS.intersection(json.loads(prior[1]))
+                if old_keys and not old_keys.issubset(json.loads(raw)):
+                    # A stale client may not strip already-known simulation
+                    # state. Preserve the old world and let the user restore it.
+                    raise Conflict(live)
+
             if not prior and db.execute("SELECT count(*) FROM worlds").fetchone()[0] >= MAX_WORLDS:
                 raise ValueError("storage limit")
             next_revision = live + 1

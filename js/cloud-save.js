@@ -18,7 +18,7 @@ export async function cloudAvailable() {
     // A static host or an SPA fallback answers with HTML, never this JSON.
     if (!(response.headers.get("content-type") || "").includes("application/json")) return false;
     const body = await response.json();
-    setCloudCheckpointSupport(body?.checkpoint===1);
+    setCloudCheckpointSupport(body?.checkpoint);
     return typeof body?.authenticated === "boolean";
   } catch {
     return false;
