@@ -576,6 +576,34 @@ mod tests {
         assert!(final_counts[1]>final_counts[0],"no third-day vigor gain from reaching local water: {:?}",final_counts);
     }
 
+    #[test]
+    #[ignore]
+    fn grass_wet_litter_recovery() {
+        let day=super::super::climate::DAY_TICKS;
+        let mut totals=[[0usize;2];2];
+        for seed in [16u32,73,191] {
+            for litter in [false,true] {
+                let mut s=planting_bed(15,8);
+                s.u.seed_initial_simulation(seed);
+                s.u.test_plant_litter_water=litter;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                let mut result=Vec::new();
+                for _ in 0..3 {
+                    s.run(day);
+                    let alive=s.count(Species::Plant);
+                    let vigorous=s.u.cells.iter().filter(|c|c.species==Species::Plant&&c.ra>=25).count();
+                    result.push([alive,vigorous]);
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                }
+                totals[litter as usize][0]+=result[1][0];
+                totals[litter as usize][1]+=result[2][0];
+                println!("LITTER_RECOVERY seed={} litter={} grass {:?}",seed,litter,result);
+            }
+        }
+        assert!(totals[1][0]>=totals[0][0]&&totals[1][1]>=totals[0][1],
+                "wet litter must not reduce aggregate wet-meadow survival: {:?}",totals);
+    }
+
     /// Check playable survival separately from the seed-phenology fixture.
     #[test]
     fn watered_bed_becomes_a_persistent_meadow() {

@@ -122,7 +122,24 @@ pub fn transport(u:&mut Universe) {
         if y+1<h {move_reserves(u,i,i+1,true);}
         if x+1<w {move_reserves(u,i,i+h,false);}
         for j in near(x,y,w,h).iter().flatten().copied() {
-            if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+            if u.temperatures[j]<=0 {continue;}
+            if u.cells[j].species==Species::Organic {
+                #[cfg(not(test))]
+                let can_use_litter=j%h>=y;
+                #[cfg(test)]
+                let can_use_litter=j%h>=y&&u.test_plant_litter_water;
+                let stored=water(u.cells[j].ra);
+                let held=water(u.cells[i].rb);
+                // Moist litter already supports roots and seed germination.
+                // Growing tissue can take its stored water too, but litter's
+                // minerals still require decomposition before root uptake.
+                if can_use_litter&&stored>0&&held<2 {
+                    u.cells[j].ra=pack(stored-1,nutrient(u.cells[j].ra));
+                    u.cells[i].rb=pack(held+1,nutrient(u.cells[i].rb));
+                }
+                continue;
+            }
+            if u.cells[j].species!=Species::Soil {continue;}
             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
             if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
             else if a<=1&&u.cells[j].rb==0 {
@@ -645,6 +662,25 @@ mod tests {    use super::*;
         assert_eq!(u.cells[i].species,Species::Plant);
         assert_eq!(totals(&u),before);
     }
+    #[test]
+    fn damp_litter_can_water_an_established_grass_root_without_giving_free_minerals() {
+        let mut u=Universe::new(5,5);
+        let root=u.get_index(2,1);
+        let litter=u.get_index(2,2);
+        u.cells[root]=new_cell(Species::Plant,42,pack(0,0),0);
+        u.cells[litter]=new_cell(Species::Organic,pack(1,4),0,0);
+        let ledger=totals(&u);
+        u.temperatures[litter]=-1;
+        transport(&mut u);
+        assert_eq!(water(u.cells[root].rb),0);
+        u.temperatures[litter]=15;
+        transport(&mut u);
+        assert_eq!(water(u.cells[root].rb),1);
+        assert_eq!(nutrient(u.cells[root].rb),0);
+        assert_eq!(u.cells[litter].ra,pack(0,4));
+        assert_eq!(totals(&u),ledger);
+    }
+
     #[test]
     fn shallow_grass_root_uses_water_from_contiguous_moist_soil() {
         let mut u=Universe::new(5,5);
