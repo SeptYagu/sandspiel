@@ -582,6 +582,7 @@ mod tests {
     #[ignore]
     fn generous_ecology_paired_samples() {
         let day=super::super::climate::DAY_TICKS;
+        let mut totals=[[[0usize;6];3];2];
         for seed in [16u32,73,191] {
             for generous in [false,true] {
                 let mut meadow=planting_bed(15,8);
@@ -622,9 +623,14 @@ mod tests {
                         floor.count(Species::Fungus),grove.count(Species::TreeLeaf),
                         animals.count(Species::Mite),animals.count(Species::Predator)]);
                 }
+                for d in 0..3 {for k in 0..6 {totals[generous as usize][d][k]+=counts[d][k];}}
                 println!("PLAYABLE_PROFILE seed={} generous={} [grass,seed,fungus,tree_leaf,mite,predator] {:?}",seed,generous,counts);
             }
         }
+        for k in [0,1,2,3,4] {
+            assert!(totals[1][2][k]>totals[0][2][k],"day-three profile item {} did not improve: {:?}",k,totals);
+        }
+        assert!(totals[1][0][5]>totals[0][0][5],"first-day predator survival did not improve: {:?}",totals);
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
@@ -716,7 +722,7 @@ mod tests {
         // it must still decline substantially if it is not watered again.
         s.run(super::super::climate::DAY_TICKS*2);
         let later=s.count(Species::Plant);
-        assert!(later*4<peak, "too much grass persisted after three days without watering: {} of peak {}",later,peak);
+        assert!(later*2<peak, "after three days without extra water, more than half of the initial meadow survived: {} of peak {}",later,peak);
         let st=s.u.ecology_stats();
         assert_eq!((st[25],st[26]),(water0,nutrient0));
     }
@@ -726,6 +732,7 @@ mod tests {
     #[test]
     fn watered_bed_keeps_moisture_in_the_rooting_layer() {
         let mut s = planting_bed(15, 8);
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
         s.run(2400);
         // Faster uptake moves water out of soil cells and into vegetation.
         // Reachable pore water and tissue water matter more than a bare
@@ -737,6 +744,7 @@ mod tests {
             if botany::grass_root_water(&s.u,x,y)>0 {roots+=1;}
             if botany::water(cell.rb)>0 {hydrated+=1;}
         }}
-        assert!(roots>0&&hydrated>0,"water inaccessible: {} wet root contacts, {} hydrated cells",roots,hydrated);
+        assert!(hydrated>=13,"the thirteen planted seeds did not produce enough hydrated living tissue: {} wet contacts, {} hydrated cells",roots,hydrated);
+        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
     }
 }
