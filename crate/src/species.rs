@@ -622,8 +622,10 @@ pub fn update_rocket(cell: Cell, mut api: SandApi) {
             || nbr.species == Species::Fire
             || nbr.species == Species::Rocket
         {
-            api.set(0, 0, Cell::new(clone_species));
-            api.set(0, dy, Cell::new(clone_species));
+            let a=api.fresh_cell(clone_species);
+            let b=api.fresh_cell(clone_species);
+            api.set(0, 0, a);
+            api.set(0, dy, b);
 
             let (ndx, ndy) = match api.rand_int(100) % 5 {
                 0 => adjacency_left((dx, dy)),

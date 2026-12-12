@@ -18,11 +18,12 @@ export function validateCells(bytes, size) {
 }
 
 // Older formats predate current animal registers and are migrated on load.
+// Fauna may store six water units when eating moist prey (botany::MAX_WATER).
 export function validateAnimalCells(bytes, format) {
   if (format < 4) return;
   for (let i = 0; i < bytes.length; i += 4) {
     const id=bytes[i], a=bytes[i+1], b=bytes[i+2];
-    if ((id===Species.Mite||id===Species.Predator) && (a>100||(b&15)>4||(b>>4)>14)) {
+    if ((id===Species.Mite||id===Species.Predator) && (a>100||(b&15)>6||(b>>4)>14)) {
       throw Error("Invalid animal state");
     }
   }

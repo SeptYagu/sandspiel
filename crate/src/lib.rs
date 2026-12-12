@@ -18,7 +18,7 @@ mod scenarios;
 #[cfg(test)]
 mod bench;
 
-use rand::{Rng, SeedableRng};
+use rand::{Rng, RngCore, SeedableRng};
 use rand_xoshiro::SplitMix64;
 use species::Species;
 use std::collections::VecDeque;
@@ -46,14 +46,6 @@ pub struct Cell {
 }
 
 impl Cell {
-    pub fn new(species: Species) -> Cell {
-        Cell {
-            species: species,
-            ra: botany::initial_ra(species).unwrap_or_else(|| 100 + (js_sys::Math::random() * 50.) as u8),
-            rb: 0,
-            clock: 0,
-        }
-    }
     pub fn update(&self, api: SandApi) {
         self.species.update(*self, api);
     }
@@ -66,6 +58,40 @@ static EMPTY_CELL: Cell = Cell {
     clock: 0,
 };
 
+// SplitMix64 advances by one fixed step for each scalar draw. Keep its
+// seed-position alongside the upstream generator so snapshots can resume
+// without replaying all prior draws or depending on its private layout.
+#[derive(Clone)]
+struct SimulationRandom {
+    inner: SplitMix64,
+    position: u64,
+}
+impl SimulationRandom {
+    fn new(position: u64) -> Self {
+        Self {inner: SplitMix64::from_seed(position.to_le_bytes()),position}
+    }
+    fn advance(&mut self) {
+        self.position=self.position.wrapping_add(0x9e3779b97f4a7c15);
+    }
+}
+impl RngCore for SimulationRandom {
+    fn next_u32(&mut self) -> u32 {self.advance();self.inner.next_u32()}
+    fn next_u64(&mut self) -> u64 {self.advance();self.inner.next_u64()}
+    fn fill_bytes(&mut self, dst: &mut [u8]) {
+        let mut chunks=dst.chunks_exact_mut(8);
+        for c in &mut chunks {c.copy_from_slice(&self.next_u64().to_le_bytes());}
+        let tail=chunks.into_remainder();
+        if !tail.is_empty() {
+            let n=tail.len();
+            if n<=4 {tail.copy_from_slice(&self.next_u32().to_le_bytes()[..n]);}
+            else {tail.copy_from_slice(&self.next_u64().to_le_bytes()[..n]);}
+        }
+    }
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(),rand::Error> {
+        self.fill_bytes(dst);Ok(())
+    }
+}
+
 struct UndoSnapshot {
     id:u32,
     cells: Vec<Cell>,
@@ -73,7 +99,7 @@ struct UndoSnapshot {
     thermal_tick: u8,
     simulation_ticks: u32,
     generation: u8,
-    rng: SplitMix64,
+    rng: SimulationRandom,
     climate: weather::Climate,
 }
 
@@ -90,7 +116,7 @@ pub struct Universe {
     winds: Vec<Wind>,
     burns: Vec<Wind>,
     generation: u8,
-    rng: SplitMix64,
+    rng: SimulationRandom,
     climate: weather::Climate,
     rooted_plants: Vec<bool>,
     root_queue: Vec<usize>,
@@ -166,6 +192,14 @@ impl<'a> SandApi<'a> {
         self.universe.burns[idx] = v;
     }
 
+    pub fn fresh_cell(&mut self, species: Species) -> Cell {
+        let ra=match botany::initial_ra(species) {
+            Some(ra)=>ra,
+            None=>100+self.universe.rng.gen_range(0..50u8),
+        };
+        Cell {species,ra,rb:0,clock:0}
+    }
+
     pub fn rand_int(&mut self, n: i32) -> i32 {
         self.universe.rng.gen_range(0..n)
     }
@@ -236,13 +270,22 @@ impl Universe {
 
     pub fn seed_initial_simulation(&mut self, seed: u32) {
         if self.simulation_ticks == 0 {
-            self.rng = SeedableRng::seed_from_u64(0x734f6b8900000000 | seed as u64);
+            self.rng = SimulationRandom::new(0x734f6b8900000000 | seed as u64);
         }
     }
     pub fn simulation_ticks(&self) -> u32 { self.simulation_ticks }
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.simulation_ticks=ticks;
         self.thermal_tick=ticks as u8;
+    }
+    /// Portable RNG position represented as two exact JavaScript integers,
+    /// alongside dispatch parity. Weather and GPU fluid are not in this state.
+    pub fn simulation_random_state(&self) -> Vec<u32> {
+        vec![self.rng.position as u32,(self.rng.position>>32) as u32,self.generation as u32]
+    }
+    pub fn restore_simulation_random_state(&mut self, lo:u32, hi:u32, generation:u8) {
+        self.rng=SimulationRandom::new((hi as u64)<<32 | lo as u64);
+        self.generation=generation & !1;
     }
     pub fn daylight(&self)->u8 {climate::daylight(self.simulation_ticks)}
     /// Current light reaching each cell, column-major, before that cell's
@@ -571,7 +614,7 @@ impl Universe {
                 density: 0,
             })
             .collect();
-        let rng: SplitMix64 = SeedableRng::seed_from_u64(0x734f6b89de5f83cc);
+        let rng = SimulationRandom::new(0x734f6b89de5f83cc);
         Universe {
             width,
             height,
@@ -665,6 +708,14 @@ impl Universe {
         }
 
         self.generation = self.generation.wrapping_add(1);
+        if self.generation >= 254 {
+            // Only 1..=254 are live marks. Clear old marks before recycling
+            // them; zero can never match either scan's generation + 1.
+            // The species pass just finished, so its marks are no longer
+            // needed. Ecology will set new marks after this reset.
+            self.generation = 0;
+            for cell in &mut self.cells {cell.clock=0;}
+        }
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
@@ -780,6 +831,46 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    #[test]
+    fn recycled_dispatch_marks_cannot_resurrect_stale_movements() {
+        let mut u=Universe::new(2,2);
+        u.generation=252;
+        // At phase 0, a stale 1 previously looked like a current wind move.
+        u.cells[0]=Cell {species:Species::Stone,ra:90,rb:0,clock:1};
+        u.tick();
+        assert_eq!(u.generation,0);
+        assert_eq!(u.cells[0].clock,0);
+        u.winds[0].dy=250;
+        u.tick();
+        assert_eq!(u.cells[2].species,Species::Stone);
+    }
+
+    #[test]
+    fn random_checkpoint_preserves_upstream_stream_and_dispatch_phase() {
+        let seed=0x734f6b89de5f83cc;
+        let mut baseline=SplitMix64::seed_from_u64(seed);
+        let mut u=Universe::new(12,10);
+        for i in 0..470 {
+            if i%3==0 {assert_eq!(u.rng.next_u64(),baseline.next_u64());}
+            else {assert_eq!(u.rng.next_u32(),baseline.next_u32());}
+        }
+        for x in 1..11 {u.paint(x,2,1,Species::Sand);u.paint(x,7,1,Species::Soil);}
+        u.restore_simulation_ticks(241);
+        u.generation=252; // cross old byte rollover in this continuation
+        u.tick();
+        let state=u.simulation_random_state();
+        let mut loaded=Universe::new(12,10);
+        loaded.cells=u.cells.clone();
+        loaded.temperatures=u.temperatures.clone();
+        loaded.restore_simulation_ticks(u.simulation_ticks());
+        loaded.restore_simulation_random_state(state[0],state[1],state[2] as u8);
+        for _ in 0..13 {
+            u.tick();loaded.tick();
+            assert_eq!(u.cells,loaded.cells);
+            assert_eq!(u.temperatures,loaded.temperatures);
+            assert_eq!(u.simulation_random_state(),loaded.simulation_random_state());
+        }
+    }
     #[test]
     fn undo_rewinds_weather_and_clock_and_empty_undo_keeps_world() {
         let mut u = Universe::new(4, 4);

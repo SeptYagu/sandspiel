@@ -31,7 +31,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
-        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs
+        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/random-checkpoint.mjs
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Compare inert particle dispatch on the same runner
@@ -438,7 +438,11 @@ jobs:
                     if(y!==100||x<99||x>100)u.paint(x,y,1,s.Wall);
                   }
                 };
-                chamber();u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
+                chamber();
+                // The grazing fixture needs a rooted plant, not a fragment
+                // that correctly becomes litter before the fauna pass.
+                u.paint(100,101,1,s.Empty);u.paint(100,101,1,s.Soil);
+                u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
                 for(let i=0;i<8;i++)u.tick();
                 const grazer={energy:u.animal_energy_at(99,100),nutrients:u.animal_nutrients_at(99,100),food:u.species_at(100,100)};
                 u.reset();chamber();u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
@@ -558,6 +562,7 @@ jobs:
               const payload=require('node:fs').readFileSync(await savedBackup.path());
               const backupData=JSON.parse(payload);
               if(backupData.terrain.seed!==worldSeed||backupData.snapshot.format!==5)throw Error('Backup lost terrain metadata');
+              if(backupData.snapshot.random?.length!==3)throw Error('Backup lost random checkpoint');
               const input=generated.locator('.world-backup-file');
               await input.setInputFiles({name:'losing-data.txt',mimeType:'text/plain',buffer:Buffer.from('ordinary text, not a save')});
               await generated.getByText('This is not a readable Sandspiel backup. The current world was not replaced.',{exact:true}).first().waitFor();

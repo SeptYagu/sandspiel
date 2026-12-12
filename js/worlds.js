@@ -3,6 +3,7 @@ import { Species } from "../crate/pkg/sandtable";
 import { validateCells as validate, validateAnimalCells } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
+import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { getLanguage } from "./language";
 import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
 
@@ -161,6 +162,7 @@ async function recover(meta) {
       validateAnimalCells(bytes, format);
       if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
       observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
+      if(observation&&journal.random!==undefined)observation.random=validateRandomCheckpoint(journal.random);
     } catch (error) {
       // An interrupted journal is not authoritative. Keep both the last
       // committed world and the original journal rather than replacing either.
@@ -194,6 +196,7 @@ export async function prepareWorld(requestedSize) {
     validate(snapshot.bytes, meta.size);
     validateAnimalCells(snapshot.bytes, snapshot.format);
     if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
+    const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
     current = meta;
     setLocal(ACTIVE, meta.id);
     // Keep the current world explicit in the URL so refresh and multiple tabs
@@ -204,7 +207,7 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks) };
+    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random };
   } catch (e) {
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
@@ -225,11 +228,14 @@ function decodeHeat(encoded, size) {
   if (raw.length !== size*size*2) throw Error("Invalid thermal snapshot length");
   return validateHeat(new Int16Array(raw.buffer), size);
 }
+function checkpoint() {
+  return {...observationSnapshot(universe), random:Array.from(universe.simulation_random_state())};
+}
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ format: 5, ...observationSnapshot(universe), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const ok = setLocal(key, JSON.stringify({ format: 5, ...checkpoint(), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -240,7 +246,7 @@ function save(force = false) {
     if (stopped || frozen || location.hash) return;
     const bytes = capture();
     const heat = captureHeat();
-    const observation = observationSnapshot(universe);
+    const observation = checkpoint();
     dirty = false;
     const key = RECOVERY + current.id;
     const oldJournal = getLocal(key);
@@ -266,11 +272,12 @@ export function attachWorld(u, snapshot) {
   universe = u;
   const dest = view();
   dest.set(snapshot.bytes);
-  for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
+  if (!snapshot.random) for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
   if (snapshot.format < 3) { u.migrate_legacy_biology(); dirty = true; }
   if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
-  restoreObservation(u,snapshot.ticks,snapshot.history);
   if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
+  restoreObservation(u,snapshot.ticks,snapshot.history);
+  if(snapshot.random)u.restore_simulation_random_state(...snapshot.random);
   if(snapshot.format<5)dirty=true;
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
@@ -348,6 +355,7 @@ export const worlds = {
       const snapshot=meta ? await read("snapshots",meta.id) : null;
       const data=cloudSnapshot(meta,snapshot);
       if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
+      if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
       return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
     });
   },
@@ -356,7 +364,7 @@ export const worlds = {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
         throw Error(tr("The backup must be smaller than 2 MiB.", "请选择不超过 2 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation;
+      let clean, bytes, heat, observation, random;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
@@ -367,6 +375,7 @@ export const worlds = {
         heat=decodeHeat(incoming.heat,incoming.size);
         validateAnimalCells(bytes,incoming.format);
         observation=cleanHistory(incoming.history,incoming.ticks);
+        if(incoming.random!==undefined)random=validateRandomCheckpoint(incoming.random);
       } catch (error) {
         throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
                        "这个文件不是可读取的沙盒备份，当前世界没有被替换。"));
@@ -375,7 +384,7 @@ export const worlds = {
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
       const entry={id:id(),name,size:clean.snapshot.size,format:CLOUD_FORMAT,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random);
       navigate(created);
     });
   },
@@ -464,13 +473,13 @@ async function cloudReadLocal(worldId) {
   const data = cloudSnapshot(meta, snapshot);
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew) {
+function writeImported(meta, bytes, heat, ticks, history, asNew, random) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history });
+      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}) });
       done(meta);
       return;
     }
@@ -483,7 +492,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew) {
       }
       const next = { ...live, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
-      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history });
+      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}) });
       done(next);
     };
   });
@@ -497,12 +506,9 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   if (!validTicks(incoming.ticks)) throw Error(tr("Cloud save has an invalid clock.", "云端存档的模拟时钟无效。"));
   const bytes = decode(incoming.cells, size);
   const heat = decodeHeat(incoming.heat, size);
-  // Species and observation validation stays with the game, as the store says.
-  for (let i = 0; i < bytes.length; i += 4) {
-    if ([Species.Mite, Species.Predator].includes(bytes[i]) &&
-        (bytes[i + 1] > 100 || (bytes[i + 2] & 15) > 4 || (bytes[i + 2] >> 4) > 14)) {
-      throw Error(tr("Cloud save has invalid animals.", "云端存档的动物状态无效。"));
-    }
+  try {validateAnimalCells(bytes,incoming.format);}
+  catch (error) {
+    throw Error(tr("Cloud save has invalid animals.", "云端存档的动物状态无效。"));
   }
   const ticks = incoming.ticks;
   const history = cleanHistory(incoming.history, ticks);
