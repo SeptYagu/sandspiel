@@ -416,7 +416,8 @@ mod tests {
         u.cells[1]=cell(Species::Plant,60,pack(3,14),0);
         let total=totals(&u);eat(&mut u,0,1);
         assert_eq!(u.cells[1].species,Species::Organic);assert_eq!(totals(&u),total);
-        reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,55);
+        reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);
+        assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
     }
     #[test]
