@@ -35,10 +35,10 @@ jobs:
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
-      - name: Verify grass recovery uses real water rather than free energy
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Verify grass can take conserved water from wet litter
         run: cargo test --release --manifest-path crate/Cargo.toml --lib grass_wet_litter_recovery -- --ignored --nocapture
+      - name: Verify grass recovery uses real water rather than free energy
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Compare inert particle dispatch on the same runner

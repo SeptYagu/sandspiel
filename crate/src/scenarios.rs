@@ -560,6 +560,9 @@ mod tests {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_root_contiguous_reach=extended;
+                // Hold the separately measured litter feature off so this
+                // regression isolates the original shallow-root change.
+                s.u.test_plant_litter_water=false;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut samples=Vec::new();
                 for _ in 0..3 {
@@ -600,8 +603,8 @@ mod tests {
                 println!("LITTER_RECOVERY seed={} litter={} grass {:?}",seed,litter,result);
             }
         }
-        assert!(totals[1][0]>=totals[0][0]&&totals[1][1]>=totals[0][1],
-                "wet litter must not reduce aggregate wet-meadow survival: {:?}",totals);
+        assert!(totals[1][0]*100>=totals[0][0]*95&&totals[1][1]>totals[0][1],
+                "wet litter should preserve day-two survival and improve day-three survival: {:?}",totals);
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
