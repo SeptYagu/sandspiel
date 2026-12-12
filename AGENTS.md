@@ -21,4 +21,4 @@
 - 中英文通过按钮切换，单次只显示一种语言；保留元素选中高亮及说明框。
 - 界面改动须覆盖桌面、手机竖屏和横屏的实际浏览器验证；弹窗也必须检查文字重叠、按钮错位、横向溢出和元素列数。
 - 所有 HTML 引用的静态 CSS/JS 应使用内容指纹文件名，禁止在版本切换时混用固定地址的旧缓存；上线验证同时核对页面版本和样式资源。
-- 详细规划见 [docs/DEVELOPMENT-PLAN.md](docs/DEVELOPMENT-PLAN.md)。
+- 当前待开发需求、优先级及验收见 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)；后续开发先阅读并按实际进度更新该清单。原始规划及历史实现记录见 [docs/DEVELOPMENT-PLAN.md](docs/DEVELOPMENT-PLAN.md)。
