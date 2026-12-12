@@ -46,14 +46,16 @@ jobs:
         run: python3 -m unittest test_store test_service && node test_sync.mjs
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
+      - name: Rust ecology unit tests
+        run: |
+          set -o pipefail
+          cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
       - name: Compare light and leaf interception with and without animals
         run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_intervention_screen -- --ignored --nocapture
       - name: Compare generous and original eco profiles in sealed scenarios
         run: cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
-      - name: Rust ecology unit tests
-        run: cargo test --manifest-path crate/Cargo.toml --lib -- --show-output
       - name: Compare inert particle dispatch on the same runner
         run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
       - name: Compare four-day ecology across seeded basins
@@ -79,6 +81,7 @@ jobs:
           grep -q "$GITHUB_SHA" dist/index.html
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
           node tests/engine-replay.cjs dist/*.module.wasm
+          node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           cp LICENSE dist/LICENSE.txt
           printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
           find dist -type f -name '*.map' -delete

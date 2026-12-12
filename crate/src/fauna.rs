@@ -243,7 +243,9 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         die(u,i);return;
     }
-    let offset=u.rng.gen_range(0..8);
+    // skip() accepts usize, but sampling usize consumes a different
+    // random stream on a native 64-bit runner than in wasm32.
+    let offset=u.rng.gen_range(0u32..8) as usize;
     let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
     let flee=c.species==Species::Mite;
     #[cfg(test)]

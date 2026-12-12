@@ -552,22 +552,32 @@ mod tests {
     /// floor carries a visibly smaller colony when they are present.
     #[test]
     fn grazers_suppress_the_colony() {
-        let ungrazed = {
-            let mut s = forest_floor(2, 8);
-            let mut peak = 0usize;
-            for _ in 0..8 { s.run(1200); peak = peak.max(s.count(Species::Fungus)); }
-            peak
-        };
-        let grazed = {
-            let mut s = forest_floor(2, 8);
-            for k in 0..6 {
-                let x = 4 + k * 9;
-                s.set(x, s.h - 13, Species::Mite);
+        let peak_for=|grazers:bool| {
+            let mut s=forest_floor(2,8);
+            if grazers {
+                for k in 0..6 {s.set(4+k*9,s.h-13,Species::Mite);}
             }
-            let mut peak = 0usize;
-            for _ in 0..8 { s.run(1200); peak = peak.max(s.count(Species::Fungus)); }
+            let mut peak=0;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            for tick in [0,7,8,16,32,64,127,128,136,256,1200,2400,3600,4800,6000,7200,8400,9600] {
+                s.run(tick-s.u.simulation_ticks);
+                let stats=s.u.ecology_stats();
+                assert_eq!(stats[25..=26],ledger);
+                let fungus=s.count(Species::Fungus);
+                if tick>0 && tick%1200==0 {peak=peak.max(fungus);}
+                let mut hash=2166136261u32;
+                for c in &s.u.cells {
+                    for byte in [c.species as u8,c.ra,c.rb,c.clock] {
+                        hash=(hash ^ byte as u32).wrapping_mul(16777619);
+                    }
+                }
+                println!("FOREST_PARITY {} {} {} {} {} {:?} {:?}",u8::from(grazers),
+                    tick,fungus,s.count(Species::Mite),hash,s.u.simulation_random_state(),ledger);
+            }
             peak
         };
+        let ungrazed=peak_for(false);
+        let grazed=peak_for(true);
         assert!(grazed * 2 < ungrazed, "grazers did not suppress the colony: {} vs {}", grazed, ungrazed);
     }
 
