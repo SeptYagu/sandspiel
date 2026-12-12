@@ -87,11 +87,11 @@ const Info = () => {
       <h4>Sand </h4>
       Sinks in water.
       <h4>Water </h4>
-      Puts out fire.
+      Flows downhill, freezes at −2°C, boils at 100°C.
       <h4>Stone </h4>
       Forms arches, turns into sand under pressure.
       <h4>Ice </h4>
-      Freezes Water, slippery!
+      Exchanges heat and melts at 2°C.
       <h4>Gas </h4>
       Highly Flammable!
       <h4>Cloner </h4>
@@ -109,7 +109,11 @@ const Info = () => {
       <h4>Fire </h4>
       Hot!
       <h4>Lava </h4>
-      Flammable and heavy.
+      Transfers heat and solidifies at 700°C.
+      <h4>Steam</h4>
+      Nonflammable water vapor; rises and condenses at 85°C.
+      <h4>Heat, Cool, Temp</h4>
+      Modify or measure local temperature.
       <h4>Acid </h4>
       Corrodes other elements.
       <h4>Dust </h4>
