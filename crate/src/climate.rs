@@ -131,6 +131,7 @@ fn leaf_interception(u:&mut Universe,i:usize,y:usize,h:usize)->bool {
 }
 
 pub fn step(u: &mut Universe) {
+    u.marks.clear();
     let w = u.width as usize;
     let h = u.height as usize;
     let sun=daylight(u.simulation_ticks);
@@ -270,6 +271,7 @@ pub fn step(u: &mut Universe) {
             column.shade(u.cells[i].species,u);
         }
     }
+    u.marks.clear();
 }
 
 #[cfg(test)]

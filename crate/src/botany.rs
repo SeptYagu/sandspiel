@@ -195,7 +195,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     // fire because the tick count advances in eights.
     let phase=(u.simulation_ticks/8) as usize;
     // New offspring must not grow again in the same ecology step.
-    if c.clock==u.generation.wrapping_add(1) {return;}
+    if u.marks.skip(i,c.clock,u.generation) {return;}
     let ns=near(x,y,w,h);
     let t=u.temperatures[i];
     let danger=t < -12 || t>55 || ns.iter().flatten().any(|&j|
@@ -309,6 +309,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     #[cfg(test)]
                     super::lifetime::grow(u,i,j,species,species==Species::Seed);
                     if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
+                    u.marks.write(j);
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
                 }
@@ -388,6 +389,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         #[cfg(test)]
                         super::lifetime::grow(u,i,j,Species::Fungus,false);
                         u.birth[j]=u.birth[i];
+                        u.marks.write(j);
                         u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e-=10;
                     }
@@ -416,6 +418,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         #[cfg(test)]
                         super::lifetime::grow(u,i,j,Species::Fungus,matches!(stage,Stage::Mature));
                         if matches!(stage,Stage::Mature){lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
+                        u.marks.write(j);
                         u.cells[j]=new_cell(Species::Fungus,30,pack(1,0),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     }

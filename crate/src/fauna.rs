@@ -85,6 +85,7 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     if let Some(trial) = &mut u.life_trial {
         trial.offspring(i, j, a.species, u.simulation_ticks);
     }
+    u.marks.write(j);
     lifecycle::born(u,j);
     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[i];
@@ -101,6 +102,7 @@ fn move_to(u:&mut Universe,i:usize,j:usize) {
     u.cells.swap(i,j);
     u.birth.swap(i,j);
     u.temperatures.swap(i,j);
+    u.marks.write(j);
     u.cells[j].clock=u.generation.wrapping_add(1);
     if displace {
         u.cells[i].clock=u.generation.wrapping_add(1);
@@ -211,7 +213,7 @@ fn maintenance(t:i16,hydrated:bool,old:bool,payment:u32)->u8 {
 
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
-    if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
+    if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
     lifecycle::ensure(u,i);
     let stage=lifecycle::stage_at(u,i);
     let mature=matches!(stage,Stage::Mature);
@@ -333,9 +335,11 @@ pub fn step(u:&mut Universe) {
     step_rows(u,0..u.height);
 }
 pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<i32>) {
+    u.marks.clear();
     for y in rows.rev(){for k in 0..u.width {
         let x=if (u.thermal_tick/8)%2==0{k}else{u.width-1-k};update(u,x,y);
     }}
+    u.marks.clear();
 }
 #[cfg(test)]
 mod tests {

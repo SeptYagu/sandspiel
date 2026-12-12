@@ -11,6 +11,7 @@ mod thermal;
 mod climate;
 mod soil;
 mod ecology_work;
+mod dispatch;
 mod botany;
 mod fauna;
 mod lifecycle;
@@ -121,6 +122,7 @@ pub struct Universe {
     rooted_plants: Vec<bool>,
     root_queue: Vec<usize>,
     ecology_work: ecology_work::Work,
+    marks: dispatch::Marks,
     weather_work: weather::Scratch,
     ambient: Vec<i16>,
     #[cfg(test)]
@@ -179,7 +181,10 @@ impl<'a> SandApi<'a> {
             return;
         }
         let i = self.universe.get_index(nx, ny);
-        // v.clock += 1;
+        // Self writes and vacancies cannot be processed twice in this scan.
+        if (dx!=0 || dy!=0) && v.species!=Species::Empty {
+            self.universe.marks.write(i);
+        }
         if self.universe.cells[i].species != v.species {
             self.universe.temperatures[i] = thermal::initial(v.species);
             lifecycle::on_change(self.universe,i,v.species);
@@ -724,6 +729,7 @@ impl Universe {
             rooted_plants: Vec::new(),
             root_queue: Vec::new(),
             ecology_work: Default::default(),
+            marks: dispatch::Marks::new((width*height) as usize),
             weather_work: Default::default(),
             ambient: Vec::new(),
             #[cfg(test)]
@@ -777,6 +783,7 @@ impl Universe {
             self.burns.fill(Wind{dx:0,dy:0,pressure:0,density:0});
         }
         self.fluid_source=false;
+        self.marks.clear();
         if LOCAL && self.calm_gpu {
             // Climate wind is added only to these three airborne materials.
             // Keep live reads and the original scan order for moving cells.
@@ -795,6 +802,7 @@ impl Universe {
             self.apply_wind::<SKIP>();
         }
         self.generation = self.generation.wrapping_add(1);
+        self.marks.clear();
         for x in 0..self.width {
             let scanx = if self.thermal_tick % 2 == 0 {
                 self.width - (1 + x)
@@ -826,6 +834,7 @@ impl Universe {
         }
 
         self.generation = self.generation.wrapping_add(1);
+        self.marks.clear();
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
         if self.thermal_tick % 2 == 0 { thermal::run::<FAST>(self); }
@@ -854,9 +863,8 @@ impl Universe {
     }
 
     fn blow_wind(cell: Cell, mut wind: Wind, mut api: SandApi) {
-        if cell.clock.wrapping_sub(api.universe.generation) == 1 {
-            return;
-        }
+        let u=&*api.universe;
+        if u.marks.skip(u.get_index(api.x,api.y),cell.clock,u.generation) {return;}
         if matches!(cell.species, Species::Empty | Species::Plant) || woodland::tissue(cell.species) {
             return;
         }
@@ -951,10 +959,8 @@ impl Universe {
         }
     }
     fn update_cell(cell: Cell, api: SandApi) {
-        if cell.clock.wrapping_sub(api.universe.generation) == 1 {
-            return;
-        }
-
+        let u=&*api.universe;
+        if u.marks.skip(u.get_index(api.x,api.y),cell.clock,u.generation) {return;}
         cell.update(api);
     }
 }

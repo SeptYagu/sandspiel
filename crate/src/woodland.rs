@@ -28,6 +28,7 @@ fn create_tissue(u:&mut Universe,parent:usize,j:usize,s:Species,e:u8,resources:u
     if organism(s) && u.cells[parent].species!=Species::TreeSeed {
         super::lifetime::grow(u,parent,j,s,s==Species::TreeSeed);
     }
+    u.marks.write(j);
     u.cells[j]=cell(s,e,resources,u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[parent];
     u.birth[j]=u.birth[parent];
@@ -116,7 +117,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
     let c=u.cells[i];
-    if !organism(c.species)||c.clock==u.generation.wrapping_add(1){return;}
+    if !organism(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
     lifecycle::ensure(u,i);
     let t=u.temperatures[i];
     let stage=lifecycle::stage_at(u,i);

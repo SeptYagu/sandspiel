@@ -1,14 +1,15 @@
 const bytes=require("node:fs").readFileSync(process.argv[2]);
-// 4255e9d changes upkeep from every 448 ticks to 672 and removes the
-// off-cycle cold charge. Preserve all pre-payment checkpoints from
-// v0.1.104/108 plus their water & mineral totals across the entire run.
-// The summer fixture never reaches a payment; it must match in full.
+// The clock guard first changes the step-40 checkpoint after a weather
+// update. All three fixtures retain the old full-state digest through 32.
+// Water / mineral ledgers are unchanged outside the temporary soil brush
+// in the winter fixture. Check its actual cost and the post-undo return.
 const previous={
-  93:{step:432,prefix:"5d129c58d413c90c6ad1f70cf66261d01b7d054562fdbc877e47a972485dbb18",
+  93:{prefix:"a7537b8ebf476f4a467755d4556176853e02e4e6253d91d54fc7bc932f77a84a",
     ledger:"c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"},
-  300:{step:32,prefix:"258f82039eec2fd612ad66ad8e917615e49f4551a671f975a8dd440919b2c07c",
-    ledger:"a15c490b5e7ded36a8625c2e2928e19bd297ffde2cacfe905c111be70709c371"},
-  450:{ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
+  300:{prefix:"4c51abf4fc4de3a7e08d6f03f846a649425d84842e45859a2fd6d7ff609197ec",
+    ledger:"fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"},
+  450:{prefix:"4730726b26d8504378fed5b20ae1c88d48586284e287377753a66fb328a6d7a3",
+    ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
 };
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
@@ -25,7 +26,7 @@ function replay(width,height,day,steps) {
   const count=width*height;
   const paint=(x,y,r,id)=>w.universe_paint(u,x,y,r,id);
   const hash=createHash("sha256"),ledger=createHash("sha256");
-  function checkpoint(){
+  function checkpoint(step){
     // Rebind after every allocation, including calls returning vectors.
     function digest(ptr,len){hash.update(new Uint8Array(w.memory.buffer,ptr,len));}
     for(const [name,stride] of [["cells",4],["temperatures",2],["birth_stamps",2],["burns",4]]) {
@@ -35,6 +36,10 @@ function replay(width,height,day,steps) {
       const [ptr,len]=w["universe_"+name](u);
       if(name==="ecology_stats"){
         assert(len>=27);
+        if(width===300 && [64,72,80,88].includes(step)) {
+          const minerals=new Uint32Array(w.memory.buffer,ptr+26*4,1)[0];
+          assert.equal(minerals,step===72||step===80 ? 11752 : 11708);
+        }
         ledger.update(new Uint8Array(w.memory.buffer,ptr+25*4,8));
       }
       digest(ptr,len*4);
@@ -60,12 +65,11 @@ function replay(width,height,day,steps) {
       if(i===65){w.universe_push_undo(u);paint(22,12,4,22);}
       if(i===81){assert(w.universe_pop_undo(u));paint(42,14,5,3);}
       if(i===97)w.universe_heat_brush(u,42,18,7,5);
-      if(i===previous[width].step){
-        assert.equal((w.universe_simulation_ticks(u)+1)%448,0);
-        assert.equal(hash.copy().digest("hex"),previous[width].prefix,"drift before upkeep");
+      if(i===33) {
+        assert.equal(hash.copy().digest("hex"),previous[width].prefix,"drift before wind dispatch");
       }
       w.universe_tick(u);
-      if(i%8===0)checkpoint();
+      if(i%8===0)checkpoint(i);
     }
     assert.equal(ledger.digest("hex"),previous[width].ledger,"water/mineral drift at "+width);
     return hash.digest("hex");
@@ -122,14 +126,32 @@ for(const t of [-3,0,1])fixture(16,(cells,heat,step)=>{
   assert.deepEqual([cells()[i+1],cells()[i+65]],t>0?[13,3]:[14,2]);
 });
 
+for(const start of [127,128,255,256]){
+  const results=[0,17].map(clock=>{
+    const u=w.universe_new(4,4);
+    try {
+      w.universe_confirm_calm_wind(u);
+      w.universe_restore_simulation_ticks(u,start);
+      w.universe_restore_simulation_random_state(u,16,0,2*start&255);
+      const cells=()=>new Uint8Array(w.memory.buffer,w.universe_cells(u),64);
+      for(let x=0;x<4;x++)cells()[4*(4*x+3)]=1;
+      cells().set([22,0,5,0],24);
+      cells().set([11,55,0,clock],20);
+      for(let k=start;k<Math.ceil(start/128)*128+8;k++)w.universe_tick(u);
+      return [...cells().slice(20,23),...cells().slice(24,27)];
+    } finally {w.__wbg_universe_free(u,0);}
+  });
+  assert.deepEqual(results[0],results[1],"stale ecological clock at "+start);
+  assert.equal(results[0][1],start%128?77:78);
+}
 const drift=[];
 for(const [x,y,d,t,expected] of [
-  [93,79,0,512,"9bf1922a34f05318c3e892081a737607ea347a9546d5477c383b89f020c33a95"],
-  [300,300,30,160,"dcc91655ca5f1211b754ac49633b6b54c11923712d15393e0f02373d6927bd12"],
-  [450,450,12,160,"8d0b26558ef36e96612869fadade096ad0838153d2024637affe0096c1e7e50e"]
+  [93,79,0,512,"e197fccd181dbe15a9b93e99611e269dab2085263d4f0ca5c6aa18a6c88a166b"],
+  [300,300,30,160,"c5b1b67f940ec6ef9d52811215ab29d1b060a77f8ab35ea4d210e0d6217e9f0d"],
+  [450,450,12,160,"f171b2e02051a5986a62895f4ccc9c0dc8130a915a0fb471be43908c5040479b"]
 ]) {
   const actual=replay(x,y,d,t);
   if(actual!==expected)drift.push({x,y,d,t,expected,actual});
-  else console.log("WASM_REPLAY",x,y,"matched reviewed state and v0.1.108 resource ledger at",t/8,"checkpoints");
+  else console.log("WASM_REPLAY",x,y,"matched reviewed dispatch and resource ledger at",t/8,"checkpoints");
 }
 assert.deepEqual(drift,[],"simulation drift; review all changed fixtures before updating a baseline");
