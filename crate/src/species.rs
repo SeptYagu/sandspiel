@@ -34,6 +34,7 @@ pub enum Species {
     Dust = 14,
     Oil = 16,
     Rocket = 17,
+    Steam = 20,
 }
 
 impl Species {
@@ -46,6 +47,7 @@ impl Species {
             Species::Water => update_water(cell, api),
             Species::Stone => update_stone(cell, api),
             Species::Gas => update_gas(cell, api),
+            Species::Steam => update_steam(cell, api),
             Species::Cloner => update_cloner(cell, api),
             Species::Rocket => update_rocket(cell, api),
             Species::Fire => update_fire(cell, api),
@@ -71,18 +73,16 @@ pub fn update_sand(cell: Cell, mut api: SandApi) {
 
     let nbr = api.get(0, 1);
     if nbr.species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, false);
     } else if api.get(dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 1, cell);
+        api.move_to(dx, 1, cell, false);
     } else if nbr.species == Species::Water
         || nbr.species == Species::Gas
+        || nbr.species == Species::Steam
         || nbr.species == Species::Oil
         || nbr.species == Species::Acid
     {
-        api.set(0, 0, nbr);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, true);
     } else {
         api.set(0, 0, cell);
     }
@@ -114,14 +114,11 @@ pub fn update_dust(cell: Cell, mut api: SandApi) {
 
     let nbr = api.get(0, 1);
     if nbr.species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, false);
     } else if nbr.species == Species::Water {
-        api.set(0, 0, nbr);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, true);
     } else if api.get(dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 1, cell);
+        api.move_to(dx, 1, cell, false);
     } else {
         api.set(0, 0, cell);
     }
@@ -150,15 +147,14 @@ pub fn update_stone(cell: Cell, mut api: SandApi) {
     let nbr = api.get(0, 1);
     let nbr_species = nbr.species;
     if nbr_species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, false);
     } else if nbr_species == Species::Water
         || nbr_species == Species::Gas
+        || nbr_species == Species::Steam
         || nbr_species == Species::Oil
         || nbr_species == Species::Acid
     {
-        api.set(0, 0, nbr);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, true);
     } else {
         api.set(0, 0, cell);
     }
@@ -171,23 +167,20 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
     // let mut dx0 = api.get(dx, 0);
     //fall down
     if below.species == Species::Empty || below.species == Species::Oil {
-        api.set(0, 0, below);
         let mut ra = cell.ra;
         if api.once_in(20) {
             //randomize direction when falling sometimes
             ra = 100 + api.rand_int(50) as u8;
         }
-        api.set(0, 1, Cell { ra, ..cell });
+        api.move_to(0, 1, Cell { ra, ..cell }, true);
 
         return;
     } else if dx1.species == Species::Empty || dx1.species == Species::Oil {
         //fall diagonally
-        api.set(0, 0, dx1);
-        api.set(dx, 1, cell);
+        api.move_to(dx, 1, cell, true);
         return;
     } else if api.get(-dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(-dx, 1, cell);
+        api.move_to(-dx, 1, cell, false);
         return;
     }
     let left = cell.ra % 2 == 0;
@@ -197,8 +190,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
 
     if dx0.species == Species::Empty && dxd.species == Species::Empty {
         // scoot double
-        api.set(0, 0, dxd);
-        api.set(2 * dx, 0, Cell { rb: 6, ..cell });
+        api.move_to(2 * dx, 0, Cell { rb: 6, ..cell }, true);
         let (dx, dy) = api.rand_vec_8();
         let nbr = api.get(dx, dy);
 
@@ -216,8 +208,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
             }
         }
     } else if dx0.species == Species::Empty || dx0.species == Species::Oil {
-        api.set(0, 0, dx0);
-        api.set(dx, 0, Cell { rb: 3, ..cell });
+        api.move_to(dx, 0, Cell { rb: 3, ..cell }, true);
         let (dx, dy) = api.rand_vec_8();
         let nbr = api.get(dx, dy);
         if nbr.species == Species::Water {
@@ -348,22 +339,27 @@ pub fn update_oil(cell: Cell, mut api: SandApi) {
     }
 
     if api.get(0, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, new_cell);
+        api.move_to(0, 1, new_cell, false);
     } else if api.get(dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 1, new_cell);
+        api.move_to(dx, 1, new_cell, false);
     } else if api.get(-dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(-dx, 1, new_cell);
+        api.move_to(-dx, 1, new_cell, false);
     } else if api.get(dx, 0).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 0, new_cell);
+        api.move_to(dx, 0, new_cell, false);
     } else if api.get(-dx, 0).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(-dx, 0, new_cell);
+        api.move_to(-dx, 0, new_cell, false);
     } else {
         api.set(0, 0, new_cell);
+    }
+}
+
+pub fn update_steam(cell: Cell, mut api: SandApi) {
+    let dx = api.rand_dir_2();
+    for (x, y) in [(0, -1), (dx, -1), (-dx, -1), (dx, 0), (-dx, 0)].iter().cloned() {
+        if api.get(x, y).species == Species::Empty {
+            api.move_to(x, y, cell, false);
+            return;
+        }
     }
 }
 
@@ -384,8 +380,7 @@ pub fn update_gas(cell: Cell, mut api: SandApi) {
     if nbr.species == Species::Empty {
         if cell.rb < 3 {
             //single molecule
-            api.set(0, 0, EMPTY_CELL);
-            api.set(dx, dy, cell);
+            api.move_to(dx, dy, cell, false);
         } else {
             api.set(0, 0, Cell { rb: 1, ..cell });
             api.set(
@@ -522,18 +517,16 @@ pub fn update_rocket(cell: Cell, mut api: SandApi) {
         let dx = api.rand_dir();
         let nbr = api.get(0, 1);
         if nbr.species == Species::Empty {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(0, 1, cell);
+            api.move_to(0, 1, cell, false);
         } else if api.get(dx, 1).species == Species::Empty {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(dx, 1, cell);
+            api.move_to(dx, 1, cell, false);
         } else if nbr.species == Species::Water
             || nbr.species == Species::Gas
+        || nbr.species == Species::Steam
             || nbr.species == Species::Oil
             || nbr.species == Species::Acid
         {
-            api.set(0, 0, nbr);
-            api.set(0, 1, cell);
+            api.move_to(0, 1, cell, true);
         } else {
             api.set(0, 0, cell);
         }
@@ -622,8 +615,7 @@ pub fn update_fire(cell: Cell, mut api: SandApi) {
     if ra < 5 || api.get(dx, dy).species == Species::Water {
         api.set(0, 0, EMPTY_CELL);
     } else if api.get(dx, dy).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, dy, degraded);
+        api.move_to(dx, dy, degraded, false);
     } else {
         api.set(0, 0, degraded);
     }
@@ -650,28 +642,12 @@ pub fn update_lava(cell: Cell, mut api: SandApi) {
             },
         );
     }
-    let sample = api.get(dx, dy);
-    if sample.species == Species::Water {
-        api.set(
-            0,
-            0,
-            Cell {
-                species: Species::Stone,
-                ra: (150 + (dx + dy) * 10) as u8,
-                rb: 0,
-                clock: 0,
-            },
-        );
-        api.set(dx, dy, EMPTY_CELL);
-    } else if api.get(0, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, cell);
+    if api.get(0, 1).species == Species::Empty {
+        api.move_to(0, 1, cell, false);
     } else if api.get(dx, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 1, cell);
+        api.move_to(dx, 1, cell, false);
     } else if api.get(dx, 0).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 0, cell);
+        api.move_to(dx, 0, cell, false);
     } else {
         api.set(0, 0, cell);
     }
@@ -752,51 +728,8 @@ pub fn update_wood(cell: Cell, mut api: SandApi) {
         );
     }
 }
-pub fn update_ice(cell: Cell, mut api: SandApi) {
-    let (dx, dy) = api.rand_vec();
-
-    let i = api.rand_int(100);
-
-    let fluid = api.get_fluid();
-
-    if fluid.pressure > 120 && api.rand_int(1) == 0 {
-        api.set(
-            0,
-            0,
-            Cell {
-                species: Species::Water,
-                ra: cell.ra,
-                rb: 0,
-                clock: 0,
-            },
-        );
-        return;
-    }
-
-    let nbr_species = api.get(dx, dy).species;
-    if nbr_species == Species::Fire || nbr_species == Species::Lava {
-        api.set(
-            0,
-            0,
-            Cell {
-                species: Species::Water,
-                ra: cell.ra,
-                rb: cell.rb,
-                clock: 0,
-            },
-        );
-    } else if nbr_species == Species::Water && i < 7 {
-        api.set(
-            dx,
-            dy,
-            Cell {
-                species: Species::Ice,
-                ra: cell.ra,
-                rb: cell.rb,
-                clock: 0,
-            },
-        );
-    }
+pub fn update_ice(_cell: Cell, _api: SandApi) {
+    // Water/ice phase changes are handled by the shared thermal step.
 }
 
 pub fn update_plant(cell: Cell, mut api: SandApi) {
@@ -964,18 +897,16 @@ pub fn update_seed(cell: Cell, mut api: SandApi) {
 
         let nbr = api.get(0, 1);
         if nbr.species == Species::Empty {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(0, 1, cell);
+            api.move_to(0, 1, cell, false);
         } else if api.get(dxf, 1).species == Species::Empty {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(dxf, 1, cell);
+            api.move_to(dxf, 1, cell, false);
         } else if nbr.species == Species::Water
             || nbr.species == Species::Gas
+        || nbr.species == Species::Steam
             || nbr.species == Species::Oil
             || nbr.species == Species::Acid
         {
-            api.set(0, 0, nbr);
-            api.set(0, 1, cell);
+            api.move_to(0, 1, cell, true);
         } else {
             api.set(0, 0, cell);
         }
@@ -1182,33 +1113,26 @@ pub fn update_acid(cell: Cell, mut api: SandApi) {
         degraded = EMPTY_CELL;
     }
     if api.get(0, 1).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(0, 1, cell);
+        api.move_to(0, 1, cell, false);
     } else if api.get(dx, 0).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, 0, cell);
+        api.move_to(dx, 0, cell, false);
     } else if api.get(-dx, 0).species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(-dx, 0, cell);
+        api.move_to(-dx, 0, cell, false);
     } else {
         if api.get(0, 1).species != Species::Wall && api.get(0, 1).species != Species::Acid {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(0, 1, degraded);
+            api.move_to(0, 1, degraded, false);
         } else if api.get(dx, 0).species != Species::Wall && api.get(dx, 0).species != Species::Acid
         {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(dx, 0, degraded);
+            api.move_to(dx, 0, degraded, false);
         } else if api.get(-dx, 0).species != Species::Wall
             && api.get(-dx, 0).species != Species::Acid
         {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(-dx, 0, degraded);
+            api.move_to(-dx, 0, degraded, false);
         } else if api.get(0, -1).species != Species::Wall
             && api.get(0, -1).species != Species::Acid
             && api.get(0, -1).species != Species::Empty
         {
-            api.set(0, 0, EMPTY_CELL);
-            api.set(0, -1, degraded);
+            api.move_to(0, -1, degraded, false);
         } else {
             api.set(0, 0, cell);
         }
@@ -1250,8 +1174,7 @@ pub fn update_mite(cell: Cell, mut api: SandApi) {
         return;
     }
     if (sample == Species::Plant || sample == Species::Wood || sample == Species::Seed) && i > 800 {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(sx, sy, cell);
+        api.move_to(sx, sy, cell, false);
 
         return;
     }
@@ -1260,8 +1183,7 @@ pub fn update_mite(cell: Cell, mut api: SandApi) {
     }
 
     if nbr.species == Species::Empty {
-        api.set(0, 0, EMPTY_CELL);
-        api.set(dx, dy, mite);
+        api.move_to(dx, dy, mite, false);
     } else if dy == 1 && i > 800 {
         i = api.rand_int(100);
         let mut ndx = (i % 3) - 1;
@@ -1283,8 +1205,7 @@ pub fn update_mite(cell: Cell, mut api: SandApi) {
         } else {
             if api.get(0, 1).species == Species::Ice {
                 if api.get(dx, 0).species == Species::Empty {
-                    api.set(0, 0, EMPTY_CELL);
-                    api.set(dx, 0, mite);
+                    api.move_to(dx, 0, mite, false);
                 }
             } else {
                 api.set(0, 0, mite);
