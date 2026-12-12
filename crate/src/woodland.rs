@@ -110,8 +110,9 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     if matches!(stage,Stage::Expired)||t>58||t < -23 {dead(u,i);return;}
     let d=edges(x,y,w,h);
     let phase=u.simulation_ticks/8;
+    let generous=u.generous_ecology();
     if c.species==Species::TreeSeed {
-        if t>=7&&t<=35&&light>=35&&u.rng.gen_range(0..8)==0 {
+        if t>=7&&t<=35&&light>=35&&u.rng.gen_range(0..if generous{3}else{8})==0 {
             if let Some(j)=d[0] {
                 if make_root(u,i,j) {
                     u.cells[i]=cell(Species::TreeStem,58,c.rb,u.generation.wrapping_add(1));
@@ -122,10 +123,10 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         return;
     }
     let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
-    let mut e=c.ra.min(100).saturating_sub(if phase%16==0 {1}else{0});
+    let mut e=c.ra.min(100).saturating_sub(if phase%(if generous{24}else{16})==0 {1}else{0});
     if e==0{dead(u,i);return;}
     if c.species==Species::TreeRoot {
-        if a>0&&e>=66&&u.rng.gen_range(0..32)==0 {
+        if a>0&&e>=(if generous{56}else{66})&&u.rng.gen_range(0..if generous{12}else{32})==0 {
             if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0){
                 if make_root(u,i,j){e-=18;}
             }
@@ -138,7 +139,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
                 lifecycle::clear(u,j);
             }
         }
-        if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=84&&u.rng.gen_range(0..128)==0 {
+        if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {
             if let Some(j)=d[1..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
                 n-=1;a-=1;e-=36;
                 create_tissue(u,i,j,Species::TreeSeed,25,pack(1,0));lifecycle::born(u,j);
@@ -150,7 +151,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         // threshold, yet it is still enough to start a small photosynthetic leaf.
         let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
         let (minimum,cost)=if have_leaf {(50,28)}else{(35,20)};
-        if e<minimum||u.rng.gen_range(0..12)!=0 {
+        if e<minimum||u.rng.gen_range(0..if generous{5}else{12})!=0 {
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
         }
         // Prefer a small crown near the stem. Leave the central vertical

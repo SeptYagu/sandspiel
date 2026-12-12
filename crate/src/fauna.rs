@@ -70,7 +70,8 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
 fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
     let share=if w>=2{1}else{0};
-    u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=45;
+    let parent_cost=if u.generous_ecology(){36}else{45};
+    u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
     lifecycle::born(u,j);
     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[i];
@@ -165,6 +166,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let stride=MAINTENANCE_STRIDE;
     #[cfg(test)]
     let stride=u.test_animal_cost_stride.max(1);
+    let generous=u.generous_ecology();
+    let stride=if generous&&stride>1 {stride*7/5}else{stride};
     let cost=if t<5||t>40||(u.simulation_ticks/8)%stride==0{cost}else{0};
 
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
@@ -215,7 +218,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    if matches!(stage,Stage::Mature)&&t>=5&&t<=40&&a.ra>=85&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..8)==0 {
+    if matches!(stage,Stage::Mature)&&t>=5&&t<=40&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).next() {reproduce(u,i,j);return;}
     }

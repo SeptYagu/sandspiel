@@ -127,6 +127,8 @@ pub struct Universe {
     #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
+    test_generous_ecology: bool,
+    #[cfg(test)]
     test_partial_leaf_grazing: bool,
     #[cfg(test)]
     test_plant_day_cost_stride: usize,
@@ -682,6 +684,8 @@ impl Universe {
             #[cfg(test)]
             test_animal_cost_stride:fauna::MAINTENANCE_STRIDE,
             #[cfg(test)]
+            test_generous_ecology:true,
+            #[cfg(test)]
             test_partial_leaf_grazing:false,
             #[cfg(test)]
             test_plant_day_cost_stride:1,
@@ -992,5 +996,15 @@ mod reset_tests {
         u.winds[4].dx=255;
         u.reset();
         assert!(u.winds.iter().all(|v|v.dx==126&&v.dy==126));
+    }
+}
+
+
+impl Universe {
+    pub(crate) fn generous_ecology(&self) -> bool {
+        #[cfg(test)]
+        {self.test_generous_ecology}
+        #[cfg(not(test))]
+        {true}
     }
 }

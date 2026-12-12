@@ -189,6 +189,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         matches!(u.cells[j].species,Species::Fire|Species::Lava));
     if danger {die(u,i);return;}
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
+    let generous=u.generous_ecology();
     match c.species {
         Species::Seed=>{
             lifecycle::ensure(u,i);
@@ -204,7 +205,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     Species::Organic => water(u.cells[j].ra)>0 && nutrient(u.cells[j].ra)>0,
                     _=>false
                 };
-                if substrate&&u.rng.gen_range(0..4)==0 {
+                if substrate&&u.rng.gen_range(0..if generous{2}else{4})==0 {
                     if u.cells[j].species==Species::Soil {
                         u.cells[j].rb-=1;u.cells[j].ra-=1;
                     } else {
@@ -240,6 +241,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             #[cfg(test)]
             let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
 
+            // Young/adult shoots can wait for rain without growing for free.
+            // Dormant grass still consumes reserve and extreme heat kills it.
+            let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
+                &&!matches!(stage,Stage::Old) {if (phase+i)%12==0{1}else{0}}
+                else{maintenance};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
             // a calendar colour filter. Dead tissue becomes litter and keeps
@@ -268,16 +274,16 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i);return;}
-            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..6)==0 {
+            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{3}else{6})==0 {
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
                     // Short autumn days favour seed production over new shoots.
-                    let seed_chance=(if season==super::climate::Season::Autumn{2}else{4})
+                    let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
                         * if matches!(stage,Stage::Old){2}else{1};
                     let mature=matches!(stage,Stage::Mature|Stage::Old);
-                    let species=if mature&&e>=85&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+                    let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
                     n-=1;e-=30;
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.
@@ -323,7 +329,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             let active=suitable&&wt>0;
             let cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
-            } else if active {1} else if (phase+i)%24==0 {1} else {0};
+            } else if active {1} else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
@@ -356,7 +362,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // substrate is used up rather than multiplied. Hyphae need a
                 // full reserve of vigour to build a new cell, which is what
                 // limits expansion once the litter is gone.
-                if e>=45&&wt>=1&&u.rng.gen_range(0..8)==0 {
+                if e>=45&&wt>=1&&u.rng.gen_range(0..if generous{4}else{8})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>0) {
                         let p=u.cells[j].ra;
@@ -386,7 +392,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Hyphae can also extend onto nearby open ground. Only
                 // mature tissue establishes an independent cohort there;
                 // young/old vegetative growth inherits the colony's age.
-                if e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
+                if e>=(if generous{68}else{80})&&nt>0&&wt>=2&&u.rng.gen_range(0..if generous{6}else{16})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;

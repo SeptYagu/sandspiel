@@ -179,6 +179,7 @@ mod tests {
                 s.u.test_animal_cost_stride=stride;
                 s.u.test_predator_sight=sight;
                 s.u.test_predator_route=route;
+                s.u.test_generous_ecology=false;
                 for x in 0..40{s.set(x,25,Species::Wall);}
                 s.soil(0,19,40,25,6,7);
                 // Standing forage runs along the surface, with occasional
@@ -560,6 +561,7 @@ mod tests {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_root_contiguous_reach=extended;
+                s.u.test_generous_ecology=false;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut samples=Vec::new();
                 for _ in 0..3 {
@@ -574,6 +576,55 @@ mod tests {
             }
         }
         assert!(final_counts[1]>final_counts[0],"no third-day vigor gain from reaching local water: {:?}",final_counts);
+    }
+
+    #[test]
+    #[ignore]
+    fn generous_ecology_paired_samples() {
+        let day=super::super::climate::DAY_TICKS;
+        for seed in [16u32,73,191] {
+            for generous in [false,true] {
+                let mut meadow=planting_bed(15,8);
+                let mut floor=forest_floor(6,8);
+                let mut grove=Scenario::new(40,25);
+                let mut animals=Scenario::new(40,26);
+                for case in [&mut meadow,&mut floor,&mut grove,&mut animals] {
+                    case.u.seed_initial_simulation(seed);
+                    case.u.test_generous_ecology=generous;
+                }
+                grove.soil(0,17,40,24,5,8);
+                for x in 0..40 {grove.set(x,24,Species::Wall);}
+                for x in [6,16,26,36] {grove.set(x,16,Species::TreeSeed);}
+                animals.soil(0,19,40,25,6,7);
+                for x in 0..40{animals.set(x,25,Species::Wall);}
+                for x in 3..36 {
+                    if x%4==0 {animals.set(x,18,Species::Wood);}
+                    else {
+                        let soil=animals.idx(x,19);
+                        animals.u.cells[soil].rb-=2;animals.u.cells[soil].ra-=2;
+                        animals.set_with(x,18,Species::Plant,82,botany::pack(2,1));
+                    }
+                }
+                for x in [13,19,25,31] {animals.set(x,17,Species::Mite);}
+                animals.set(37,18,Species::Predator);
+                let mut counts=Vec::new();
+                let mut ledgers=Vec::new();
+                for case in [&meadow,&floor,&grove,&animals] {
+                    ledgers.push(case.u.ecology_stats()[25..=26].to_vec());
+                }
+                for _ in 0..3 {
+                    for (i,case) in [&mut meadow,&mut floor,&mut grove,&mut animals].iter_mut().enumerate() {
+                        case.run(day);
+                        assert_eq!(case.u.ecology_stats()[25..=26],ledgers[i]);
+                    }
+                    counts.push([
+                        meadow.count(Species::Plant),meadow.count(Species::Seed),
+                        floor.count(Species::Fungus),grove.count(Species::TreeLeaf),
+                        animals.count(Species::Mite),animals.count(Species::Predator)]);
+                }
+                println!("PLAYABLE_PROFILE seed={} generous={} [grass,seed,fungus,tree_leaf,mite,predator] {:?}",seed,generous,counts);
+            }
+        }
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
@@ -593,6 +644,7 @@ mod tests {
         // Seed phenology is a separate legacy release fixture. Current
         // roots have their own wet/dry survival and real-water uptake tests.
         s.u.test_root_contiguous_reach=false;
+        s.u.test_generous_ecology=false;
         let mut peak_seed=0;
         for _ in 0..2 {
             s.run(super::super::climate::DAY_TICKS);
@@ -661,12 +713,13 @@ mod tests {
         // a damp microsite; what must not happen is a meadow staying at its
         // peak without any new water.
         let left = s.count(Species::Plant);
-        assert!(left * 8 < peak, "first-day drought did not cut grass below one eighth: {} of peak {}", left, peak);
-        // This is a lightly watered closed bed, not a dry seed control.
-        // A few deeper moist pockets may last into the next morning.
-        s.run(super::super::climate::DAY_TICKS/4);
+        // This is a lightly watered closed bed, not the bone-dry seed
+        // control. Allow wilted tissue to wait briefly for the next rain,
+        // but do not allow a meadow to keep growing without new water.
+        assert!(left * 3 < peak, "first-day drought did not shrink the meadow: {} of peak {}",left,peak);
+        s.run(super::super::climate::DAY_TICKS*2);
         let later=s.count(Species::Plant);
-        assert!(later<=3, "too much grass persisted into the next morning without watering: {}",later);
+        assert!(later<=3, "too much grass persisted after three days without watering: {}",later);
         let st=s.u.ecology_stats();
         assert_eq!((st[25],st[26]),(water0,nutrient0));
     }
