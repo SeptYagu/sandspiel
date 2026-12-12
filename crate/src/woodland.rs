@@ -139,19 +139,26 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
                 create_tissue(u,i,j,Species::TreeSeed,25,pack(1,0));lifecycle::born(u,j);
             }
         }
-    } else if t>=4&&t<=43&&a>0&&n>0&&e>=50&&u.rng.gen_range(0..12)==0 {
+    } else if t>=4&&t<=43&&a>0&&n>0 {
+        // Making the first leaf is cheaper. Before it exists, equalization
+        // with the new roots can lower seed energy below the normal branch
+        // threshold, yet it is still enough to start a small photosynthetic leaf.
+        let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
+        let (minimum,cost)=if have_leaf {(50,28)}else{(35,20)};
+        if e<minimum||u.rng.gen_range(0..12)!=0 {
+            u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+        }
         // Prefer a small crown near the stem. Leave the central vertical
         // edge open until the trunk reaches the prototype's bounded height.
         let height=((y+1)..h).take_while(|yy|u.cells[x*h+yy].species==Species::TreeStem).count();
-        let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
         let options=if !have_leaf || height>=5 {
             [(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf),(d[3],Species::TreeLeaf)]
         }else{
             [(d[3],Species::TreeStem),(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf)]
         };
         if let Some((j,s))=options.iter().filter_map(|&(j,s)|j.map(|j|(j,s))).find(|&(j,_)|u.cells[j].species==Species::Empty) {
-            a-=1;n-=1;e-=28;
-            create_tissue(u,i,j,s,48,pack(1,0));
+            a-=1;n-=1;e-=cost;
+            create_tissue(u,i,j,s,if have_leaf{48}else{36},pack(1,0));
         }
     }
     u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
@@ -177,10 +184,16 @@ mod tests {
         let mut u=world();
         u.paint(11,13,1,Species::TreeSeed);
         let totals=u.ecology_stats()[25..=26].to_vec();
-        for _ in 0..4800 {u.tick();}
+        let mut samples=vec![];
+        for target in [160,640,1600,4800] {
+            while u.simulation_ticks()<target{u.tick();}
+            let stats=u.ecology_stats();
+            let stem=u.cells.iter().find(|c|c.species==Species::TreeStem);
+            samples.push((target,[stats[27],stats[28],stats[29],stats[30]],stem.map(|c|(c.ra,water(c.rb),nutrient(c.rb)))));
+        }
         let species_count=|s|u.cells.iter().filter(|c|c.species==s).count();
-        assert!(species_count(Species::TreeRoot)>0 && species_count(Species::TreeStem)>0);
-        assert!(species_count(Species::TreeLeaf)>0,"roots grew without a living canopy");
+        assert!(species_count(Species::TreeRoot)>0 && species_count(Species::TreeStem)>0,"{samples:?}");
+        assert!(species_count(Species::TreeLeaf)>0,"roots grew without a living canopy: {samples:?}");
         assert_eq!(totals,u.ecology_stats()[25..=26]);
     }
     #[test]
