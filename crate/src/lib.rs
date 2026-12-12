@@ -141,6 +141,8 @@ pub struct Universe {
     test_predator_route: bool,
     #[cfg(test)]
     test_fauna_tally: [u32; 6],
+    #[cfg(test)]
+    habitat: lifetime::Habitat,
 }
 
 pub struct SandApi<'a> {
@@ -338,7 +340,7 @@ impl Universe {
             let mut light=climate::Sunlight::new(sun);
             for cell in column {
                 field.push(light.percent());
-                light.shade(cell.species);
+                light.shade(cell.species,self);
             }
         }
         field
@@ -742,6 +744,8 @@ impl Universe {
             test_predator_route:true,
             #[cfg(test)]
             test_fauna_tally:[0;6],
+            #[cfg(test)]
+            habitat: Default::default(),
         }
     }
 }

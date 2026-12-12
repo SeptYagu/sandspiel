@@ -25,9 +25,13 @@ fn species(u:&Universe,x:i32,y:i32)->Species {
     index(u,x,y).map(|i|u.cells[i].species).unwrap_or(Species::Wall)
 }
 const ADJ:[(i32,i32);8]=[(0,1),(-1,0),(1,0),(0,-1),(-1,1),(1,1),(-1,-1),(1,-1)];
+fn comfortable(u:&Universe,x:i32,y:i32,i:usize)->bool {
+    (0..=45).contains(&u.temperatures[i]) &&
+        !ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy)))
+}
 fn safe(u:&Universe,x:i32,y:i32)->bool {
-    index(u,x,y).map_or(false,|i|matches!(u.cells[i].species,Species::Empty|Species::Fungus)&&u.temperatures[i]>=0&&u.temperatures[i]<=45&&
-        !ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))))
+    index(u,x,y).map_or(false,|i|matches!(u.cells[i].species,Species::Empty|Species::Fungus)
+        && comfortable(u,x,y,i))
 }
 fn support(u:&Universe,x:i32,y:i32)->bool {
     !matches!(species(u,x,y+1),Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
@@ -87,6 +91,8 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
     let displace=u.cells[j].species==Species::Fungus;
+    #[cfg(test)]
+    let displace=displace || (u.habitat.part_grass && u.cells[j].species==Species::Plant);
     debug_assert!(displace||u.cells[j].species==Species::Empty);
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
@@ -108,26 +114,39 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let radius=if s==Species::Predator&&!threat {7i32}else{4i32};
     #[cfg(test)]
     let radius=if s==Species::Predator&&!threat {u.test_predator_sight}else{radius};
-    for dx in -radius..=radius {for dy in -radius..=radius {
-        let dist=dx.abs()+dy.abs();
-        if dist==0||dist>radius||dist>=d{continue;}
-        let t=species(u,x+dx,y+dy);
-        if if threat {t==Species::Predator||hazard(t)}else{food(s,t)} {d=dist;best=Some((x+dx,y+dy));}
-    }}best
+    for dx in -radius..=radius {
+        let span=radius.min(d-1)-dx.abs();
+        for dy in -span..=span {
+            let dist=dx.abs()+dy.abs();
+            if dist==0||dist>=d {continue;}
+            let t=species(u,x+dx,y+dy);
+            let found=if threat {t==Species::Predator||hazard(t)} else {food(s,t)};
+            if found {d=dist;best=Some((x+dx,y+dy));}
+        }
+    }
+    best
 }
 // Only a predator with local scent gets a route search. Match the actual
 // one-cell motion and gravity/obstacle rules; targets behind a solid barrier
 // must not attract it to a permanently blocked edge.
 fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
-    const R:i32=7;
-    const W:usize=(2*R+1) as usize;
-    let mut queue=[(0i32,0i32,usize::MAX);W*W];
-    let mut visited=[false;W*W];
+    #[cfg(test)]
+    if u.test_predator_sight==9 {return search::<9,19,181>(u,x,y,offset);}
+    search::<7,15,113>(u,x,y,offset)
+}
+
+// A Manhattan ball contains 1 + 2r(r+1) cells. Reject visited positions
+// before testing their temperature and all eight neighbours again.
+fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    let mut queue=[(0i32,0i32,usize::MAX);CAP];
+    let mut visited=[[false;W];W];
     queue[0]=(x,y,usize::MAX);
-    visited[(R as usize)*W+R as usize]=true;
+    visited[R as usize][R as usize]=true;
     let mut head=0;
     let mut end=1;
     while head<end {
+        #[cfg(test)]
+        if u.habitat.budget>0 && head>=u.habitat.budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
         if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
             return Some(first);
@@ -137,10 +156,17 @@ fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
             if falling&&(dx!=0||dy!=1){continue;}
             let (a,b)=(cx+dx,cy+dy);
             let (rx,ry)=(a-x,b-y);
-            if rx.abs()+ry.abs()>R||!safe(u,a,b)||(dy<0&&!support(u,a,b)&&!support(u,cx,cy)){continue;}
-            let key=((rx+R) as usize)*W+(ry+R) as usize;
-            if visited[key]{continue;}
-            visited[key]=true;
+            if rx.abs()+ry.abs()>R {continue;}
+            let seen=&mut visited[(rx+R) as usize][(ry+R) as usize];
+            if *seen {continue;}
+            if dy<0&&!support(u,a,b)&&!support(u,cx,cy){continue;}
+            let pass=safe(u,a,b);
+            #[cfg(test)]
+            let pass=pass || (u.habitat.part_grass && species(u,a,b)==Species::Plant
+                && comfortable(u,a,b,u.get_index(a,b)));
+            // Temperature and hazards do not depend on approach direction.
+            *seen=true;
+            if !pass {continue;}
             let j=index(u,a,b).unwrap();
             queue[end]=(a,b,if first==usize::MAX{j}else{first});end+=1;
         }
@@ -281,7 +307,14 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(not(test))]
     let use_route=true;
     let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
-        if let Some(j)=hunt_step(u,x,y,offset) {move_to(u,i,j);return;}
+        if let Some(j)=hunt_step(u,x,y,offset) {
+            #[cfg(test)]
+            {
+                u.habitat.routed+=1;
+                if u.cells[j].species==Species::Plant {u.habitat.parted+=1;}
+            }
+            move_to(u,i,j);return;
+        }
         if thirsty {nearby_water(u,x,y)}else{None}
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
@@ -343,6 +376,27 @@ mod tests {
         }
         println!("TEMP_SWEEP 0..45 C: {:?}",curve);
     }
+    #[test]
+    fn grass_route_is_optional_and_keeps_tissue_identity() {
+        let mut u=Universe::new(5,1);
+        u.cells[0]=cell(Species::Predator,65,pack(1,0),0);
+        u.cells[1]=cell(Species::Plant,73,pack(2,3),0);
+        u.cells[3]=cell(Species::Mite,65,0,0);
+        u.birth[0]=5;u.birth[1]=1;
+        let before=totals(&u);
+        assert_eq!(hunt_step(&u,0,0,0),None);
+        u.habitat.part_grass=true;
+        u.habitat.budget=1;
+        assert_eq!(hunt_step(&u,0,0,0),None);
+        u.habitat.budget=24;
+        assert_eq!(hunt_step(&u,0,0,0),Some(1));
+        move_to(&mut u,0,1);
+        assert_eq!(u.cells[0].species,Species::Plant);
+        assert_eq!(u.cells[0].rb,pack(2,3));
+        assert_eq!(&u.birth[..2],&[1,5]);
+        assert_eq!(totals(&u),before);
+    }
+
     #[test]
     fn moving_through_fungi_keeps_both_ages_and_reserves() {
         let mut u=Universe::new(4,1);

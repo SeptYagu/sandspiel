@@ -69,9 +69,14 @@ pub struct Sunlight(u32);
 impl Sunlight {
     pub fn new(percent:u8)->Self { Self((percent as u32)<<16) }
     pub fn percent(self)->u8 { ((self.0+32768)>>16) as u8 }
-    pub fn shade(&mut self, material:Species) {
+    pub fn shade(&mut self, material:Species, _u:&Universe) {
         let loss=match material {
             Species::Empty | Species::Gas | Species::Steam => return,
+            #[cfg(test)]
+            Species::Water if _u.habitat.transmission>0 => {
+                self.0=(self.0*_u.habitat.transmission+50)/100;
+                return;
+            }
             Species::Fungus => {
                 self.0=(self.0*99+50)/100;
                 return;
@@ -90,7 +95,7 @@ pub fn light_at(u: &Universe, x: usize, y: usize) -> u8 {
     let h = u.height as usize;
     let mut light = Sunlight::new(daylight(u.simulation_ticks));
     for yy in 0..y.min(h) {
-        light.shade(u.cells[x * h + yy].species);
+        light.shade(u.cells[x * h + yy].species,u);
         if light.0 == 0 { return 0; }
     }
     light.percent()
@@ -107,6 +112,22 @@ fn outlet(u:&Universe,i:usize,y:usize)->Option<usize> {
         }
     }
     None
+}
+
+// A leaf can take exactly one warm droplet in contact with its top.
+#[cfg(test)]
+fn leaf_interception(u:&mut Universe,i:usize,y:usize,h:usize)->bool {
+    use super::botany::{water,MAX_WATER};
+    if y+1>=h || u.temperatures[i]<=0 || u.temperatures[i+1]<=0 {return false;}
+    let leaf=u.cells[i+1];
+    if !matches!(leaf.species,Species::Plant|Species::TreeLeaf) || water(leaf.rb)>=MAX_WATER {
+        return false;
+    }
+    u.cells[i+1].rb+=1;
+    u.cells[i]=super::EMPTY_CELL;
+    u.temperatures[i]=super::thermal::AMBIENT;
+    u.habitat.absorbed+=1;
+    true
 }
 
 pub fn step(u: &mut Universe) {
@@ -171,6 +192,8 @@ pub fn step(u: &mut Universe) {
                     }
                 },
                 Species::Water => {
+                    #[cfg(test)]
+                    if u.habitat.uptake && leaf_interception(u,i,y,h) {continue;}
                     let exposed=y>0&&matches!(u.cells[i-1].species,
                         Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
                     let target=water_target(y,h,u.simulation_ticks);
@@ -244,7 +267,7 @@ pub fn step(u: &mut Universe) {
             }
             // Use the post-update material, including litter and changing
             // cloud droplets, just like the light field and spot probe.
-            column.shade(u.cells[i].species);
+            column.shade(u.cells[i].species,u);
         }
     }
 }

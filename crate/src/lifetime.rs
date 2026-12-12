@@ -434,6 +434,101 @@ fn dormant_seed_lifetime_diagnostic() {
 }
 
 
+#[derive(Default)]
+pub(super) struct Habitat {
+    pub transmission:u32,
+    pub uptake:bool,
+    pub absorbed:u32,
+    pub part_grass:bool,
+    pub budget:usize,
+    pub routed:u32,
+    pub parted:u32,
+}
+
+#[test]
+fn canopy_light_and_interception_use_real_drops() {
+    for transmission in [0,85,92] {
+        let mut s=Scenario::new(1,33);
+        for y in 0..32 {s.set(0,y,Species::Water);}
+        s.u.habitat.transmission=transmission;
+        let field=s.u.light_field();
+        assert_eq!(field[1],transmission as u8);
+        assert!(field[32]<botany::LIGHT_MIN);
+        for y in 0..=32 {assert_eq!(field[y],super::climate::light_at(&s.u,0,y));}
+    }
+    for (material,temp,amount,takes) in [
+        (Plant,20,5,true),(Species::TreeLeaf,20,3,true),(Plant,20,6,false),
+        (Plant,0,2,false),(Species::Wall,20,0,false),
+    ] {
+        let mut s=Scenario::new(1,2);
+        s.set(0,0,Species::Water);
+        s.set_with(0,1,material,90,botany::pack(amount,0));
+        s.u.temperatures[1]=temp;
+        s.u.habitat.uptake=true;
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
+        super::climate::step(&mut s.u);
+        assert_eq!(s.u.habitat.absorbed,u32::from(takes));
+        assert_eq!(s.u.cells[0].species==Species::Empty,takes);
+        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+    }
+}
+
+// Same starting minerals, including each removed animal's structural unit.
+// Record exposure at 120-tick intervals, never infer daylight from noon alone.
+#[test]
+#[ignore]
+fn canopy_factorial_screen() {
+    for animals in [false,true] {
+        for transmission in [0,85,92] {
+            for uptake in [false,true] {
+                let mut days=[[0usize;5];6];
+                let (mut lit,mut exposed,mut absorbed,mut grown)=(0usize,0usize,0u32,0usize);
+                for seed in 1..=6 {
+                    let mut s=basin(seed,false);
+                    let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                    if !animals {
+                        s.u.life_trial=None;
+                        for (x,y) in [(13,17),(19,17),(25,17),(31,17),(37,18)] {
+                            let removed=s.idx(x,y);
+                            s.u.cells[removed]=super::EMPTY_CELL;
+                            let soil=s.idx(x,19);
+                            s.u.cells[soil].ra+=1;
+                        }
+                        Trial::start(&mut s.u,false);
+                    }
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    s.u.habitat.transmission=transmission;
+                    s.u.habitat.uptake=uptake;
+                    for sample in 1..=480 {
+                        s.run(120);
+                        let stats=s.u.ecology_stats();
+                        assert_eq!(stats[25..=26],ledger,"seed {seed} sample {sample}");
+                        if s.u.daylight()>=botany::LIGHT_MIN {
+                            let field=s.u.light_field();
+                            for (i,c) in s.u.cells.iter().enumerate() {
+                                if c.species!=Plant {continue;}
+                                exposed+=1;
+                                lit+=usize::from(field[i]>=botany::LIGHT_MIN);
+                            }
+                        }
+                        if sample%80==0 {
+                            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                            for (n,sp) in [Plant,Seed,Mite,Predator,Species::Organic].iter().enumerate() {
+                                days[sample/80-1][n]+=s.count(*sp);
+                            }
+                        }
+                    }
+                    absorbed+=s.u.habitat.absorbed;
+                    grown+=s.u.life_trial.as_ref().unwrap().records.iter().filter(|r|
+                        r.species==Plant && r.parent.is_some() &&
+                        r.finish.map_or(s.u.simulation_ticks,|v|v.0)-r.birth>=DAY_TICKS/2).count();
+                }
+                println!("CANOPY animals={animals} light={transmission} uptake={uptake} absorbed={absorbed} lit={lit}/{exposed} new_adults={grown} days={days:?}");
+            }
+        }
+    }
+}
+
 // A bounded screen of candidate rules in the deficient reference basin.
 // Identical founders and resource budgets in every arm. An inconclusive
 // lower bound at day 20 stays pending, never promoted to a pass.
@@ -441,14 +536,20 @@ fn dormant_seed_lifetime_diagnostic() {
 #[ignore]
 fn lifetime_intervention_screen() {
     // Explicit intervals keep the reference and intervention arms stable.
-    for (name,stride,bite,cooldown,rest) in [
-        ("reference",56,false,0,false),
-        ("bite",56,true,0,false),
-        ("maintenance",84,false,0,false),
-        ("brood",56,false,DAY_TICKS/8,false),
-        ("rest",56,false,0,true),
-        ("bite+brood",56,true,DAY_TICKS/8,false),
-        ("combined",84,true,DAY_TICKS/8,true),
+    for (name,stride,bite,cooldown,rest,sight,budget,part) in [
+        ("reference",56,false,0,false,7,0,false),
+        ("bite",56,true,0,false,7,0,false),
+        ("maintenance",84,false,0,false,7,0,false),
+        ("brood",56,false,DAY_TICKS/8,false,7,0,false),
+        ("rest",56,false,0,true,7,0,false),
+        ("bite+brood",56,true,DAY_TICKS/8,false,7,0,false),
+        ("combined",84,true,DAY_TICKS/8,true,7,0,false),
+        ("sight9",84,false,0,false,9,48,false),
+        ("brush7x24",84,false,0,false,7,24,true),
+        ("brush7x48",84,false,0,false,7,48,true),
+        ("brush9x24",84,false,0,false,9,24,true),
+        ("brush9x48",84,false,0,false,9,48,true),
+        ("brush+brood",84,true,DAY_TICKS/8,false,9,48,true),
     ] {
         let mut groups:[Cohort;4]=Default::default();
         let mut adults=[0;2];
@@ -456,6 +557,9 @@ fn lifetime_intervention_screen() {
             let mut s=basin(seed,true);
             s.u.test_animal_cost_stride=stride;
             s.u.test_partial_leaf_grazing=bite;
+            s.u.test_predator_sight=sight;
+            s.u.habitat.budget=budget;
+            s.u.habitat.part_grass=part;
             let trial=s.u.life_trial.as_mut().unwrap();
             trial.cooldown=cooldown;
             trial.rest=rest;
@@ -479,7 +583,7 @@ fn lifetime_intervention_screen() {
                 groups[species+2*usize::from(child)].include(r,s.u.simulation_ticks);
                 if child && r.matured {adults[species]+=1;}
             }
-            println!("LIFE_TRAJECTORY {name} seed={seed} days={daily:?} events={:?}",s.u.test_fauna_tally);
+            println!("LIFE_TRAJECTORY {name} seed={seed} days={daily:?} events={:?} routed={} parted={}",s.u.test_fauna_tally,s.u.habitat.routed,s.u.habitat.parted);
         }
         assert_eq!((groups[0].count,groups[1].count),(12,3));
         for (i,g) in groups.iter().enumerate() {

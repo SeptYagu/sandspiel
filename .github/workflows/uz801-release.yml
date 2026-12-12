@@ -46,6 +46,8 @@ jobs:
         run: python3 -m unittest test_store test_service && node test_sync.mjs
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
+      - name: Compare light and leaf interception with and without animals
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_intervention_screen -- --ignored --nocapture
       - name: Compare generous and original eco profiles in sealed scenarios
