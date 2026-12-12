@@ -1,5 +1,5 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
-import { validateCells } from "./snapshot-validation";
+import { validateCells, validateBiology } from "./snapshot-validation";
 
 const legacyKey = "yagu-sand-canvas-v1";
 const key = (width, height) => `${legacyKey}-${width}x${height}`;
@@ -7,6 +7,19 @@ function read(keyName) {
   try { return JSON.parse(sessionStorage.getItem(keyName) || "null"); }
   catch { return null; }
 }
+// These drafts predate full checkpoints. Retain the registers and clock they
+// actually contain, and let the simulation initialize missing thermal data.
+export function decodeDraft(saved, size) {
+  const format = saved?.format ?? 1;
+  if (saved?.cols !== size || saved?.rows !== size || ![1,2,3,4,5].includes(format) ||
+      typeof saved.cells !== "string" || saved.cells.length > 2e6) throw Error("Invalid draft");
+  const ticks = format === 5 ? saved.ticks : 0;
+  if (!Number.isInteger(ticks) || ticks < 0 || ticks > 0xffffffff) throw Error("Invalid draft clock");
+  const bytes = validateCells(Uint8Array.from(atob(saved.cells), c => c.charCodeAt(0)), size);
+  validateBiology(bytes, format);
+  return { bytes, format, ticks };
+}
+
 export function hasClassicDraft() {
   const saved = read(key(300, 300)) || read(legacyKey);
   return saved?.cols === 300 && saved?.rows === 300;
@@ -20,14 +33,12 @@ export function installDraft(universe) {
   const saved = read(storageKey) || (width === 300 && height === 300 ? read(legacyKey) : null);
   if (saved?.cols === width && saved?.rows === height && typeof saved.cells === "string" && saved.cells.length <= 2e6) {
     try {
-      const data = atob(saved.cells);
-      const dest = view();
-      if (data.length !== dest.length) throw Error("Invalid draft length");
-      validateCells(Uint8Array.from(data, c => c.charCodeAt(0)), width);
-      for (let i = 0; i < data.length; i++) dest[i] = i % 4 === 3 ? 0 : data.charCodeAt(i);
-      if (![3,4,5].includes(saved.format)) universe.migrate_legacy_biology();
-      if (![4,5].includes(saved.format)) universe.migrate_legacy_animals();
-      if(saved.format===5&&Number.isInteger(saved.ticks)&&saved.ticks>=0&&saved.ticks<=0xffffffff)universe.restore_simulation_ticks(saved.ticks);
+      const { bytes, format, ticks } = decodeDraft(saved, width);
+      for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
+      view().set(bytes);
+      if (format < 3) universe.migrate_legacy_biology();
+      if (format < 4) universe.migrate_legacy_animals();
+      universe.restore_simulation_ticks(ticks);
       universe.initialize_temperatures();
       universe.flush_undos();
       universe.push_undo();

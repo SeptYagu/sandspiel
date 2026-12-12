@@ -19,6 +19,8 @@ mod utils;
 mod scenarios;
 #[cfg(test)]
 mod bench;
+#[cfg(test)]
+mod lifetime;
 
 use rand::{Rng, RngCore, SeedableRng};
 use rand_xoshiro::SplitMix64;
@@ -125,6 +127,8 @@ pub struct Universe {
     rooted_plants: Vec<bool>,
     root_queue: Vec<usize>,
     #[cfg(test)]
+    life_trial: Option<lifetime::Trial>,
+    #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
     test_generous_ecology: bool,
@@ -197,6 +201,10 @@ impl<'a> SandApi<'a> {
         let old = self.universe.cells[dst];
         let a = self.universe.temperatures[src];
         let b = self.universe.temperatures[dst];
+        #[cfg(test)]
+        if let Some(trial) = &mut self.universe.life_trial {
+            trial.transfer(src, dst, swap);
+        }
         let birth_src=self.universe.birth[src];
         let birth_dst=self.universe.birth[dst];
         self.set(0, 0, if swap { old } else { EMPTY_CELL });
@@ -369,7 +377,7 @@ impl Universe {
         let c=self.cells[i].species;
         if !lifecycle::tracks_life(c) {return vec![-1,-1];}
         let birth=self.birth[i];
-        vec![lifecycle::age(self.simulation_ticks,birth) as i32,lifecycle::stage(c,self.simulation_ticks,birth) as i32]
+        vec![lifecycle::age(self.simulation_ticks,birth) as i32,lifecycle::stage_at(self,i) as i32]
     }
     pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
 
@@ -511,7 +519,7 @@ impl Universe {
         if c.species==Species::Plant {report[11]=botany::grass_root_water(self,ux,uy);}
         if lifecycle::tracks_life(c.species) {
             report[9]=lifecycle::age(self.simulation_ticks,self.birth[i]) as i32;
-            report[10]=lifecycle::stage(c.species,self.simulation_ticks,self.birth[i]) as i32;
+            report[10]=lifecycle::stage_at(self,i) as i32;
         }
 
         report
@@ -681,6 +689,8 @@ impl Universe {
             climate: weather::Climate::new(width as usize, height as usize),
             rooted_plants: Vec::new(),
             root_queue: Vec::new(),
+            #[cfg(test)]
+            life_trial: None,
             #[cfg(test)]
             test_animal_cost_stride:fauna::MAINTENANCE_STRIDE,
             #[cfg(test)]

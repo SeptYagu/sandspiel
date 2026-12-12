@@ -1,4 +1,5 @@
 import React from "react";
+import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
@@ -17,7 +18,7 @@ function windDir(x,y,t){
   if(Math.abs(x)+Math.abs(y)<4)return t("calm","静风");
   const dirs=[["E","东"],["SE","东南"],["S","南"],["SW","西南"],["W","西"],["NW","西北"],["N","北"],["NE","东北"]];
   // Screen y grows downward, so a negative y component blows toward the north.
-  const a=Math.atan2(-y,x);
+  const a=Math.atan2(y,x);
   const i=Math.round(((a+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8;
   return t(dirs[i][0],dirs[i][1]);
 }
@@ -66,7 +67,7 @@ export default class EcologyMenu extends React.Component {
             <span>{t("Wind","风")} {windDir(c.weather.peakX,c.weather.peakY,t)} <b data-weather-wind={Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY)}>{Math.round((Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY))*100/160)}%</b></span>
             <span>{c.weather.snow>0?t("Snow","降雪"):t("Rain","降雨")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b></span>
           </div>
-          <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
+          <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);markWorldChanged();this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
           <label className="ecology-speed-row">{t("Simulation speed","模拟速度")}
             <select className="ecology-speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))} title={t("Relative to normal speed on this device","以本设备的正常速度为基准")}>
               <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>

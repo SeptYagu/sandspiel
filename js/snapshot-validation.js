@@ -20,12 +20,19 @@ export function validateCells(bytes, size) {
 
 // Older formats predate current animal registers and are migrated on load.
 // Fauna may store six water units when eating moist prey (botany::MAX_WATER).
-export function validateAnimalCells(bytes, format) {
-  if (format < 4) return;
+export function validateBiology(bytes, format) {
+  if (format < 3) return;
   for (let i = 0; i < bytes.length; i += 4) {
     const id=bytes[i], a=bytes[i+1], b=bytes[i+2];
-    if ((id===Species.Mite||id===Species.Predator) && (a>100||(b&15)>6||(b>>4)>14)) {
-      throw Error("Invalid animal state");
+    const animal = id === Species.Mite || id === Species.Predator;
+    const living = id === Species.Plant || id === Species.Seed || id === Species.Fungus;
+    if ((living || (animal && format >= 4)) && (a > 100 || (b & 15) > 6 || (b >> 4) > 14)) {
+      throw Error("Invalid living reserves");
+    }
+    // Litter uses the opposite register, includes the structural mineral
+    // (15 is valid) and may be at 96 until the next soil pass.
+    if (id === Species.Organic && ((a & 15) > 6 || b > 96)) {
+      throw Error("Invalid litter state");
     }
   }
 }

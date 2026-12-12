@@ -403,35 +403,28 @@ class Index extends React.Component {
   }
 
   async loadSVG(svgString) {
-    const imgData = await svgToImageData(svgString, width, height);
-
-    const cellsData = new Uint8Array(
-      memory.buffer,
-      universe.cells(),
-      width * height * 4
-    );
-
-    reset();
-    window.stopboot = true;
-
-    for (let i = 0, len = width * height * 4; i < len; i += 4) {
-      const species = rgbaToSpecies(
-        imgData.data[i],
-        imgData.data[i + 1],
-        imgData.data[i + 2],
-        imgData.data[i + 3]
-      );
-      cellsData[i] = species; // should be 0 to 19
-      cellsData[i + 1] = Math.floor(100 + Math.random() * 50); // register A
-      cellsData[i + 2] = 0; // register B
-      cellsData[i + 3] = 0; // clock
-    }
-    universe.migrate_legacy_biology();
-    universe.initialize_temperatures();
-    universe.flush_undos();
-    universe.push_undo();
-
-    this.pause();
+    const worldId = worlds.state.current?.id;
+    if (!worldId || this.loadingSVG) return;
+    const zh = this.state.language === "zh";
+    this.loadingSVG = true;
+    try {
+      const { data } = await svgToImageData(svgString, width, height);
+      if (window.UI !== this || this.state.worldMenuOpen || worlds.state.current?.id !== worldId ||
+          location.hash || location.pathname !== "/") return;
+      if (!window.confirm(zh ? "将 SVG 导入为独立世界？当前世界将保留。" :
+          "Import SVG as a separate world? Your current world will be kept.")) return;
+      const bytes = new Uint8Array(data.length);
+      for (let i = 0; i < bytes.length; i += 4) {
+        bytes[i] = rgbaToSpecies(data[i], data[i+1], data[i+2], data[i+3]);
+        bytes[i+1] = Math.floor(100 + Math.random() * 50);
+      }
+      const created = await worlds.importSVG(bytes, worldId);
+      if (created && window.UI === this && !this.state.worldMenuOpen) this.openWorlds();
+    } catch (error) {
+      console.warn("SVG import:", error);
+      window.alert(zh ? "SVG 导入失败，当前世界未被替换。" :
+        "Could not import the SVG. Your current world was kept.");
+    } finally { this.loadingSVG = false; }
   }
 
   load() {

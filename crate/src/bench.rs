@@ -76,8 +76,10 @@ fn bench_worlds(size: usize) -> Vec<Bench> {
     let (w, h) = (u.width as usize, u.height as usize);
     let surface = h - size / 6 - 1;
     for x in 0..w {
-        for y in surface.saturating_sub(6)..surface {
-            if (x + y) % 2 == 0 {
+        // Connect the canopy to soil. Diagonal checkerboard cells without
+        // a basal row all become litter at the first transport pass.
+        for y in surface.saturating_sub(5)..=surface {
+            if y == surface || x % 2 == 0 {
                 u.cells[x * h + y] = Cell { species: Species::Plant, ra: 55, rb: botany::pack(2, 2), clock: 0 };
             }
         }
@@ -91,8 +93,8 @@ fn bench_worlds(size: usize) -> Vec<Bench> {
     ground(&mut u, size / 6, Species::Soil, soil::INITIAL_FERTILITY, soil::CAPACITY);
     let surface = h - size / 6 - 1;
     for x in 0..w {
-        for y in surface.saturating_sub(4)..surface {
-            if (x + 2 * y) % 3 == 0 {
+        for y in surface.saturating_sub(3)..=surface {
+            if x % 3 == 1 {
                 u.cells[x * h + y] = Cell { species: Species::Plant, ra: 60, rb: botany::pack(1, 1), clock: 0 };
             }
         }
@@ -120,6 +122,21 @@ fn bench_worlds(size: usize) -> Vec<Bench> {
     worlds.push(Bench { name: "fire", universe: u });
 
     worlds
+}
+
+// Check outside the timed region. Invalid runs must not look like speedups.
+fn check_load(name: &str, u: &Universe) {
+    if !matches!(name, "meadow" | "animals") { return; }
+    let stats = u.ecology_stats();
+    let grass = stats[Species::Plant as usize];
+    let mites = stats[Species::Mite as usize];
+    let predators = stats[Species::Predator as usize];
+    println!("LOAD {name} size={} tick={} grass={grass} mites={mites} predators={predators}",
+        u.width, u.simulation_ticks());
+    assert!(grass >= u.width as u32 / 2, "lost grass in {name}");
+    if name == "animals" {
+        assert!(mites > 0 && predators > 0, "lost a consumer in {name}");
+    }
 }
 
 /// Median and p95 of one phase, in microseconds per call.
@@ -155,7 +172,9 @@ pub fn run(size: usize, tick_samples: usize, phase_samples: usize) {
         for _ in 0..40 {
             u.tick();
         }
+        check_load(world.name, &u);
         let (median, p95) = time(tick_samples, || u.tick());
+        check_load(world.name, &u);
         println!(
             "| {} | {:.0} | {:.0} | {:.0} | {:.2} |",
             world.name,
@@ -262,12 +281,16 @@ mod tests {
             for (a,b) in bench_worlds(size).into_iter().zip(bench_worlds(size)) {
                 let (mut previous,mut candidate)=(a.universe,b.universe);
                 for _ in 0..48 {previous.tick_dispatch::<false>();candidate.tick_dispatch::<true>();}
+                check_load(a.name, &previous);
+                check_load(b.name, &candidate);
                 let (mut base,mut next)=(Vec::new(),Vec::new());
                 for i in 0..100 {
                     let mut old=||{let start=Instant::now();previous.tick_dispatch::<false>();base.push(start.elapsed())};
                     let mut new=||{let start=Instant::now();candidate.tick_dispatch::<true>();next.push(start.elapsed())};
                     if i%2==0 {old();new();} else {new();old();}
                 }
+                check_load(a.name, &previous);
+                check_load(b.name, &candidate);
                 let (b50,b95)=stats(base);
                 let (n50,n95)=stats(next);
                 println!("PERF03 {size} {}: base {b50:.0}/{b95:.0} us; candidate {n50:.0}/{n95:.0} us",a.name);

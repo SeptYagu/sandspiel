@@ -49,6 +49,8 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
       - name: Verify emergency animal vitality on matched terrain without new resources
         run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
+      - name: Check LIFE-120 founder tracking against the reference habitat
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_basin_diagnostic -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output
@@ -612,6 +614,7 @@ jobs:
               await openMenu(generated);
               if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
+              await require('./tests/world-safety.cjs')(browser, url);
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

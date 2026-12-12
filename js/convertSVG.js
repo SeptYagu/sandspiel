@@ -85,7 +85,7 @@ export async function svgToImageData (svgString, width = 300, height = 300) {
     const doc = parser.parseFromString(svgString, "image/svg+xml");
   
     const errorNode = doc.querySelector("parsererror");
-    if (errorNode) {
+    if (errorNode || doc.documentElement.localName !== "svg") {
       reject("Error while parsing SVG.");
       return;
     } 
@@ -104,7 +104,11 @@ export async function svgToImageData (svgString, width = 300, height = 300) {
     img.height = height;
   
     img.addEventListener("load", () => {
-      // Then we write the image pixels to a canvas.
+      URL.revokeObjectURL(img.src);
+      try { resolve(readPixels()); } catch (error) { reject(error); }
+    });
+
+    function readPixels() {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
@@ -117,11 +121,8 @@ export async function svgToImageData (svgString, width = 300, height = 300) {
       ctx.translate(-canvas.width / 2, -canvas.height / 2);
   
       ctx.drawImage(img, 0, 0);
-  
-      const imgData = ctx.getImageData(0, 0, width, height);
-      URL.revokeObjectURL(img.src);
-      resolve(imgData);
-    });
+      return ctx.getImageData(0, 0, width, height);
+    }
 
     img.addEventListener('error', function (error) {
       URL.revokeObjectURL(img.src);

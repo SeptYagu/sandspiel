@@ -102,11 +102,9 @@ canvas.addEventListener("touchmove", (event) => {
 
 function smoothPaint(event) {
   clearInterval(repeat);
+  if (!painting) return;
   repeat = window.setInterval(() => paint(event), 100);
   let startEvent = { clientX: event.clientX, clientY: event.clientY };
-  if (!painting) {
-    return;
-  }
   let size = sizeMap[window.UI.state.size];
   let i = 0;
   const rect = canvas.getBoundingClientRect();

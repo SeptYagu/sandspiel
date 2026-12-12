@@ -32,6 +32,10 @@ fn support(u:&Universe,x:i32,y:i32)->bool {
     !matches!(species(u,x,y+1),Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
 }
 fn die(u:&mut Universe,i:usize) {
+    #[cfg(test)]
+    if let Some(trial) = &mut u.life_trial {
+        trial.end(i, u.simulation_ticks, false);
+    }
     let c=u.cells[i];
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
@@ -63,6 +67,12 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
     let left=pack(bw-take_w,bn-take_n);
+    #[cfg(test)]
+    if is_animal(b.species) {
+        if let Some(trial) = &mut u.life_trial {
+            trial.end(j, u.simulation_ticks, true);
+        }
+    }
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
@@ -72,11 +82,19 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let share=if w>=2{1}else{0};
     let parent_cost=if u.generous_ecology(){36}else{45};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
+    #[cfg(test)]
+    if let Some(trial) = &mut u.life_trial {
+        trial.offspring(i, j, a.species, u.simulation_ticks);
+    }
     lifecycle::born(u,j);
     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[i];
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
+    #[cfg(test)]
+    if let Some(trial) = &mut u.life_trial {
+        trial.transfer(i, j, false);
+    }
     u.cells[j]=u.cells[i];u.cells[j].clock=u.generation.wrapping_add(1);
     u.cells[i]=EMPTY_CELL;u.temperatures.swap(i,j);
     u.birth[j]=u.birth[i];lifecycle::clear(u,i);
@@ -154,7 +172,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
     lifecycle::ensure(u,i);
-    let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+    let stage=lifecycle::stage_at(u,i);
     if matches!(stage,Stage::Expired) {die(u,i);return;}
     let t=u.temperatures[i];
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}

@@ -1,6 +1,7 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
-import { Species } from "../crate/pkg/sandtable";
-import { validateCells as validate, validateAnimalCells } from "./snapshot-validation";
+import { Species, Universe } from "../crate/pkg/sandtable";
+import { decodeDraft } from "./draft";
+import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
@@ -17,9 +18,8 @@ const tr = (en, zh) => getLanguage() === "zh" ? zh : en;
 const id = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const writer = id();
 let db, current, universe, stopped = false, busy = false, dirty = false, timer, saveTail = Promise.resolve();
-// Cloud import freezes local saving for the few milliseconds between writing an
-// imported world and reloading it, so an in-flight autosave cannot overwrite
-// what was just imported.
+let changeSerial = 0, writing = false, writeStarted = 0;
+// Never resume writes from an obsolete universe after importing over it.
 let frozen = false;
 const savedListeners = new Set();
 function notifySaved(worldId) {
@@ -87,6 +87,17 @@ function read(store, key) {
     req.onsuccess = () => done(req.result);
   });
 }
+// Read both halves at one revision, even with a concurrent tab writing.
+function readWorld(worldId) {
+  return transact(["worlds", "snapshots"], "readonly", (tx, done) => {
+    const pair = {};
+    for (const [store, field] of [["worlds", "meta"], ["snapshots", "snapshot"]]) {
+      const req = tx.objectStore(store).get(worldId);
+      req.onsuccess = () => { pair[field] = req.result; };
+    }
+    done(pair);
+  });
+}
 function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = id(), generated = null) {
   validate(bytes, size);
   if (generated) validateHeat(generated.heat, size);
@@ -123,28 +134,52 @@ async function refresh() {
   emit({ list, current });
   return list;
 }
+function sameDraft({meta, snapshot}, draft) {
+  return meta?.format === draft.format && snapshot?.format === draft.format &&
+    (snapshot.ticks ?? 0) === draft.ticks && snapshot.bytes instanceof Uint8Array &&
+    snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]);
+}
+
+async function migrateDraft(key, size) {
+  const raw = sessionStorage.getItem(key);
+  if (!raw) return;
+  const draft = decodeDraft(JSON.parse(raw), size);
+  const base = "legacy-" + size;
+  // Preserve both same-size drafts. Retrying after a crash must not clone
+  // an already committed draft or clear another key that failed validation.
+  const candidates = (await read("worlds")).filter(w => w.id === base || w.id.startsWith(base + "-"));
+  let found = false;
+  for (const entry of candidates) {
+    if (sameDraft(await readWorld(entry.id), draft)) { found = true; break; }
+  }
+  if (!found) {
+    const worldId = candidates.length ? base + "-" + id() : base;
+    const now = Date.now();
+    const meta = { id:worldId, name:tr("Recovered draft ", "恢复草稿 ") + size,
+      size, format:draft.format, revision:1, createdAt:now, updatedAt:now, writer };
+    // Recreate heat with the engine rather than guessing material temperatures.
+    const temp = Universe.new(size, size);
+    try {
+      new Uint8Array(wasm.memory.buffer, temp.cells(), draft.bytes.length).set(draft.bytes);
+      temp.initialize_temperatures();
+      draft.heat = new Int16Array(wasm.memory.buffer, temp.temperatures(), size * size).slice();
+    } finally { temp.free(); }
+    await transact(["worlds","snapshots"], "readwrite", tx => {
+      tx.objectStore("worlds").add(meta);
+      tx.objectStore("snapshots").add({id:worldId, ...draft, history:[]});
+    });
+    if (!sameDraft(await readWorld(worldId), draft)) throw Error("Draft verification failed");
+  }
+  if (sessionStorage.getItem(key) === raw) sessionStorage.removeItem(key);
+}
+
 async function migrate() {
   for (const size of [300, 450]) {
     const keys = [LEGACY + "-" + size + "x" + size, ...(size === 300 ? [LEGACY] : [])];
-    let saved;
-    try { saved = keys.map(k => parse(sessionStorage.getItem(k))).find(x => x?.cols === size && x?.rows === size); }
-    catch { continue; }
-    if (!saved) continue;
-    const fixedId = "legacy-" + size;
-    if (!(await read("worlds", fixedId))) {
-      let bytes;
-      try {
-        bytes = decode(saved.cells, size);
-      } catch (error) {
-        // A damaged old tab draft is independent of valid IndexedDB worlds.
-        // Keep it intact for possible recovery, but do not block the world list.
-        console.warn("Ignored unreadable legacy world draft:", error.message);
-        continue;
-      }
-      await putNew(tr("Recovered " + size, "恢复世界 " + size), size, bytes, fixedId);
+    for (const key of keys) {
+      try { await migrateDraft(key, size); }
+      catch (error) { console.warn("Retained unreadable or unsaved draft:", key, error.message); }
     }
-    // Do not discard legacy data until a durable world exists.
-    try { keys.forEach(k => sessionStorage.removeItem(k)); } catch {}
   }
 }
 async function recover(meta) {
@@ -161,7 +196,7 @@ async function recover(meta) {
       heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
       if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
       format = [3,4,5].includes(journal.format) ? journal.format : (heat ? 2 : 1);
-      validateAnimalCells(bytes, format);
+      validateBiology(bytes, format);
       if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
       observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
       if(observation&&journal.random!==undefined)observation.random=validateRandomCheckpoint(journal.random);
@@ -194,11 +229,13 @@ export async function prepareWorld(requestedSize) {
       meta = await putNew(tr("World " + (list.length + 1), "世界 " + (list.length + 1)), size);
     }
     meta = await recover(meta);
-    const snapshot = await read("snapshots", meta.id);
+    const pair = await readWorld(meta.id);
+    meta = pair.meta;
+    const snapshot = pair.snapshot;
     if (![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
     if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
-    validateAnimalCells(snapshot.bytes, snapshot.format);
+    validateBiology(snapshot.bytes, snapshot.format);
     if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
     const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
     const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
@@ -249,11 +286,11 @@ function checkpoint() {
     weather:Array.from(universe.weather_checkpoint())};
 }
 function journal() {
-  if (!current || !universe || stopped || frozen || location.hash || (!dirty && window.paused)) return;
+  if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
     const {birth,...state}=checkpoint();
-    const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -262,29 +299,46 @@ function save(force = false) {
   if (!force && !dirty && window.paused) return Promise.resolve();
   const task = saveTail.catch(() => {}).then(async () => {
     if (stopped || frozen || location.hash) return;
+    if (!force && !dirty && window.paused) return;
+    const serial = changeSerial;
     const bytes = capture();
     const heat = captureHeat();
     const observation = checkpoint();
-    dirty = false;
     const key = RECOVERY + current.id;
     const oldJournal = getLocal(key);
-    emit({ status: "saving", error: "" });
+    const ownJournal = oldJournal && parse(oldJournal)?.writer === writer;
+    writeStarted = Date.now();
+    writing = true;
     try {
-      current = await updateSnapshot(current, bytes, heat, current.revision, Date.now(), writer, 5, observation);
-      if (getLocal(key) === oldJournal) removeLocal(key);
+      emit({ status: "saving", error: "" });
+      validate(bytes, current.size);
+      validateBiology(bytes, 5);
+      validateHeat(heat, current.size);
+      current = await updateSnapshot(current, bytes, heat, current.revision, writeStarted, writer, 5, observation);
+      // A change made during the transaction still needs its own checkpoint.
+      dirty = changeSerial !== serial;
+      if (ownJournal && getLocal(key) === oldJournal) removeLocal(key);
       emit({ current, status: "saved", error: "" });
       notifySaved(current.id);
     } catch (e) {
       dirty = true;
       fail(e);
       throw e;
-    }
+    } finally { writing = false; }
   });
   saveTail = task;
   return task;
 }
 function autoSave() { if (!busy) save().catch(() => {}); }
-function mark() { dirty = true; }
+export function markWorldChanged() {
+  if (!current || frozen || stopped) return;
+  changeSerial++;
+  dirty = true;
+}
+function startAutosave() {
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.hidden) autoSave(); }, 5000);
+}
 export function attachWorld(u, snapshot) {
   if (!snapshot || !current) return false;
   universe = u;
@@ -306,14 +360,12 @@ export function attachWorld(u, snapshot) {
   window.stopboot = true;
   window.paused = true;
   const canvas = document.getElementById("sand-canvas");
-  const markDrawing=()=>{if(!window.UI?.state.inspectMode)mark();};
-  canvas.addEventListener("pointerdown", markDrawing, true);
-  canvas.addEventListener("pointerup", () => { if(!window.UI?.state.inspectMode){mark();setTimeout(autoSave,80);} }, true);
-  canvas.addEventListener("pointercancel", markDrawing, true);
-  document.getElementById("ui").addEventListener("click", event=>{if(!event.target.closest?.(".element-inspect"))mark();},true);
-  document.addEventListener("paste", mark, true);
-  document.addEventListener("keydown", mark, true);
-  timer = setInterval(() => { if (!document.hidden) autoSave(); }, 5000);
+  // Only simulation and editing commands mark the world dirty. Pointer
+  // release just shortens the delay after a real edit.
+  const finish = () => { if (dirty) setTimeout(autoSave, 80); };
+  canvas.addEventListener("pointerup", finish);
+  canvas.addEventListener("pointercancel", finish);
+  startAutosave();
   addEventListener("pagehide", journal);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { journal(); autoSave(); } });
   return true;
@@ -331,6 +383,7 @@ async function exclusive(fn) {
   if (busy) return;
   busy = true;
   try {
+    if (frozen || stopped) throw Error(tr("Reload this world before editing.", "请重新加载世界后再编辑。"));
     if (!state.ready) throw Error(tr("World storage unavailable", "世界存档不可用"));
     return await fn();
   } catch (e) { fail(e); throw e; }
@@ -369,11 +422,22 @@ export const worlds = {
       navigate(meta);
     });
   },
+  async importSVG(bytes, expectedId) {
+    return exclusive(async () => {
+      if (current.id !== expectedId || location.hash || location.pathname !== "/") return;
+      const size = current.size;
+      validate(bytes, size);
+      // Keep the active world and its undo history intact. A fresh legacy
+      // snapshot runs through the same biological initialization as old art.
+      const created = await putNew(tr("SVG import", "SVG 导入"), size, bytes);
+      await refresh();
+      return created;
+    });
+  },
   async exportBackup() {
     return exclusive(async () => {
       await save(true);
-      const meta=await read("worlds",current.id);
-      const snapshot=meta ? await read("snapshots",meta.id) : null;
+      const {meta, snapshot} = await readWorld(current.id);
       const data=cloudSnapshot(meta,snapshot);
       if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
       if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
@@ -396,7 +460,7 @@ export const worlds = {
         }
         bytes=decode(incoming.cells,incoming.size);
         heat=decodeHeat(incoming.heat,incoming.size);
-        validateAnimalCells(bytes,incoming.format);
+        validateBiology(bytes,incoming.format);
         observation=cleanHistory(incoming.history,incoming.ticks);
         if(incoming.random!==undefined)random=validateRandomCheckpoint(incoming.random);
         if(incoming.birth!==undefined)birth=decodeBirth(incoming.birth,incoming.size);
@@ -477,7 +541,9 @@ function cloudSnapshot(meta, snapshot) {
   if (!meta || !snapshot || meta.format !== CLOUD_FORMAT || snapshot.format !== CLOUD_FORMAT) return null;
   const bytes = validate(snapshot.bytes, meta.size);
   const heat = validateHeat(snapshot.heat, meta.size);
-  const ticks = validTicks(snapshot.ticks) ? snapshot.ticks : 0;
+  validateBiology(bytes, meta.format);
+  if (!validTicks(snapshot.ticks)) throw Error("Invalid simulation clock");
+  const ticks = snapshot.ticks;
   return {
     format: CLOUD_FORMAT,
     size: meta.size,
@@ -495,8 +561,7 @@ async function cloudReadLocal(worldId) {
   // the `dirty` guard every sync round would write a fresh revision and the
   // world would never look unchanged to the sync layer.
   if (worldId === current?.id && dirty && !stopped && !frozen) await save(true);
-  const meta = await read("worlds", worldId);
-  const snapshot = meta ? await read("snapshots", worldId) : null;
+  const {meta, snapshot} = await readWorld(worldId);
   const data = cloudSnapshot(meta, snapshot);
   if(data&&cloudCheckpointSupport) {
     if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
@@ -538,9 +603,9 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   if (!validTicks(incoming.ticks)) throw Error(tr("Cloud save has an invalid clock.", "云端存档的模拟时钟无效。"));
   const bytes = decode(incoming.cells, size);
   const heat = decodeHeat(incoming.heat, size);
-  try {validateAnimalCells(bytes,incoming.format);}
+  try {validateBiology(bytes,incoming.format);}
   catch (error) {
-    throw Error(tr("Cloud save has invalid animals.", "云端存档的动物状态无效。"));
+    throw Error(tr("Cloud save has invalid biological data.", "云端存档的生物状态无效。"));
   }
   const random=incoming.random===undefined?undefined:validateRandomCheckpoint(incoming.random);
   const birth=incoming.birth===undefined?undefined:decodeBirth(incoming.birth,size);
@@ -566,6 +631,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
     await refresh();
     return created;
   }
+  if (existing.size !== size) throw Error(tr("World dimensions differ. Import a copy.", "地图尺寸不同，请导入为副本。"));
   if (existing.revision !== expectedLocalRevision) {
     throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
   }
@@ -573,23 +639,33 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   // it takes the menu to reload this world from storage.
   const wasCurrent = existing.id === current?.id;
   if (wasCurrent) {
+    if (dirty || writing || frozen || stopped || busy || current.revision !== expectedLocalRevision) {
+      throw Error(tr("Local edits pending. Save or import a copy.", "本机有待保存的修改，请先保存或导入为副本。"));
+    }
     frozen = true;
     clearInterval(timer);
     timer = undefined;
-    setTimeout(() => { if (!stopped) { frozen = false; autoSave(); } }, 8000);
+    window.UI?.pause();
   }
+  let next;
   try {
-    const next = await writeImported(existing, bytes, heat, ticks, history, false, random, birth, weather);
-    if (wasCurrent) { current = next; emit({ current, status: "saved", error: "" }); }
-    await refresh();
-    return next;
+    next = await writeImported(existing, bytes, heat, ticks, history, false, random, birth, weather);
   } catch (e) {
     if (wasCurrent && !stopped) {
       frozen = false;
-      timer = setInterval(() => { if (!document.hidden) autoSave(); }, 5000);
+      startAutosave();
     }
     throw e;
   }
+  // From here the transaction is durable. Even a menu refresh failure
+  // must never unfreeze the old memory or give it the imported revision.
+  if (wasCurrent) {
+    setTimeout(() => {
+      if (!stopped && frozen) fail(Error(tr("Imported. Reload to open the new save.", "已导入，请刷新加载新存档。")));
+    }, 8000);
+  }
+  await refresh();
+  return next;
 }
 async function cloudOpenLocal(worldId) {
   const meta = await read("worlds", worldId);
@@ -619,5 +695,8 @@ export const cloudAdapter = {
   onLocalSave,
   currentId: () => current?.id,
   openLocal: cloudOpenLocal,
-  importLocal: cloudImportLocal,
+  async importLocal(...args) {
+    const meta = await cloudImportLocal(...args);
+    return { id:meta.id, localRevision:meta.revision };
+  },
 };

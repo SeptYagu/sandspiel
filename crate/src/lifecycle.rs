@@ -45,6 +45,23 @@ pub fn stage(s:Species,ticks:u32,birth:u16)->Stage {
     else {Stage::Young}
 }
 
+// Production has no bypass flag or extra per-cell storage. Test universes
+// may suppress expiry, but still pay the full cost of being old.
+pub fn stage_at(u: &Universe, i: usize) -> Stage {
+    let value = stage(u.cells[i].species, u.simulation_ticks, u.birth[i]);
+    #[cfg(test)]
+    if u.life_trial.as_ref().map_or(false, |t| t.no_expiry) && matches!(value, Stage::Expired) {
+        return Stage::Old;
+    }
+    value
+}
+
+#[cfg(test)]
+pub fn design_mean_ticks(s: Species) -> u64 {
+    let p = profile(s).expect("no lifetime for species");
+    (2 * p.limit as u64 + p.variation as u64 - 1) * TICKS_PER_PHASE as u64 / 2
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

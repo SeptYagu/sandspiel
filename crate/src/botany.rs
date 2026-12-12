@@ -193,7 +193,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     match c.species {
         Species::Seed=>{
             lifecycle::ensure(u,i);
-            if matches!(lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]),Stage::Expired) {die(u,i);return;}
+            if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i);return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so
@@ -219,7 +219,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         },
         Species::Plant=>{
             lifecycle::ensure(u,i);
-            let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+            let stage=lifecycle::stage_at(u,i);
             if matches!(stage,Stage::Expired) {die(u,i);return;}
             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
             let season=super::climate::season_at(u.simulation_ticks);
@@ -300,7 +300,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         },
         Species::Fungus=>{
             lifecycle::ensure(u,i);
-            let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+            let stage=lifecycle::stage_at(u,i);
             if matches!(stage,Stage::Expired) {die(u,i);return;}
             // Decomposers hold their own reserves like any living cell:
             // rb is water:4 | stored minerals:4. Damp soil nearby is not

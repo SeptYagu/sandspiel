@@ -3,7 +3,7 @@ import { Integrations } from "@sentry/tracing";
 import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
-import { prepareWorld, attachWorld } from "./worlds";
+import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
 import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
 import { makeFrameStepper } from "./simulation-speed.mjs";
@@ -92,6 +92,7 @@ let universe, width, height, fluid, drawSand;
 let dataRevision = 0;
 function markDataChanged() {
   dataRevision++;
+  markWorldChanged();
 }
 const canvas = document.getElementById("sand-canvas");
 
@@ -121,11 +122,16 @@ async function initialize() {
     if (e.cancelable) e.preventDefault();
   });
   const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
+  let drawnRevision = -1;
+  canvas.addEventListener("webglcontextrestored", () => { drawnRevision = -1; });
   const renderLoop = () => {
     const ticks=frameStepper.next(!window.paused);
     if(!window.paused)fps.render();
     for(let i=0;i<ticks;i++)stepSimulation();
-    drawSand();
+    if (drawnRevision !== dataRevision || isBench) {
+      drawSand();
+      drawnRevision = dataRevision;
+    }
     if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}));
     window.animationId = requestAnimationFrame(renderLoop);
   };
@@ -189,10 +195,13 @@ document.addEventListener("keydown", function (event) {
 });
 
 document.addEventListener("paste", function (event) {
-  const text = event.clipboardData.getData("text/plain");
-  if (text.includes("<svg")) {
+  if (event.defaultPrevented || event.target?.isContentEditable ||
+      event.target?.closest?.("input,textarea,select,[role=textbox],[role=dialog]") ||
+      !window.UI || window.UI.state.worldMenuOpen || location.hash || location.pathname !== "/") return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (text && /<svg[\s>]/i.test(text)) {
     event.preventDefault();
-    if (window.UI) window.UI.loadSVG(text);
+    window.UI.loadSVG(text);
   }
 });
 

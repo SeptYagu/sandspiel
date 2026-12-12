@@ -106,7 +106,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     if !organism(c.species)||c.clock==u.generation.wrapping_add(1){return;}
     lifecycle::ensure(u,i);
     let t=u.temperatures[i];
-    let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+    let stage=lifecycle::stage_at(u,i);
     if matches!(stage,Stage::Expired)||t>58||t < -23 {dead(u,i);return;}
     let d=edges(x,y,w,h);
     let phase=u.simulation_ticks/8;
