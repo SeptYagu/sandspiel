@@ -188,17 +188,18 @@ pub fn step(u: &mut Universe) {
                     // slowly. A hard temperature gate made the whole night (and
                     // then the following day) completely dry once rain had
                     // cooled the surface below it.
-                    // A falling drop is not a pond surface. On tall maps it
-                    // otherwise rolls for evaporation dozens of times before
-                    // landing. Boiling still runs in the thermal solver.
+                    // Keep partial evaporation in flight. A drop crosses one
+                    // cell per tick, so normalize the number of chances per
+                    // descent to one weather interval. Pools keep their rate.
                     let falling=y+1<h && matches!(u.cells[i+1].species,
-                        Species::Empty|Species::Gas|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
-                    if !falling && u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
+                        Species::Empty|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
+                    if u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
                         outlet(u,i,y).is_some() {
                         let chance = if u.temperatures[i] >= 25 { 8 }
                             else if u.temperatures[i] >= 15 { 16 }
                             else if light >= 35 { 32 } else { 80 };
-                        if u.rng.gen_range(0..chance) == 0 {
+                        let scale=if falling { h.div_ceil(super::weather::INTERVAL as usize) as i32 } else {1};
+                        if u.rng.gen_range(0..chance*scale) == 0 {
                             u.cells[i].species = Species::Steam;
                             u.cells[i].rb = HUMID_VAPOR;
                             u.temperatures[i] -= 2;
@@ -347,23 +348,29 @@ mod tests {
     }
 
     #[test]
-    fn rain_lands_before_evaporating_on_tall_maps() {
+    fn tall_maps_deliver_rain_and_still_allow_evaporation() {
         for h in [300,450] {
-            let mut u=Universe::new(1,h);
-            u.seed_initial_simulation(16);
-            u.cells[0]=Cell{species:Species::Cloud,ra:110,rb:20,clock:0};
-            u.cells[h as usize-1]=cell(Species::Wall);
-            step(&mut u);
-            assert_eq!(u.cells[0].species,Species::Water);
-            for _ in 0..h-2 {u.tick();}
-            assert_eq!(u.cells[h as usize-2].species,Species::Water);
-            assert_eq!(u.ecology_stats()[25],1);
-            for _ in 0..256 {
+            let mut landed=0;
+            for seed in 1..=32 {
+                let mut u=Universe::new(1,h);
+                u.seed_initial_simulation(seed);
+                u.cells[0]=Cell{species:Species::Cloud,ra:110,rb:20,clock:0};
+                u.cells[h as usize-1]=cell(Species::Wall);
                 step(&mut u);
-                if count(&u,Species::Steam)>0 {break;}
+                assert_eq!(u.cells[0].species,Species::Water);
+                for _ in 0..h-2 {u.tick();}
+                assert_eq!(u.ecology_stats()[25],1);
+                if u.cells[h as usize-2].species!=Species::Water {continue;}
+                landed+=1;
+                for _ in 0..256 {
+                    step(&mut u);
+                    if count(&u,Species::Steam)>0 {break;}
+                }
+                assert_eq!(count(&u,Species::Steam),1);
+                assert_eq!(u.ecology_stats()[25],1);
             }
-            assert_eq!(count(&u,Species::Steam),1);
-            assert_eq!(u.ecology_stats()[25],1);
+            println!("RAIN height={h} landed={landed}/32");
+            assert!((8..32).contains(&landed),"height {h} landed {landed}/32");
         }
     }
 
