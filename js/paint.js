@@ -3,7 +3,7 @@ import { sizeMap } from "./components/ui";
 
 // A single owner handles navigation, inspection, wind and edits. Touch IDs
 // stay stable across reordering. Only the first real stroke takes an undo.
-export function installInput(canvas, universe, fluid, changed) {
+export function installInput(canvas, universe, fluid, changed, checkpoint) {
   const viewport = canvas.parentElement;
   const width = universe.width(), height = universe.height();
   const points = new Map();
@@ -64,7 +64,7 @@ export function installInput(canvas, universe, fluid, changed) {
     const {id,size}=brush;
     const thermal = id===-2 || id===-3;
     if (thermal && performance.now()-lastHeat<90) return;
-    if (!saved) { universe.push_undo(); saved=true; }
+    if (!saved) { checkpoint(); saved=true; }
     const x=Math.floor(p.x), y=Math.floor(p.y);
     if (thermal) {
       lastHeat=performance.now();

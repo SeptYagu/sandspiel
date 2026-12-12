@@ -6,6 +6,7 @@ extern crate wasm_bindgen;
 extern crate web_sys;
 
 mod species;
+mod undo;
 mod thermal;
 mod climate;
 mod soil;
@@ -96,18 +97,6 @@ impl RngCore for SimulationRandom {
     }
 }
 
-struct UndoSnapshot {
-    id:u32,
-    cells: Vec<Cell>,
-    temperatures: Vec<i16>,
-    birth: Vec<u16>,
-    thermal_tick: u8,
-    simulation_ticks: u32,
-    generation: u8,
-    rng: SimulationRandom,
-    climate: weather::Climate,
-}
-
 #[wasm_bindgen]
 pub struct Universe {
     width: i32,
@@ -117,7 +106,9 @@ pub struct Universe {
     birth: Vec<u16>,
     thermal_tick: u8,
     simulation_ticks: u32,
-    undo_stack: VecDeque<UndoSnapshot>,
+    undo_stack: VecDeque<undo::Snapshot>,
+    undo_bytes: usize,
+    undo_budget: usize,
     next_undo_id: u32,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
@@ -609,18 +600,15 @@ impl Universe {
     pub fn push_undo(&mut self) -> u32 {
         self.next_undo_id = self.next_undo_id.wrapping_add(1).max(1);
         let id=self.next_undo_id;
-        self.undo_stack.push_front(UndoSnapshot {
-            id,
-            cells: self.cells.clone(),
-            temperatures: self.temperatures.clone(),
-            birth:self.birth.clone(),
-            thermal_tick: self.thermal_tick,
-            simulation_ticks: self.simulation_ticks,
-            generation: self.generation,
-            rng: self.rng.clone(),
-            climate: self.climate.clone(),
-        });
-        self.undo_stack.truncate(50);
+        // Evict before allocating, even when every block has changed.
+        let reserve=undo::Snapshot::full_cost(self);
+        while self.undo_stack.len()>=50 || self.undo_bytes+reserve>self.undo_budget {
+            let Some(old)=self.undo_stack.pop_back() else {break};
+            self.undo_bytes-=old.released();
+        }
+        let (state,bytes)=undo::Snapshot::capture(self,id);
+        self.undo_bytes+=bytes;
+        self.undo_stack.push_front(state);
         id
     }
 
@@ -631,9 +619,8 @@ impl Universe {
             Some(state) => state,
             None => return 0,
         };
-        self.cells = state.cells;
-        self.temperatures = state.temperatures;
-        self.birth=state.birth;
+        self.undo_bytes-=state.released();
+        state.restore_arrays(self);
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
         self.generation = state.generation;
@@ -650,6 +637,18 @@ impl Universe {
 
     pub fn flush_undos(&mut self) {
         self.undo_stack.clear();
+        self.undo_bytes=0;
+    }
+
+    pub fn undo_history_bytes(&self)->usize { self.undo_bytes }
+    pub fn undo_depth(&self)->usize { self.undo_stack.len() }
+    pub fn has_undo(&self,id:u32)->bool {self.undo_stack.iter().any(|s|s.id==id)}
+    pub fn set_undo_budget_mib(&mut self,mib:usize) {
+        self.undo_budget=mib.clamp(16,64)*1024*1024;
+        while self.undo_bytes>self.undo_budget && self.undo_stack.len()>1 {
+            let old=self.undo_stack.pop_back().unwrap();
+            self.undo_bytes-=old.released();
+        }
     }
 
     pub fn new(width: i32, height: i32) -> Universe {
@@ -681,6 +680,8 @@ impl Universe {
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),
+            undo_bytes:0,
+            undo_budget:16*1024*1024,
             next_undo_id: 0,
             burns,
             winds,

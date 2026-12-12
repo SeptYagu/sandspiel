@@ -102,6 +102,8 @@ async function initialize() {
   const prepared = legacyRoute ? null : await prepareWorld(requestedSize);
   const n = prepared?.size || (requestedSize === 300 || requestedSize === 450 ? requestedSize : (legacyRoute || hasClassicDraft() ? 300 : 450));
   universe = isBench && window.u ? window.u : Universe.new(n, n);
+  const memoryGiB=Number(navigator.deviceMemory)||0;
+  universe.set_undo_budget_mib(memoryGiB>=8 ? 64 : memoryGiB>=4 ? 32 : 16);
   width = universe.width();
   height = universe.height();
   canvas.height = height * Math.ceil(window.devicePixelRatio);
@@ -118,7 +120,7 @@ async function initialize() {
   const restored = !isBench && (prepared ? attachWorld(universe, prepared) : installDraft(universe));
   // Mount after the saved world is loaded so the controls reflect its state.
   mountApp();
-  if (!isBench) installInput(canvas,universe,fluid,markDataChanged);
+  if (!isBench) installInput(canvas,universe,fluid,markDataChanged,checkpoint);
   document.getElementById("world-stage").addEventListener("touchmove", e => {
     if (e.cancelable) e.preventDefault();
   });
@@ -171,11 +173,17 @@ function reset() {
 
 // Each clear temporarily starts a new graph segment but keeps the date.
 const clearedHistory=new Map();
+function checkpoint() {
+  const id=universe.push_undo();
+  for(const key of clearedHistory.keys()) {
+    if(!universe.has_undo(key)) clearedHistory.delete(key);
+  }
+  return id;
+}
 function clearCanvas() {
   if (!universe) return;
-  const id=universe.push_undo();
+  const id=checkpoint();
   clearedHistory.set(id,observationHistory());
-  if(clearedHistory.size>50)clearedHistory.delete(clearedHistory.keys().next().value);
   reset();
   clearObservation(universe);
 }

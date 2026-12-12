@@ -40,7 +40,7 @@ jobs:
       - name: Compare generous and original eco profiles in sealed scenarios
         run: cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
       - name: Rust ecology unit tests
-        run: cargo test --manifest-path crate/Cargo.toml --lib
+        run: cargo test --manifest-path crate/Cargo.toml --lib -- --show-output
       - name: Compare inert particle dispatch on the same runner
         run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
       - name: Compare four-day ecology across seeded basins
@@ -116,6 +116,7 @@ jobs:
               if(await page.evaluate(()=>window.u.simulation_ticks()!==9599||window.u.species_at(60,60)!==window.species.Stone))throw Error('Clear could not be undone');
 
 
+              await require('./tests/undo-budget.cjs')(page);
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);
               if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');
