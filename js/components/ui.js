@@ -22,6 +22,7 @@ import { elementInfo } from "../element-info";
 import { getLanguage, saveLanguage } from "../language";
 
 window.species = Species;
+const watchableSpot = id => [Species.Seed,Species.Plant,Species.Fungus,Species.Soil,Species.Mite,Species.Predator,Species.TreeSeed].includes(id);
 let pallette_data = pallette();
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 
@@ -95,6 +96,7 @@ class Index extends React.Component {
       dataSummary: null,
       language: getLanguage(),
       spot: null,
+      inspectMode: false,
     };
     this.spotPoint = null;
     this.spotStamp = 0;
@@ -118,7 +120,7 @@ class Index extends React.Component {
   };
 
   // Diagnose the cell under the pointer with data straight from the engine.
-  probeSpot = (event) => {
+  probeSpot = (event,force=false) => {
     const canvas = document.getElementById("sand-canvas");
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -129,25 +131,31 @@ class Index extends React.Component {
     const y = Math.max(0, Math.min(Math.floor(((pointer.clientY - rect.top) * height) / rect.height), height - 1));
     this.spotPoint = { x, y };
     const now = performance.now();
-    if (now - this.spotStamp < 200) return;
+    if (!force && now - this.spotStamp < 200) return;
     this.spotStamp = now;
     this.reportSpot();
   };
 
   clearSpot = () => {
+    if (this.state.inspectMode) return;
     this.spotPoint = null;
     if (this.state.spot) this.setState({ spot: null });
   };
 
   reportSpot = () => {
     const point = this.spotPoint;
-    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil, Species.Mite, Species.Predator, Species.TreeSeed];
-    if (!point || !watched.includes(this.state.selectedElement)) {
+    if (!point || !watchableSpot(this.state.selectedElement)) {
       if (this.state.spot) this.setState({ spot: null });
       return;
     }
     this.setState({ spot: { x: point.x, y: point.y, report: universe.spot_report(point.x, point.y) } });
   };
+
+  chooseElement=id=>this.setState(state=>({selectedElement:id,inspectMode:state.inspectMode&&watchableSpot(id)}),this.reportSpot);
+
+  toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
+    if (!this.state.inspectMode) this.clearSpot();
+  });
 
   componentDidMount() {
     this.updateEcologyLayout();
@@ -726,12 +734,15 @@ class Index extends React.Component {
         </div>
         {inlineData ? ecologyPanel : <>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }, this.reportSpot), language))}
+          {names.map((name) => ElementButton(name, selectedElement, this.chooseElement, language))}
           {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
+          {watchableSpot(selectedElement)&&<button type="button" className="element-inspect" aria-pressed={this.state.inspectMode} onClick={this.toggleInspect}>
+            {this.state.inspectMode?t("Inspecting: tap a spot","观察中：点画布看读数"):t("Inspect without drawing","观察（不绘制）")}
+          </button>}
           {this.renderDiagnosis(t)}
         </section>
 

@@ -154,6 +154,29 @@ jobs:
               if (!(await mobile.evaluate(() => window.testPaintCalls.some(([x,y]) => Math.abs(x-225)<4 && Math.abs(y-225)<4)))) throw Error('Mobile touch drawing failed');
               await mobile.locator('.language-toggle').tap();
               if ((await mobile.locator('.element-button.selected').innerText()).trim() !== '墙') throw Error('Mobile language switch failed');
+              // A real mobile tap in read-only mode must inspect but not
+              // paint, start wind, or create an undo checkpoint.
+              await mobile.locator('[data-species=Plant]').tap();
+              await mobile.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();window.UI.pause();
+                u.paint(225,226,1,s.Soil);
+                u.paint(225,225,1,s.Plant);
+                window.testPaintCalls.length=0;
+              });
+              await mobile.locator('.element-inspect').tap();
+              const grassCanvas=await mobile.locator('#sand-canvas').boundingBox();
+              const tapCell=async(x,y)=>mobile.touchscreen.tap(
+                grassCanvas.x+grassCanvas.width*(x+.5)/450,
+                grassCanvas.y+grassCanvas.height*(y+.5)/450);
+              await tapCell(225,225);
+              await mobile.waitForFunction(()=>/根边可取水 0/.test(document.querySelector('.element-diagnosis')?.textContent));
+              await tapCell(270,230);
+              await mobile.waitForFunction(()=>window.UI.state.spot?.x===270);
+              if(await mobile.evaluate(()=>window.testPaintCalls.length!==0||window.u.species_at(270,230)!==window.species.Empty))throw Error('Read-only inspection painted a cell');
+              await mobile.locator('.element-inspect').tap();
+              await tapCell(270,230);
+              await mobile.waitForFunction(()=>window.u.species_at(270,230)===window.species.Plant);
               await mobile.close();
               // A new HTML build must never fetch the mutable old stylesheet URL.
               const layoutPage = await browser.newPage({ viewport:{width:390,height:700}, locale:'zh-CN', hasTouch:true, isMobile:true });

@@ -50,7 +50,7 @@ export function installDraft(universe) {
       dirty = false;
     } catch (error) { console.warn("Draft save:", error); }
   }
-  document.getElementById("sand-canvas").addEventListener("pointerdown", () => { edited = true; dirty = true; }, true);
+  document.getElementById("sand-canvas").addEventListener("pointerdown", () => { if (!window.UI?.state.inspectMode) { edited = true; dirty = true; } }, true);
   document.addEventListener("pointerup", () => { if (dirty) setTimeout(() => save(), 80); }, true);
   document.getElementById("ui").addEventListener("click", () => { if (edited) dirty = true; }, true);
   setInterval(() => { if (!document.hidden) save(edited && !window.paused); }, 5000);

@@ -306,10 +306,11 @@ export function attachWorld(u, snapshot) {
   window.stopboot = true;
   window.paused = true;
   const canvas = document.getElementById("sand-canvas");
-  canvas.addEventListener("pointerdown", mark, true);
-  canvas.addEventListener("pointerup", () => { mark(); setTimeout(autoSave, 80); }, true);
-  canvas.addEventListener("pointercancel", mark, true);
-  document.getElementById("ui").addEventListener("click", mark, true);
+  const markDrawing=()=>{if(!window.UI?.state.inspectMode)mark();};
+  canvas.addEventListener("pointerdown", markDrawing, true);
+  canvas.addEventListener("pointerup", () => { if(!window.UI?.state.inspectMode){mark();setTimeout(autoSave,80);} }, true);
+  canvas.addEventListener("pointercancel", markDrawing, true);
+  document.getElementById("ui").addEventListener("click", event=>{if(!event.target.closest?.(".element-inspect"))mark();},true);
   document.addEventListener("paste", mark, true);
   document.addEventListener("keydown", mark, true);
   timer = setInterval(() => { if (!document.hidden) autoSave(); }, 5000);

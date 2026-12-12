@@ -34,6 +34,7 @@ let lastHeat = 0;
 
 canvas.addEventListener("mousedown", (event) => {
   event.preventDefault();
+  if (window.UI?.state.inspectMode) {window.UI.probeSpot(event,true);return;}
   if (window.UI) universe.push_undo();
   painting = true;
   clearInterval(repeat);
@@ -62,6 +63,11 @@ canvas.addEventListener("mouseleave", (event) => {
 });
 
 canvas.addEventListener("touchstart", (event) => {
+  if (window.UI?.state.inspectMode) {
+    if (event.cancelable) event.preventDefault();
+    window.UI.probeSpot(event,true);
+    return;
+  }
   if (window.UI) universe.push_undo();
   if (event.cancelable) {
     event.preventDefault();
@@ -134,7 +140,7 @@ const handleTouches = (event) => {
 };
 
 const paint = (event) => {
-  if (!painting) {
+  if (window.UI?.state.inspectMode || !painting) {
     return;
   }
   const boundingRect = canvas.getBoundingClientRect();

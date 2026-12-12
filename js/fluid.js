@@ -951,11 +951,13 @@ function startFluid({ universe }) {
   );
 
   sandCanvas.addEventListener("mousedown", () => {
+    if (window.UI?.state.inspectMode) return;
     pointers[0].down = true;
     pointers[0].color = fluidColor;
   });
 
   sandCanvas.addEventListener("touchstart", (e) => {
+    if (window.UI?.state.inspectMode) return;
     if (e.cancelable) {
       e.preventDefault();
     }
