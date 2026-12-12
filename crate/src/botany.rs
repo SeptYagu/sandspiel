@@ -232,29 +232,39 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i);return;}
-            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..6)==0 {
-                // Grow upward first, then branch into an unoccupied side.
-                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
-                if let Some(j)=target {
-                    // Some mature shoots disperse seeds instead of a branch.
-                    // Short autumn days favour seed production over new shoots.
-                    let seed_chance=(if season==super::climate::Season::Autumn{2}else{4})
+            if suitable&&lit&&e>=65&&n>0 {
+                // A mature, hydrated shoot releases seeds through a free
+                // gap even if every cardinal branch slot is occupied.
+                // Reproduction consumes the same real water/mineral units
+                // as a new shoot; it does not duplicate reserves.
+                let mature=matches!(stage,Stage::Mature|Stage::Old);
+                let release=if mature&&a>0&&e>=72 {
+                    let spots=[(x.checked_sub(1),y.checked_sub(1)),(Some(x+1),y.checked_sub(1)),
+                               (x.checked_sub(1),Some(y)),(Some(x+1),Some(y)),
+                               (Some(x),y.checked_sub(1))];
+                    let free=spots.iter().filter_map(|&(x,y)|match (x,y) {
+                        (Some(x),Some(y)) if x<w&&y<h=>Some(x*h+y),_=>None
+                    }).find(|&j|u.cells[j].species==Species::Empty);
+                    let rate=if season==super::climate::Season::Autumn {12}else{24}
                         * if matches!(stage,Stage::Old){2}else{1};
-                    let mature=matches!(stage,Stage::Mature|Stage::Old);
-                    let species=if mature&&e>=85&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
-                    n-=1;e-=30;
-                    // The new shoot carries one unit of the parent's water so
-                    // it does not start out already desiccated.
-                    let mut w=0;
-                    if a>0 {a-=1;w=1;}
-                    // Shoots share the founder's age. Only a new seed
-                    // begins a distinct cohort; growing a branch is not rejuvenation.
-                    if species==Species::Plant {u.birth[j]=u.birth[i];} else {
-                        lifecycle::born(u,j);
-                        #[cfg(test)] { u.test_herb_seed_births+=1; }
-                    }
-                    u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                    if free.is_some()&&u.rng.gen_range(0..rate)==0 {free}else{None}
+                }else{None};
+                if let Some(j)=release {
+                    n-=1;a-=1;e-=30;
+                    lifecycle::born(u,j);
+                    u.cells[j]=new_cell(Species::Seed,30,pack(1,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
+                    #[cfg(test)] { u.test_herb_seed_births+=1; }
+                }else if u.rng.gen_range(0..6)==0 {
+                    // Branching still shares the founder's age.
+                    let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+                    if let Some(j)=target {
+                        n-=1;e-=30;
+                        let w=if a>0 {a-=1;1}else{0};
+                        u.birth[j]=u.birth[i];
+                        u.cells[j]=new_cell(Species::Plant,30,pack(w,0),u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;
+                    }
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
@@ -605,6 +615,35 @@ mod tests {    use super::*;
         step_cell(&mut u,2,2,100);
         assert_eq!(u.cells[11].species,Species::Organic);
         assert_eq!(u.cells[i].species,Species::Organic);
+        assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn hydrated_mature_shoot_can_seed_through_a_gap_without_leaking() {
+        let mut u=Universe::new(5,5);
+        let i=u.get_index(2,2);
+        let diagonal=u.get_index(1,1);
+        for (x,y) in [(1,2),(2,1),(3,2),(3,1)] {
+            let j=u.get_index(x,y);
+            u.cells[j]=new_cell(Species::Wall,0,0,0);
+        }
+        u.cells[i]=new_cell(Species::Plant,82,pack(1,1),0);
+        lifecycle::born(&mut u,i);
+        u.restore_simulation_ticks(8);
+        let before=totals(&u);
+        for seed in 1..=256 {
+            u.rng=super::super::SimulationRandom::new(seed);
+            step_cell(&mut u,2,2,100);
+        }
+        assert_eq!(u.cells[diagonal].species,Species::Empty);
+        u.restore_simulation_ticks(5*lifecycle::TICKS_PER_PHASE+8);
+        for seed in 1..=256 {
+            u.rng=super::super::SimulationRandom::new(seed);
+            step_cell(&mut u,2,2,100);
+            if u.cells[diagonal].species==Species::Seed {break;}
+        }
+        assert_eq!(u.cells[diagonal].species,Species::Seed);
+        assert_eq!(u.test_herb_seed_births,1);
         assert_eq!(totals(&u),before);
     }
 
