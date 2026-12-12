@@ -62,29 +62,38 @@ pub fn ambient_at(y: usize, h: usize) -> i16 {
     8 + (12 * y / (h - 1)) as i16
 }
 
-/// Light attenuation for one cell of a column. The simulation and the panel
-/// diagnosis both use this function so the displayed light cannot drift away
-/// from the light the plants actually receive.
-pub fn shade(light: u8, s: Species) -> u8 {
-    match s {
-        Species::Empty | Species::Gas | Species::Steam => light,
-        Species::Cloud | Species::Plant => light.saturating_sub(18),
-        Species::TreeLeaf => light.saturating_sub(24),
-        Species::TreeSeed => light.saturating_sub(8),
-        Species::Seed | Species::Fungus | Species::Organic => light.saturating_sub(8),
-        _ => 0,
+/// Keep fractional light until a consumer needs whole percentages.
+/// The 1% loss per fungal cell must not round to zero in dim conditions.
+#[derive(Clone,Copy)]
+pub struct Sunlight(u32);
+impl Sunlight {
+    pub fn new(percent:u8)->Self { Self((percent as u32)<<16) }
+    pub fn percent(self)->u8 { ((self.0+32768)>>16) as u8 }
+    pub fn shade(&mut self, material:Species) {
+        let loss=match material {
+            Species::Empty | Species::Gas | Species::Steam => return,
+            Species::Fungus => {
+                self.0=(self.0*99+50)/100;
+                return;
+            }
+            Species::Cloud | Species::Plant => 18,
+            Species::TreeLeaf => 24,
+            Species::TreeSeed | Species::Seed | Species::Organic => 8,
+            _ => 100,
+        };
+        self.0=self.0.saturating_sub(loss<<16);
     }
 }
 
 /// Sunlight reaching one cell, walking down the column with the same rules.
 pub fn light_at(u: &Universe, x: usize, y: usize) -> u8 {
     let h = u.height as usize;
-    let mut light = daylight(u.simulation_ticks);
+    let mut light = Sunlight::new(daylight(u.simulation_ticks));
     for yy in 0..y.min(h) {
-        light = shade(light, u.cells[x * h + yy].species);
-        if light == 0 { return 0; }
+        light.shade(u.cells[x * h + yy].species);
+        if light.0 == 0 { return 0; }
     }
-    light
+    light.percent()
 }
 
 pub fn step(u: &mut Universe) {
@@ -93,8 +102,9 @@ pub fn step(u: &mut Universe) {
     let sun=daylight(u.simulation_ticks);
     let season=season_at(u.simulation_ticks);
     for x in 0..w {
-        let mut light: u8 = sun;
+        let mut column=Sunlight::new(sun);
         for y in 0..h {
+            let light=column.percent();
             let i = x*h+y;
             let species = u.cells[i].species;
             match species {
@@ -212,7 +222,7 @@ pub fn step(u: &mut Universe) {
             }
             // Use the post-update material, including litter and changing
             // cloud droplets, just like the light field and spot probe.
-            light = shade(light, u.cells[i].species);
+            column.shade(u.cells[i].species);
         }
     }
 }
@@ -223,6 +233,25 @@ mod tests {
     use super::super::{Cell, Wind};
     fn cell(s: Species) -> Cell { Cell { species:s, ra:111, rb:0, clock:0 } }
     fn count(u: &Universe, s: Species) -> usize { u.cells.iter().filter(|c| c.species == s).count() }
+
+    #[test]
+    fn fungus_transmits_ninety_nine_percent_per_layer() {
+        let mut u=Universe::new(1,450);
+        for c in &mut u.cells { *c=cell(Species::Fungus); }
+        for (tick,sun) in [(0,100.0f64),(2000,50.0),(4800,0.0)] {
+            u.simulation_ticks=tick;
+            let field=u.light_field();
+            for y in [0usize,1,10,13,50,100,200,300,449] {
+                let expected=(sun*0.99f64.powi(y as i32)).round() as u8;
+                assert_eq!(field[y],expected,"tick {tick}, depth {y}");
+                assert_eq!(u.spot_report(0,y as i32)[1],expected as i32);
+            }
+        }
+        u.simulation_ticks=0;
+        u.cells[13]=cell(Species::Stone);
+        assert_eq!(u.light_field()[14],0);
+        assert_eq!(light_at(&u,0,449),0);
+    }
 
     #[test]
     fn litter_transmits_light_to_a_germinating_seed() {

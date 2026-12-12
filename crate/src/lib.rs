@@ -333,10 +333,10 @@ impl Universe {
         let sun=self.daylight();
         let mut field=Vec::with_capacity(self.cells.len());
         for column in self.cells.chunks_exact(h) {
-            let mut light=sun;
+            let mut light=climate::Sunlight::new(sun);
             for cell in column {
-                field.push(light);
-                light=climate::shade(light,cell.species);
+                field.push(light.percent());
+                light.shade(cell.species);
             }
         }
         field
@@ -870,7 +870,13 @@ impl Universe {
         if wy < -threshold {
             dy = -1;
         }
-        if (dx != 0 || dy != 0) && api.get(dx, dy).species == Species::Empty {
+        if dx==0 && dy==0 { return; }
+        let target=api.get(dx,dy).species;
+        if target==Species::Fungus && matches!(cell.species,Species::Water|Species::Gas|Species::Steam|Species::Cloud|Species::Oil) {
+            species::permeate(&mut api,cell,dx,dy);
+            return;
+        }
+        if target == Species::Empty {
             if dy == -1
                 && api.get(dx, -2).species == Species::Empty
                 && (cell.species == Species::Sand

@@ -165,6 +165,49 @@ pub fn seasonal_world() -> Scenario {
 mod tests {
     use super::*;
 
+    #[test]
+    fn porous_fungi_pass_fluids_and_yield_to_falling_particles() {
+        use super::super::SandApi;
+        use super::Species::*;
+        for material in [Water,Steam,Oil,Sand,Soil,Organic,Stone,Dust,Seed,TreeSeed] {
+            let mut s=Scenario::new(1,4);
+            let (src,dst)=if material==Steam {(2,0)}else{(0,2)};
+            s.set(0,src,material);
+            s.set_with(0,1,Fungus,53,botany::pack(2,4));
+            s.u.birth[1]=17;
+            s.u.temperatures[1]=23;
+            s.set(0,3,Wall);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let particle=s.u.cells[src];
+            particle.update(SandApi{x:0,y:src as i32,universe:&mut s.u});
+            let pass=matches!(material,Water|Steam|Oil);
+            let tuft=if pass {1}else{src};
+            assert_eq!(s.u.cells[if pass {dst}else{1}].species,material);
+            let c=s.u.cells[tuft];
+            assert_eq!((c.species,c.ra,c.rb),(Fungus,53,botany::pack(2,4)));
+            assert_eq!((s.u.birth[tuft],s.u.temperatures[tuft]),(17,23));
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+        }
+    }
+
+    #[test]
+    fn rain_moves_through_thick_fungi_but_not_the_floor() {
+        let mut s=Scenario::new(1,6);
+        s.set(0,0,Species::Water);
+        for y in 1..5 {
+            s.set_with(0,y,Species::Fungus,48,botany::pack(1,3));
+            s.u.birth[y]=y as u16;
+        }
+        s.set(0,5,Species::Wall);
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
+        s.run(5);
+        assert_eq!(s.u.cells[4].species,Species::Water);
+        assert_eq!(s.u.cells[5].species,Species::Wall);
+        assert_eq!(s.count(Species::Fungus),4);
+        assert_eq!(&s.u.birth[..4],&[1,2,3,4]);
+        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+    }
+
     /// Re-arrange neither food nor water between paired trials. Check
     /// encounter, capture and death totals separately, and avoid treating
     /// multiple detections of the same prey as births.
@@ -496,7 +539,9 @@ mod tests {
             assert_eq!(sum[5], 0, "vapor appeared without water");
             assert_eq!(sum[0], 0, "cloud appeared without water");
             assert_eq!(sum[4], 0, "rain appeared without water");
-            assert_eq!(sum[1], 0, "humid air appeared without water");
+            // A station has no reading before the first weather pass.
+            let expected=if s.u.simulation_ticks()<super::super::weather::INTERVAL {-1}else{0};
+            assert_eq!(sum[1], expected, "dry surface humidity at tick {}",s.u.simulation_ticks());
         }
     }
 

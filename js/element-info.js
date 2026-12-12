@@ -7,7 +7,7 @@ export const elementInfo = {
   Gas: { zh: "气体", category: "Environment", description: "A mobile, highly flammable gas.", detail: "易流动、可燃的气体。" },
   Wood: { zh: "木材", category: "Life", description: "A sturdy material that burns and can be broken down by organisms.", detail: "坚固的有机物，可以燃烧，也可被生物分解。" },
   Plant: { zh: "植物", category: "Life", description: "Draws soil water and nutrients through its base tissue, grows toward light, transpires vapor and turns to litter when it dries out or loses contact with rooted tissue.", detail: "通过基部组织从土壤吸水吸肥，向光生长、蒸腾水汽；缺水或与根基断开时会变成有机质。" },
-  Fungus: { zh: "真菌", category: "Life", description: "Absorbs moisture from damp soil or litter, rots wood into litter and spreads only where there is substrate left. Dries out and dies in drought; mites graze it.", detail: "从潮湿土壤或落叶中吸水，把木材分解为落叶，只在还有底物处扩张；干旱会失水枯死，螨虫取食菌体，可作为自然抑制手段。" },
+  Fungus: { zh: "真菌", category: "Life", description: "Decomposes damp litter and wood. Water and vapor seep through, animals can push it aside, and each layer blocks 1% of incoming light. Mites graze it.", detail: "分解湿落叶和木材，供螨虫取食。菌层可透水透气，能被挤开，每层遮挡 1% 的入射光。" },
   TreeSeed: { zh: "树种", category: "Life", description: "Sow in moist fertile soil. Roots absorb reserves; leaves need sunlight.", detail: "播在湿润肥沃的土壤上；树根吸水吸肥，树叶需要光照。"},
   TreeRoot: { zh: "树根", category: "Life", description: "Anchors woody plants and takes up stored water and minerals.", detail: "固定树体，吸收土内水和养分。"},
   TreeStem: { zh: "树干", category: "Life", description: "Connects roots to the crown and moves resources.", detail: "连接树根和树冠，输送储备。"},

@@ -91,12 +91,25 @@ impl Species {
     }
 }
 
+// A thin mat lets fluid through an open pore. In a thicker mat the
+// moving cell displaces one tuft at a time. Never probe beyond the
+// adjacent tuft and its exit, or overwrite a second occupied cell.
+pub(super) fn permeate(api: &mut SandApi, cell: Cell, dx: i32, dy: i32) {
+    if api.get(dx*2,dy*2).species==Species::Empty {
+        api.move_to(dx*2,dy*2,cell,false);
+    } else {
+        api.move_to(dx,dy,cell,true);
+    }
+}
+
 pub fn update_sand(cell: Cell, mut api: SandApi) {
     let dx = api.rand_dir_2();
 
     let nbr = api.get(0, 1);
     if nbr.species == Species::Empty {
         api.move_to(0, 1, cell, false);
+    } else if nbr.species == Species::Fungus {
+        api.move_to(0, 1, cell, true);
     } else if api.get(dx, 1).species == Species::Empty {
         api.move_to(dx, 1, cell, false);
     } else if nbr.species == Species::Water
@@ -114,7 +127,7 @@ pub fn update_sand(cell: Cell, mut api: SandApi) {
 
 pub fn update_soil(cell: Cell, mut api: SandApi) {
     let below = api.get(0, 1).species;
-    if matches!(below, Species::Empty | Species::Water | Species::Steam | Species::Cloud) {
+    if matches!(below, Species::Empty | Species::Water | Species::Steam | Species::Cloud | Species::Fungus) {
         api.move_to(0, 1, cell, true);
     } else if cell.rb == 0 {
         let dx = api.rand_dir_2();
@@ -123,8 +136,10 @@ pub fn update_soil(cell: Cell, mut api: SandApi) {
 }
 
 pub fn update_organic(cell: Cell, mut api: SandApi) {
-    // Litter settles on a surface; decomposition is handled by soil::step.
-    if api.get(0, 1).species == Species::Empty { api.move_to(0, 1, cell, false); }
+    // Litter can settle through loose mycelium to the soil below.
+    if matches!(api.get(0,1).species,Species::Empty|Species::Fungus) {
+        api.move_to(0,1,cell,true);
+    }
 }
 
 pub fn update_dust(cell: Cell, mut api: SandApi) {
@@ -154,7 +169,7 @@ pub fn update_dust(cell: Cell, mut api: SandApi) {
     let nbr = api.get(0, 1);
     if nbr.species == Species::Empty {
         api.move_to(0, 1, cell, false);
-    } else if nbr.species == Species::Water {
+    } else if matches!(nbr.species, Species::Water | Species::Fungus) {
         api.move_to(0, 1, cell, true);
     } else if api.get(dx, 1).species == Species::Empty {
         api.move_to(dx, 1, cell, false);
@@ -187,7 +202,8 @@ pub fn update_stone(cell: Cell, mut api: SandApi) {
     let nbr_species = nbr.species;
     if nbr_species == Species::Empty {
         api.move_to(0, 1, cell, false);
-    } else if nbr_species == Species::Water
+    } else if nbr_species == Species::Fungus
+        || nbr_species == Species::Water
         || nbr_species == Species::Gas
         || nbr_species == Species::Steam
         || nbr_species == Species::Cloud
@@ -204,7 +220,10 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
     let mut dx = api.rand_dir();
     let below = api.get(0, 1);
     let dx1 = api.get(dx, 1);
-    // let mut dx0 = api.get(dx, 0);
+    if below.species==Species::Fungus {
+        permeate(&mut api,cell,0,1);
+        return;
+    }
     //fall down
     if matches!(below.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
         let mut ra = cell.ra;
@@ -228,7 +247,9 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
     let dx0 = api.get(dx, 0);
     let dxd = api.get(dx * 2, 0);
 
-    if dx0.species == Species::Empty && dxd.species == Species::Empty {
+    if dx0.species==Species::Fungus && matches!(dxd.species,Species::Empty|Species::Fungus) {
+        permeate(&mut api,cell,dx,0);
+    } else if dx0.species == Species::Empty && dxd.species == Species::Empty {
         // scoot double
         api.move_to(2 * dx, 0, Cell { rb: 6, ..cell }, true);
         let (dx, dy) = api.rand_vec_8();
@@ -263,6 +284,8 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
                 )
             }
         }
+    } else if api.get(-dx,0).species==Species::Fungus && matches!(api.get(-2*dx,0).species,Species::Empty|Species::Fungus) {
+        permeate(&mut api,cell,-dx,0);
     } else if cell.rb == 0 {
         if api.get(-dx, 0).species == Species::Empty {
             // bump
@@ -378,7 +401,10 @@ pub fn update_oil(cell: Cell, mut api: SandApi) {
         return;
     }
 
-    if api.get(0, 1).species == Species::Empty {
+    let below=api.get(0, 1).species;
+    if below==Species::Fungus {
+        permeate(&mut api,new_cell,0,1);
+    } else if below==Species::Empty {
         api.move_to(0, 1, new_cell, false);
     } else if api.get(dx, 1).species == Species::Empty {
         api.move_to(dx, 1, new_cell, false);
@@ -395,6 +421,10 @@ pub fn update_oil(cell: Cell, mut api: SandApi) {
 
 pub fn update_steam(cell: Cell, mut api: SandApi) {
     let dx = api.rand_dir_2();
+    if api.get(0,-1).species==Species::Fungus {
+        permeate(&mut api,cell,0,-1);
+        return;
+    }
     // Evaporated moisture lingers in the boundary layer and drifts sideways
     // before it climbs; hot steam from fire keeps rising at full speed. Without
     // this the plume leaves the ground block within a few ticks and the surface
@@ -431,6 +461,10 @@ pub fn update_gas(cell: Cell, mut api: SandApi) {
     let (dx, dy) = api.rand_vec();
 
     let nbr = api.get(dx, dy);
+    if nbr.species==Species::Fungus {
+        permeate(&mut api,cell,dx,dy);
+        return;
+    }
     // api.set_fluid(Wind {
     //     dx: 0,
     //     dy: 0,
@@ -811,7 +845,7 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
 
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
-    if below==Species::Empty { api.move_to(0,1,cell,false); }
+    if matches!(below,Species::Empty|Species::Fungus) { api.move_to(0,1,cell,true); }
     else if below==Species::Water {
         // Seeds are buoyant: a submerged seed rises to the surface instead of
         // sinking below a light-blocking water layer where it can never sprout.

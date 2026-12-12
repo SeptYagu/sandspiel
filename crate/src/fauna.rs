@@ -25,7 +25,7 @@ fn species(u:&Universe,x:i32,y:i32)->Species {
 }
 const ADJ:[(i32,i32);8]=[(0,1),(-1,0),(1,0),(0,-1),(-1,1),(1,1),(-1,-1),(1,-1)];
 fn safe(u:&Universe,x:i32,y:i32)->bool {
-    index(u,x,y).map_or(false,|i|u.cells[i].species==Species::Empty&&u.temperatures[i]>=0&&u.temperatures[i]<=45&&
+    index(u,x,y).map_or(false,|i|matches!(u.cells[i].species,Species::Empty|Species::Fungus)&&u.temperatures[i]>=0&&u.temperatures[i]<=45&&
         !ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))))
 }
 fn support(u:&Universe,x:i32,y:i32)->bool {
@@ -91,13 +91,22 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     u.temperatures[j]=u.temperatures[i];
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
+    let displace=u.cells[j].species==Species::Fungus;
+    debug_assert!(displace||u.cells[j].species==Species::Empty);
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
-        trial.transfer(i, j, false);
+        trial.transfer(i, j, displace);
     }
-    u.cells[j]=u.cells[i];u.cells[j].clock=u.generation.wrapping_add(1);
-    u.cells[i]=EMPTY_CELL;u.temperatures.swap(i,j);
-    u.birth[j]=u.birth[i];lifecycle::clear(u,i);
+    u.cells.swap(i,j);
+    u.birth.swap(i,j);
+    u.temperatures.swap(i,j);
+    u.cells[j].clock=u.generation.wrapping_add(1);
+    if displace {
+        u.cells[i].clock=u.generation.wrapping_add(1);
+    } else {
+        u.cells[i]=EMPTY_CELL;
+        lifecycle::clear(u,i);
+    }
 }
 fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let mut best=None;let mut d=99;
@@ -237,8 +246,9 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     }
     let a=u.cells[i];
     if matches!(stage,Stage::Mature)&&t>=5&&t<=40&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{3}else{8})==0 {
+        // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
-            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).next() {reproduce(u,i,j);return;}
+            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
     }
     if safe(u,x,y+1)&&!support(u,x,y) {
         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
@@ -290,6 +300,25 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn moving_through_fungi_keeps_both_ages_and_reserves() {
+        let mut u=Universe::new(4,1);
+        u.cells[0]=cell(Species::Predator,65,pack(1,0),0);
+        u.cells[1]=cell(Species::Fungus,54,pack(2,4),0);
+        u.cells[2]=cell(Species::Mite,65,0,0);
+        u.temperatures[0]=18;u.temperatures[1]=22;
+        u.birth[0]=7;u.birth[1]=3;
+        let before=totals(&u);
+        let j=hunt_step(&u,0,0,0).unwrap();
+        assert_eq!(j,1);
+        move_to(&mut u,0,j);
+        assert_eq!((u.cells[0].species,u.cells[0].ra,u.cells[0].rb),(Species::Fungus,54,pack(2,4)));
+        assert_eq!(u.cells[1].species,Species::Predator);
+        assert_eq!(&u.birth[..2],&[3,7]);
+        assert_eq!(&u.temperatures[..2],&[22,18]);
+        assert_eq!(totals(&u),before);
+    }
+
     #[test]
     fn experimental_grazing_bite_leaves_living_foliage_and_conserves_reserves() {
         let mut u=Universe::new(4,1);

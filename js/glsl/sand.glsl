@@ -122,11 +122,12 @@ void main() {
     saturation = 0.4 + data.b;
     lightness = 0.9;
   } else if (type == 18) { // fungus
-    hue = (data.g * 0.15) - 0.1;
-    saturation = (data.g * 0.8) - 0.05;
-
-    // (data.g * 0.00);
-    lightness = 1.5 - (data.g * 0.2);
+    // Static flecks break up the solid white mat without animated noise.
+    float fleck = random(floor(textCoord * 1024.));
+    float vigor = clamp(data.g * 2.55, 0., 1.);
+    hue = 0.085 + 0.03 * vigor;
+    saturation = 0.12 + 0.23 * (1. - vigor);
+    lightness = 0.56 + 0.23 * vigor + 0.18 * fleck;
   } else if (type == 19) { // seed/flower
 
     hue = fract(fract(data.b * 2.) * 0.5) - 0.3;

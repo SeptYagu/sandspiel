@@ -103,9 +103,9 @@ const Info = () => {
       <h4>Plant </h4>
       Thrives in wet enviroments.
       <h4>Fungus </h4>
-      Spreads over everything.
+      Decomposes damp litter and wood. Water and vapor pass through. Each layer blocks 1% of incoming light.
       <h4>Seed </h4>
-      Grows on sand, plant, and fungus.
+      Settles through loose fungus and sprouts in light on moist fertile soil.
       <h4>Fire </h4>
       Hot!
       <h4>Lava </h4>
