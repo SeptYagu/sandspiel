@@ -215,12 +215,13 @@ mod tests {
         const W:usize=40;
         const H:usize=26;
         for seed in [16u32,73,191] {
-            for (wet,stride,bite_size_food) in [(0u8,1,false),(2,1,false),(6,1,false),
-                                                (6,2,false),(6,4,false),(6,8,false),
-                                                (6,1,true),(6,4,true),(6,8,true)] {
+            for (wet,stride,bite_size_food,partial) in [
+                (0u8,1,false,false),(2,1,false,false),(6,1,false,false),(6,1,true,false),
+                (6,4,true,false),(6,8,true,false),(6,1,true,true),(6,4,true,true),(6,8,true,true)] {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_animal_cost_stride=stride;
+                s.u.test_partial_leaf_grazing=partial;
                 for x in 0..W {s.set(x,H-1,Species::Wall);}
                 s.soil(0,19,W,H-1,wet,7);
                 for x in [4,8,12,16,20,24,28,32,36] {s.set(x,18,Species::Seed);}
@@ -262,7 +263,7 @@ mod tests {
                     }
                 }
                 if wet==0 {assert!(series.iter().all(|row|row[0]==0),"plants grew without a water source");}
-                println!("CALIBRATE seed={seed} soil_water={wet} energy_charge_stride={stride} initial_shoots={bite_size_food} state=[plant,seed,fungus,mite,predator] {series:?} day1_quarters={early_fauna:?}");
+                println!("CALIBRATE seed={seed} soil_water={wet} energy_charge_stride={stride} initial_shoots={bite_size_food} partial={partial} state=[plant,seed,fungus,mite,predator] {series:?} day1_quarters={early_fauna:?}");
             }
         }
     }

@@ -43,6 +43,19 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
         let metric=if a.species==Species::Predator {1}else{0};
         u.test_fauna_tally[metric]+=1;
     }
+    #[cfg(test)]
+    if u.test_partial_leaf_grazing&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46 {
+        // One tile is a patch of foliage. Take a finite bite from its
+        // real reserves, preserving its structural mineral and its age.
+        let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
+        let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+        let bite=24;
+        u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
+        u.cells[i].ra=a.ra.saturating_add(bite).min(100);
+        u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
+        u.cells[j].ra=b.ra-bite;
+        return;
+    }
     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
     let take_w=bw.min(MAX_WATER-water(a.rb));
     let take_n=bn.min(MAX_RESERVE-nutrient(a.rb));
@@ -253,6 +266,22 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn experimental_grazing_bite_leaves_living_foliage_and_conserves_reserves() {
+        let mut u=Universe::new(4,1);
+        u.test_partial_leaf_grazing=true;
+        u.cells[1]=cell(Species::Plant,72,pack(3,4),0);
+        u.cells[2]=cell(Species::Mite,30,pack(1,1),0);
+        lifecycle::born(&mut u,1);
+        let birth=u.birth[1];
+        let before=totals(&u);
+        eat(&mut u,2,1);
+        assert_eq!(u.cells[1],cell(Species::Plant,48,pack(2,3),0));
+        assert_eq!(u.cells[2].ra,54);
+        assert_eq!(u.birth[1],birth);
+        assert_eq!(totals(&u),before);
+    }
+
     #[test]
     fn hunt_routes_around_cover_but_ignores_sealed_prey() {
         let mut u=Universe::new(12,6);

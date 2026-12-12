@@ -127,6 +127,8 @@ pub struct Universe {
     #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
+    test_partial_leaf_grazing: bool,
+    #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
     test_predator_route: bool,
@@ -674,6 +676,8 @@ impl Universe {
             root_queue: Vec::new(),
             #[cfg(test)]
             test_animal_cost_stride:1,
+            #[cfg(test)]
+            test_partial_leaf_grazing:false,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]
