@@ -133,6 +133,10 @@ void main() {
     hue = 0.55;
     saturation = 0.15;
     lightness = 0.85 + noise * 0.07;
+  } else if (type == 21) { // suspended cloud droplets
+    hue = 0.58;
+    saturation = 0.09;
+    lightness = 0.93 + noise * 0.06;
   }
   if (isSnapshot == false) {
     lightness *= (0.975 + snoise2(floor(uv * resolution / dpi)) * 0.025);

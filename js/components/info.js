@@ -87,7 +87,7 @@ const Info = () => {
       <h4>Sand </h4>
       Sinks in water.
       <h4>Water </h4>
-      Flows downhill, freezes at −2°C, boils at 100°C.
+      Flows downhill, freezes at −2°C, boils at 100°C; exposed sunlit surfaces also evaporate.
       <h4>Stone </h4>
       Forms arches, turns into sand under pressure.
       <h4>Ice </h4>
@@ -111,7 +111,9 @@ const Info = () => {
       <h4>Lava </h4>
       Transfers heat and solidifies at 700°C.
       <h4>Steam</h4>
-      Nonflammable water vapor; rises and condenses at 85°C.
+      Hot steam condenses at 85°C; cool evaporated moisture forms clouds in the upper atmosphere.
+      <h4>Cloud</h4>
+      Suspended water droplets drift in the wind and fall as rain; clouds shade the ground.
       <h4>Heat, Cool, Temp</h4>
       Modify or measure local temperature.
       <h4>Acid </h4>

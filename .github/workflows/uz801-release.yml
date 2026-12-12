@@ -30,7 +30,7 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
-      - name: Rust thermal unit tests
+      - name: Rust thermal and water cycle unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Build
         run: pnpm run build
@@ -232,8 +232,34 @@ jobs:
               const b=await thermal.locator('#sand-canvas').boundingBox();
               await thermal.touchscreen.tap(b.x+b.width*100.5/450,b.y+b.height*100.5/450);
               if(!(await thermal.locator('.element-description').innerText()).includes('°C')) throw Error('Temperature probe failed');
+              // Paint an actual cloud, then run the live WASM simulation.
+              if(!await thermal.locator('[data-species=Cloud]').count()) throw Error('Cloud missing from palette');
+              const weather=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();
+                window.UI.pause();
+                u.paint(225,50,1,s.Cloud);
+                let sawCloud=false,sawRain=false,waterCount=0;
+                // Check the full closed world for the original water particle.
+                for(let i=0;i<160;i++){
+                  u.tick();
+                  if(i%8!==7) continue;
+                  for(let x=0;x<450;x++) for(let y=0;y<450;y++){
+                    const v=u.species_at(x,y);
+                    sawCloud ||= v===s.Cloud;
+                    sawRain ||= v===s.Water;
+                  }
+                  if(sawRain)break;
+                }
+                for(let x=0;x<450;x++) for(let y=0;y<450;y++){
+                  const v=u.species_at(x,y);
+                  if([s.Water,s.Ice,s.Steam,s.Cloud].includes(v))waterCount++;
+                }
+                return {sawCloud,sawRain,waterCount};
+              });
+              if(!weather.sawCloud||!weather.sawRain||weather.waterCount!==1) throw Error('Cloud rainfall failed '+JSON.stringify(weather));
               await thermal.close();
-              console.log('Steam, thermal field and touch temperature probe passed');
+              console.log('Steam, thermal field, touch temperature probe and cloud rainfall passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
