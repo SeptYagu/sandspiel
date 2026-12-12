@@ -30,6 +30,8 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
+      - name: Seeded terrain determinism and resource ledger
+        run: node tests/worldgen.mjs && node tests/data-overlay.cjs
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Build
@@ -289,6 +291,14 @@ jobs:
               const b=await thermal.locator('#sand-canvas').boundingBox();
               await thermal.touchscreen.tap(b.x+b.width*200.5/450,b.y+b.height*200.5/450);
               if(await thermal.evaluate(()=>window.u.species_at(200,200))!==await thermal.evaluate(()=>window.species.Wall))throw Error('Overlay intercepted brush');
+              await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.restore_simulation_ticks(0);
+                u.paint(75,75,1,s.Plant);u.paint(75,76,1,s.Seed);u.paint(75,77,1,s.Organic);
+                const values=u.light_field(),h=u.height();
+                const field=[75,76,77,78].map(y=>values[75*h+y]);
+                const probe=[75,76,77,78].map(y=>u.spot_report(75,y)[1]);
+                if(JSON.stringify(field)!==JSON.stringify([100,82,74,66])||field.some((v,i)=>v!==probe[i]))throw Error('Light overlay diverged from canopy/probe '+field+'/'+probe);
+              });
               await showLayer('light');
               await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='light');
               const ls=await layerStats();
@@ -498,6 +508,34 @@ jobs:
               if(JSON.stringify(await thermal.evaluate(()=>window.u.season_state()))!==JSON.stringify(winterState))throw Error('Season state changed on reload');
               await thermal.close();
               console.log('All ten live contour layers, masking, brush input, orientation and permanent left ecology dock passed');
+              const generated = await browser.newPage({ viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale:'en-US' });
+              await generated.goto('http://127.0.0.1:8080/?size=300');
+              await ready(generated,300);
+              const blankId=new URL(generated.url()).searchParams.get('world');
+              await openMenu(generated);
+              await generated.locator('.world-name').fill('Seeded wetland');
+              await generated.locator('.world-new-size').selectOption('300');
+              await generated.locator('.world-terrain-options summary').click();
+              await generated.locator('.world-environment').selectOption('wetland');
+              const worldSeed='坡地 02';
+              await generated.locator('.world-terrain-seed').fill(worldSeed);
+              await generated.locator('.world-create-button').click();
+              await generated.waitForURL(u=>u.searchParams.get('world')&&u.searchParams.get('world')!==blankId);
+              await ready(generated,300);
+              const map=await generated.evaluate(()=>({
+                liquid:window.u.ecology_stats()[window.species.Water],
+                soil:window.u.ecology_stats()[window.species.Soil],
+                ticks:window.u.simulation_ticks()
+              }));
+              if(map.liquid!==885||map.soil<100||map.ticks!==0)throw Error('Unexpected generated terrain '+JSON.stringify(map));
+              await generated.evaluate(()=>window.u.paint(100,80,1,window.species.Wall));
+              await openMenu(generated);
+              if(!(await generated.locator('.world-terrain-info').innerText()).includes(worldSeed))throw Error('Missing generated seed');
+              await generated.locator('.world-save').click();
+              await generated.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await generated.reload();await ready(generated,300);
+              if(await generated.evaluate(()=>window.u.species_at(100,80)!==window.species.Wall))throw Error('Reload regenerated over a manual edit');
+              await generated.close();
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

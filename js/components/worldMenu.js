@@ -3,7 +3,7 @@ import { worlds } from "../worlds";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -32,13 +32,17 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error } = this.state;    const current = storage.current;
+    const { name, size, busy, error, environment, seed } = this.state;    const current = storage.current;
+    const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
         <section className="menu world-menu" role="dialog" aria-modal="true" aria-label={t("Worlds", "世界管理")}>
           <header className="world-menu-heading"><strong>{t("Worlds", "世界管理")}</strong><button type="button" onClick={close} disabled={busy} aria-label={t("Close", "关闭")}>×</button></header>
           <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
+          {current?.terrain && <p className="world-storage-note world-terrain-info">
+            {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code>{current.terrain.seed}</code>
+          </p>}
           {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
           {storage.ready && <>
             <div className="world-list">
@@ -57,10 +61,20 @@ export default class WorldMenu extends React.Component {
                 </div>
               ))}
             </div>
-            <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size)); }}>
+            <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed })); }}>
               <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
               <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value) })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
-              <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{t("Create", "新建")}</button>
+              <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{environment ? t("Generate", "生成") : t("Create", "新建")}</button>
+              <details className="world-terrain-options">
+                <summary>{t("Random terrain", "随机地形")}</summary>
+                <label>{t("Environment", "环境")} <select className="world-environment" value={environment} disabled={busy} onChange={e => this.setState({ environment:e.target.value })}>
+                  <option value="">{t("Blank", "空白世界")}</option>
+                  {Object.entries(environments).map(([key,label])=><option value={key} key={key}>{label}</option>)}
+                </select></label>
+                {environment && <input className="world-terrain-seed" maxLength={80} value={seed} disabled={busy}
+                  onChange={e => this.setState({ seed:e.target.value })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
+                  aria-label={t("Terrain seed", "地图种子")}/>}
+              </details>
             </form>
             <div className="world-menu-actions">
               <button type="button" className="world-save" disabled={busy} onClick={() => this.run(() => worlds.save())}>{t("Save now", "立即保存")}</button>

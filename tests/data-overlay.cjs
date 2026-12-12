@@ -24,7 +24,7 @@ const sand = {
 const memory = new ArrayBuffer(24);
 const temperatures = new Int16Array(memory, 16, 4);
 temperatures.fill(20);
-const u = { width: () => 2, height: () => 2, cells: () => 0, temperatures: () => 16, daylight: () => 100 };
+const u = { width: () => 2, height: () => 2, cells: () => 0, temperatures: () => 16, light_field: () => new Uint8Array([100, 82, 100, 0]) };
 const { createDataOverlay: create, traceSquare } = vm.runInNewContext(source + "\n({createDataOverlay, traceSquare})", {
   document: { createElement: makeCanvas },
   wasm: { memory: { buffer: memory } },
@@ -55,6 +55,8 @@ assert.equal(overlay.style.width, "300px");
 assert.equal(redraws, 3, "resize does not scan simulation");
 frame("light", 2262, 2);
 assert.equal(overlay.dataset.metric, "light", "metric switch redraws immediately");
+assert.equal(reports.at(-1).min, 0);
+assert.equal(reports.at(-1).max, 100);
 frame("", 2263, 2);
 assert.equal(overlay.style.display, "none");
 frame("temperature", 2264, 2);

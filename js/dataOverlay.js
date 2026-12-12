@@ -27,27 +27,21 @@ function matches(m,s) {
 }
 function readField(u,m,field) {
   const w=u.width(),h=u.height();
+  // Calls that allocate in WASM precede creation of memory views. A memory
+  // growth during the call would otherwise detach a freshly acquired view.
+  const humid=m.id==="humidity"?u.weather_field():null;
+  const lightField=m.id==="light"?u.light_field():null;
   const cells=new Uint8Array(wasm.memory.buffer,u.cells(),w*h*4);
   const heat=m.id==="temperature"?new Int16Array(wasm.memory.buffer,u.temperatures(),w*h):null;
-  // Humidity is a coarse block field: one wasm call per refresh instead of one
-  // per cell.
-  const humid=m.id==="humidity"?u.weather_field():null;
   let min=Infinity,max=-Infinity,count=0;
-  const daylight=u.daylight();
   for(let x=0;x<w;x++){
-    let light=daylight;
     for(let y=0;y<h;y++){
       const i=x*h+y,k=i*4,s=cells[k];
       let v=NaN;
       if(heat)v=heat[i];
       else if(humid)v=matches(m,s)?humid[i]:NaN;
-      else if(m.id==="light"){
-        v=light;
-        if(s===Species.Cloud)light=Math.max(0,light-18);
-        else if(s===Species.Plant)light=Math.max(0,light-28);
-        else if(s===Species.Seed||s===Species.Fungus)light=Math.max(0,light-12);
-        else if(s!==Species.Empty&&s!==Species.Gas&&s!==Species.Steam)light=0;
-      }else if(matches(m,s)){
+      else if(lightField)v=lightField[i];
+      else if(matches(m,s)){
         const a=cells[k+1],b=cells[k+2];
         v=m.reg==="a"?a:m.reg==="b"?b:m.reg==="w"?b&15:b>>4;
       }

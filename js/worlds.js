@@ -1,6 +1,7 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../crate/pkg/sandtable";
 import { validateCells as validate, validateAnimalCells } from "./snapshot-validation";
+import { generateWorld } from "./worldgen.mjs";
 import { getLanguage } from "./language";
 import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
 
@@ -82,13 +83,17 @@ function read(store, key) {
     req.onsuccess = () => done(req.result);
   });
 }
-function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = id()) {
+function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = id(), generated = null) {
   validate(bytes, size);
+  if (generated) validateHeat(generated.heat, size);
   const now = Date.now();
-  const meta = { id: fixedId, name, size, format: 1, revision: 1, createdAt: now, updatedAt: now, writer };
+  const format = generated ? 5 : 1;
+  const meta = { id: fixedId, name, size, format, revision: 1, createdAt: now, updatedAt: now, writer,
+    ...(generated ? { terrain: generated.terrain } : {}) };
   return transact(["worlds", "snapshots"], "readwrite", (tx, done) => {
     tx.objectStore("worlds").add(meta);
-    tx.objectStore("snapshots").add({ id: meta.id, format: 1, bytes });
+    tx.objectStore("snapshots").add({ id: meta.id, format, bytes,
+      ...(generated ? { heat: generated.heat, ticks: 0, history: [] } : {}) });
     done(meta);
   });
 }
@@ -256,6 +261,7 @@ export function attachWorld(u, snapshot) {
   if (snapshot.format < 3) { u.migrate_legacy_biology(); dirty = true; }
   if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
   restoreObservation(u,snapshot.ticks,snapshot.history);
+  if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
   if(snapshot.format<5)dirty=true;
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
@@ -311,10 +317,18 @@ export const worlds = {
       navigate(meta);
     });
   },
-  async create(name, size) {
+  async create(name, size, options = null) {
     return exclusive(async () => {
+      const title = cleanName(name);
+      let terrain = null;
+      if (options?.environment) {
+        const typed = String(options.seed ?? "").trim();
+        if (typed.length > 80) throw Error(tr("Enter at most 80 characters for the seed.", "地图种子最多 80 个字符。"));
+        const seed = typed || id();
+        terrain = generateWorld(size, seed, options.environment, Species);
+      }
       await save(true);
-      const meta = await putNew(cleanName(name), size);
+      const meta = terrain ? await putNew(title, size, terrain.cells, id(), terrain) : await putNew(title, size);
       navigate(meta);
     });
   },

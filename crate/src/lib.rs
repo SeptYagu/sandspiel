@@ -288,12 +288,33 @@ impl Universe {
         }
     }
 
+    pub fn seed_initial_simulation(&mut self, seed: u32) {
+        if self.simulation_ticks == 0 {
+            self.rng = SeedableRng::seed_from_u64(0x734f6b8900000000 | seed as u64);
+        }
+    }
     pub fn simulation_ticks(&self) -> u32 { self.simulation_ticks }
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.simulation_ticks=ticks;
         self.thermal_tick=ticks as u8;
     }
     pub fn daylight(&self)->u8 {climate::daylight(self.simulation_ticks)}
+    /// Current light reaching each cell, column-major, before that cell's
+    /// attenuation. One WASM call per visible light-overlay refresh.
+    pub fn light_field(&self) -> Vec<u8> {
+        let h=self.height as usize;
+        let sun=self.daylight();
+        let mut field=Vec::with_capacity(self.cells.len());
+        for column in self.cells.chunks_exact(h) {
+            let mut light=sun;
+            for cell in column {
+                field.push(light);
+                light=climate::shade(light,cell.species);
+            }
+        }
+        field
+    }
+
     /// [season 0..3, day of year 0..39, year 1.., daylight %, day length ticks,
     ///  seasonal temperature offset]. Derived from the saved simulation clock.
     pub fn season_state(&self)->Vec<i32> {
