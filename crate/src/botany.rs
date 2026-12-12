@@ -131,15 +131,29 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         },
         Species::Plant=>{
             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
+            let season=super::climate::season_at(u.simulation_ticks);
+            // Cold, non-lethal weather triggers dormancy instead of a fixed
+            // winter death date. Maintenance drops sharply, then photosynthesis
+            // and growth resume as soon as spring warmth and light return.
+            let cold_dormant=t<=TEMP_MIN;
             // Dark hours use a reduced respiration rate so a healthy plant
             // can survive a night; shade during daytime is still costly.
             // "Dark" means below the photosynthesis threshold, which covers
             // dusk and dawn instead of only the fully dark half-cycle.
             let lit=light>=LIGHT_MIN;
-            let cost=if !suitable {4} else if lit {1} else {
+            let cost=if !suitable {
+                if cold_dormant {if phase%32==0 {1}else{0}}else{4}
+            } else if lit {1} else {
                 if phase%40==0 {1}else{0}
             };
             let mut e=c.ra.min(100).saturating_sub(cost);
+            // Autumn leaf fall is cued by short days and mature tissue, not by
+            // a calendar colour filter. Dead tissue becomes litter and keeps
+            // its water and minerals for the decomposer loop.
+            if season==super::climate::Season::Autumn&&super::climate::daylight(u.simulation_ticks)<55&&
+                e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
+                die(u,i);return;
+            }
             let vent=around(x,y,w,h).iter().flatten().copied()
                 .find(|&j|u.cells[j].species==Species::Empty);
             // Photosynthesis draws on sunlight and real absorbed water.
@@ -165,7 +179,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
-                    let species=if e>=85&&u.rng.gen_range(0..4)==0{Species::Seed}else{Species::Plant};
+                    // Short autumn days favour seed production over new shoots.
+                    let seed_chance=if season==super::climate::Season::Autumn{2}else{4};
+                    let species=if e>=85&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
                     n-=1;e-=30;
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.
@@ -203,8 +219,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dormant and burns stored energy slowly, so drought kills it over
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
-            let cost=if !suitable {2} else if active {1}
-                else if (phase+i)%24==0 {1} else {0};
+            let cost=if !suitable {
+                if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
+            } else if active {1} else if (phase+i)%24==0 {1} else {0};
             let mut e=c.ra.min(100).saturating_sub(cost);
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
@@ -348,6 +365,28 @@ mod tests {    use super::*;
         }
         assert_eq!(u.cells[0].species,Species::Plant);
         assert!(u.cells[0].ra>=50 && u.cells[0].ra<90);
+    }
+
+    #[test]
+    fn cold_dormant_plant_survives_and_recovers_when_warm(){
+        let mut u=Universe::new(1,1);
+        u.cells[0]=new_cell(Species::Plant,80,pack(2,1),0);
+        u.temperatures[0]=0;
+        let winter=3*super::super::climate::DAYS_PER_SEASON*super::super::climate::DAY_TICKS;
+        for step in 0..64 {
+            u.restore_simulation_ticks(winter+step*8);
+            u.generation=u.generation.wrapping_add(2);
+            step_cell(&mut u,0,0,100);
+        }
+        assert_eq!(u.cells[0].species,Species::Plant,"cold dormancy killed the plant");
+        assert!(u.cells[0].ra>=70,"dormant maintenance was too expensive: {}",u.cells[0].ra);
+        u.cells[0].ra=70;
+        u.temperatures[0]=20;
+        u.restore_simulation_ticks(0);
+        u.generation=u.generation.wrapping_add(2);
+        step_cell(&mut u,0,0,100);
+        assert_eq!(u.cells[0].species,Species::Plant);
+        assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
     }
 
     #[test]

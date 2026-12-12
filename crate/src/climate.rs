@@ -6,18 +6,50 @@ use rand::Rng;
 // Distinguish cool evaporated moisture from the existing hot steam.
 pub const HUMID_VAPOR: u8 = 128;
 pub const DAY_TICKS:u32=9600;
+pub const DAYS_PER_SEASON:u32=10;
+pub const SEASONS_PER_YEAR:u32=4;
+pub const YEAR_DAYS:u32=DAYS_PER_SEASON*SEASONS_PER_YEAR;
+pub const YEAR_TICKS:u32=DAY_TICKS*YEAR_DAYS;
+const TWILIGHT_TICKS:u32=800;
 
-// Tick zero is noon. Long daylight plateau, gradual dawn/dusk and a
-// dark half-cycle. Integer arithmetic keeps the climate deterministic.
+/// The calendar is derived from simulation time, so pausing, saving and
+/// restoring preserve it without adding a second clock to the save format.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum Season { Spring, Summer, Autumn, Winter }
+impl Season {
+    pub fn index(self)->u8 {match self {Season::Spring=>0,Season::Summer=>1,Season::Autumn=>2,Season::Winter=>3}}
+    pub fn from_index(i:usize)->Season {match i%4 {0=>Season::Spring,1=>Season::Summer,2=>Season::Autumn,_=>Season::Winter}}
+    pub fn temperature_offset(self)->i16 {match self {Season::Spring=>0,Season::Summer=>8,Season::Autumn=>0,Season::Winter=>-16}}
+    /// Full-sun half-width. Together with the twilight shoulders this gives
+    /// 12/16/12/8 hours of light for spring/summer/autumn/winter.
+    fn daylight_radius(self)->u32 {match self {Season::Spring=>1600,Season::Summer=>2400,Season::Autumn=>1600,Season::Winter=>800}}
+    /// Extra solar heating of open water above the local air target. Winter
+    /// water is allowed to reach freezing instead of being held at summer heat.
+    fn solar_offset(self)->i16 {match self {Season::Spring=>12,Season::Summer=>4,Season::Autumn=>6,Season::Winter=>-4}}
+}
+fn calendar_day(ticks:u32)->u64 {(ticks as u64 + DAY_TICKS as u64/2)/DAY_TICKS as u64}
+pub fn season_at(ticks:u32)->Season {
+    Season::from_index(((calendar_day(ticks)/DAYS_PER_SEASON as u64)%SEASONS_PER_YEAR as u64) as usize)
+}
+pub fn day_of_year(ticks:u32)->u32 {(calendar_day(ticks)%YEAR_DAYS as u64) as u32}
+pub fn year_number(ticks:u32)->u32 {(calendar_day(ticks)/YEAR_DAYS as u64) as u32+1}
+pub fn day_length(ticks:u32)->u32 {2*(season_at(ticks).daylight_radius()+TWILIGHT_TICKS)}
+
+// Tick zero is noon. Seasons change the full-sun plateau while keeping the
+// same four-hour twilight shoulders, so dawn/dusk remain gradual.
 pub fn daylight(ticks:u32)->u8 {
     let p=ticks%DAY_TICKS;
     let d=p.min(DAY_TICKS-p);
-    if d<=1600 {100}
-    else if d>=2400 {0}
-    else {((2400-d)*100/800) as u8}
+    let full=season_at(ticks).daylight_radius();
+    if d<=full {100}
+    else if d>=full+TWILIGHT_TICKS {0}
+    else {(((full+TWILIGHT_TICKS-d)*100/TWILIGHT_TICKS) as u8)}
 }
 pub fn ambient_at_time(y:usize,h:usize,ticks:u32)->i16 {
-    ambient_at(y,h) - ((100-daylight(ticks)) as i16 * 6 / 100)
+    ambient_at(y,h)+season_at(ticks).temperature_offset() - ((100-daylight(ticks)) as i16 * 6 / 100)
+}
+pub fn water_target(y:usize,h:usize,ticks:u32)->i16 {
+    (ambient_at_time(y,h,ticks)+season_at(ticks).solar_offset()).min(32)
 }
 
 pub fn ambient_at(y: usize, h: usize) -> i16 {
@@ -68,7 +100,7 @@ pub fn step(u: &mut Universe) {
                     // cool: rising into the cold upper air, or being trapped
                     // under a solid lid where it cools in place. Humid air
                     // reaches its dew point earlier than dry air.
-                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y));
+                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y),*t);
                     // Only a real lid traps moisture. A leaf is not a lid: if
                     // plant tissue counted, every transpired unit would condense
                     // straight back onto the plant and a drought could never
@@ -95,11 +127,15 @@ pub fn step(u: &mut Universe) {
                             u.cells[nx as usize*h+ny as usize].species==Species::Cloud { packed+=1; }
                     }
                     let threshold = 8u8 + (12/(1+packed)) as u8;
-                    // A cloud releases existing droplets, never creates water.
+                    // A cloud releases existing water, never creates it. The
+                    // same droplet becomes snow when the cloud is at or below
+                    // freezing; ice still counts as the same conserved unit.
                     if age >= threshold && (y+1 == h || u.cells[i+1].species != Species::Cloud) {
-                        u.cells[i].species = Species::Water;
+                        let freezing=u.temperatures[i]<=1;
+                        u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
                         u.cells[i].rb = 0;
-                        u.climate.rain += 1;
+                        u.climate.precipitation += 1;
+                        if freezing {u.climate.snow += 1;}
                         // The air this drop falls through is saturated.
                         u.climate.soak(x, y, 95);
                     }
@@ -108,7 +144,8 @@ pub fn step(u: &mut Universe) {
                     // Only the first exposed water surface in a column receives sun.
                     if light >= 35 {
                         let t = &mut u.temperatures[i];
-                        if *t >= 0 && *t < 30 { *t += 1; }
+                        let target=water_target(y,h,u.simulation_ticks);
+                        if *t >= 0 && *t < target { *t += 1; }
                     }
                     // Evaporation is driven by the water's own heat, not only by
                     // sunlight: a pond keeps evaporating after dark, just more
@@ -191,6 +228,42 @@ mod tests {
         assert_eq!(u.temperatures[2],24);
         assert_eq!(u.cells[2].species,Species::Water);
         u.tick();assert_eq!(u.simulation_ticks(),4801);
+    }
+
+    #[test]
+    fn seasonal_clock_changes_light_and_temperature() {
+        let spring=0;
+        let summer=DAYS_PER_SEASON*DAY_TICKS;
+        let autumn=2*DAYS_PER_SEASON*DAY_TICKS;
+        let winter=3*DAYS_PER_SEASON*DAY_TICKS;
+        assert_eq!(season_at(spring),Season::Spring);
+        assert_eq!(season_at(summer),Season::Summer);
+        assert_eq!(season_at(autumn),Season::Autumn);
+        assert_eq!(season_at(winter),Season::Winter);
+        assert_eq!(season_at(YEAR_TICKS),Season::Spring);
+        assert_eq!(year_number(YEAR_TICKS),2);
+        assert!(day_length(summer)>day_length(spring));
+        assert!(day_length(spring)>day_length(winter));
+        assert!(daylight(summer+2000)>daylight(spring+2000));
+        assert!(ambient_at_time(99,100,summer)>ambient_at_time(99,100,spring));
+        assert!(ambient_at_time(99,100,winter)<ambient_at_time(99,100,spring));
+        assert!(water_target(99,100,winter)<=0,"winter water was kept above freezing");
+        assert!(water_target(99,100,summer)>water_target(99,100,winter)+10);
+    }
+
+    #[test]
+    fn winter_cloud_releases_snow_without_losing_water() {
+        let mut u=Universe::new(3,5);
+        let i=u.get_index(1,1);
+        u.cells[i]=Cell{species:Species::Cloud,ra:110,rb:20,clock:0};
+        u.temperatures[i]=-5;
+        u.restore_simulation_ticks(3*DAYS_PER_SEASON*DAY_TICKS);
+        let before=u.ecology_stats()[25];
+        step(&mut u);
+        assert_eq!(u.cells[i].species,Species::Ice);
+        assert_eq!(u.climate.precipitation,1);
+        assert_eq!(u.climate.snow,1);
+        assert_eq!(u.ecology_stats()[25],before);
     }
 
     #[test]

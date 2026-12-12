@@ -140,6 +140,19 @@ pub fn forest_floor(water: u8, wood_logs: usize) -> Scenario {
     s
 }
 
+/// A compact closed world for the ECO-00D calendar experiment: a shallow pond,
+/// fertile soil and established herbs. Small enough to run a full 40-day year
+/// in the normal unit-test suite while still exercising real phase changes.
+pub fn seasonal_world() -> Scenario {
+    let (w,h)=(12usize,12usize);
+    let mut s=Scenario::new(w,h);
+    for x in 0..w {s.set(x,h-1,Species::Wall);}
+    s.soil(0,7,w,h-1,2,super::soil::INITIAL_FERTILITY);
+    for x in 0..6 {for y in 5..7 {s.set(x,y,Species::Water);}}
+    for x in 6..w {s.set_with(x,6,Species::Plant,70,super::botany::pack(2,1));}
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,6 +201,39 @@ mod tests {
         }
     }
 
+
+    /// ECO-00D: a complete simulated year must visit all four seasons, produce
+    /// a winter cold enough for ice, thaw again, and conserve every water unit.
+    #[test]
+    fn full_year_cycles_through_seasons_freeze_and_thaw() {
+        let mut s=seasonal_world();
+        let water0=s.u.ecology_stats()[25];
+        let mut seen=[false;4];
+        let mut min_temp=[i16::MAX;4];
+        let mut max_temp=[i16::MIN;4];
+        let (mut saw_ice,mut saw_thaw)=(false,false);
+        for step in 0..(super::super::climate::YEAR_TICKS/32) {
+            s.run(32);
+            let state=s.u.season_state();
+            let season=state[0] as usize;
+            seen[season]=true;
+            for &t in &s.u.temperatures {
+                min_temp[season]=min_temp[season].min(t);
+                max_temp[season]=max_temp[season].max(t);
+            }
+            let ice=s.count(Species::Ice)>0;
+            saw_ice|=ice;
+            saw_thaw|=saw_ice&&season!=3&&s.count(Species::Water)>0;
+            if step%128==0 {assert_eq!(s.u.ecology_stats()[25],water0,"water changed at tick {}",s.u.simulation_ticks());}
+        }
+        assert!(seen.iter().all(|v|*v),"not every season was observed: {:?}",seen);
+        assert!(max_temp[1]>max_temp[3]+8,"summer was not warmer than winter: {:?} vs {:?}",max_temp[1],max_temp[3]);
+        assert!(min_temp[3]<0,"winter never reached freezing: {:?}",min_temp[3]);
+        assert!(saw_ice,"no water froze during winter");
+        assert!(saw_thaw,"ice never thawed after winter");
+        assert_eq!(s.u.season_state()[0],0,"year did not wrap back to spring");
+        assert_eq!(s.u.ecology_stats()[25],water0);
+    }
 
     /// ECO-00B: a damp forest floor with litter and logs supports a colony that
     /// spreads, consumes substrate and then settles instead of overrunning the

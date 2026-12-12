@@ -34,8 +34,10 @@ pub struct Climate {
     /// particle pass can add it to the GPU field without rescaling.
     pub wind_x: Vec<i16>,
     pub wind_y: Vec<i16>,
-    /// Cloud cells that turned into rain since the last update.
-    pub rain: u32,
+    /// Cloud cells that released precipitation since the last update.
+    pub precipitation: u32,
+    /// Share of those droplets that fell as ice.
+    pub snow: u32,
     /// Total cloud cells in the world, so rain can be reported as the share of
     /// the cloud deck that is actually precipitating.
     pub cloud_cells: u32,
@@ -59,7 +61,8 @@ impl Climate {
             cloud: vec![0; bw * bh],
             wind_x: vec![0; bw * bh],
             wind_y: vec![0; bw * bh],
-            rain: 0,
+            precipitation: 0,
+            snow: 0,
             cloud_cells: 0,
             air: vec![0; bw * bh],
             surface_air: vec![0; bw * bh],
@@ -105,8 +108,11 @@ impl Climate {
     /// Dew point approximation: humid air condenses while still warm, dry air
     /// only when it is genuinely cold. This is what makes "saturation" matter
     /// instead of a fixed altitude rule.
-    pub fn dew_point(humidity: u8) -> i16 {
-        8 + (humidity as i16 * 16) / 100
+    pub fn dew_point(humidity: u8, temperature: i16) -> i16 {
+        // Saturated air condenses at its current temperature; drier air has to
+        // cool further. Tying the spread to temperature keeps winter dew points
+        // below freezing instead of using a fixed warm-weather mapping.
+        temperature - ((100 - humidity as i16) * 24 / 100)
     }
 }
 
@@ -167,7 +173,16 @@ pub fn step(u: &mut Universe) {
         // over. Rounded half up so one cloud cell in a small sky reads as 1%.
         let sky = air[b].max(1);
         u.climate.cloud[b] = (((cloud[b] * 200 + sky) / (2 * sky)).min(100)) as u8;
-        let saturated = if air[b] == 0 { 0 } else { (vapor[b] * RH_SATURATION / air[b]).min(100) as u8 };
+        // Warm air carries more vapor before the same parcel reads as humid.
+        // This is still the model's vapor fraction, not a thermodynamic RH,
+        // but the seasonal capacity prevents winter from behaving like summer.
+        let capacity=match super::climate::season_at(u.simulation_ticks) {
+            super::climate::Season::Summer=>1000,
+            super::climate::Season::Autumn=>850,
+            super::climate::Season::Winter=>600,
+            super::climate::Season::Spring=>RH_SATURATION,
+        };
+        let saturated = if air[b] == 0 { 0 } else { (vapor[b] * capacity / air[b]).min(100) as u8 };
         // A block that is already raining reads as very humid.
         u.climate.humidity[b] = saturated.max(u.climate.cloud[b].min(100));
     }
@@ -213,11 +228,12 @@ pub fn step(u: &mut Universe) {
         }
     }
 
-    u.climate.rain = 0;
+    u.climate.precipitation = 0;
+    u.climate.snow = 0;
 }
 
-/// Readouts for the panel: cloud cover %, humidity %, wind (bias 126), rain
-/// intensity 0..100, and the number of vapor cells in the air.
+/// Readouts for the panel: cloud cover %, humidity %, wind (bias 126),
+/// precipitation intensity 0..100, vapor cells, and the snow share 0..100.
 /// Vector of the strongest block in the field, in `summary` units (bias 126).
 /// The block average cancels opposing flows, so a calm mean does not mean calm
 /// air: a lake breeze shows up as a strong peak next to the shore.
@@ -242,9 +258,9 @@ pub fn peak_wind(u: &Universe) -> i32 {
     x.abs() + y.abs()
 }
 
-pub fn summary(u: &Universe) -> [i32; 6] {
+pub fn summary(u: &Universe) -> [i32; 7] {
     let c = &u.climate;
-    if c.cloud.is_empty() { return [0, 0, 126, 126, 0, 0]; }
+    if c.cloud.is_empty() { return [0, 0, 126, 126, 0, 0, 0]; }
     let n = c.cloud.len() as i32;
     let cloud: i32 = c.cloud.iter().map(|v| *v as i32).sum::<i32>() / n;
     // Report the dampest air that is actually touching the ground. Averaging
@@ -259,12 +275,16 @@ pub fn summary(u: &Universe) -> [i32; 6] {
     let wx: i32 = c.wind_x.iter().map(|v| *v as i32).sum::<i32>() / n;
     let wy: i32 = c.wind_y.iter().map(|v| *v as i32).sum::<i32>() / n;
     // Share of the cloud deck that is precipitating, so a drizzle does not read
-    // as a downpour.
-    let rain = if c.cloud_cells == 0 { 0 } else {
-        (c.rain as i32 * 100 / c.cloud_cells as i32).min(100)
+    // as a downpour. Snow is reported separately so the panel can distinguish
+    // a winter shower from rain without inventing a second water cycle.
+    let precipitation = if c.cloud_cells == 0 { 0 } else {
+        (c.precipitation as i32 * 100 / c.cloud_cells as i32).min(100)
+    };
+    let snow = if c.precipitation == 0 { 0 } else {
+        (c.snow as i32 * 100 / c.precipitation as i32).min(100)
     };
     let vapor = u.cells.iter().filter(|x| x.species == Species::Steam).count() as i32;
-    [cloud, humidity, 126 + wx, 126 + wy, rain, vapor]
+    [cloud, humidity, 126 + wx, 126 + wy, precipitation, vapor, snow]
 }
 
 #[cfg(test)]
@@ -327,8 +347,9 @@ mod tests {
     }
 
     #[test]
-    fn dew_point_rises_with_humidity() {
-        assert!(Climate::dew_point(90) > Climate::dew_point(30));
-        assert!(Climate::dew_point(0) < 10);
+    fn dew_point_rises_with_humidity_and_follows_temperature() {
+        assert!(Climate::dew_point(90,20) > Climate::dew_point(30,20));
+        assert!(Climate::dew_point(0,20) < 10);
+        assert!(Climate::dew_point(100,-10) < Climate::dew_point(100,20));
     }
 }

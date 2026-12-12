@@ -284,6 +284,14 @@ impl Universe {
         self.thermal_tick=ticks as u8;
     }
     pub fn daylight(&self)->u8 {climate::daylight(self.simulation_ticks)}
+    /// [season 0..3, day of year 0..39, year 1.., daylight %, day length ticks,
+    ///  seasonal temperature offset]. Derived from the saved simulation clock.
+    pub fn season_state(&self)->Vec<i32> {
+        let season=climate::season_at(self.simulation_ticks);
+        vec![season.index() as i32,climate::day_of_year(self.simulation_ticks) as i32,
+            climate::year_number(self.simulation_ticks) as i32,climate::daylight(self.simulation_ticks) as i32,
+            climate::day_length(self.simulation_ticks) as i32,season.temperature_offset() as i32]
+    }
     pub fn ecology_stats(&self)->Vec<u32> {
         // 0..24: species counts; 25,26: modeled water and mineral units.
         let mut s=vec![0u32;27];
@@ -707,6 +715,20 @@ mod reset_tests {
         assert_eq!(s[Species::Mite as usize],1);
         assert_eq!(s[Species::Cloud as usize],1);
         assert_eq!(s[25],6);assert_eq!(s[26],7);
+    }
+
+    #[test]
+    fn season_state_is_derived_from_the_saved_clock() {
+        let mut u=Universe::new(1,1);
+        u.restore_simulation_ticks(3*climate::DAYS_PER_SEASON*climate::DAY_TICKS+climate::DAY_TICKS/2);
+        let state=u.season_state();
+        assert_eq!(state[0],3);
+        assert_eq!(state[1],30);
+        assert_eq!(state[2],1);
+        assert_eq!(state[3],0);
+        u.restore_simulation_ticks(climate::YEAR_TICKS);
+        assert_eq!(u.season_state()[0],0);
+        assert_eq!(u.season_state()[2],2);
     }
 
     #[test]

@@ -442,6 +442,22 @@ jobs:
               await thermal.locator('.ecology-button').click();
               await thermal.locator('[data-ecology-clock="4801"]').waitFor();
               if(!await thermal.locator('.ecology-chart polyline').count())throw Error('Observation history missing');
+              // Seasons are derived from the persisted simulation clock. Put
+              // the live world in winter, then verify the panel and save/reload
+              // keep the same calendar state instead of resetting to spring.
+              const winterTick=30*9600+4800;
+              await thermal.evaluate(t=>window.u.restore_simulation_ticks(t),winterTick);
+              await thermal.locator('[data-ecology-season="3"]').waitFor();
+              if(!(await thermal.locator('.ecology-time').innerText()).includes('Winter'))throw Error('Winter season label missing');
+              const winterState=await thermal.evaluate(()=>window.u.season_state());
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==winterTick)throw Error('Winter clock lost on reload');
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-season="3"]').waitFor();
+              if(JSON.stringify(await thermal.evaluate(()=>window.u.season_state()))!==JSON.stringify(winterState))throw Error('Season state changed on reload');
               await thermal.close();
               console.log('All ten live contour layers, masking, brush input, orientation and permanent left ecology dock passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
