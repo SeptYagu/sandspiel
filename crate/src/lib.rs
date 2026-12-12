@@ -600,6 +600,18 @@ impl Universe {
 mod reset_tests {
     use super::*;
     #[test]
+    fn census_counts_stored_water_and_minerals() {
+        let mut u=Universe::new(3,1);
+        u.cells[0]=Cell{species:Species::Soil,ra:4,rb:3,clock:0};
+        u.cells[1]=Cell{species:Species::Mite,ra:60,rb:botany::pack(2,2),clock:0};
+        u.cells[2]=Cell{species:Species::Cloud,ra:110,rb:0,clock:0};
+        let s=u.ecology_stats();
+        assert_eq!(s[Species::Mite as usize],1);
+        assert_eq!(s[Species::Cloud as usize],1);
+        assert_eq!(s[25],6);assert_eq!(s[26],7);
+    }
+
+    #[test]
     fn new_and_reset_have_neutral_wind() {
         let mut u=Universe::new(3,3);
         assert!(u.winds.iter().all(|v|v.dx==126&&v.dy==126));

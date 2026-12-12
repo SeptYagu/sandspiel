@@ -8,11 +8,11 @@ const lines=[
   {i:4,en:"Fungi",zh:"真菌",color:"#807045"},
   {i:5,en:"Seeds",zh:"种子",color:"#bb8b22"}
 ];
-function graph(rows) {
+function graph(rows,label) {
   if(!rows.length)return null;
   const x0=rows[0][0],span=Math.max(1,rows[rows.length-1][0]-x0);
   const peak=Math.max(1,...rows.map(r=>Math.max(...r.slice(1,6))));
-  return <svg className="ecology-chart" viewBox="0 0 300 124" role="img" aria-label="Population trends">
+  return <svg className="ecology-chart" viewBox="0 0 300 124" role="img" aria-label={label}>
     {[0,1,2,3].map(k=><g key={k}><line x1="32" x2="296" y1={10+30*k} y2={10+30*k} stroke="#c8c8c8" strokeWidth=".6"/><text x="29" y={13+30*k} textAnchor="end" fontSize="9" fill="#555">{Math.round(peak*(3-k)/3)}</text></g>)}
     {lines.map(l=><polyline key={l.i} fill="none" stroke={l.color} strokeWidth="1.7" points={rows.map(r=>[32+264*(r[0]-x0)/span,100-90*r[l.i]/peak].join(",")).join(" ")}/>)}
     <text x="32" y="119" fontSize="9" fill="#555">{x0}</text>
@@ -42,7 +42,7 @@ export default class EcologyMenu extends React.Component {
             {[[t("Plants","植物"),c.plants,"plants"],[t("Seeds","种子"),c.seeds,"seeds"],[t("Mites","螨虫"),c.mites,"mites"],[t("Predators","捕食者"),c.predators,"predators"],[t("Fungi","真菌"),c.fungi,"fungi"],[t("Organic","有机质"),c.organic,"organic"],[t("Water units","总水量"),c.water,"water"],[t("Mineral units","总养分"),c.minerals,"minerals"]].map(([label,n,key])=><div key={key}><small>{label}</small><strong data-ecology-stat={key}>{n}</strong></div>)}
           </div>
           <div className="ecology-legend">{lines.map(l=><span key={l.i}><i style={{background:l.color}}/>{t(l.en,l.zh)}</span>)}</div>
-          {graph(rows)}
+          {graph(rows,t("Population trends","种群趋势"))}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples. Water and minerals include stored resources; classic reactions and editing can change totals.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。")}</p>
         </>}
       </section>

@@ -340,8 +340,44 @@ jobs:
               await thermal.reload();await ready(thermal,450);
               const restoredAnimal=await thermal.evaluate(()=>[window.u.animal_energy_at(99,100),window.u.animal_water_at(99,100),window.u.animal_nutrients_at(99,100)]);
               if(JSON.stringify(restoredAnimal)!==JSON.stringify([animals.predator.energy,animals.predator.water,animals.predator.nutrients]))throw Error('Animal state lost on reload');
+              // The observer is a live view, not a separate simulation. Its
+              // clock/history must survive reload and respect pause/step.
+              await thermal.evaluate(()=>{
+                window.UI.pause();
+                const u=window.u,s=window.species;
+                u.reset();u.restore_simulation_ticks(4800);
+                u.paint(110,110,1,s.Plant);
+                u.paint(120,110,1,s.Mite);
+                u.paint(130,110,1,s.Predator);
+                u.paint(140,110,1,s.Water);
+              });
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-stat=plants]').waitFor();
+              if(await thermal.locator('[data-ecology-stat=plants]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=mites]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=predators]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=water]').innerText()!=='1')throw Error('Census counts incorrect');
+              if(await thermal.evaluate(()=>window.u.daylight())!==0)throw Error('Night cycle not active');
+              await thermal.locator('.ecology-step').click();
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Single step advanced incorrect time');
+              await thermal.waitForTimeout(250);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Paused clock advanced');
+              for(const [w,h] of [[320,568],[883,387],[1280,800]]) {
+                await thermal.setViewportSize({width:w,height:h});
+                const g=await thermal.locator('.ecology-menu').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth};});
+                if(g.left<0||g.right>w+1||g.top<0||g.bottom>h+1||g.overflow>1)throw Error('Observer overflow '+JSON.stringify(g));
+              }
+              await thermal.locator('.ecology-menu .world-menu-heading button').click();
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Simulation clock lost on reload');
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-clock="4801"]').waitFor();
+              if(!await thermal.locator('.ecology-chart polyline').count())throw Error('Observation history missing');
               await thermal.close();
-              console.log('Steam, cloud rainfall, soil infiltration, plant germination, animal food chain, probes and persistence passed');
+              console.log('Steam, cloud rainfall, soil infiltration, plant germination, animal food chain, probes, day/night clock and persistent ecology observer passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
