@@ -267,7 +267,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     u.cells[j]=new_cell(Species::Seed,30,pack(1,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
                     #[cfg(test)] { u.test_herb_seed_births+=1; }
-                }else if u.rng.gen_range(0..6)==0 {
+                }else if (!mature||n>=2||a==0)&&u.rng.gen_range(0..6)==0 {
+                    // Hydrated adults hold their final mineral unit for a
+                    // propagule. Juveniles can still establish leaves, and
+                    // no minerals are added; the unit is simply not spent
+                    // on another leaf when reproduction is viable.
                     // Branching still shares the founder's age.
                     let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                     if let Some(j)=target {
