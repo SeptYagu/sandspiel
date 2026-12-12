@@ -123,7 +123,6 @@ pub fn step(u: &mut Universe) {
                 },
                 Species::Steam => {},
                 Species::Cloud => {
-                    light = light.saturating_sub(18);
                     let age = u.cells[i].rb.saturating_add(1);
                     u.cells[i].rb = age;
                     // A big cloud rains sooner than a lone wisp: droplets grow
@@ -181,18 +180,12 @@ pub fn step(u: &mut Universe) {
                         u.temperatures[i]>ambient_at_time(y,h,u.simulation_ticks)+2 {
                         u.temperatures[i]-=1;
                     }
-                    light = 0;
                 },
                 Species::Plant | Species::Seed | Species::Fungus => {
                     super::botany::step_cell(u,x,y,light);
-                    // Per-cell shading stays below the photosynthesis threshold
-                    // only for a tall canopy: a three-cell shoot can still feed
-                    // its own lower leaves through internal transport.
-                    light = shade(light, u.cells[i].species);
                 },
                 Species::TreeSeed | Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {
                     super::woodland::step(u,x,y,light);
-                    light=shade(light,u.cells[i].species);
                 }
                 Species::Soil => {
                     // Sunlit ground absorbs solar energy while evaporation keeps
@@ -211,14 +204,15 @@ pub fn step(u: &mut Universe) {
                         u.cells[i-1] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
                         u.temperatures[i-1] = u.temperatures[i];
                     }
-                    light = 0;
                 },
                 Species::Ice => {
                     if light >= 35 && u.temperatures[i] < 2 { u.temperatures[i] += 1; }
-                    light = 0;
                 },
-                _ => { light = 0; }
+                _ => {}
             }
+            // Use the post-update material, including litter and changing
+            // cloud droplets, just like the light field and spot probe.
+            light = shade(light, u.cells[i].species);
         }
     }
 }
@@ -229,6 +223,24 @@ mod tests {
     use super::super::{Cell, Wind};
     fn cell(s: Species) -> Cell { Cell { species:s, ra:111, rb:0, clock:0 } }
     fn count(u: &Universe, s: Species) -> usize { u.cells.iter().filter(|c| c.species == s).count() }
+
+    #[test]
+    fn litter_transmits_light_to_a_germinating_seed() {
+        for (cover, expected) in [(Species::Organic,92),(Species::Wall,0)] {
+            let mut u=Universe::new(1,3);
+            u.seed_initial_simulation(16);
+            u.cells[0]=super::super::Cell{species:cover,ra:16,rb:0,clock:0};
+            u.cells[1]=super::super::Cell{species:Species::Seed,ra:30,rb:0,clock:0};
+            u.cells[2]=super::super::Cell{species:Species::Soil,ra:6,rb:3,clock:0};
+            assert_eq!(light_at(&u,0,1),expected);
+            assert_eq!(u.light_field()[1],expected);
+            for _ in 0..32 {
+                step(&mut u);
+                if u.cells[1].species==Species::Plant {break;}
+            }
+            assert_eq!(u.cells[1].species==Species::Plant,expected>0);
+        }
+    }
 
     #[test]
     fn daily_light_and_temperature_cycle() {

@@ -1,169 +1,170 @@
-import { height, universe, width, markDataChanged } from "./index.js";
+import { origin, hit, transform, pinch } from "./camera.mjs";
 import { sizeMap } from "./components/ui";
-const canvas = document.getElementById("sand-canvas");
 
-const eventDistance = (a, b) => {
-  return Math.sqrt(
-    Math.pow(a.clientX - b.clientX, 2) + Math.pow(a.clientY - b.clientY, 2),
-    2
-  );
-};
+// A single owner handles navigation, inspection, wind and edits. Touch IDs
+// stay stable across reordering. Only the first real stroke takes an undo.
+export function installInput(canvas, universe, fluid, changed) {
+  const viewport = canvas.parentElement;
+  const width = universe.width(), height = universe.height();
+  const points = new Map();
+  const ui = window.UI;
+  let view = origin, mode = "idle", start, base, prev, brush;
+  let hold, repeat, lastHeat = -Infinity, saved = false;
 
-const magnitude = (a) => {
-  return Math.sqrt(Math.pow(a.clientX, 2) + Math.pow(a.clientY, 2), 2);
-};
-
-const norm = (a) => {
-  let mag = magnitude(a);
-  return { clientX: a.clientX / mag, clientY: a.clientY / mag };
-};
-const scale = (a, s) => {
-  return { clientX: a.clientX * s, clientY: a.clientY * s };
-};
-const add = (a, b) => {
-  return { clientX: a.clientX + b.clientX, clientY: a.clientY + b.clientY };
-};
-const sub = (a, b) => {
-  return { clientX: a.clientX - b.clientX, clientY: a.clientY - b.clientY };
-};
-
-let painting = false;
-let lastPaint = null;
-let repeat = null;
-let lastHeat = 0;
-
-canvas.addEventListener("mousedown", (event) => {
-  event.preventDefault();
-  if (window.UI?.state.inspectMode) {window.UI.probeSpot(event,true);return;}
-  if (window.UI) universe.push_undo();
-  painting = true;
-  clearInterval(repeat);
-  repeat = window.setInterval(() => paint(event), 100);
-  paint(event);
-  lastPaint = event;
-});
-
-document.body.addEventListener("mouseup", (event) => {
-  clearInterval(repeat);
-  if (painting) {
-    event.preventDefault();
-    lastPaint = null;
-    painting = false;
+  function local(e) {
+    const box = viewport.getBoundingClientRect();
+    return {x:(e.clientX-box.left)/box.width, y:(e.clientY-box.top)/box.height};
   }
-});
-
-canvas.addEventListener("mousemove", (event) => {
-  clearInterval(repeat);
-  smoothPaint(event);
-});
-
-canvas.addEventListener("mouseleave", (event) => {
-  clearInterval(repeat);
-  lastPaint = null;
-});
-
-canvas.addEventListener("touchstart", (event) => {
-  if (window.UI?.state.inspectMode) {
-    if (event.cancelable) event.preventDefault();
-    window.UI.probeSpot(event,true);
-    return;
+  const cell = p => hit(view,p,width,height);
+  const pair = () => Array.from(points.values()).slice(0,2);
+  function show(next) {
+    const zoomed = view.z !== next.z;
+    view = next;
+    viewport.style.setProperty("--camera", "translate("+view.x*100+"%,"+view.y*100+"%) scale("+view.z+")");
+    if (zoomed) ui.setState({zoom:view.z});
   }
-  if (window.UI) universe.push_undo();
-  if (event.cancelable) {
-    event.preventDefault();
+  function stop() {
+    clearInterval(repeat);
+    clearTimeout(hold);
+    prev = null;
+    if (mode === "wind") fluid.setWind(null);
+    mode = points.size ? "wait" : "idle";
   }
-  painting = true;
-  lastPaint = null;
-  handleTouches(event);
-});
-
-canvas.addEventListener("touchend", (event) => {
-  if (event.cancelable) {
-    event.preventDefault();
+  function cancel() {
+    const ids = Array.from(points.keys());
+    points.clear();
+    stop();
+    for (const id of ids) if (canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
   }
-  lastPaint = null;
-  painting = false;
-  clearInterval(repeat);
-});
-
-canvas.addEventListener("touchcancel", () => {
-  lastPaint = null;
-  painting = false;
-  clearInterval(repeat);
-});
-
-canvas.addEventListener("touchmove", (event) => {
-  if (event.cancelable) {
-    event.preventDefault();
+  function zoom(factor, anchor) {
+    if (points.size) return;
+    show(factor ? transform(view,view.z*factor,anchor) : origin);
   }
-  clearInterval(repeat);
-  handleTouches(event);
-});
+  ui.camera = {zoom, cancel};
+  canvas.addEventListener("wheel", e => {
+    if (!ui.state.panMode || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const unit = e.deltaMode===1 ? 16 : e.deltaMode===2 ? viewport.clientHeight : 1;
+    zoom(Math.exp(-e.deltaY*unit/500),local(e));
+  },{passive:false});
+  canvas.addEventListener("keydown", e => {
+    if (!ui.state.panMode || e.ctrlKey || e.metaKey || e.altKey || points.size) return;
+    const directions = {ArrowLeft:[.1,0],ArrowRight:[-.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]};
+    if (Object.prototype.hasOwnProperty.call(directions,e.key)) {
+      const [x,y] = directions[e.key];
+      show(transform(view,view.z,{x:0,y:0},{x,y}));
+    } else if (["+","=","-","0","Home"].includes(e.key)) {
+      zoom(e.key==="-" ? .5 : e.key==="Home"||e.key==="0" ? 0 : 2);
+    } else return;
+    e.preventDefault();
+  });
 
-function smoothPaint(event) {
-  clearInterval(repeat);
-  if (!painting) return;
-  repeat = window.setInterval(() => paint(event), 100);
-  let startEvent = { clientX: event.clientX, clientY: event.clientY };
-  let size = sizeMap[window.UI.state.size];
-  let i = 0;
-  const rect = canvas.getBoundingClientRect();
-  let step = Math.max(0.5, size / 5 * rect.width / width);
-  if (lastPaint) {
-    while (eventDistance(startEvent, lastPaint) > step) {
-      let d = eventDistance(startEvent, lastPaint);
-      lastPaint = add(
-        lastPaint,
-        scale(norm(sub(lastPaint, event)), -Math.min(step, d))
-      );
-      i++;
-      if (i > 1000) {
-        break;
+  function dab(p) {
+    if (!p || mode!=="paint" || ui.state.panMode || ui.state.inspectMode) return;
+    const {id,size}=brush;
+    const thermal = id===-2 || id===-3;
+    if (thermal && performance.now()-lastHeat<90) return;
+    if (!saved) { universe.push_undo(); saved=true; }
+    const x=Math.floor(p.x), y=Math.floor(p.y);
+    if (thermal) {
+      lastHeat=performance.now();
+      universe.heat_brush(x,y,size,id===-2?5:-5);
+    } else universe.paint(x,y,size,id);
+    changed();
+  }
+  function begin() {
+    if (mode!=="pending" || points.size!==1) return;
+    clearTimeout(hold);
+    prev=cell(start);
+    if (brush.id===-1) { mode="wind"; return; }
+    mode="paint";
+    dab(prev);
+    repeat=setInterval(()=>dab(prev),100);
+  }
+  function down(id,e,touch) {
+    if (points.has(id) || ui.state.worldMenuOpen) return;
+    const p=local(e);
+    points.set(id,p);
+    if (points.size>2 || mode==="wait") return;
+    if (points.size===2) {
+      stop();
+      mode="pinch"; start=pair(); base=view;
+      return;
+    }
+    start=p; base=view;
+    if (ui.state.panMode) { mode="pan"; return; }
+    if (ui.state.inspectMode) { mode="inspect"; return; }
+    brush={id:ui.state.selectedElement,size:sizeMap[ui.state.size]};
+    mode="pending"; saved=false; lastHeat=-Infinity;
+    if (touch) hold=setTimeout(begin,70);
+    else begin();
+  }
+  function move(id,e) {
+    const p=local(e);
+    if (!points.has(id)) {
+      if (!points.size && !ui.state.panMode && !ui.state.inspectMode && e.pointerType!=="touch") ui.probeSpot(cell(p));
+      return;
+    }
+    points.set(id,p);
+    if (mode==="pinch") {
+      const current=pair();
+      if (Math.hypot(start[0].x-start[1].x,start[0].y-start[1].y)<1e-6) start=current;
+      show(pinch(base,start,current));
+      return;
+    }
+    if (mode==="pan") { show(transform(base,base.z,start,p)); return; }
+    if (mode==="pending" && Math.hypot(p.x-start.x,p.y-start.y)*viewport.clientWidth>=4) begin();
+    const next=cell(p);
+    if (mode==="wind" && prev && next && !window.paused) {
+      fluid.setWind({x:next.x,y:next.y,dx:10*(next.x-prev.x),dy:10*(next.y-prev.y)});
+    } else if (mode==="paint" && next) {
+      if (prev && brush.id>=0) {
+        const dx=next.x-prev.x, dy=next.y-prev.y;
+        const steps=Math.ceil(Math.hypot(dx,dy)/Math.max(.5,brush.size/5));
+        for (let i=1;i<steps;i++) dab({x:prev.x+dx*i/steps,y:prev.y+dy*i/steps});
       }
-      paint(lastPaint);
+      dab(next);
+    }
+    prev=next;
+  }
+  function up(id,e,aborted) {
+    if (!points.has(id)) return;
+    const third = Array.from(points.keys()).indexOf(id)>1;
+    if (!aborted && mode==="pending") begin();
+    if (!aborted && mode==="inspect") ui.probeSpot(cell(local(e)),true);
+    points.delete(id);
+    if (!third) stop();
+  }
+  if ("PointerEvent" in window) {
+    canvas.addEventListener("pointerdown", e=>{
+      if (e.button!==0) return;
+      e.preventDefault();
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      down(e.pointerId,e,e.pointerType==="touch");
+    });
+    canvas.addEventListener("pointermove", e=>move(e.pointerId,e));
+    canvas.addEventListener("pointerup", e=>up(e.pointerId,e,false));
+    for (const type of ["pointercancel","lostpointercapture"]) {
+      canvas.addEventListener(type, e=>up(e.pointerId,e,true));
+    }
+  } else {
+    // Do not register parallel touch/mouse listeners on Pointer Events devices.
+    canvas.addEventListener("mousedown",e=>{if(e.button===0)down("mouse",e,false);});
+    canvas.addEventListener("mousemove",e=>move("mouse",e));
+    window.addEventListener("mouseup",e=>up("mouse",e,false));
+    canvas.addEventListener("mouseleave",()=>{ if (points.has("mouse")) cancel(); });
+    for (const type of ["touchstart","touchmove","touchend","touchcancel"]) {
+      canvas.addEventListener(type,e=>{
+        if (e.cancelable) e.preventDefault();
+        for (const t of Array.from(e.changedTouches)) {
+          if (type==="touchstart") down(t.identifier,t,true);
+          else if (type==="touchmove") move(t.identifier,t);
+          else up(t.identifier,t,type==="touchcancel");
+        }
+      },{passive:false});
     }
   }
-  paint(startEvent);
-
-  lastPaint = event;
+  canvas.addEventListener("mouseleave",()=>{prev=null;ui.clearSpot();});
+  for (const type of ["blur","resize","orientationchange","pagehide"]) window.addEventListener(type,cancel);
+  document.addEventListener("visibilitychange",cancel);
 }
-
-const handleTouches = (event) => {
-  let touches = Array.from(event.touches);
-  if (touches.length == 1) {
-    smoothPaint(touches[0]);
-  } else {
-    touches.forEach(paint);
-  }
-};
-
-const paint = (event) => {
-  if (window.UI?.state.inspectMode || !painting) {
-    return;
-  }
-  const boundingRect = canvas.getBoundingClientRect();
-
-  const scaleX = width / boundingRect.width;
-  const scaleY = height / boundingRect.height;
-
-  const canvasLeft = (event.clientX - boundingRect.left) * scaleX;
-  const canvasTop = (event.clientY - boundingRect.top) * scaleY;
-
-  const x = Math.max(0, Math.min(Math.floor(canvasLeft), width - 1));
-  const y = Math.max(0, Math.min(Math.floor(canvasTop), height - 1));
-  const selected = window.UI.state.selectedElement;
-  if (selected === -1) return;
-  const size = sizeMap[window.UI.state.size];
-  if (selected === -2 || selected === -3) {
-    // Heat and cool deliver a gentle dose per input event, not one per
-    // interpolated stroke point: the old path stacked ±60 °C on every
-    // overlapping sample and appeared not to spread at all.
-    const now = performance.now();
-    if (now - lastHeat < 90) return;
-    lastHeat = now;
-    universe.heat_brush(x, y, size, selected === -2 ? 5 : -5);
-  } else {
-    universe.paint(x, y, size, selected);
-  }
-  markDataChanged();
-};

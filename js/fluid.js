@@ -26,7 +26,6 @@ import { compileShaders } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
 const memory = wasm.memory;
 const canvas = document.getElementById("fluid-canvas");
-const sandCanvas = document.getElementById("sand-canvas");
 
 let fluidColor = [1, 1, 0.8];
 function iOS() {
@@ -58,7 +57,7 @@ function startFluid({ universe }) {
     SPLAT_RADIUS: 0.005,
   };
 
-  let pointers = [];
+  let windGesture = null;
   let splatStack = [];
   let isWebGL2;
 
@@ -223,19 +222,6 @@ function startFluid({ universe }) {
 
     gui.close();
   }
-
-  function pointerPrototype() {
-    this.id = -1;
-    this.x = 0;
-    this.y = 0;
-    this.dx = 0;
-    this.dy = 0;
-    this.down = false;
-    this.moved = false;
-    this.color = [30, 300, 30];
-  }
-
-  pointers.push(new pointerPrototype());
 
   class GLProgram {
     constructor(vertexShader, fragmentShader) {
@@ -487,6 +473,7 @@ function startFluid({ universe }) {
   );
 
   function reset() {
+    windGesture = null;
     clearProgram.bind();
 
     var texUnit = 0;
@@ -643,12 +630,10 @@ function startFluid({ universe }) {
     // Splat
     // velocityRead -> velocityWrite
     // densityRead -> velocityWrite
-    for (let i = 0; i < pointers.length; i++) {
-      const pointer = pointers[i];
-      if (pointer.moved && window.UI.state.selectedElement === -1) {
-        splat(pointer.x, pointer.y, pointer.dx, pointer.dy, pointer.color);
-        pointer.moved = false;
-      }
+    if (windGesture) {
+      const { x, y, dx, dy } = windGesture;
+      splat(x, y, dx, dy, fluidColor);
+      windGesture = null;
     }
 
     // CURL
@@ -894,103 +879,8 @@ function startFluid({ universe }) {
     }
   }
 
-  let boundingRect;
-  let scaleX;
-  let scaleY;
-
-  let resize = () => {
-    boundingRect = sandCanvas.getBoundingClientRect();
-    scaleX =
-      sandCanvas.width /
-      Math.ceil(window.devicePixelRatio) /
-      boundingRect.width;
-    scaleY =
-      sandCanvas.height /
-      Math.ceil(window.devicePixelRatio) /
-      boundingRect.height;
-  };
-  resize();
-  window.addEventListener("resize", resize);
-  window.addEventListener("deviceorientation", resize, true);
-
-  sandCanvas.addEventListener("mousemove", (e) => {
-    resize();
-    const canvasLeft = (e.clientX - boundingRect.left) * scaleX;
-    const canvasTop = (e.clientY - boundingRect.top) * scaleY;
-    pointers[0].moved = pointers[0].down;
-    pointers[0].dx = (canvasLeft - pointers[0].x) * 10.0;
-    pointers[0].dy = (canvasTop - pointers[0].y) * 10.0;
-    pointers[0].x = canvasLeft;
-    pointers[0].y = canvasTop;
-  });
-
-  sandCanvas.addEventListener(
-    "touchmove",
-    (e) => {
-      if (!window.paused) {
-        if (e.cancelable) {
-          e.preventDefault();
-        }
-      }
-      resize();
-      const touches = e.targetTouches;
-      for (let i = 0; i < touches.length; i++) {
-        let pointer = pointers[i];
-        pointer.moved = pointer.down;
-
-        const canvasLeft = (touches[i].clientX - boundingRect.left) * scaleX;
-        const canvasTop = (touches[i].clientY - boundingRect.top) * scaleY;
-
-        pointer.dx = (canvasLeft - pointer.x) * 10.0;
-        pointer.dy = (canvasTop - pointer.y) * 10.0;
-        pointer.x = canvasLeft;
-        pointer.y = canvasTop;
-      }
-    },
-    false
-  );
-
-  sandCanvas.addEventListener("mousedown", () => {
-    if (window.UI?.state.inspectMode) return;
-    pointers[0].down = true;
-    pointers[0].color = fluidColor;
-  });
-
-  sandCanvas.addEventListener("touchstart", (e) => {
-    if (window.UI?.state.inspectMode) return;
-    if (e.cancelable) {
-      e.preventDefault();
-    }
-    resize();
-    const touches = e.targetTouches;
-    for (let i = 0; i < touches.length; i++) {
-      if (i >= pointers.length) pointers.push(new pointerPrototype());
-
-      const canvasLeft = (touches[i].clientX - boundingRect.left) * scaleX;
-      const canvasTop = (touches[i].clientY - boundingRect.top) * scaleY;
-
-      pointers[i].id = touches[i].identifier;
-      pointers[i].down = true;
-      pointers[i].x = canvasLeft;
-      pointers[i].y = canvasTop;
-      pointers[i].color = fluidColor;
-    }
-  });
-
-  window.addEventListener("mouseup", () => {
-    pointers[0].down = false;
-  });
-
-  const finishTouch = (e) => {
-    const touches = e.changedTouches;
-    for (let i = 0; i < touches.length; i++)
-      for (let j = 0; j < pointers.length; j++)
-        if (touches[i].identifier == pointers[j].id) pointers[j].down = false;
-  };
-  window.addEventListener("touchend", finishTouch);
-  window.addEventListener("touchcancel", finishTouch);
-
-  return { update, reset };
+  function setWind(gesture) { windGesture = gesture; }
+  return { update, reset, setWind };
 }
 
 export { startFluid };

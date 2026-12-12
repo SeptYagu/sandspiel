@@ -5,13 +5,13 @@ import { Species } from "../crate/pkg/sandtable";
 export const metrics=[
  {id:"temperature",en:"Temperature",zh:"温度",color:"#e64a29",rgb:[230,74,41],unit:"°C",lo:-100,hi:1400,step:5},
  {id:"light",en:"Light",zh:"光照",color:"#c89900",rgb:[200,153,0],unit:"%",lo:0,hi:100,step:20},
- {id:"soilWater",en:"Soil moisture",zh:"土壤含水",color:"#167bd4",rgb:[22,123,212],unit:"/4",lo:0,hi:4,step:1,mask:"soil",reg:"b"},
+ {id:"soilWater",en:"Soil moisture",zh:"土壤含水",color:"#167bd4",rgb:[22,123,212],unit:"/6",lo:0,hi:6,step:1,mask:"soil",reg:"b"},
  {id:"fertility",en:"Soil fertility",zh:"土壤肥力",color:"#a76d24",rgb:[167,109,36],unit:"/15",lo:0,hi:15,step:3,mask:"soil",reg:"a"},
  {id:"plantEnergy",en:"Plant vitality",zh:"植物活力",color:"#258e38",rgb:[37,142,56],unit:"/100",lo:0,hi:100,step:20,mask:"plant",reg:"a"},
- {id:"plantWater",en:"Plant water",zh:"植物水分",color:"#0a9f9c",rgb:[10,159,156],unit:"/4",lo:0,hi:4,step:1,mask:"plant",reg:"w"},
+ {id:"plantWater",en:"Plant water",zh:"植物水分",color:"#0a9f9c",rgb:[10,159,156],unit:"/6",lo:0,hi:6,step:1,mask:"plant",reg:"w"},
  {id:"plantNutrients",en:"Plant nutrients",zh:"植物养分",color:"#7c9c14",rgb:[124,156,20],unit:"/14",lo:0,hi:14,step:2,mask:"plant",reg:"n"},
  {id:"animalEnergy",en:"Animal energy",zh:"动物能量",color:"#9a42c5",rgb:[154,66,197],unit:"/100",lo:0,hi:100,step:20,mask:"animal",reg:"a"},
- {id:"animalWater",en:"Animal water",zh:"动物水分",color:"#3254cc",rgb:[50,84,204],unit:"/4",lo:0,hi:4,step:1,mask:"animal",reg:"w"},
+ {id:"animalWater",en:"Animal water",zh:"动物水分",color:"#3254cc",rgb:[50,84,204],unit:"/6",lo:0,hi:6,step:1,mask:"animal",reg:"w"},
  {id:"animalNutrients",en:"Animal nutrients",zh:"动物养分",color:"#c24283",rgb:[194,66,131],unit:"/14",lo:0,hi:14,step:2,mask:"animal",reg:"n"},
  // Air humidity is a block field in the simulation; solid cells are masked so
  // ground is never painted as if it were dry air.
@@ -21,7 +21,7 @@ export const metricById=id=>metrics.find(m=>m.id===id);
 function matches(m,s) {
   if(!m.mask)return true;
   if(m.mask==="soil")return s===Species.Soil;
-  if(m.mask==="plant")return s===Species.Plant;
+  if(m.mask==="plant")return s===Species.Plant||s===Species.TreeRoot||s===Species.TreeStem||s===Species.TreeLeaf;
   if(m.mask==="air")return s===Species.Empty||s===Species.Gas||s===Species.Steam||s===Species.Cloud;
   return s===Species.Mite||s===Species.Predator;
 }
@@ -100,7 +100,7 @@ export function createDataOverlay(u,sand){
   const points=new Float64Array(8);
   // Resize the displayed layer without re-scanning the simulation grid.
   const fit = () => {
-    const rect = sand.getBoundingClientRect();
+    const rect = (sand.closest?.("#world-view") || sand).getBoundingClientRect();
     canvas.style.width = rect.width + "px";
     canvas.style.height = rect.height + "px";
   };

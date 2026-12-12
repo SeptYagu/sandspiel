@@ -25,10 +25,10 @@ const memory = new ArrayBuffer(24);
 const temperatures = new Int16Array(memory, 16, 4);
 temperatures.fill(20);
 const u = { width: () => 2, height: () => 2, cells: () => 0, temperatures: () => 16, light_field: () => new Uint8Array([100, 82, 100, 0]) };
-const { createDataOverlay: create, traceSquare } = vm.runInNewContext(source + "\n({createDataOverlay, traceSquare})", {
+const { createDataOverlay: create, traceSquare, metricById } = vm.runInNewContext(source + "\n({createDataOverlay, traceSquare, metricById})", {
   document: { createElement: makeCanvas },
   wasm: { memory: { buffer: memory } },
-  Species: { Empty: 0 }, Float32Array,
+  Species: { Empty: 0, Plant:11, TreeRoot:26, TreeStem:27, TreeLeaf:28, Soil:22, Mite:15, Predator:24 }, Float32Array,
   Path2D: class { moveTo() {} lineTo() {} },
   ResizeObserver: class { constructor(callback) { resize = callback; } observe(node) { assert.equal(node, sand); } },
 });
@@ -83,3 +83,14 @@ checkSquare([1, -1, 1, -1], [["M",20.5,20],["L",21,20.5],["M",20.5,21],["L",20,2
 checkSquare([1, -3, 1, -3], [["M",20.25,20],["L",20,20.25],["M",21,20.75],["L",20.75,21]]);
 checkSquare([1, 2, 2, 1], []);
 console.log("Pass: contour segments, both saddle pairings, and reused scratch");
+
+for (const [metric, species] of [
+  ["plantWater",[11,26,27,28]], ["soilWater",[22,22,22,22]], ["animalWater",[15,24,15,24]],
+]) {
+  const cells = new Uint8Array(memory,0,16);
+  species.forEach((id,i)=>cells.set([id,65,[0,4,5,6][i],0],i*4));
+  assert.equal(metricById(metric).hi,6);
+  assert.equal(metricById(metric).unit,"/6");
+  frame(metric,5000,3);
+  assert.deepEqual([reports.at(-1).count,reports.at(-1).min,reports.at(-1).max],[4,0,6]);
+}

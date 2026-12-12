@@ -31,7 +31,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
-        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs
+        run: node tests/worldgen.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
@@ -615,6 +615,7 @@ jobs:
               if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
               await require('./tests/world-safety.cjs')(browser, url);
+              await require('./tests/navigation.cjs')(browser, url);
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

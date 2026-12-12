@@ -141,7 +141,7 @@ void main() {
     saturation = 0.09;
     lightness = 0.93 + noise * 0.06;
   } else if (type == 22) { // soil: fertility in ra, water in rb
-    float wet = clamp(data.b * 255. / 4., 0., 1.);
+    float wet = clamp(data.b * 255. / 6., 0., 1.);
     float fertile = clamp(data.g * 255. / 15., 0., 1.);
     hue = 0.085 - fertile * 0.015;
     saturation = 0.45 + wet * 0.15;
@@ -149,7 +149,7 @@ void main() {
   } else if (type == 23) { // litter / organic matter
     hue = 0.12;
     saturation = 0.6;
-    lightness = 0.50 + clamp(data.b * 255. / 32., 0., 1.) * 0.08;
+    lightness = 0.50 + clamp(data.b * 255. / 96., 0., 1.) * 0.08;
   } else if (type == 24) { // predator
     hue = 0.015;
     saturation = 0.85;

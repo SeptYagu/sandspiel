@@ -193,7 +193,11 @@ pub fn step(u: &mut Universe) {
         let bx = x / BLOCK;
         for by in 0..bh { acc[bx * bh + by] += surface[x]; }
     }
-    let mean_temp: Vec<i32> = (0..bw * bh).map(|b| acc[b] / BLOCK as i32).collect();
+    let mean_temp: Vec<i32> = (0..bw * bh).map(|b| {
+        // The last block has only 12 columns at 300 and 2 at 450.
+        let columns = (w - (b / bh) * BLOCK).min(BLOCK);
+        acc[b] / columns as i32
+    }).collect();
     u.climate.air.copy_from_slice(&air);
     u.climate.surface_air.copy_from_slice(&surface_air);
     u.climate.cloud_cells = cloud.iter().sum();
@@ -304,7 +308,7 @@ pub fn summary(u: &Universe) -> [i32; 7] {
         .filter(|(_, a)| **a > 0)
         .map(|(h, _)| *h as i32)
         .max()
-        .unwrap_or(0);
+        .unwrap_or(-1);
     let wx: i32 = c.wind_x.iter().map(|v| *v as i32).sum::<i32>() / n;
     let wy: i32 = c.wind_y.iter().map(|v| *v as i32).sum::<i32>() / n;
     // Share of the cloud deck that is precipitating, so a drizzle does not read
@@ -360,6 +364,22 @@ mod tests {
         // Mirror image: the warm half is on the left, so inflow goes -x.
         let (to_warm_left, _) = v.climate.wind_at(40, 32);
         assert!(to_warm_left < -3, "wind did not reverse with the heat: {}", to_warm_left);
+    }
+
+    #[test]
+    fn uniform_surfaces_have_no_spurious_wind_at_partial_blocks() {
+        for width in [32,33,40,48,300,304,448,450] {
+            let mut u=Universe::new(width,33);
+            step(&mut u);
+            assert_eq!(peak_wind(&u),0,"width {}",width);
+            for x in 0..width {
+                let i=u.get_index(x,32);
+                u.cells[i].species=Species::Stone;
+                u.temperatures[i]=48;
+            }
+            step(&mut u);
+            assert_eq!(peak_wind(&u),0,"width {}",width);
+        }
     }
 
     #[test]

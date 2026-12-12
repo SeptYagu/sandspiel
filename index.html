@@ -82,8 +82,10 @@
     <div id="background">
       <aside id="ecology-dock"></aside>
       <div id="world-stage">
-        <canvas id="sand-canvas" aria-label="Sandbox world"></canvas>
-        <canvas id="fluid-canvas" aria-hidden="true"></canvas>
+        <div id="world-view">
+          <canvas id="sand-canvas" tabindex="0" aria-label="Sandbox world"></canvas>
+          <canvas id="fluid-canvas" aria-hidden="true"></canvas>
+        </div>
         <div id="fps"></div>
       </div>
       <div id="ui" data-build-version="<%= htmlWebpackPlugin.options.buildVersion %>" data-build-commit="<%= htmlWebpackPlugin.options.buildCommit %>"></div>

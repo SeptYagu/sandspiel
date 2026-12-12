@@ -173,6 +173,16 @@ pub fn transport(u:&mut Universe) {
         }
     }}
 }
+fn fungus_water_source(u:&Universe,j:usize)->bool {
+    let c=u.cells[j];
+    match c.species {
+        Species::Soil=>c.rb>0 && u.temperatures[j]>0,
+        Species::Organic=>water(c.ra)>0,
+        Species::Water=>true,
+        _=>false,
+    }
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
@@ -311,10 +321,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
                 // no water appears from nowhere.
-                if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                    (u.cells[j].species==Species::Soil&&u.cells[j].rb>0&&u.temperatures[j]>0)||
-                    (u.cells[j].species==Species::Organic&&water(u.cells[j].ra)>0)||
-                    u.cells[j].species==Species::Water) {
+                if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_water_source(u,j)) {
                     match u.cells[j].species {
                         Species::Soil=>{u.cells[j].rb-=1;}
                         Species::Organic=>{let p=u.cells[j].ra;u.cells[j].ra=pack(water(p)-1,nutrient(p));}
@@ -447,9 +454,9 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
         },
         Species::Plant=>{
             if light<LIGHT_MIN {return 3;}
-            let soil_water=near(x,y,w,h).iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.cells[j].rb>0);
-            let soil_food=near(x,y,w,h).iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0);
-            if water(c.rb)==0&&!soil_water {return 1;}
+            let soil_food=near(x,y,w,h).iter().flatten().any(|&j|
+                u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.temperatures[j]>0);
+            if water(c.rb)==0&&grass_root_water(u,x,y)<=0 {return 1;}
             if nutrient(c.rb)==0&&!soil_food {return 2;}
             0
         },
@@ -457,8 +464,7 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
             // Decomposers need no light, but they do need water and something
             // to break down; report the actual missing input instead of the
             // generic "conditions suitable".
-            let damp=water(c.rb)>0||near(x,y,w,h).iter().flatten().any(|&j|
-                u.cells[j].species==Species::Soil&&u.cells[j].rb>0&&u.temperatures[j]>0);
+            let damp=water(c.rb)>0||near(x,y,w,h).iter().flatten().any(|&j|fungus_water_source(u,j));
             if !damp {return 1;}
             let substrate=near(x,y,w,h).iter().flatten().any(|&j|
                 matches!(u.cells[j].species,Species::Wood|Species::Organic));
@@ -691,9 +697,23 @@ mod tests {    use super::*;
         let before=totals(&u);
         assert_eq!(grass_root_water(&u,2,1),2);
         assert_eq!(u.spot_report(2,1)[11],2);
+        assert_eq!(blocker(&u,2,1,100),0);
         u.temperatures[wet]=0;
         assert_eq!(grass_root_water(&u,2,1),0);
+        assert_eq!(blocker(&u,2,1,100),1);
         assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn fungus_probe_includes_real_litter_and_puddle_water() {
+        let mut u=Universe::new(3,3);
+        u.cells[4]=new_cell(Species::Fungus,55,0,0);
+        u.cells[5]=new_cell(Species::Organic,pack(3,6),0,0);
+        assert_eq!(blocker(&u,1,1,0),0);
+        u.cells[5].ra=pack(0,6);
+        assert_eq!(blocker(&u,1,1,0),1);
+        u.cells[7]=new_cell(Species::Water,110,0,0);
+        assert_eq!(blocker(&u,1,1,0),0);
     }
 
     #[test]

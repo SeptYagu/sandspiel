@@ -26,7 +26,16 @@ const watchableSpot = id => [Species.Seed,Species.Plant,Species.Fungus,Species.S
 let pallette_data = pallette();
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 
-const ElementButton = (name, selectedElement, setElement, language) => {
+// Display order is independent of the Rust enum and stable save IDs.
+const groups = [
+  ["Terrain","地形与基质",["Sand","Stone","Soil","Organic","Wood","Wall"]],
+  ["Water & air","水与大气",["Water","Ice","Steam","Cloud","Gas"]],
+  ["Life","生物",["Seed","Plant","TreeSeed","Fungus","Mite","Predator"]],
+  ["Reactions","反应物",["Fire","Lava","Oil","Acid"]],
+  ["Editing","编辑",["Wind","Heat","Cool","Empty","Cloner"]],
+  ["Classic","经典",["Dust","Rocket"]],
+];
+const ElementButton = (name, selectedElement, setElement, language, category, first) => {
   let elementID = ({ Wind: -1, Heat: -2, Cool: -3 })[name] ?? Species[name];
 
   let color = ({ "-2": "rgba(230,100,50,0.25)", "-3": "rgba(80,150,230,0.25)" })[elementID] || pallette_data[elementID] || "rgba(180,180,180,0.25)";
@@ -48,11 +57,12 @@ const ElementButton = (name, selectedElement, setElement, language) => {
   }
   return (
     <button
-      className={`element-button ${selected ? "selected" : ""}`}
+      className={`element-button ${first ? "group-start " : ""}${selected ? "selected" : ""}`}
+      data-category={category}
       type="button"
       aria-pressed={selected}
       data-species={name}
-      title={(language === "zh" ? elementInfo[name]?.detail : elementInfo[name]?.description) || name}
+      title={category + " · " + ((language === "zh" ? elementInfo[name]?.detail : elementInfo[name]?.description) || name)}
       key={name}
       onClick={() => {
         setElement(elementID);
@@ -63,7 +73,7 @@ const ElementButton = (name, selectedElement, setElement, language) => {
       }}
     >
       {"  "}
-      {language === "zh" ? (elementInfo[name]?.zh || name) : name}
+      {language === "zh" ? (elementInfo[name]?.zh || name) : name === "Empty" ? "Eraser" : name}
       {"  "}
     </button>
   );
@@ -97,6 +107,8 @@ class Index extends React.Component {
       language: getLanguage(),
       spot: null,
       inspectMode: false,
+      panMode: false,
+      zoom: 1,
     };
     this.spotPoint = null;
     this.spotStamp = 0;
@@ -120,16 +132,9 @@ class Index extends React.Component {
   };
 
   // Diagnose the cell under the pointer with data straight from the engine.
-  probeSpot = (event,force=false) => {
-    const canvas = document.getElementById("sand-canvas");
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const pointer = event.touches?.[0] || event;
-    if(!Number.isFinite(pointer.clientX)||!Number.isFinite(pointer.clientY))return;
-    const x = Math.max(0, Math.min(Math.floor(((pointer.clientX - rect.left) * width) / rect.width), width - 1));
-    const y = Math.max(0, Math.min(Math.floor(((pointer.clientY - rect.top) * height) / rect.height), height - 1));
-    this.spotPoint = { x, y };
+  probeSpot = (point,force=false) => {
+    if (!point || this.state.panMode) return;
+    this.spotPoint = { x:Math.floor(point.x), y:Math.floor(point.y) };
     const now = performance.now();
     if (!force && now - this.spotStamp < 200) return;
     this.spotStamp = now;
@@ -151,7 +156,20 @@ class Index extends React.Component {
     this.setState({ spot: { x: point.x, y: point.y, report: universe.spot_report(point.x, point.y) } });
   };
 
-  chooseElement=id=>this.setState(state=>({selectedElement:id,inspectMode:state.inspectMode&&watchableSpot(id)}),this.reportSpot);
+  togglePan = () => {
+    this.camera?.cancel();
+    this.setState(state=>({panMode:!state.panMode}),()=>{
+      document.getElementById("world-view").toggleAttribute("data-pan",this.state.panMode);
+      if (!this.state.panMode) this.reportSpot();
+    });
+  };
+
+  chooseElement = id => {
+    this.camera?.cancel();
+    document.getElementById("world-view").removeAttribute("data-pan");
+    this.setState(state=>({panMode:false,selectedElement:id,
+      inspectMode:!state.panMode&&state.inspectMode&&watchableSpot(id)}),this.reportSpot);
+  };
 
   toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
     if (!this.state.inspectMode) this.clearSpot();
@@ -159,13 +177,6 @@ class Index extends React.Component {
 
   componentDidMount() {
     this.updateEcologyLayout();
-    const canvas = document.getElementById("sand-canvas");
-    if (canvas) {
-      canvas.addEventListener("mousemove", this.probeSpot);
-      canvas.addEventListener("touchmove", this.probeSpot, { passive: true });
-      canvas.addEventListener("mouseleave", this.clearSpot);
-      canvas.addEventListener("touchend", this.clearSpot);
-    }
     window.addEventListener("resize", this.updateEcologyLayout);
     this.unsubscribeWorlds = worlds.subscribe(worldStorage => this.setState({ worldStorage }));
     if (selfHosted) return;
@@ -177,13 +188,7 @@ class Index extends React.Component {
   }
 
   componentWillUnmount() {
-    const canvas = document.getElementById("sand-canvas");
-    if (canvas) {
-      canvas.removeEventListener("mousemove", this.probeSpot);
-      canvas.removeEventListener("touchmove", this.probeSpot);
-      canvas.removeEventListener("mouseleave", this.clearSpot);
-      canvas.removeEventListener("touchend", this.clearSpot);
-    }
+    this.camera?.cancel();
     window.removeEventListener("resize", this.updateEcologyLayout);
     document.getElementById("background").classList.remove("ecology-docked");
     if (this.unsubscribeWorlds) this.unsubscribeWorlds();
@@ -227,6 +232,7 @@ class Index extends React.Component {
     }
   }
   openWorlds() {
+    this.camera?.cancel();
     this.worldWasPaused = this.state.paused;
     this.pause();
     this.setState({ worldMenuOpen: true });
@@ -609,7 +615,7 @@ class Index extends React.Component {
       const phase = (r[0] === Species.Seed || r[0] === Species.TreeSeed) ? t("seed bank", "休眠期") : phases[stage];
       parts.push(t("Age", "年龄") + " " + age*3 + t(" sim h", " 模拟小时") + " · " + phase);
     }
-    const animal=r[0]===Species.Mite||r[0]===Species.Predator;
+    const hasGrowthRule = [Species.Seed, Species.TreeSeed, Species.Plant, Species.Fungus].includes(r[0]);
     const reasons = [
       t("conditions suitable", "条件适宜"),
       r[0]===Species.Plant ? t("this tissue is short of water", "这处组织暂时缺水") : t("dry soil", "土壤缺水"),
@@ -621,7 +627,7 @@ class Index extends React.Component {
     ];
     return (
       <p className="element-diagnosis" aria-live="off">
-        {parts.join(" · ")}{!animal&&<> · <b>{reasons[blocker] || reasons[0]}</b></>}
+        {parts.join(" · ")}{hasGrowthRule&&<> · <b>{reasons[blocker] || reasons[0]}</b></>}
       </p>
     );
   }
@@ -632,7 +638,8 @@ class Index extends React.Component {
     const t = (en, cn) => zh ? cn : en;
     const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
-    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x)) && !["TreeRoot","TreeStem","TreeLeaf"].includes(x)), "Heat", "Cool"];
+    const {panMode,zoom}=this.state;
+    const group=groups.find(g=>g[2].includes(selectedName));
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
@@ -700,8 +707,17 @@ class Index extends React.Component {
         ) : <select className="world-size" aria-label={t("World size", "地图大小")} value={width} onChange={changeSize}><option value={300}>300 × 300</option><option value={450}>450 × 450</option></select>}
         </div>
         {!selfHosted && width !== 300 && <p className="world-note">{t("Sharing: classic size only.", "仅经典尺寸支持分享。")}</p>}
-        <div className="brush-controls" role="group" aria-label={t("Brush size and undo", "画笔大小与撤销")}>
-        <span className="sizes">
+        <div className="brush-controls" role="group" aria-label={t("View, brush and undo", "视图、画笔与撤销")}>
+        <button type="button" className="pan-button" aria-pressed={panMode} onClick={this.togglePan}
+          aria-label={t("Pan without drawing","空手移动视图")} title={t("Pan without drawing","空手移动视图")}>
+          {t("Pan","空")}
+        </button>
+        {panMode ? <span className="camera-tools">
+          <button type="button" aria-label={t("Zoom out","缩小")} disabled={zoom<=1} onClick={()=>this.camera.zoom(.5)}>−</button>
+          <output>{Number(zoom.toFixed(1))}×</output>
+          <button type="button" aria-label={t("Zoom in","放大")} disabled={zoom>=8} onClick={()=>this.camera.zoom(2)}>+</button>
+          <button type="button" className="home-view" onClick={()=>this.camera.zoom(0)}>{t("Reset","归位")}</button>
+        </span> : <span className="sizes">
           {sizeMap.map((v, i) => (
             <button
               key={i}
@@ -716,7 +732,7 @@ class Index extends React.Component {
               </svg>
             </button>
           ))}
-        </span>
+        </span>}
         <button
           onClick={undo}
           aria-label={t("Undo", "撤销")}
@@ -727,16 +743,22 @@ class Index extends React.Component {
         </div>
         {inlineData ? ecologyPanel : <>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, this.chooseElement, language))}
+          {groups.map(([en,cn,names])=>names.map((name,i)=>
+            ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
           {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
-          <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
+          {panMode ? <>
+            <strong>{t("Pan","空手移动")}</strong>
+            <p>{t("Zoom in, then drag. Pinch or scroll to zoom. No drawing.","放大后拖动查看。双指或滚轮缩放，不绘制。")}</p>
+          </> : <>
+          <strong>{zh ? (info?.zh || selectedName) : selectedName === "Empty" ? "Eraser" : selectedName}</strong>{group && <small> · {t(group[0],group[1])}</small>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
           {watchableSpot(selectedElement)&&<button type="button" className="element-inspect" aria-pressed={this.state.inspectMode} onClick={this.toggleInspect}>
             {this.state.inspectMode?t("Inspecting: tap a spot","观察中：点画布看读数"):t("Inspect without drawing","观察（不绘制）")}
           </button>}
           {this.renderDiagnosis(t)}
+          </> }
         </section>
 
         </>}

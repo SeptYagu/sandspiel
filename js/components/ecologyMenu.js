@@ -4,11 +4,11 @@ import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
 const lines=[
-  {i:1,en:"Plants",zh:"植物",color:"#437e32"},
+  {i:1,en:"Grass",zh:"草本",color:"#437e32"},
   {i:2,en:"Mites",zh:"螨虫",color:"#9860ae"},
   {i:3,en:"Predators",zh:"捕食者",color:"#bc4d39"},
   {i:4,en:"Fungi",zh:"真菌",color:"#807045"},
-  {i:5,en:"Seeds",zh:"种子",color:"#bb8b22"}
+  {i:5,en:"Grass seeds",zh:"草籽",color:"#bb8b22"}
 ];
 // Weather is a continuous state, so the label is derived from the same numbers
 // the panel prints, not from a scripted cycle.
@@ -63,9 +63,9 @@ export default class EcologyMenu extends React.Component {
           <div className="ecology-time"><strong data-ecology-clock={c.ticks}>{t("Day","第")} {Math.floor((c.ticks+DAY_TICKS/2)/DAY_TICKS)+1}{t("","天")} {clockLabel(c.ticks)}</strong><span data-ecology-season={c.season.index}>{t(seasonNames[c.season.index][0],seasonNames[c.season.index][1])} · {t("Year","年")} {c.season.year} · {t("Day","日")} {c.season.day+1}/40</span><span>{t("Light","光照")} {c.light}% · {t("Day length","日长")} {Math.round(c.season.dayLength*24/DAY_TICKS)}h · {c.ticks} tick</span></div>
           <div className="ecology-weather" data-weather={weatherLabel(c.weather,t)}>
             <span>{weatherLabel(c.weather,t)}</span>
-            <span>{t("Humidity","湿度")} <b data-weather-humidity={c.weather.humidity}>{c.weather.humidity}%</b></span>
+            <span>{t("Humidity","湿度")} <b data-weather-humidity={c.weather.humidity}>{c.weather.humidity==null?"—":c.weather.humidity+"%"}</b></span>
             <span>{t("Wind","风")} {windDir(c.weather.peakX,c.weather.peakY,t)} <b data-weather-wind={Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY)}>{Math.round((Math.abs(c.weather.peakX)+Math.abs(c.weather.peakY))*100/160)}%</b></span>
-            <span>{c.weather.snow>0?t("Snow","降雪"):t("Rain","降雨")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b></span>
+            <span>{t("Precip.","降水")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b>{c.weather.snow>0&&<> · {t("Snow share","雪占比")} {c.weather.snow}%</>}</span>
           </div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);markWorldChanged();this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
           <label className="ecology-speed-row">{t("Simulation speed","模拟速度")}
@@ -74,7 +74,7 @@ export default class EcologyMenu extends React.Component {
             </select>
           </label>
           <div className="ecology-counts">
-            {[[t("Plants","植物"),c.plants,"plants"],[t("Seeds","种子"),c.seeds,"seeds"],[t("Mites","螨虫"),c.mites,"mites"],[t("Predators","捕食者"),c.predators,"predators"],[t("Fungi","真菌"),c.fungi,"fungi"],[t("Organic","有机质"),c.organic,"organic"],[t("Water units","总水量"),c.water,"water"],[t("Mineral units","总养分"),c.minerals,"minerals"]].map(([label,n,key])=><div key={key}><small>{label}</small><strong data-ecology-stat={key}>{n}</strong></div>)}
+            {[[t("Grass","草本"),c.plants,"plants"],[t("Seeds","草籽"),c.seeds,"seeds"],[t("Acorns","树种"),c.treeSeeds,"treeSeeds"],[t("Roots","树根"),c.roots,"roots"],[t("Stems","树干"),c.stems,"stems"],[t("Leaves","树叶"),c.leaves,"leaves"],[t("Mites","螨虫"),c.mites,"mites"],[t("Predators","捕食者"),c.predators,"predators"],[t("Fungi","真菌"),c.fungi,"fungi"],[t("Organic","有机质"),c.organic,"organic"],[t("Water units","总水量"),c.water,"water"],[t("Mineral units","总养分"),c.minerals,"minerals"]].map(([label,n,key])=><div key={key}><small>{label}</small><strong data-ecology-stat={key}>{n}</strong></div>)}
           </div>
           <div className="ecology-legend">{lines.map(l=><span key={l.i}><i style={{background:l.color}}/>{t(l.en,l.zh)}</span>)}</div>
           {graph(rows,t("Population trends","种群趋势"))}

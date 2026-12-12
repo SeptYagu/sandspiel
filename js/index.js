@@ -39,7 +39,7 @@ import { Universe } from "../crate/pkg";
 
 import { startWebGL } from "./render";
 import { fps } from "./fps";
-import {} from "./paint";
+import { installInput } from "./paint";
 import { mountApp } from "./app";
 import { startFluid } from "./fluid";
 import {} from "./layout";
@@ -118,6 +118,7 @@ async function initialize() {
   const restored = !isBench && (prepared ? attachWorld(universe, prepared) : installDraft(universe));
   // Mount after the saved world is loaded so the controls reflect its state.
   mountApp();
+  if (!isBench) installInput(canvas,universe,fluid,markDataChanged);
   document.getElementById("world-stage").addEventListener("touchmove", e => {
     if (e.cancelable) e.preventDefault();
   });
@@ -128,6 +129,12 @@ async function initialize() {
     const ticks=frameStepper.next(!window.paused);
     if(!window.paused)fps.render();
     for(let i=0;i<ticks;i++)stepSimulation();
+    if (window.UI?.spotPoint && !window.UI.state.panMode && window.UI.state.inspectMode &&
+        window.UI.spotRevision !== dataRevision && performance.now()-window.UI.spotStamp>=250) {
+      window.UI.spotRevision=dataRevision;
+      window.UI.spotStamp=performance.now();
+      window.UI.reportSpot();
+    }
     if (drawnRevision !== dataRevision || isBench) {
       drawSand();
       drawnRevision = dataRevision;
