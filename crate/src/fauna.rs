@@ -370,9 +370,9 @@ mod tests {
         }
         let curve:Vec<_>=(-2..=47).map(lifespan).collect();
         assert_eq!(curve[5],14784);
-        assert!(curve[5..=40].iter().all(|&ticks|ticks==curve[5]));
+        assert!(curve[5..=44].iter().all(|&ticks|ticks==curve[5]));
         for delta in 1..=5 {
-            assert_eq!(curve[5-delta],curve[40+delta]);
+            assert_eq!(curve[5-delta],curve[44+delta]);
             assert!(curve[5-delta]<=curve[6-delta]);
         }
         assert!(curve[4]<curve[5] && curve[4]*3>=curve[5]*2);

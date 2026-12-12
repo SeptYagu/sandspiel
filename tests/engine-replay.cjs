@@ -1,14 +1,13 @@
 const bytes=require("node:fs").readFileSync(process.argv[2]);
-// The clock guard first changes the step-40 checkpoint after a weather
-// update. All three fixtures retain the old full-state digest through 32.
-// Water / mineral ledgers are unchanged outside the temporary soil brush
-// in the winter fixture. Check its actual cost and the post-undo return.
+// Porous living cover, partial water and soil transmission, and dark
+// germination change the first ecological pass. Pin native and release
+// state at 32 ticks and at the end, and check every brush and undo cost.
 const previous={
-  93:{prefix:"a7537b8ebf476f4a467755d4556176853e02e4e6253d91d54fc7bc932f77a84a",
-    ledger:"c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"},
-  300:{prefix:"4c51abf4fc4de3a7e08d6f03f846a649425d84842e45859a2fd6d7ff609197ec",
-    ledger:"fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"},
-  450:{prefix:"4730726b26d8504378fed5b20ae1c88d48586284e287377753a66fb328a6d7a3",
+  93:{prefix:"8f89d37a6732b5327655857290c26ade1f7739dcd6f2452ec51dc2bfc2b21932",
+    ledger:"c882b2e231c81861592054fd1c7a2722c382fcb99ba2a9c6d7f571addadd4e04"},
+  300:{prefix:"a3be50c14d6c7252d2feb70850bef6b9db7b13bc5c9f92d031f3a296499b2c32",
+    ledger:"8980f8fd70b42eeeb8c99851bc6e1e9c7d40728de07d05b5e4ce44de85adf5e0"},
+  450:{prefix:"85a464e5fb600de9ad05c50430d2e5955639a5d208ce147ff78d289560fe7f85",
     ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
 };
 const assert = require("node:assert/strict");
@@ -39,10 +38,12 @@ function replay(width,height,day,steps) {
       const [ptr,len]=w["universe_"+name](u);
       if(name==="ecology_stats"){
         assert(len>=27);
-        if(width===300 && [64,72,80,88].includes(step)) {
-          const minerals=new Uint32Array(w.memory.buffer,ptr+26*4,1)[0];
-          assert.equal(minerals,step===72||step===80 ? 11752 : 11708);
-        }
+        const [water,minerals]=new Uint32Array(w.memory.buffer,ptr+25*4,2);
+        const [initial,base,soilCost,added]={
+          93:[4316,3635,52,16],300:[13660,11708,44,20],450:[20432,17546,44,16]
+        }[width];
+        assert.equal(minerals,base+(step===72||step===80?soilCost:0));
+        assert.equal(water,initial+(step>=88?added:0));
         ledger.update(new Uint8Array(w.memory.buffer,ptr+25*4,8));
       }
       digest(ptr,len*4);
@@ -72,7 +73,7 @@ function replay(width,height,day,steps) {
       if(i===81){assert(w.universe_pop_undo(u));paint(42,14,5,3);}
       if(i===97)w.universe_heat_brush(u,42,18,7,5);
       if(i===33) {
-        assert.equal(hash.copy().digest("hex"),previous[width].prefix,"drift before wind dispatch");
+        assert.equal(hash.copy().digest("hex"),previous[width].prefix,"early ecology drift");
       }
       w.universe_tick(u);
       if(i%8===0)checkpoint(i);
@@ -152,9 +153,9 @@ for(const start of [127,128,255,256]){
 }
 const drift=[];
 for(const [x,y,d,t,expected] of [
-  [93,79,0,512,"e197fccd181dbe15a9b93e99611e269dab2085263d4f0ca5c6aa18a6c88a166b"],
-  [300,300,30,160,"c5b1b67f940ec6ef9d52811215ab29d1b060a77f8ab35ea4d210e0d6217e9f0d"],
-  [450,450,12,160,"f171b2e02051a5986a62895f4ccc9c0dc8130a915a0fb471be43908c5040479b"]
+  [93,79,0,512,"264c26270dcfbb197abba7cb8415c332ab18ef51d04ce75626847cad5beae031"],
+  [300,300,30,160,"c4926545719f91020aa948784f1ba9491dafca16231925053eb7385f21adbbc0"],
+  [450,450,12,160,"4260cff4cd54591306f192667ae8410935e640ac962fa4938487e84ed98cf130"]
 ]) {
   const actual=replay(x,y,d,t);
   if(actual!==expected)drift.push({x,y,d,t,expected,actual});

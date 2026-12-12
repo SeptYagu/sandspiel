@@ -467,8 +467,26 @@ mod tests {
     /// ECO-00D: a complete simulated year must visit all four seasons, produce
     /// a winter cold enough for ice, thaw again, and conserve every water unit.
     #[test]
+    fn open_catchment_tracks_water_redistribution() {
+        let mut s=seasonal_world();
+        let initial=s.u.ecology_stats()[25..=26].to_vec();
+        for day in 1..=40 {
+            s.run(super::super::climate::DAY_TICKS);
+            assert_eq!(initial,s.u.ecology_stats()[25..=26]);
+            if day%5==0 || day==1 {
+                let soil:u32=s.u.cells.iter().filter(|c|c.species==Species::Soil).map(|c|c.rb as u32).sum();
+                println!("OPEN_WATER day={day} free={} soil={soil} ice={} air={} total={}",
+                    s.count(Species::Water),s.count(Species::Ice),s.count(Species::Steam)+s.count(Species::Cloud),initial[0]);
+            }
+        }
+    }
+
+    #[test]
     fn full_year_cycles_through_seasons_freeze_and_thaw() {
         let mut s=seasonal_world();
+        // Keep the pond's air column in its catchment. A waterproof bed
+        // alone does not stop vapor raining onto the neighboring soil.
+        for y in 0..5 {s.set(6,y,Species::Wall);}
         let water0=s.u.ecology_stats()[25];
         let mut seen=[false;4];
         let mut min_temp=[i16::MAX;4];
@@ -827,6 +845,7 @@ mod tests {
         // roots have their own wet/dry survival and real-water uptake tests.
         s.u.test_root_contiguous_reach=false;
         s.u.test_generous_ecology=false;
+        s.u.habitat.transmission=Some(0);
         let mut peak_seed=0;
         for _ in 0..2 {
             s.run(super::super::climate::DAY_TICKS);

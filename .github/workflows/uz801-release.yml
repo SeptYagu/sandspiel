@@ -49,9 +49,19 @@ jobs:
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests
+        id: native
         run: |
           set -o pipefail
           cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
+      - name: Compare generous and original eco profiles in sealed scenarios
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
+      - name: Compare predator encounters at matched search ranges
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
+      - name: Verify emergency animal vitality on matched terrain without new resources
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Verify LIFE-120 across three native processes and four starting seasons
         env:
           LIFE_DIR: ${{ runner.temp }}/life
@@ -70,16 +80,10 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_intervention_screen -- --ignored --nocapture
-      - name: Compare generous and original eco profiles in sealed scenarios
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
       - name: Compare inert particle dispatch on the same runner
         run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
       - name: Compare four-day ecology across seeded basins
         run: cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
-      - name: Compare predator encounters at matched search ranges
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
-      - name: Verify emergency animal vitality on matched terrain without new resources
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Check LIFE-120 founder tracking against the reference habitat
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_basin_diagnostic -- --ignored --nocapture
       - name: Compare dormant seed survival and test copies for germination

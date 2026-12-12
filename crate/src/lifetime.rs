@@ -276,6 +276,30 @@ fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
 }
 
 #[test]
+fn meadow_recruitment_in_daylight_and_darkness() {
+    use super::scenarios::planting_bed;
+    for profile in 0..3 {
+        let mut s=planting_bed(15,8);
+        s.u.test_root_contiguous_reach=profile==2;
+        s.u.test_generous_ecology=profile==2;
+        if profile==0 {s.u.habitat.transmission=Some(0);}
+        Trial::start(&mut s.u,false);
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();
+        for day in 1..=3 {
+            s.run(DAY_TICKS);
+            let trial=s.u.life_trial.as_ref().unwrap();
+            trial.audit(&s.u);
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+            let seeds=trial.records.iter().filter(|r|r.species==Seed&&r.parent.is_some());
+            let made=seeds.clone().count();
+            let sprouted=seeds.filter(|r|matches!(r.finish,Some((_,Outcome::Germinated)))).count();
+            println!("MEADOW_SEEDS profile={profile} day={day} made={made} sprouted={sprouted} bank={} grass={}",
+                s.count(Seed),s.count(Plant));
+        }
+    }
+}
+
+#[test]
 fn germination_starts_one_whole_plant() {
     for kind in [Seed,TreeSeed] {
         let mut s=Scenario::new(5,5);

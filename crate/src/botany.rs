@@ -180,7 +180,7 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
     let c=u.cells[j];
     match c.species {
         Species::Soil=>c.rb>0 && u.temperatures[j]>0,
-        Species::Organic=>water(c.ra)>0,
+        Species::Organic=>water(c.ra)>0 && u.temperatures[j]>0,
         Species::Water=>true,
         _=>false,
     }
@@ -384,7 +384,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // limits expansion once the litter is gone.
                 if e>=45&&wt>=1&&u.rng.gen_range(0..if generous{4}else{8})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>0) {
+                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&nutrient(u.cells[j].ra)>0) {
                         let p=u.cells[j].ra;
                         let (cw,cn)=(water(p),nutrient(p));
                         if cw==0 {wt-=1;}
@@ -403,7 +403,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // and the minerals still return to the soil.
                 if u.rng.gen_range(0..4)==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&u.cells[j].rb<super::soil::DECAY_DONE) {
+                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE) {
                         // Damp litter is digested in place: the cell stays where
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
@@ -417,7 +417,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // young/old vegetative growth inherits the colony's age.
                 if e>=(if generous{68}else{80})&&nt>0&&wt>=2&&u.rng.gen_range(0..if generous{u.brood_interval(6)}else{16})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
+                        u.cells[j].species==Species::Empty&&j%h+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
                         #[cfg(test)]
                         super::lifetime::grow(u,i,j,Species::Fungus,matches!(stage,Stage::Mature));
@@ -488,7 +488,7 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
             let damp=water(c.rb)>0||near(x,y,w,h).iter().flatten().any(|&j|fungus_water_source(u,j));
             if !damp {return 1;}
             let substrate=near(x,y,w,h).iter().flatten().any(|&j|
-                matches!(u.cells[j].species,Species::Wood|Species::Organic));
+                u.cells[j].species==Species::Wood || (u.cells[j].species==Species::Organic && u.temperatures[j]>0));
             if !substrate {return 6;}
             0
         },
@@ -589,6 +589,27 @@ mod tests {    use super::*;
         step_cell(&mut u,0,0,100);
         assert_eq!(u.cells[0].species,Species::Plant);
         assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
+    }
+
+    #[test]
+    fn fungal_spread_checks_the_destination_row_and_frozen_litter() {
+        for seed in 0..64 {
+            let mut u=Universe::new(2,2);
+            u.seed_initial_simulation(seed);
+            u.cells[0]=new_cell(Species::Wall,0,0,0);
+            u.cells[2]=new_cell(Species::Fungus,100,pack(3,4),0);
+            // The only vacant neighbor is the final cell of the map.
+            step_cell(&mut u,1,0,0);
+            assert_eq!(u.cells[3].species,Species::Empty);
+            u.cells[3]=new_cell(Species::Organic,pack(1,4),0,0);
+            u.temperatures[3]=0;
+            assert!(!fungus_water_source(&u,3));
+            let frozen=u.cells[3];
+            step_cell(&mut u,1,0,0);
+            assert_eq!(u.cells[3],frozen);
+            u.temperatures[3]=1;
+            assert!(fungus_water_source(&u,3));
+        }
     }
 
     #[test]
