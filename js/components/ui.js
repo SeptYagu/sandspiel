@@ -599,6 +599,7 @@ class Index extends React.Component {
       t("not enough light", "光照不足"),
       t("unsuitable temperature", "温度不宜"),
       t("no moist seed bed", "缺少湿润基质"),
+      t("no decomposable substrate", "缺少可分解底物"),
     ];
     return (
       <p className="element-diagnosis" aria-live="off">

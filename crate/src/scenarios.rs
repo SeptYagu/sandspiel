@@ -86,9 +86,62 @@ pub fn planting_bed(depth: usize, water_rows: usize) -> Scenario {
     s
 }
 
+/// A damp forest floor for the decomposition experiments in ECO-00B: wet soil,
+/// fallen logs, a litter layer and a small fungal inoculum.
+pub fn forest_floor(water: u8, wood_logs: usize) -> Scenario {
+    let (w, h) = (64usize, 64usize);
+    let mut s = Scenario::new(w, h);
+    let soil_top = h - 12;
+    for x in 0..w {
+        s.set(x, h - 1, Species::Wall);
+    }
+    s.soil(0, soil_top, w, h - 1, water, super::soil::INITIAL_FERTILITY);
+    // A continuous leaf-litter layer over the whole floor: mycelium spreads
+    // along it, so gaps would isolate logs from each other.
+    for x in 1..w - 1 {
+        s.set_with(x, soil_top - 1, Species::Organic, super::botany::pack(0, 4), 0);
+    }
+    // Fallen logs: two-cell-wide columns standing on the soil.
+    for k in 0..wood_logs {
+        let x = 6 + k * 7;
+        for y in soil_top.saturating_sub(4)..soil_top - 1 {
+            s.set(x, y, Species::Wood);
+            s.set(x + 1, y, Species::Wood);
+        }
+    }
+    // Inoculum at the foot of each log: in contact with damp ground *and*
+    // with the wood, which is how a colony actually gets a foothold.
+    for k in 0..wood_logs.min(4) {
+        let x = 6 + k * 7 - 1;
+        s.set(x, soil_top - 1, Species::Fungus);
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Diagnostic table for ECO-00B. Run with
+    /// `cargo test --release -- --ignored --nocapture printing_fungus`.
+    #[test]
+    #[ignore]
+    fn print_fungus() {
+        for (label, water, logs) in [("wet 6 + 8 logs", 6, 8), ("damp 2 + 8 logs", 2, 8), ("dry 0 + 8 logs", 0, 8)] {
+            let mut s = forest_floor(water, logs);
+            println!("{label}");
+            for step in 0..=16 {
+                if step > 0 { s.run(1200); }
+                let st = s.u.ecology_stats();
+                println!(
+                    "  t={:5} fungus={:3} org={:3} wood={:3} soil={:3} mite={:2} W={:4} N={:4}",
+                    s.u.simulation_ticks(), s.count(Species::Fungus), s.count(Species::Organic),
+                    s.count(Species::Wood), s.count(Species::Soil), s.count(Species::Mite),
+                    st[25], st[26]
+                );
+            }
+        }
+    }
 
     /// Diagnostic table used while calibrating plant rates. Run with
     /// `cargo test --release -- --ignored --nocapture printing_planting_beds`.
@@ -101,6 +154,8 @@ mod tests {
             for step in 0..=24 {
                 if step > 0 { s.run(600); }
                 let st = s.u.ecology_stats();
+                let fs: Vec<_> = s.u.cells.iter().enumerate().filter(|(_,c)| c.species==Species::Fungus).map(|(i,c)| (i/s.h, i%s.h, c.ra, c.rb)).collect();
+                println!("  fungi={:?} t_y={:?}", fs, s.u.temperatures.get(fs.first().map(|f| f.0*s.h+f.1).unwrap_or(0)));
                 println!(
                     "  t={:5} light={:3} plant={:3} seed={:2} water={:3} vapor={:3} cloud={:3} org={:3} W={:4} N={:4}",
                     s.u.simulation_ticks(), s.u.daylight(), s.count(Species::Plant), s.count(Species::Seed),
@@ -111,6 +166,80 @@ mod tests {
         }
     }
 
+
+    /// ECO-00B: a damp forest floor with litter and logs supports a colony that
+    /// spreads, consumes substrate and then settles instead of overrunning the
+    /// map. Nothing here may invent water or minerals.
+    #[test]
+    fn damp_forest_floor_grows_a_bounded_colony() {
+        let mut s = forest_floor(2, 8);
+        let start = s.u.ecology_stats();
+        let (water0, mineral0) = (start[25], start[26]);
+        let wood0 = s.count(Species::Wood);
+        let mut peak = 0usize;
+        for tick in 0..9600 {
+            s.run(1);
+            if tick % 8 == 0 {
+                peak = peak.max(s.count(Species::Fungus));
+                let st = s.u.ecology_stats();
+                assert_eq!(st[25], water0, "water changed at tick {}", tick);
+                assert_eq!(st[26], mineral0, "minerals changed at tick {}", tick);
+            }
+        }
+        assert!(peak > 20, "the colony never established: peak {}", peak);
+        assert!(peak < 300, "the colony overran the floor: peak {}", peak);
+        assert!(s.count(Species::Wood) < wood0 - 8, "no log was decomposed");
+        assert!(s.count(Species::Fungus) > 0, "the colony died out on live substrate");
+    }
+
+    /// Dry litter and dry soil cannot feed a colony: proximity alone must not
+    /// count as moisture, and no wood may be consumed without water.
+    #[test]
+    fn dry_forest_floor_starves_the_colony() {
+        let mut s = forest_floor(0, 8);
+        let inoculum = s.count(Species::Fungus);
+        let wood0 = s.count(Species::Wood);
+        let start = s.u.ecology_stats();
+        let (water0, mineral0) = (start[25], start[26]);
+        let mut peak = 0usize;
+        // A dormant colony survives about a day on its reserves, so this has
+        // to run past that point to see the die-off.
+        for tick in 0..14400 {
+            s.run(1);
+            if tick % 8 == 0 {
+                peak = peak.max(s.count(Species::Fungus));
+                let st = s.u.ecology_stats();
+                assert_eq!(st[25], water0, "water changed at tick {}", tick);
+                assert_eq!(st[26], mineral0, "minerals changed at tick {}", tick);
+            }
+        }
+        assert_eq!(peak, inoculum, "a dry floor grew fungus: peak {}", peak);
+        assert_eq!(s.count(Species::Fungus), 0, "desiccated colonies must die, not wait forever");
+        assert_eq!(s.count(Species::Wood), wood0, "dry wood must not rot");
+    }
+
+    /// Grazers are the natural control: mites eat fungal tissue, so the same
+    /// floor carries a visibly smaller colony when they are present.
+    #[test]
+    fn grazers_suppress_the_colony() {
+        let ungrazed = {
+            let mut s = forest_floor(2, 8);
+            let mut peak = 0usize;
+            for _ in 0..8 { s.run(1200); peak = peak.max(s.count(Species::Fungus)); }
+            peak
+        };
+        let grazed = {
+            let mut s = forest_floor(2, 8);
+            for k in 0..6 {
+                let x = 4 + k * 9;
+                s.set(x, s.h - 13, Species::Mite);
+            }
+            let mut peak = 0usize;
+            for _ in 0..8 { s.run(1200); peak = peak.max(s.count(Species::Fungus)); }
+            peak
+        };
+        assert!(grazed * 2 < ungrazed, "grazers did not suppress the colony: {} vs {}", grazed, ungrazed);
+    }
 
     /// The meadow test must not hide a resource leak: water and mineral units
     /// are checked while the bed is soaked and after the grass is established.

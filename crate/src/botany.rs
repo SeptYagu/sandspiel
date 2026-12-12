@@ -36,6 +36,10 @@ fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     [if y+1<h {Some(i+1)}else{None},if x>0 {Some(i-h)}else{None},
      if x+1<w {Some(i+h)}else{None},if y>0 {Some(i-1)}else{None}]
 }
+/// Ground a surface colony can rest on: anything that is not air or a fluid.
+fn solid(s:Species)->bool {
+    !matches!(s,Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
+}
 /// Eight-neighbourhood, used only to find a gas exchange vent. Tissue packed
 /// inside a clump can still transpire through a diagonal gap.
 fn around(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;8] {
@@ -89,6 +93,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
     let c=u.cells[i];
+    // The ecology step runs once every eight ticks, so any periodic rule has
+    // to be phased on the step counter; `simulation_ticks % 4` would never
+    // fire because the tick count advances in eights.
+    let phase=(u.simulation_ticks/8) as usize;
     // New offspring must not grow again in the same ecology step.
     if c.clock==u.generation.wrapping_add(1) {return;}
     let ns=near(x,y,w,h);
@@ -129,7 +137,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dusk and dawn instead of only the fully dark half-cycle.
             let lit=light>=LIGHT_MIN;
             let cost=if !suitable {4} else if lit {1} else {
-                if u.simulation_ticks%320==0 {1}else{0}
+                if phase%40==0 {1}else{0}
             };
             let mut e=c.ra.min(100).saturating_sub(cost);
             let vent=around(x,y,w,h).iter().flatten().copied()
@@ -170,35 +178,110 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
         },
         Species::Fungus=>{
-            // Decomposition is fueled by organic substrate, not mineral soil.
-            let mut e=c.ra.min(100).saturating_sub(1);
-            let moist=ns.iter().flatten().any(|&j|
-                (u.cells[j].species==Species::Soil&&u.cells[j].rb>0)||u.cells[j].species==Species::Water);
-            if suitable&&moist {
-                if let Some(j)=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Wood) {
-                    if u.rng.gen_range(0..16)==0 {
-                        // One wood cell becomes litter; no water is introduced.
-                        u.cells[j]=new_cell(Species::Organic,pack(0,4),0,u.generation.wrapping_add(1));
-                        e=(e+24).min(100);
+            // Decomposers hold their own reserves like any living cell:
+            // rb is water:4 | stored minerals:4. Damp soil nearby is not
+            // moisture by itself -- a real unit has to be absorbed, so dry
+            // ground cannot feed a colony for free.
+            let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
+            if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
+                // Damp substrate means damp: soil pore water, the moisture in
+                // litter, or a puddle edge. The unit is taken from that cell, so
+                // no water appears from nowhere.
+                if let Some(j)=ns.iter().flatten().copied().find(|&j|
+                    (u.cells[j].species==Species::Soil&&u.cells[j].rb>0&&u.temperatures[j]>0)||
+                    (u.cells[j].species==Species::Organic&&water(u.cells[j].ra)>0)||
+                    u.cells[j].species==Species::Water) {
+                    match u.cells[j].species {
+                        Species::Soil=>{u.cells[j].rb-=1;}
+                        Species::Organic=>{let p=u.cells[j].ra;u.cells[j].ra=pack(water(p)-1,nutrient(p));}
+                        _=>{u.cells[j]=super::EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
+                    }
+                    wt+=1;
+                }
+            }
+            // Active mycelium respires every step. A dry or chilled colony goes
+            // dormant and burns stored energy slowly, so drought kills it over
+            // time instead of either pausing it forever or ignoring water.
+            let active=suitable&&wt>0;
+            let cost=if !suitable {2} else if active {1}
+                else if (phase+i)%24==0 {1} else {0};
+            let mut e=c.ra.min(100).saturating_sub(cost);
+            if active {
+                // Slow transpiration: mycelium loses moisture to the air, so a
+                // colony only keeps working where the ground can replace it.
+                // The unit becomes vapor rather than disappearing.
+                if wt>1&&u.rng.gen_range(0..24)==0 {
+                    if let Some(j)=around(x,y,w,h).iter().flatten().copied()
+                        .find(|&j|u.cells[j].species==Species::Empty) {
+                        wt-=1;
+                        u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;
                     }
                 }
-                if e>=65&&u.rng.gen_range(0..8)==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>0) {
+                // Digestion: the log cell becomes litter, which is the only
+                // route by which its minerals can re-enter the soil. The
+                // colony gains usable energy from the breakdown; the four
+                // mineral units stay in the litter, so nothing is duplicated.
+                if u.rng.gen_range(0..8)==0 {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Wood) {
+                        // The unit of water the colony spent ends up in the
+                        // fresh litter, so the water budget stays closed and
+                        // the next generation finds a damp substrate.
+                        let lw=if wt>0 {wt-=1;1}else{0};
+                        u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;e=(e+26).min(100);
+                    }
+                }
+                // Colonising litter inherits its water and minerals, so the
+                // substrate is used up rather than multiplied. Hyphae need a
+                // full reserve of vigour to build a new cell, which is what
+                // limits expansion once the litter is gone.
+                if e>=45&&wt>=1&&u.rng.gen_range(0..8)==0 {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
+                        u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>0) {
                         let p=u.cells[j].ra;
-                        u.cells[j]=new_cell(Species::Fungus,35,pack(water(p),nutrient(p)-1),u.generation.wrapping_add(1));
-                        e-=25;
+                        let (cw,cn)=(water(p),nutrient(p));
+                        if cw==0 {wt-=1;}
+                        u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;e-=10;
+                    }
+                }
+                // Slow in-place digestion advances decay without removing the
+                // litter outright: a colony does not swallow the floor at once
+                // and the minerals still return to the soil.
+                if u.rng.gen_range(0..4)==0 {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
+                        u.cells[j].species==Species::Organic&&u.cells[j].rb<super::soil::DECAY_DONE) {
+                        // Damp litter is digested in place: the cell stays where
+                        // it is and slowly turns to soil, while the colony gains
+                        // a steady trickle of energy. Digestion recycles its own
+                        // moisture, so this does not drain the ground.
+                        u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+                        e=(e+8).min(100);
+                    }
+                }
+                // Hyphae can also cross bare ground as a surface crust, but
+                // only from a mature colony investing stored minerals.
+                if e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
+                        u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
+                        wt-=1;nt-=1;e-=20;
+                        u.cells[j]=new_cell(Species::Fungus,30,pack(1,0),u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;
                     }
                 }
             }
-            if e==0 {die(u,i);}else{u.cells[i].ra=e;}
+            u.cells[i].ra=e;u.cells[i].rb=pack(wt,nt);
+            if e==0 {die(u,i);}
         },_=>{}
     }
 }
 
 /// Why a living cell here cannot grow. 0 means no blocker is detetected:
 /// 1 dry soil, 2 no nutrients, 3 not enough light, 4 unsuitable temperature,
-/// 5 no moist germination bed. Shares every threshold with `step_cell` so the
-/// panel cannot give advice that contradicts the simulation.
+/// 5 no moist germination bed, 6 no decomposable substrate. Shares every
+/// threshold with `step_cell` so the panel cannot give advice that contradicts
+/// the simulation.
 pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     let (w,h)=(u.width as usize,u.height as usize);
     if x>=w||y>=h {return 5;}
@@ -228,7 +311,15 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
             0
         },
         Species::Fungus=>{
-            if light<LIGHT_MIN {return 0;} // decomposers do not need light
+            // Decomposers need no light, but they do need water and something
+            // to break down; report the actual missing input instead of the
+            // generic "conditions suitable".
+            let damp=water(c.rb)>0||near(x,y,w,h).iter().flatten().any(|&j|
+                u.cells[j].species==Species::Soil&&u.cells[j].rb>0&&u.temperatures[j]>0);
+            if !damp {return 1;}
+            let substrate=near(x,y,w,h).iter().flatten().any(|&j|
+                matches!(u.cells[j].species,Species::Wood|Species::Organic));
+            if !substrate {return 6;}
             0
         },
         _=>0
@@ -311,7 +402,11 @@ mod tests {    use super::*;
         let before=totals(&u);
         step_cell(&mut u,0,0,0);
         assert_eq!(u.cells[0].species,Species::Organic);
-        for _ in 0..32{super::super::soil::step(&mut u);}
+        // Litter must persist for days, not ticks: it only becomes soil after
+        // the full decomposition budget, never on the first pass.
+        for _ in 0..(super::super::soil::DECAY_DONE as usize - 1){super::super::soil::step(&mut u);}
+        assert_eq!(u.cells[0].species,Species::Organic,"litter decayed far too fast");
+        for _ in 0..8{super::super::soil::step(&mut u);}
         assert_eq!(u.cells[0].species,Species::Soil);
         assert_eq!(totals(&u),before);
     }

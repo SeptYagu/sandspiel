@@ -1,11 +1,14 @@
 //! Local porous ground: one free water particle equals one stored water unit.
-//! Soil ra is fertility (0..15); rb is stored water (0..4). Organic rb is
-//! accumulated decomposition progress. No extra per-cell array is needed.
+//! Soil ra is fertility (0..MAX_FERTILITY); rb is stored water (0..CAPACITY).
+//! Organic rb is accumulated decomposition progress. No extra per-cell array.
 use super::{Cell, Species, Universe, EMPTY_CELL};
 
 pub const CAPACITY: u8 = 6;
 pub const INITIAL_FERTILITY: u8 = 4;
 pub const MAX_FERTILITY: u8 = 15;
+/// Decomposition progress at which litter turns back into soil. Shared with
+/// the fungal digester so "the fungus eats faster" means the same clock.
+pub const DECAY_DONE: u8 = 96;
 #[cfg(test)]
 const HUMUS_FERTILITY: u8 = 12;
 
@@ -49,13 +52,21 @@ pub fn step(u: &mut Universe) {
                 if t >= 5 && t <= 45 && (super::botany::water(u.cells[i].ra)>0 || neighbours.iter().flatten().any(|&j|
                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
                     u.cells[j].species == Species::Water)) {
-                    let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
-                    u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {4} else {1});
-                    if u.cells[i].rb >= 32 {
+                    // Ambient decay is deliberately slow: litter has to persist
+                    // for days so a colony can actually reach it, otherwise
+                    // damp ground destroys its own food faster than it can be
+                    // used. A colony next to it works several times faster.
+                    // Staggering by column keeps the pass cheap and avoids every
+                    // litter cell advancing on the same tick.
+                    if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
+                        let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
+                    }
+                    if u.cells[i].rb >= DECAY_DONE {
                         u.cells[i].species = Species::Soil;
                         let reserves=u.cells[i].ra;
-                        u.cells[i].ra = super::botany::nutrient(reserves);
-                        u.cells[i].rb = super::botany::water(reserves);
+                        u.cells[i].ra = super::botany::nutrient(reserves).min(MAX_FERTILITY);
+                        u.cells[i].rb = super::botany::water(reserves).min(CAPACITY);
                     }
                 }
                 continue;
@@ -207,7 +218,7 @@ mod tests {
         u.cells[1]=cell(Species::Soil,4,1);
         u.cells[2]=cell(Species::Wall,0,0);
         u.cells[3]=cell(Species::Wall,0,0);
-        for _ in 0..32 { step(&mut u); }
+        for _ in 0..(DECAY_DONE as usize + 8) { step(&mut u); }
         assert_eq!(u.cells[0].species,Species::Soil);
         assert_eq!(u.cells[0].ra,HUMUS_FERTILITY);
         assert_eq!(water_total(&u),1);

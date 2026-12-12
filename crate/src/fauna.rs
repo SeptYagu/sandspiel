@@ -5,7 +5,13 @@ use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
-    match s {Species::Mite=>matches!(t,Species::Plant|Species::Seed),Species::Predator=>t==Species::Mite,_=>false}
+    // Mites graze plants, seeds and fungal tissue: the colony's natural
+    // consumer, so a bloom can be suppressed by animals rather than only by
+    // erasing it.
+    match s {
+        Species::Mite=>matches!(t,Species::Plant|Species::Seed|Species::Fungus),
+        Species::Predator=>t==Species::Mite,_=>false
+    }
 }
 fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
 fn cell(s:Species,e:u8,p:u8,g:u8)->Cell {Cell{species:s,ra:e,rb:p,clock:g}}
