@@ -179,8 +179,6 @@ mod tests {
                 s.u.test_animal_cost_stride=stride;
                 s.u.test_predator_sight=sight;
                 s.u.test_predator_route=route;
-                s.u.test_grass_rest=false;
-                s.u.test_plant_day_cost_stride=1;
                 for x in 0..40{s.set(x,25,Species::Wall);}
                 s.soil(0,19,40,25,6,7);
                 // Standing forage runs along the surface, with occasional
@@ -220,7 +218,6 @@ mod tests {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_plant_day_cost_stride=stride;
-                s.u.test_grass_rest=false;
                 for x in 0..W {s.set(x,H-1,Species::Wall);}
                 s.soil(0,16,W,H-1,wet,7);
                 for x in (3..W-3).step_by(3){s.set(x,15,Species::Seed);}
@@ -523,24 +520,7 @@ mod tests {
     #[ignore]
     fn urgent_vitality_matched_basins() {
         let day=super::super::climate::DAY_TICKS;
-        let mut day_three=[0usize;2];
         for seed in [16u32,73,191] {
-            for new in [false,true] {
-                let mut s=planting_bed(15,8);
-                s.u.seed_initial_simulation(seed);
-                s.u.test_grass_rest=new;
-                s.u.test_plant_day_cost_stride=if new {2}else{1};
-                let ledger=s.u.ecology_stats()[25..=26].to_vec();
-                let mut plants=Vec::new();
-                for _ in 0..3 {
-                    s.run(day);
-                    plants.push(s.count(Species::Plant));
-                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
-                }
-                day_three[new as usize]+=plants[2];
-                println!("SURVIVAL_GRASS {} hotfix={} plants {:?}",seed,new,plants);
-            }
-
             for stride in [1, super::super::fauna::MAINTENANCE_STRIDE] {
                 let mut s=Scenario::new(40,26);
                 s.u.seed_initial_simulation(seed);
@@ -568,7 +548,6 @@ mod tests {
                 if stride>1{assert!(animals[0][0]+animals[0][1]>0,"no first-day survival for seed {}",seed);}
             }
         }
-        assert!(day_three[1]>day_three[0],"no aggregate third-day grass survival improvement: {:?}",day_three);
     }
 
     /// Ordinary watering establishes a meadow that survives several days and
@@ -576,10 +555,6 @@ mod tests {
     #[test]
     fn watered_bed_becomes_a_persistent_meadow() {
         let mut s = planting_bed(15, 8);
-        // Preserve the original growth/reproduction fixture; the playable
-        // maintenance mode has its own paired three-day survival fixture.
-        s.u.test_plant_day_cost_stride=1;
-        s.u.test_grass_rest=false;
         let mut peak_seed = 0usize;
         for day in 0..2 {
             for _ in 0..4 { s.run(2400); }

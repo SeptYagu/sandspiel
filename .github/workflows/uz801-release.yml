@@ -43,7 +43,7 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
       - name: Compare predator encounters at matched search ranges
         run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
-      - name: Verify emergency vitality on matched terrain without new resources
+      - name: Verify emergency animal vitality on matched terrain without new resources
         run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Build
         run: pnpm run build
