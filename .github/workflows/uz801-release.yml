@@ -283,14 +283,21 @@ jobs:
               // Seed germination in the actual WASM and saved biological state.
               const plant=await thermal.evaluate(()=>{
                 const u=window.u,s=window.species;u.reset();window.UI.pause();
-                for(let x=98;x<=102;x++)u.paint(x,104,1,s.Wall);
+                // Separate seed position from water supply. The seed is
+                // already in place when lateral infiltration hydrates its soil.
+                for(let x=98;x<=103;x++)u.paint(x,104,1,s.Wall);
                 u.paint(100,103,1,s.Soil);
-                u.paint(100,102,1,s.Water);
-                // Block lateral runoff during the first infiltration step.
-                u.paint(99,102,1,s.Wall);u.paint(101,102,1,s.Wall);
-                for(let i=0;i<8;i++)u.tick();
                 u.paint(100,102,1,s.Seed);
-                for(let i=0;i<8;i++)u.tick();
+                u.paint(101,103,1,s.Water);
+                u.paint(102,103,1,s.Wall);
+                u.paint(99,103,1,s.Wall);
+                u.paint(101,102,1,s.Wall);
+                u.paint(99,102,1,s.Wall);
+                if(u.species_at(100,102)!==s.Seed) throw Error('Fixture seed placement failed');
+                for(let i=0;i<8;i++) {
+                  u.tick();
+                  if(u.species_at(100,102)===s.Plant)break;
+                }
                 return {species:u.species_at(100,102),energy:u.plant_energy_at(100,102),water:u.plant_water_at(100,102),nutrients:u.plant_nutrients_at(100,102)};
               });
               if(plant.species!==await thermal.evaluate(()=>window.species.Plant)||plant.energy<1||plant.water!==1||plant.nutrients!==1)throw Error('Seed germination failed '+JSON.stringify(plant));
