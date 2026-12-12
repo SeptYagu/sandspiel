@@ -126,6 +126,10 @@ pub struct Universe {
     root_queue: Vec<usize>,
     #[cfg(test)]
     test_animal_cost_stride: u32,
+    #[cfg(test)]
+    test_predator_sight: i32,
+    #[cfg(test)]
+    test_fauna_tally: [u32; 6],
 }
 
 pub struct SandApi<'a> {
@@ -668,6 +672,10 @@ impl Universe {
             root_queue: Vec::new(),
             #[cfg(test)]
             test_animal_cost_stride:1,
+            #[cfg(test)]
+            test_predator_sight:4,
+            #[cfg(test)]
+            test_fauna_tally:[0;6],
         }
     }
 }

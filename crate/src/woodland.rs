@@ -35,17 +35,25 @@ fn make_root(u:&mut Universe,parent:usize,target:usize) -> bool {
     u.temperatures[target]=temperature;
     true
 }
-fn transport_pair(u:&mut Universe,lower:usize,upper:usize) {
-    if !tissue(u.cells[lower].species)||!tissue(u.cells[upper].species){return;}
-    let (a,b)=(u.cells[lower],u.cells[upper]);
+fn transport_pair(u:&mut Universe,source:usize,dest:usize,vertical:bool) {
+    if !tissue(u.cells[source].species)||!tissue(u.cells[dest].species){return;}
+    let (a,b)=(u.cells[source],u.cells[dest]);
     let (mut aw,mut bw)=(water(a.rb),water(b.rb));
     let (mut an,mut bn)=(nutrient(a.rb),nutrient(b.rb));
-    if aw>bw&&bw<MAX_WATER {aw-=1;bw+=1;}
-    if an>bn&&bn<MAX_RESERVE {an-=1;bn+=1;}
-    u.cells[lower].rb=pack(aw,an);u.cells[upper].rb=pack(bw,bn);
+    // Sap and carbohydrate can move independently in opposite directions.
+    // A bright leaf can send energy back to a stem while drawing water.
+    let crown_sink=b.species==Species::TreeLeaf&&a.species!=Species::TreeLeaf;
+    let other_crown_sink=a.species==Species::TreeLeaf&&b.species!=Species::TreeLeaf;
+    let flow=|a:&mut u8,b:&mut u8,cap:u8| {
+        if *b<cap&&(*a>=(*b).saturating_add(2)||((vertical||crown_sink)&&*a>*b)) {*a-=1;*b+=1;}
+        else if !vertical&&*a<cap&&(*b>=(*a).saturating_add(2)||(other_crown_sink&&*b>*a)) {*a+=1;*b-=1;}
+    };
+    flow(&mut aw,&mut bw,MAX_WATER);
+    flow(&mut an,&mut bn,MAX_RESERVE);
+    u.cells[source].rb=pack(aw,an);u.cells[dest].rb=pack(bw,bn);
     let transfer=(a.ra as i16-b.ra as i16)/5;
-    u.cells[lower].ra=(a.ra as i16-transfer) as u8;
-    u.cells[upper].ra=(b.ra as i16+transfer) as u8;
+    u.cells[source].ra=(a.ra as i16-transfer) as u8;
+    u.cells[dest].ra=(b.ra as i16+transfer) as u8;
 }
 
 /// Caller already runs this at an ecology step. Connectivity storage is
@@ -78,11 +86,8 @@ pub fn transport(u:&mut Universe) {
     for i in positions {
         if !connected[i]{dead(u,i);continue;}
         let d=edges(i/h,i%h,w,h);
-        if let Some(j)=d[3] {transport_pair(u,i,j);}
-        if let Some(j)=d[2] {
-            if u.cells[i].ra>u.cells[j].ra{transport_pair(u,i,j);}
-            else{transport_pair(u,j,i);}
-        }
+        if let Some(j)=d[3] {transport_pair(u,i,j,true);}
+        if let Some(j)=d[2] {transport_pair(u,i,j,false);}
         if u.cells[i].species!=Species::TreeRoot{continue;}
         for j in d.iter().flatten().copied() {
             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0{continue;}
@@ -178,6 +183,19 @@ mod tests {
             }
         }
         u
+    }
+    #[test]
+    fn a_leaf_can_send_energy_back_while_receiving_sap() {
+        let mut u=world();
+        let stem=u.get_index(7,14);let leaf=u.get_index(8,14);
+        u.cells[stem]=cell(Species::TreeStem,28,pack(3,3),0);
+        u.cells[leaf]=cell(Species::TreeLeaf,85,pack(0,1),0);
+        let baseline=u.ecology_stats()[25..=26].to_vec();
+        transport_pair(&mut u,stem,leaf,false);
+        assert_eq!(water(u.cells[leaf].rb),1);
+        assert_eq!(nutrient(u.cells[leaf].rb),2);
+        assert!(u.cells[stem].ra>28&&u.cells[leaf].ra<85);
+        assert_eq!(baseline,u.ecology_stats()[25..=26]);
     }
     #[test]
     fn woody_seed_produces_root_and_foliage_without_new_resources() {

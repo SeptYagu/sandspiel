@@ -165,6 +165,39 @@ pub fn seasonal_world() -> Scenario {
 mod tests {
     use super::*;
 
+    /// Re-arrange neither food nor water between paired trials. Check
+    /// encounter, capture and death totals separately, and avoid treating
+    /// multiple detections of the same prey as births.
+    #[test]
+    #[ignore]
+    fn predator_encounter_calibration() {
+        for seed in [16u32,73,191] {
+            for (stride,sight) in [(1u32,4i32),(1,7),(8,4),(8,7)] {
+                let mut s=Scenario::new(40,26);
+                s.u.seed_initial_simulation(seed);
+                s.u.test_animal_cost_stride=stride;
+                s.u.test_predator_sight=sight;
+                for x in 0..40{s.set(x,25,Species::Wall);}
+                s.soil(0,19,40,25,6,7);
+                // Standing forage runs along the surface, with occasional
+                // woody cover that interrupts a direct dash to moving prey.
+                for x in 3..36 {if x%4==0{s.set(x,18,Species::Wood);}
+                    else{s.set_with(x,18,Species::Plant,82,botany::pack(2,1));}}
+                for x in [13,19,25,31]{s.set(x,17,Species::Mite);}
+                s.set(37,18,Species::Predator);
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                for hour in 1..=24 {
+                    s.run(super::super::climate::DAY_TICKS/24);
+                    assert_eq!(ledger,s.u.ecology_stats()[25..=26]);
+                    if matches!(hour,1|3|6|12|24) {
+                        println!("ENCOUNTER seed={seed} stride={stride} sight={sight} hour={hour} counts={:?} events={:?}",
+                            [s.count(Species::Mite),s.count(Species::Predator)],s.u.test_fauna_tally);
+                    }
+                }
+            }
+        }
+    }
+
     /// Fixed, independently seeded outdoor basins; moisture is varied without
     /// adding unlimited food or forcing any species to survive. Reports the
     /// trajectories so the next calibration has measured rather than assumed

@@ -38,6 +38,11 @@ fn die(u:&mut Universe,i:usize) {
 // Food is converted into reserves; overflow remains as litter.
 fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
+    #[cfg(test)]
+    {
+        let metric=if a.species==Species::Predator {1}else{0};
+        u.test_fauna_tally[metric]+=1;
+    }
     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
     let take_w=bw.min(MAX_WATER-water(a.rb));
     let take_n=bn.min(MAX_RESERVE-nutrient(a.rb));
@@ -63,9 +68,12 @@ fn move_to(u:&mut Universe,i:usize,j:usize) {
 }
 fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let mut best=None;let mut d=99;
-    for dx in -4i32..=4 {for dy in -4i32..=4 {
+    let radius=4i32;
+    #[cfg(test)]
+    let radius=if s==Species::Predator&&!threat {u.test_predator_sight}else{radius};
+    for dx in -radius..=radius {for dy in -radius..=radius {
         let dist=dx.abs()+dy.abs();
-        if dist==0||dist>4||dist>=d{continue;}
+        if dist==0||dist>radius||dist>=d{continue;}
         let t=species(u,x+dx,y+dy);
         if if threat {t==Species::Predator||hazard(t)}else{food(s,t)} {d=dist;best=Some((x+dx,y+dy));}
     }}best
@@ -111,7 +119,14 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let cost=if (u.simulation_ticks/8)%u.test_animal_cost_stride.max(1)==0{cost}else{0};
 
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
-    if u.cells[i].ra==0 {die(u,i);return;}
+    if u.cells[i].ra==0 {
+        #[cfg(test)]
+        {
+            let metric=if c.species==Species::Predator {3}else{2};
+            u.test_fauna_tally[metric]+=1;
+        }
+        die(u,i);return;
+    }
     let offset=u.rng.gen_range(0..8);
     let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
     if c.species==Species::Mite {
@@ -162,6 +177,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // searches for an exposed puddle; damp soil can still be used when
     // adjacent, but does not draw a grazer away from its colony.
     let food_target=nearest(u,x,y,c.species,false);
+    #[cfg(test)]
+    if food_target.is_some() {
+        let metric=if c.species==Species::Predator {5}else{4};
+        u.test_fauna_tally[metric]+=1;
+    }
+
     let thirsty=water(a.rb)==0&&a.ra>25;
     let target=food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None});
     let mut best=None;let mut score=i32::MIN;
