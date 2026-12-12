@@ -456,7 +456,17 @@ html, body { overflow: hidden; height: 100%; }
   overflow: hidden;
   touch-action: none;
 }
-#world-stage canvas { inset: 0; margin: auto; max-width: none; max-height: none; }
+#world-view {
+  position:absolute; inset:0; margin:auto; overflow:hidden; touch-action:none;
+  box-shadow:0 0 3px 3px rgba(0,0,0,.1);
+}
+#world-view canvas {
+  inset:0; margin:auto; width:100%; height:100%; max-width:none; max-height:none;
+  box-shadow:none; transform-origin:0 0; transform:var(--camera,none);
+}
+#world-view[data-pan] #sand-canvas { cursor:grab; }
+#world-view[data-pan] #sand-canvas:active { cursor:grabbing; }
+#world-view:focus-within { outline:1px solid #738391; }
 #world-stage #fps { right: 6px; bottom: 6px; }
 #ui { display: block; min-width: 0; min-height: 0; float: none; max-height: 100%; }
 .adslot_1 { display: none !important; }
@@ -502,6 +512,13 @@ html, body { overflow: hidden; height: 100%; }
 .brush-controls .sizes { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
 .brush-controls .sizes button { flex: 1 1 30px; min-width: 26px; max-width: none; }
 .brush-controls > button { flex: 0 0 32px; }
+.brush-controls .pan-button { padding:0; font-size:13px; }
+.brush-controls .pan-button[aria-pressed=true] { border:2px solid #222; background:#c8e1eb; }
+.brush-controls .camera-tools { flex:1; min-width:0; display:flex; align-items:center; }
+.camera-tools button { flex:1; padding:0; max-width:none; font-size:14px; }
+.camera-tools .home-view { flex:1.5; }
+.camera-tools output { min-width:36px; font-size:12px; text-align:center; }
+.element-palette .element-button.group-start:not(.selected) { border-left-color:#878787; }
 .element-palette {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--palette-min), 1fr));
@@ -606,7 +623,7 @@ button.element-button.selected {
 /* Use the stage's actual dimensions, even during a live orientation change. */
 @supports (width: 1cqw) and (height: 1cqh) {
   #world-stage { container-type: size; }
-  #world-stage canvas {
+  #world-view {
     width: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
     height: max(1px, calc(min(100cqw, 100cqh) - 8px)) !important;
   }
