@@ -4,7 +4,7 @@
 //! Each living cell contains one structural nutrient unit in addition to its
 //! reserves. No water/nutrient is created by growth, seed dispersal or decay.
 use super::{Cell,Species,Universe};
-use super::lifecycle::{self,Stage};
+use super::lifecycle::{self,Stage,Outcome};
 use rand::Rng;
 pub const MAX_WATER:u8=6;
 pub const MAX_RESERVE:u8=14;
@@ -29,9 +29,9 @@ pub fn initial_ra(s:Species)->Option<u8> {
     }
 }
 fn new_cell(s:Species,energy:u8,resources:u8,g:u8)->Cell {Cell{species:s,ra:energy,rb:resources,clock:g}}
-fn die(u:&mut Universe,i:usize) {
+fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     #[cfg(test)]
-    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
+    super::lifetime::lost(u,i,_cause);
     let c=u.cells[i];
     super::lifecycle::clear(u,i);
     u.cells[i]=new_cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
@@ -138,7 +138,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
         // tissue becomes litter together, retaining its water and minerals.
         // New litter cannot support a different fragment in the same step.
         for &i in plants {
-            if !rooted[i] {die(u,i);}
+            if !rooted[i] {die(u,i,Outcome::Detached);}
         }
     }
     let has_roots=!queue.is_empty();
@@ -200,13 +200,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let t=u.temperatures[i];
     let danger=t < -12 || t>55 || ns.iter().flatten().any(|&j|
         matches!(u.cells[j].species,Species::Fire|Species::Lava));
-    if danger {die(u,i);return;}
+    if danger {die(u,i,if t < -12 || t>55 {Outcome::Temperature}else{Outcome::Hazard});return;}
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     let generous=u.generous_ecology();
     match c.species {
         Species::Seed=>{
             lifecycle::ensure(u,i);
-            if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i);return;}
+            if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so
@@ -235,7 +235,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         Species::Plant=>{
             lifecycle::ensure(u,i);
             let stage=lifecycle::stage_at(u,i);
-            if matches!(stage,Stage::Expired) {die(u,i);return;}
+            if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
             let season=super::climate::season_at(u.simulation_ticks);
             // Cold, non-lethal weather triggers dormancy instead of a fixed
@@ -267,7 +267,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // its water and minerals for the decomposer loop.
             if season==super::climate::Season::Autumn&&super::climate::daylight(u.simulation_ticks)<55&&
                 e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
-                die(u,i);return;
+                die(u,i,Outcome::LeafFall);return;
             }
             let vent=around(x,y,w,h).iter().flatten().copied()
                 .find(|&j|u.cells[j].species==Species::Empty);
@@ -288,7 +288,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     }
                 }
             }
-            if e==0 {die(u,i);return;}
+            if e==0 {die(u,i,Outcome::Exhausted);return;}
             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{3}else{6})==0 {
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
@@ -319,7 +319,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         Species::Fungus=>{
             lifecycle::ensure(u,i);
             let stage=lifecycle::stage_at(u,i);
-            if matches!(stage,Stage::Expired) {die(u,i);return;}
+            if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
             // Decomposers hold their own reserves like any living cell:
             // rb is water:4 | stored minerals:4. Damp soil nearby is not
             // moisture by itself -- a real unit has to be absorbed, so dry
@@ -425,7 +425,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(wt,nt);
-            if e==0 {die(u,i);}
+            if e==0 {die(u,i,Outcome::Exhausted);}
         },_=>{}
     }
 }

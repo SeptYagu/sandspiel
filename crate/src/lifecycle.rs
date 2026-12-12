@@ -2,6 +2,17 @@
 //! A birth stamp is independent of stored resources, energy and update marks.
 use super::{Species,Universe};
 
+// Keep the cause at the actual branch, including when a plant loses its
+// last functioning organ. Only the test build retains per-individual events.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
+pub enum Outcome {
+    Expired, Exhausted, Detached, Hazard, Temperature, LeafFall,
+    #[cfg(test)] Eaten,
+    #[cfg(test)] Overwritten,
+    #[cfg(test)] Germinated,
+}
+
 pub const TICKS_PER_PHASE:u32=super::climate::DAY_TICKS/8;
 const STAMP_PERIOD:u32=u16::MAX as u32;
 #[derive(Clone,Copy)]
@@ -33,12 +44,21 @@ pub fn ensure(u:&mut Universe,i:usize) {
 }
 #[repr(u8)]
 pub enum Stage {Young, Mature, Old, Expired}
+fn variation(birth:u16,p:Profile)->u16 {
+    ((birth as u32).wrapping_mul(0x97f4_a7c1) >> 16) as u16 % p.variation
+}
+#[cfg(test)]
+pub fn assigned_limit_ticks(species:Species, tick:u32)->u32 {
+    let p=profile(species).unwrap();
+    (p.limit+variation(stamp(tick),p)) as u32*TICKS_PER_PHASE-tick%TICKS_PER_PHASE
+}
+
 pub fn stage(s:Species,ticks:u32,birth:u16)->Stage {
     let Some(p)=profile(s) else {return Stage::Mature;};
     let time=age(ticks,birth);
     // Cohort-specific variation survives movement and restore; don't read
     // the current coordinates or consume random draws on every age check.
-    let jitter=((birth as u32).wrapping_mul(0x97f4_a7c1) >> 16) as u16 % p.variation;
+    let jitter=variation(birth,p);
     if time>=p.limit+jitter {Stage::Expired}
     else if time>=p.senescent+jitter {Stage::Old}
     else if time>=p.mature {Stage::Mature}
@@ -101,7 +121,7 @@ pub fn tracks_life(s:Species)->bool {profile(s).is_some()}
 pub fn on_change(u:&mut Universe,i:usize,s:Species) {
     #[cfg(test)]
     if let Some(trial)=&mut u.life_trial {
-        trial.replace(i,u.cells[i].species,s,u.simulation_ticks);
+        trial.replace(i,u.cells[i],u.temperatures[i],s,u.simulation_ticks);
     }
     if tracks_life(s) {born(u,i);} else {clear(u,i);}
 }

@@ -11,6 +11,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
 pub enum Species {
     Empty = 0,
     Wall = 1,

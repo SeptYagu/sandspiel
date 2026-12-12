@@ -50,6 +50,20 @@ jobs:
         run: |
           set -o pipefail
           cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
+      - name: Verify LIFE-120 across three native processes and four starting seasons
+        env:
+          LIFE_DIR: ${{ runner.temp }}/life
+        run: |
+          for segment in 0 1 2; do
+            LIFE_SEGMENT="$segment" cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_checkpoint_worker -- --ignored --nocapture
+          done
+          python3 tests/life_report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: life-reference-${{ github.sha }}
+          path: ${{ runner.temp }}/life
+          if-no-files-found: error
+          retention-days: 14
       - name: Compare light and leaf interception with and without animals
         run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats

@@ -3,15 +3,18 @@
 use super::{botany, climate::DAY_TICKS, fauna, lifecycle, scenarios::Scenario, woodland, Species, Universe};
 use super::Species::{Mite, Predator, Plant, Seed, TreeSeed, TreeRoot, TreeStem, Fungus};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Outcome { Died, Eaten, Overwritten, Germinated }
+use super::{Cell,lifecycle::Outcome};
+use serde::{Serialize,Deserialize};
+mod checkpoint;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize,Deserialize)]
 struct Individual {
+    endpoint: Option<(usize,Cell,i16)>,
     species: Species,
     parent: Option<usize>,
     birth: u32,
@@ -25,7 +28,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {species:organism(species),parent,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -37,6 +40,7 @@ fn counts(role:Species)->[usize;3] {
 }
 
 #[derive(Clone,Debug,PartialEq,Eq)]
+#[derive(Serialize,Deserialize)]
 pub struct Trial {
     pub no_expiry: bool,
     positions: Vec<Option<usize>>,
@@ -48,14 +52,16 @@ pub struct Trial {
 
 impl Trial {
     fn start(u: &mut Universe, no_expiry: bool) {
-        assert_eq!(u.simulation_ticks, 0, "founders must be followed from birth");
+        assert!(u.life_trial.is_none());
+        assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
+            "seasonal founders must start on an unaged map");
         let mut trial = Self {
             no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
                 assert!(!woodland::tissue(cell.species),"start woody cohorts from seeds");
-                trial.register(i, cell.species, 0, None);
+                trial.register(i, cell.species, u.simulation_ticks, None);
             }
         }
         u.life_trial = Some(trial);
@@ -91,7 +97,8 @@ impl Trial {
         self.positions.swap(src, dst);
     }
 
-    fn remove(&mut self,i:usize,role:Species,tick:u32,outcome:Outcome) {
+    fn remove(&mut self,i:usize,cell:Cell,temp:i16,tick:u32,outcome:Outcome) {
+        let role=cell.species;
         let id=self.positions[i].take().expect("tissue removal without identity");
         let record=&mut self.records[id];
         assert_eq!(record.species,organism(role));
@@ -101,17 +108,19 @@ impl Trial {
         if !record.living() && record.finish.is_none() {
             assert!(tick>=record.birth);
             record.finish=Some((tick,outcome));
+            record.endpoint=Some((i,cell,temp));
         }
     }
 
-    pub(super) fn replace(&mut self,i:usize,old:Species,new:Species,tick:u32) {
+    pub(super) fn replace(&mut self,i:usize,old:Cell,temp:i16,new:Species,tick:u32) {
         if self.moving {return;}
-        if lifecycle::tracks_life(old){self.remove(i,old,tick,Outcome::Overwritten);}
+        if lifecycle::tracks_life(old.species){self.remove(i,old,temp,tick,Outcome::Overwritten);}
         if lifecycle::tracks_life(new){self.register(i,new,tick,None);}
     }
 
     fn audit(&self,u:&Universe) {
         assert!(!self.moving);
+        assert_eq!(self.positions.len(),u.cells.len());
         let mut owned=vec![[0usize;3];self.records.len()];
         for (pos,cell) in self.positions.iter().zip(&u.cells) {
             assert_eq!(pos.is_some(),lifecycle::tracks_life(cell.species),"untracked {:?}",cell.species);
@@ -126,14 +135,24 @@ impl Trial {
                 assert!(parts[0]<=1,"duplicate single-cell ID");
             }
             assert_eq!(record.living(),record.finish.is_none(),"lost or resurrected ID {id}");
-            if let Some(parent)=record.parent {assert!(parent<id);}
+            assert!(record.birth<=u.simulation_ticks);
+            assert_eq!(record.finish.is_some(),record.endpoint.is_some());
+            if let Some((tick,cause))=record.finish {
+                assert!((record.birth..=u.simulation_ticks).contains(&tick));
+                assert!(!self.no_expiry || cause!=Outcome::Expired);
+            }
+            if let Some(parent)=record.parent {
+                assert!(parent<id);
+                let p=&self.records[parent];
+                assert!(p.birth<=record.birth && p.finish.map_or(true,|end|end.0>=record.birth));
+            }
         }
     }
 }
 
 pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
     if let Some(t)=&mut u.life_trial {
-        t.remove(i,u.cells[i].species,u.simulation_ticks,outcome);
+        t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,outcome);
     }
 }
 
@@ -147,8 +166,8 @@ pub(super) fn grow(u:&mut Universe,i:usize,j:usize,role:Species,independent:bool
 pub(super) fn germinate(u:&mut Universe,i:usize,root:Option<usize>) {
     if let Some(t)=&mut u.life_trial {
         let seed=t.positions[i].expect("missing seed identity");
-        let (old,new)=if root.is_some(){(TreeSeed,TreeStem)}else{(Seed,Plant)};
-        t.remove(i,old,u.simulation_ticks,Outcome::Germinated);
+        let new=if root.is_some(){TreeStem}else{Plant};
+        t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::Germinated);
         t.register(i,new,u.simulation_ticks,Some(seed));
         if let Some(j)=root {t.attach(t.positions[i].unwrap(),j,TreeRoot);}
     }
@@ -195,7 +214,7 @@ fn lifetime_mean_includes_early_deaths_and_censored_survivors() {
     let mut group = Cohort::default();
     assert_eq!(group.verdict(10), "invalid");
     for life in [6,10,14,18] {
-        group.include(&Individual {finish:Some((8+life,Outcome::Died)),..Individual::new(Mite,None,8)}, 30);
+        group.include(&Individual {finish:Some((8+life,Outcome::Exhausted)),..Individual::new(Mite,None,8)}, 30);
     }
     assert_eq!(group.verdict(10), "pass");
     group.total_ticks -= 1;
@@ -203,7 +222,7 @@ fn lifetime_mean_includes_early_deaths_and_censored_survivors() {
     for (now, expected) in [(12,"pending"), (14,"lower-bound-pass")] {
         let mut observed = Cohort::default();
         for death in [Some(6),None,None,None] {
-            observed.include(&Individual {finish:death.map(|d|(d,Outcome::Died)),..Individual::new(Mite,None,0)}, now);
+            observed.include(&Individual {finish:death.map(|d|(d,Outcome::Exhausted)),..Individual::new(Mite,None,0)}, now);
         }
         assert_eq!(observed.verdict(10), expected);
     }
@@ -234,6 +253,10 @@ fn expiry_switch_keeps_senescence_and_starvation() {
 }
 
 fn basin(seed: u32, no_expiry: bool) -> Scenario {
+    seasonal_basin(seed,no_expiry,0)
+}
+
+fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
     let mut s = Scenario::new(40,26);
     s.u.seed_initial_simulation(seed);
     s.soil(0,19,40,25,6,7);
@@ -247,6 +270,7 @@ fn basin(seed: u32, no_expiry: bool) -> Scenario {
     }
     for x in [13,19,25,31] { s.set(x,17,Mite); }
     s.set(37,18,Predator);
+    s.u.restore_simulation_ticks(start);
     Trial::start(&mut s.u,no_expiry);
     s
 }

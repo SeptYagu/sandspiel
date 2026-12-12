@@ -1,7 +1,7 @@
 //! Early woody cohort prototype: a seed, root, stem and leaf retain their
 //! own roles while sharing the founder's age. Growth transfers existing
 //! water and minerals; nothing is minted by swapping soil for root tissue.
-use super::{botany, lifecycle::{self,Stage}, Cell, Species, Universe};
+use super::{botany, lifecycle::{self,Stage,Outcome}, Cell, Species, Universe};
 use botany::{pack,water,nutrient,MAX_RESERVE,MAX_WATER};
 use rand::Rng;
 
@@ -16,9 +16,9 @@ fn edges(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     let i=x*h+y;
     [(y+1<h).then(||i+1),(x>0).then(||i-h),(x+1<w).then(||i+h),(y>0).then(||i-1)]
 }
-fn dead(u:&mut Universe,i:usize) {
+fn dead(u:&mut Universe,i:usize,_cause:Outcome) {
     #[cfg(test)]
-    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
+    super::lifetime::lost(u,i,_cause);
     let c=u.cells[i];
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
     lifecycle::clear(u,i);
@@ -96,7 +96,7 @@ pub(super) fn transport_at(u:&mut Universe,positions:&[usize]) {
         }
     }
     for &i in positions {
-        if !connected[i]{dead(u,i);continue;}
+        if !connected[i]{dead(u,i,Outcome::Detached);continue;}
         let d=edges(i/h,i%h,w,h);
         if let Some(j)=d[3] {transport_pair(u,i,j,true);}
         if let Some(j)=d[2] {transport_pair(u,i,j,false);}
@@ -121,7 +121,8 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     lifecycle::ensure(u,i);
     let t=u.temperatures[i];
     let stage=lifecycle::stage_at(u,i);
-    if matches!(stage,Stage::Expired)||t>58||t < -23 {dead(u,i);return;}
+    if matches!(stage,Stage::Expired){dead(u,i,Outcome::Expired);return;}
+    if t>58||t < -23 {dead(u,i,Outcome::Temperature);return;}
     let d=edges(x,y,w,h);
     let phase=u.simulation_ticks/8;
     let generous=u.generous_ecology();
@@ -140,7 +141,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     }
     let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
     let mut e=c.ra.min(100).saturating_sub(if phase%(if generous{24}else{16})==0 {1}else{0});
-    if e==0{dead(u,i);return;}
+    if e==0{dead(u,i,Outcome::Exhausted);return;}
     if c.species==Species::TreeRoot {
         if a>0&&e>=(if generous{56}else{66})&&u.rng.gen_range(0..if generous{12}else{32})==0 {
             if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0){

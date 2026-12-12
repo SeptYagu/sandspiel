@@ -1,7 +1,7 @@
 //! One-cell terrestrial consumers. ra = energy; rb = mineral:4 | water:4.
 //! Local search, gravity, escape and reproduction, one update per eight ticks.
 use super::{Cell,Species,Universe,EMPTY_CELL};
-use super::lifecycle::{self,Stage};
+use super::lifecycle::{self,Stage,Outcome};
 use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
 // The 84-step arm improved both species in the three paired basins.
@@ -36,9 +36,9 @@ fn safe(u:&Universe,x:i32,y:i32)->bool {
 fn support(u:&Universe,x:i32,y:i32)->bool {
     !matches!(species(u,x,y+1),Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
 }
-fn die(u:&mut Universe,i:usize) {
+fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     #[cfg(test)]
-    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
+    super::lifetime::lost(u,i,_cause);
     let c=u.cells[i];
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
@@ -71,7 +71,7 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
-    if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,super::lifetime::Outcome::Eaten);}
+    if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
@@ -222,9 +222,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         Some(t)=>t.adult_ready(i,u.simulation_ticks),
         None=>true,
     };
-    if matches!(stage,Stage::Expired) {die(u,i);return;}
+    if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
     let t=u.temperatures[i];
-    if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
+    if t < -8 || t>55 {die(u,i,Outcome::Temperature);return;}
+    if ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i,Outcome::Hazard);return;}
     let generous=u.generous_ecology();
     let stride=if generous {MAINTENANCE_STRIDE}else{40};
     #[cfg(test)]
@@ -241,7 +242,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             let metric=if c.species==Species::Predator {3}else{2};
             u.test_fauna_tally[metric]+=1;
         }
-        die(u,i);return;
+        die(u,i,Outcome::Exhausted);return;
     }
     // skip() accepts usize, but sampling usize consumes a different
     // random stream on a native 64-bit runner than in wasm32.
@@ -556,7 +557,7 @@ mod tests {
         let total=totals(&u);
         eat(&mut u,1,0);assert_eq!(u.cells[0].species,Species::Empty);assert_eq!(u.cells[1].ra,60);
         eat(&mut u,2,1);assert_eq!(u.cells[1].species,Species::Empty);assert_eq!(u.cells[2].ra,62);
-        assert_eq!(totals(&u),total);die(&mut u,2);assert_eq!(u.cells[2].species,Species::Organic);
+        assert_eq!(totals(&u),total);die(&mut u,2,Outcome::Exhausted);assert_eq!(u.cells[2].species,Species::Organic);
         assert_eq!(totals(&u),total);
     }
     #[test]

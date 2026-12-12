@@ -1,3 +1,9 @@
+#[cfg(test)]
+extern crate serde;
+#[cfg(test)]
+extern crate serde_json;
+#[cfg(test)]
+extern crate sha2;
 extern crate cfg_if;
 extern crate js_sys;
 extern crate rand;
@@ -35,6 +41,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
 pub struct Wind {
     dx: u8,
     dy: u8,
@@ -45,6 +52,7 @@ pub struct Wind {
 #[wasm_bindgen]
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
 pub struct Cell {
     species: Species,
     ra: u8,
@@ -186,8 +194,8 @@ impl<'a> SandApi<'a> {
             self.universe.marks.write(i);
         }
         if self.universe.cells[i].species != v.species {
-            self.universe.temperatures[i] = thermal::initial(v.species);
             lifecycle::on_change(self.universe,i,v.species);
+            self.universe.temperatures[i] = thermal::initial(v.species);
         }
         self.universe.cells[i] = v;
         if v.species == Species::Soil && v.ra > soil::MAX_FERTILITY {
