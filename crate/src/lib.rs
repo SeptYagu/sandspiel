@@ -127,23 +127,17 @@ pub struct Universe {
     #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
-    test_eat_only_at_full_bite: bool,
-    #[cfg(test)]
     test_partial_leaf_grazing: bool,
     #[cfg(test)]
     test_plant_day_cost_stride: usize,
     #[cfg(test)]
-    test_plant_day_energy_cap: u8,
-    #[cfg(test)]
-    test_herb_seed_births: usize,
-    #[cfg(test)]
-    test_herb_repro_stages: [u32; 8],
+    test_grass_rest: bool,
     #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
     test_predator_route: bool,
     #[cfg(test)]
-    test_fauna_tally: [u32; 8],
+    test_fauna_tally: [u32; 6],
 }
 
 pub struct SandApi<'a> {
@@ -685,25 +679,19 @@ impl Universe {
             rooted_plants: Vec::new(),
             root_queue: Vec::new(),
             #[cfg(test)]
-            test_animal_cost_stride:1,
-            #[cfg(test)]
-            test_eat_only_at_full_bite:false,
+            test_animal_cost_stride:fauna::MAINTENANCE_STRIDE,
             #[cfg(test)]
             test_partial_leaf_grazing:false,
             #[cfg(test)]
-            test_plant_day_cost_stride:botany::DAY_RESPIRATION_STRIDE,
+            test_plant_day_cost_stride:2,
             #[cfg(test)]
-            test_plant_day_energy_cap:botany::DAY_REST_RESERVE,
-            #[cfg(test)]
-            test_herb_seed_births:0,
-            #[cfg(test)]
-            test_herb_repro_stages:[0;8],
+            test_grass_rest:true,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]
             test_predator_route:true,
             #[cfg(test)]
-            test_fauna_tally:[0;8],
+            test_fauna_tally:[0;6],
         }
     }
 }

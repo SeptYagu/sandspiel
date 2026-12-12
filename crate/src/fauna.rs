@@ -4,6 +4,7 @@ use super::{Cell,Species,Universe,EMPTY_CELL};
 use super::lifecycle::{self,Stage};
 use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
+pub const MAINTENANCE_STRIDE:u32=40;
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
@@ -68,11 +69,6 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
 }
 fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
-    #[cfg(test)]
-    {
-        let metric=if a.species==Species::Predator {7}else{6};
-        u.test_fauna_tally[metric]+=1;
-    }
     let share=if w>=2{1}else{0};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=45;
     lifecycle::born(u,j);
@@ -163,11 +159,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
     let cost=if t<5||t>40{5}else if water(c.rb)>0{2}else{3};
     let cost=cost+if matches!(stage,Stage::Old){1}else{0};
-    // Production retains the proven timing while the experiment varies only
-    // recurring energy charge; drinking, movement, reproduction and food
-    // supply keep their original schedule and rules.
+    // Behavior still updates every eighth tick, while metabolic upkeep is
+    // measured on a slower clock. Hostile temperatures do not get this relief.
+    #[cfg(not(test))]
+    let stride=MAINTENANCE_STRIDE;
     #[cfg(test)]
-    let cost=if (u.simulation_ticks/8)%u.test_animal_cost_stride.max(1)==0{cost}else{0};
+    let stride=u.test_animal_cost_stride.max(1);
+    let cost=if t<5||t>40||(u.simulation_ticks/8)%stride==0{cost}else{0};
 
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
@@ -191,12 +189,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=best {move_to(u,i,j);return;}
         }
     }
-    let eat_at=80;
-    #[cfg(test)]
-    let eat_at=if u.test_eat_only_at_full_bite {
-        if c.species==Species::Predator {59}else{71}
-    }else{eat_at};
-    if u.cells[i].ra<eat_at {
+    if u.cells[i].ra<80 {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {eat(u,i,j);return;}

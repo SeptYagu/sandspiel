@@ -35,10 +35,6 @@ jobs:
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
-      - name: Identify the limiting conditions for natural seed births
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib why_seed_birth_is_missing -- --ignored --nocapture
-      - name: Compare animal activity and feeding at matched resources
-        run: cargo test --manifest-path crate/Cargo.toml --release animal_activity_timescale_calibration -- --ignored --nocapture
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Compare inert particle dispatch on the same runner
@@ -47,9 +43,8 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
       - name: Compare predator encounters at matched search ranges
         run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
-      - name: Compare plant vitality at fixed light and water
-        run: cargo test --release --manifest-path crate/Cargo.toml --lib plant_vigour_calibration -- --ignored --nocapture
-
+      - name: Verify emergency vitality on matched terrain without new resources
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output
