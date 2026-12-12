@@ -6,6 +6,7 @@ extern crate wasm_bindgen;
 extern crate web_sys;
 
 mod species;
+mod thermal;
 mod utils;
 
 use rand::{Rng, SeedableRng};
@@ -61,7 +62,9 @@ pub struct Universe {
     width: i32,
     height: i32,
     cells: Vec<Cell>,
-    undo_stack: VecDeque<Vec<Cell>>,
+    temperatures: Vec<i16>,
+    thermal_tick: u8,
+    undo_stack: VecDeque<(Vec<Cell>, Vec<i16>)>,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
     generation: u8,
@@ -103,8 +106,26 @@ impl<'a> SandApi<'a> {
         }
         let i = self.universe.get_index(nx, ny);
         // v.clock += 1;
+        if self.universe.cells[i].species != v.species {
+            self.universe.temperatures[i] = thermal::initial(v.species);
+        }
         self.universe.cells[i] = v;
         self.universe.cells[i].clock = self.universe.generation.wrapping_add(1);
+    }
+    // Move the particle together with its heat.
+    pub fn move_to(&mut self, dx: i32, dy: i32, cell: Cell, swap: bool) {
+        let nx = self.x + dx;
+        let ny = self.y + dy;
+        if nx < 0 || ny < 0 || nx >= self.universe.width || ny >= self.universe.height || (dx == 0 && dy == 0) { return; }
+        let src = self.universe.get_index(self.x, self.y);
+        let dst = self.universe.get_index(nx, ny);
+        let old = self.universe.cells[dst];
+        let a = self.universe.temperatures[src];
+        let b = self.universe.temperatures[dst];
+        self.set(0, 0, if swap { old } else { EMPTY_CELL });
+        self.set(dx, dy, cell);
+        self.universe.temperatures[src] = b;
+        self.universe.temperatures[dst] = a;
     }
     pub fn get_fluid(&mut self) -> Wind {
         let idx = self.universe.get_index(self.x, self.y);
@@ -174,6 +195,7 @@ impl Universe {
             for y in 0..self.height {
                 let idx = self.get_index(x, y);
                 self.cells[idx] = EMPTY_CELL;
+                self.temperatures[idx] = thermal::AMBIENT;
             }
         }
     }
@@ -228,6 +250,35 @@ impl Universe {
         }
 
         self.generation = self.generation.wrapping_add(1);
+        self.thermal_tick = self.thermal_tick.wrapping_add(1);
+        if self.thermal_tick % 2 == 0 { thermal::step(self); }
+    }
+
+    pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
+
+    pub fn initialize_temperatures(&mut self) {
+        for (cell, temp) in self.cells.iter().zip(self.temperatures.iter_mut()) {
+            *temp = thermal::initial(cell.species);
+        }
+    }
+
+    pub fn temperature_at(&self, x: i32, y: i32) -> i16 {
+        if x < 0 || y < 0 || x >= self.width || y >= self.height { return thermal::AMBIENT; }
+        self.temperatures[self.get_index(x, y)]
+    }
+
+    pub fn heat_brush(&mut self, x: i32, y: i32, size: i32, delta: i16) {
+        let radius = size.max(1) as f32 / 2.0;
+        let r = radius.ceil() as i32;
+        for dx in -r..=r {
+            for dy in -r..=r {
+                let nx = x + dx;
+                let ny = y + dy;
+                if (dx*dx + dy*dy) as f32 > radius*radius || nx < 0 || ny < 0 || nx >= self.width || ny >= self.height { continue; }
+                let i = self.get_index(nx, ny);
+                self.temperatures[i] = self.temperatures[i].saturating_add(delta).max(thermal::MIN).min(thermal::MAX);
+            }
+        }
     }
 
     pub fn width(&self) -> i32 {
@@ -269,6 +320,7 @@ impl Universe {
                     continue;
                 }
                 if self.get_cell(px, py).species == Species::Empty || species == Species::Empty {
+                    self.temperatures[i] = thermal::initial(species);
                     self.cells[i] = Cell {
                         species: species,
                         ra: 60
@@ -284,14 +336,14 @@ impl Universe {
     }
 
     pub fn push_undo(&mut self) {
-        self.undo_stack.push_front(self.cells.clone());
+        self.undo_stack.push_front((self.cells.clone(), self.temperatures.clone()));
         self.undo_stack.truncate(50);
     }
 
     pub fn pop_undo(&mut self) {
         let old_state = self.undo_stack.pop_front();
         match old_state {
-            Some(state) => self.cells = state,
+            Some((cells, temperatures)) => { self.cells = cells; self.temperatures = temperatures; },
             None => (),
         };
     }
@@ -324,6 +376,8 @@ impl Universe {
             width,
             height,
             cells,
+            temperatures: vec![thermal::AMBIENT; (width * height) as usize],
+            thermal_tick: 0,
             undo_stack: VecDeque::with_capacity(50),
             burns,
             winds,
@@ -350,7 +404,7 @@ impl Universe {
     }
 
     fn blow_wind(cell: Cell, wind: Wind, mut api: SandApi) {
-        if cell.clock - api.universe.generation == 1 {
+        if cell.clock.wrapping_sub(api.universe.generation) == 1 {
             return;
         }
         if cell.species == Species::Empty {
@@ -387,6 +441,7 @@ impl Universe {
             Species::Dust => 10,
             Species::Fire => 5,
             Species::Gas => 5,
+            Species::Steam => 8,
             /*
              Some hacked species values exist outside of the enum values.
              Making sure the default case is emitted allows "BELP" to have a defined wind threshold.
@@ -412,7 +467,6 @@ impl Universe {
             dy = -1;
         }
         if (dx != 0 || dy != 0) && api.get(dx, dy).species == Species::Empty {
-            api.set(0, 0, EMPTY_CELL);
             if dy == -1
                 && api.get(dx, -2).species == Species::Empty
                 && (cell.species == Species::Sand
@@ -426,12 +480,12 @@ impl Universe {
             {
                 dy = -2;
             }
-            api.set(dx, dy, cell);
+            api.move_to(dx, dy, cell, false);
             return;
         }
     }
     fn update_cell(cell: Cell, api: SandApi) {
-        if cell.clock - api.universe.generation == 1 {
+        if cell.clock.wrapping_sub(api.universe.generation) == 1 {
             return;
         }
 
