@@ -46,9 +46,9 @@ pub fn step(u: &mut Universe) {
 
             if u.cells[i].species == Species::Organic {
                 let t = u.temperatures[i];
-                if t >= 5 && t <= 45 && neighbours.iter().flatten().any(|&j|
+                if t >= 5 && t <= 45 && (super::botany::water(u.cells[i].ra)>0 || neighbours.iter().flatten().any(|&j|
                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
-                    u.cells[j].species == Species::Water) {
+                    u.cells[j].species == Species::Water)) {
                     let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
                     u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {4} else {1});
                     if u.cells[i].rb >= 32 {
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn moist_litter_becomes_fertile_soil_and_nutrients_spread() {
         let mut u=Universe::new(2,2);
-        u.cells[0]=cell(Species::Organic,super::botany::pack(0,12),0);
+        u.cells[0]=cell(Species::Organic,super::super::botany::pack(0,12),0);
         u.cells[1]=cell(Species::Soil,4,1);
         u.cells[2]=cell(Species::Wall,0,0);
         u.cells[3]=cell(Species::Wall,0,0);
