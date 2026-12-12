@@ -338,14 +338,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         e=(e+8).min(100);
                     }
                 }
-                // A mature colony can send a propagule across the open
-                // surface. The new colony has its own age and must still
-                // find damp decaying material to maintain itself.
-                if matches!(stage,Stage::Mature)&&e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
+                // Hyphae can also extend onto nearby open ground. Only
+                // mature tissue establishes an independent cohort there;
+                // young/old vegetative growth inherits the colony's age.
+                if e>=80&&nt>0&&wt>=2&&u.rng.gen_range(0..16)==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
-                        lifecycle::born(u,j);
+                        if matches!(stage,Stage::Mature){lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
                         u.cells[j]=new_cell(Species::Fungus,30,pack(1,0),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     }
@@ -484,6 +484,33 @@ mod tests {    use super::*;
         step_cell(&mut u,0,0,100);
         assert_eq!(u.cells[0].species,Species::Plant);
         assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
+    }
+
+    #[test]
+    fn only_mature_fungal_spread_starts_a_new_cohort() {
+        let mut counts=[0usize;2];
+        for age in 1..=2 {
+            for seed in 0..96 {
+                let mut u=Universe::new(5,3);
+                u.seed_initial_simulation(seed);
+                for x in 0..5{for y in [0,2]{
+                    u.cells[x*3+y]=new_cell(Species::Wall,0,0,0);
+                }}
+                let i=7;
+                u.cells[i]=new_cell(Species::Fungus,100,pack(3,4),0);
+                lifecycle::born(&mut u,i);
+                u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
+                let before=totals(&u);
+                step_cell(&mut u,2,1,LIGHT_MIN);
+                assert_eq!(totals(&u),before);
+                for j in [i-3,i+3] {
+                    if u.cells[j].species!=Species::Fungus{continue;}
+                    assert_eq!(u.birth[j],if age==1{u.birth[i]}else{lifecycle::stamp(u.simulation_ticks)});
+                    counts[age as usize-1]+=1;
+                }
+            }
+        }
+        assert!(counts.iter().all(|&n|n>0));
     }
 
     #[test]

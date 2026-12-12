@@ -39,6 +39,8 @@ jobs:
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Compare inert particle dispatch on the same runner
         run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
+      - name: Compare four-day ecology across seeded basins
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output

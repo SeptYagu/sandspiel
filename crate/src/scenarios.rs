@@ -165,6 +165,46 @@ pub fn seasonal_world() -> Scenario {
 mod tests {
     use super::*;
 
+    /// Fixed, independently seeded outdoor basins; moisture is varied without
+    /// adding unlimited food or forcing any species to survive. Reports the
+    /// trajectories so the next calibration has measured rather than assumed
+    /// starting points. Run only in release mode as part of targeted ecology QA.
+    #[test]
+    #[ignore]
+    fn ecology_calibration_basins() {
+        const W:usize=40;
+        const H:usize=26;
+        for seed in [16u32,73,191] {
+            for wet in [0u8,2,6] {
+                let mut s=Scenario::new(W,H);
+                s.u.seed_initial_simulation(seed);
+                for x in 0..W {s.set(x,H-1,Species::Wall);}
+                s.soil(0,19,W,H-1,wet,7);
+                for x in [4,8,12,16,20,24,28,32,36] {s.set(x,18,Species::Seed);}
+                for x in 2..W-2 {
+                    if x%6==0{s.set(x,17,Species::Wood);}
+                    if x%6==2{s.set_with(x,18,Species::Organic,botany::pack(0,4),0);}
+                    if x%6==3{s.set(x,18,Species::Fungus);}
+                }
+                for x in [13,19,25,31] {s.set(x,18,Species::Mite);}
+                s.set(37,18,Species::Predator);
+                let baseline=s.u.ecology_stats();
+                let mut series=Vec::new();
+                for day in 1..=4 {
+                    s.run(super::super::climate::DAY_TICKS);
+                    let current=s.u.ecology_stats();
+                    assert_eq!(baseline[25..=26],current[25..=26],
+                        "material ledger diverged, seed {seed}, water {wet}, day {day}");
+                    series.push([Species::Plant,Species::Seed,Species::Fungus,Species::Mite,Species::Predator]
+                        .map(|species|s.count(species)));
+                }
+                if wet==0 {assert!(series.iter().all(|row|row[0]==0),"plants grew without a water source");}
+                println!("CALIBRATE seed={seed} soil_water={wet} state=[plant,seed,fungus,mite,predator] {series:?}");
+            }
+        }
+    }
+
+
     /// Diagnostic table for ECO-00B. Run with
     /// `cargo test --release -- --ignored --nocapture printing_fungus`.
     #[test]
