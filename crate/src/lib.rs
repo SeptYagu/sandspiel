@@ -10,6 +10,7 @@ mod thermal;
 mod climate;
 mod soil;
 mod botany;
+mod fauna;
 mod utils;
 
 use rand::{Rng, SeedableRng};
@@ -264,6 +265,7 @@ impl Universe {
             soil::step(self);
             botany::transport(self);
             climate::step(self);
+            fauna::step(self);
         }
     }
 
@@ -280,6 +282,23 @@ impl Universe {
         self.get_cell(x, y).species
     }
 
+    pub fn animal_energy_at(&self,x:i32,y:i32)->i16 {
+        if !fauna::is_animal(self.species_at(x,y)) {return -1;}
+        self.get_cell(x,y).ra as i16
+    }
+    pub fn animal_water_at(&self,x:i32,y:i32)->i16 {
+        if !fauna::is_animal(self.species_at(x,y)) {return -1;}
+        botany::water(self.get_cell(x,y).rb) as i16
+    }
+    pub fn animal_nutrients_at(&self,x:i32,y:i32)->i16 {
+        if !fauna::is_animal(self.species_at(x,y)) {return -1;}
+        botany::nutrient(self.get_cell(x,y).rb) as i16
+    }
+    pub fn migrate_legacy_animals(&mut self) {
+        for c in self.cells.iter_mut() {
+            if c.species==Species::Mite {c.ra=65;c.rb=0;}
+        }
+    }
     pub fn plant_energy_at(&self, x:i32,y:i32)->i16 {
         if self.species_at(x,y)!=Species::Plant { return -1; }
         self.get_cell(x,y).ra as i16
@@ -488,7 +507,7 @@ impl Universe {
             Species::Seed => 35,
 
             Species::Sand => 30,
-            Species::Mite => 30,
+            Species::Mite | Species::Predator => 70,
             Species::Rocket => 30,
 
             Species::Dust => 10,

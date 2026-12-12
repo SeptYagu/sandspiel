@@ -16,6 +16,7 @@ pub fn initial_ra(s:Species)->Option<u8> {
         Species::Plant=>Some(55),
         Species::Seed=>Some(30),
         Species::Fungus=>Some(55),
+        Species::Mite|Species::Predator=>Some(65),
         Species::Organic=>Some(pack(0,12)),
         _=>None
     }

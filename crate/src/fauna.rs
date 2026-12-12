@@ -1,0 +1,191 @@
+//! One-cell terrestrial consumers. ra = energy; rb = mineral:4 | water:4.
+//! Local search, gravity, escape and reproduction, one update per eight ticks.
+use super::{Cell,Species,Universe,EMPTY_CELL};
+use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
+use rand::Rng;
+pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
+fn food(s:Species,t:Species)->bool {
+    match s {Species::Mite=>matches!(t,Species::Plant|Species::Seed),Species::Predator=>t==Species::Mite,_=>false}
+}
+fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
+fn cell(s:Species,e:u8,p:u8,g:u8)->Cell {Cell{species:s,ra:e,rb:p,clock:g}}
+fn index(u:&Universe,x:i32,y:i32)->Option<usize> {
+    if x<0||y<0||x>=u.width||y>=u.height {None}else{Some(u.get_index(x,y))}
+}
+fn species(u:&Universe,x:i32,y:i32)->Species {
+    index(u,x,y).map(|i|u.cells[i].species).unwrap_or(Species::Wall)
+}
+const ADJ:[(i32,i32);8]=[(0,1),(-1,0),(1,0),(0,-1),(-1,1),(1,1),(-1,-1),(1,-1)];
+fn safe(u:&Universe,x:i32,y:i32)->bool {
+    index(u,x,y).map_or(false,|i|u.cells[i].species==Species::Empty&&u.temperatures[i]>=0&&u.temperatures[i]<=45&&
+        !ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))))
+}
+fn support(u:&Universe,x:i32,y:i32)->bool {
+    !matches!(species(u,x,y+1),Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
+}
+fn die(u:&mut Universe,i:usize) {
+    let c=u.cells[i];
+    u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+}
+// Food is converted into reserves; overflow remains as litter.
+fn eat(u:&mut Universe,i:usize,j:usize) {
+    let a=u.cells[i];let b=u.cells[j];
+    let bw=water(b.rb);let bn=nutrient(b.rb)+1;
+    let take_w=bw.min(MAX_WATER-water(a.rb));
+    let take_n=bn.min(MAX_RESERVE-nutrient(a.rb));
+    u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
+    u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
+    let left=pack(bw-take_w,bn-take_n);
+    u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
+    if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
+}
+fn reproduce(u:&mut Universe,i:usize,j:usize) {
+    let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
+    let share=if w>=2{1}else{0};
+    u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=45;
+    u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
+    u.temperatures[j]=u.temperatures[i];
+}
+fn move_to(u:&mut Universe,i:usize,j:usize) {
+    u.cells[j]=u.cells[i];u.cells[j].clock=u.generation.wrapping_add(1);
+    u.cells[i]=EMPTY_CELL;u.temperatures.swap(i,j);
+}
+fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
+    let mut best=None;let mut d=99;
+    for dx in -4i32..=4 {for dy in -4i32..=4 {
+        let dist=dx.abs()+dy.abs();
+        if dist==0||dist>4||dist>=d{continue;}
+        let t=species(u,x+dx,y+dy);
+        if if threat {t==Species::Predator||hazard(t)}else{food(s,t)} {d=dist;best=Some((x+dx,y+dy));}
+    }}best
+}
+fn update(u:&mut Universe,x:i32,y:i32) {
+    let i=u.get_index(x,y);let c=u.cells[i];
+    if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
+    let t=u.temperatures[i];
+    if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
+    let cost=if t<5||t>40{5}else if water(c.rb)>0{2}else{3};
+    u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
+    if u.cells[i].ra==0 {die(u,i);return;}
+    let offset=u.rng.gen_range(0..8);
+    let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
+    if c.species==Species::Mite {
+        if let Some((tx,ty))=nearest(u,x,y,c.species,true) {
+            let distance=|a:i32,b:i32|(a-tx).abs()+(b-ty).abs();
+            let mut best=None;let mut score=distance(x,y);
+            for (dx,dy) in adjacent() {
+                let (a,b)=(x+dx,y+dy);
+                if safe(u,a,b)&&(dy>=0||support(u,a,b))&&distance(a,b)>score {best=index(u,a,b);score=distance(a,b);}
+            }
+            if let Some(j)=best {move_to(u,i,j);return;}
+        }
+    }
+    if u.cells[i].ra<80 {
+        for (dx,dy) in adjacent() {
+            if let Some(j)=index(u,x+dx,y+dy) {
+                if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
+            }
+        }
+    }
+    if water(u.cells[i].rb)<2 {
+        for (dx,dy) in adjacent() {
+            if let Some(j)=index(u,x+dx,y+dy) {
+                let p=u.cells[j];
+                if p.species==Species::Water || (p.species==Species::Soil&&p.rb>0&&u.temperatures[j]>0) {
+                    if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
+                    else {u.cells[j].rb-=1;}
+                    let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
+                }
+            }
+        }
+    }
+    if water(u.cells[i].rb)>0&&u.rng.gen_range(0..12)==0 {
+        if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
+            let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)-1,nutrient(a));
+            u.cells[j]=cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation);u.temperatures[j]=t;
+        }
+    }
+    let a=u.cells[i];
+    if t>=5&&t<=40&&a.ra>=85&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..8)==0 {
+        if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
+            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).next() {reproduce(u,i,j);return;}
+    }
+    if safe(u,x,y+1)&&!support(u,x,y) {
+        let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
+    }
+    let target=nearest(u,x,y,c.species,false);
+    let mut best=None;let mut score=i32::MIN;
+    for (dx,dy) in adjacent() {
+        let (a,b)=(x+dx,y+dy);
+        if !safe(u,a,b)||(dy<0&&!support(u,a,b)&&!support(u,x,y)){continue;}
+        let mut value=if support(u,a,b){2}else{0};
+        if let Some((tx,ty))=target {value+=4*((x-tx).abs()+(y-ty).abs()-(a-tx).abs()-(b-ty).abs());}
+        if value>score {best=index(u,a,b);score=value;}
+    }
+    if let Some(j)=best {if target.is_some()||u.rng.gen_range(0..3)==0 {move_to(u,i,j);}}
+}
+pub fn step(u:&mut Universe) {
+    for y in (0..u.height).rev(){for k in 0..u.width {
+        let x=if (u.thermal_tick/8)%2==0{k}else{u.width-1-k};update(u,x,y);
+    }}
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn totals(u:&Universe)->(usize,usize) {
+        u.cells.iter().fold((0,0),|(w,n),c|match c.species{
+            Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(w+1,n),
+            Species::Soil=>(w+c.rb as usize,n+c.ra as usize),
+            Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator=>(w+water(c.rb)as usize,n+1+nutrient(c.rb)as usize),
+            Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
+        })
+    }
+    #[test]
+    fn grazing_predation_and_death_conserve_resources(){
+        let mut u=Universe::new(3,1);
+        u.cells[0]=cell(Species::Plant,50,pack(2,3),0);
+        u.cells[1]=cell(Species::Mite,30,pack(1,2),0);
+        u.cells[2]=cell(Species::Predator,20,0,0);
+        let total=totals(&u);
+        eat(&mut u,1,0);assert_eq!(u.cells[0].species,Species::Empty);assert_eq!(u.cells[1].ra,60);
+        eat(&mut u,2,1);assert_eq!(u.cells[1].species,Species::Empty);assert_eq!(u.cells[2].ra,62);
+        assert_eq!(totals(&u),total);die(&mut u,2);assert_eq!(u.cells[2].species,Species::Organic);
+        assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn full_reserves_leave_litter_and_reproduction_costs_resources(){
+        let mut u=Universe::new(3,1);
+        u.cells[0]=cell(Species::Mite,95,pack(4,14),0);
+        u.cells[1]=cell(Species::Plant,60,pack(3,14),0);
+        let total=totals(&u);eat(&mut u,0,1);
+        assert_eq!(u.cells[1].species,Species::Organic);assert_eq!(totals(&u),total);
+        reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,55);
+        assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn predator_seeks_prey_and_unfed_animals_die(){
+        let mut u=Universe::new(7,1);u.cells[1]=cell(Species::Predator,40,0,0);u.cells[5]=cell(Species::Mite,30,0,0);
+        let total=totals(&u);
+        for _ in 0..5 {
+            u.generation=u.generation.wrapping_add(2);
+            let x=u.cells.iter().position(|c|c.species==Species::Predator).unwrap() as i32;
+            update(&mut u,x,0);if !u.cells.iter().any(|c|c.species==Species::Mite){break;}
+        }
+        assert!(!u.cells.iter().any(|c|c.species==Species::Mite));
+        for _ in 0..100 {u.generation=u.generation.wrapping_add(2);step(&mut u);}
+        assert!(!u.cells.iter().any(|c|is_animal(c.species)));assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn actual_ticks_conserve_food_chain_water_and_minerals(){
+        let (w,h)=(20usize,12usize);let mut u=Universe::new(w as i32,h as i32);
+        for x in 0..w {
+            u.cells[x*h+11]=cell(Species::Soil,7,3,0);
+            if x%2==0{u.cells[x*h+10]=cell(Species::Plant,70,pack(1,1),0);}
+        }
+        u.cells[3*h+10]=cell(Species::Mite,65,pack(1,0),0);
+        u.cells[9*h+10]=cell(Species::Mite,65,pack(1,0),0);
+        u.cells[15*h+10]=cell(Species::Predator,65,pack(1,0),0);
+        let total=totals(&u);
+        for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
+    }
+}
