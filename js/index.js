@@ -12,7 +12,15 @@ const SPEED_KEY="sandspiel-simulation-speed";
 function storedSpeed(){try{return Number(localStorage.getItem(SPEED_KEY)||"1");}catch{return 1;}}
 const frameStepper=makeFrameStepper(storedSpeed());
 function getSimulationSpeed(){return frameStepper.speed;}
+export function simulationRate(){return frameStepper.rate;}
+let cancelBatch=()=>{};
+export function resetPlaybackClock(){
+  cancelBatch();
+  frameStepper.reset();
+}
+document.addEventListener("visibilitychange",resetPlaybackClock);
 function setSimulationSpeed(value){
+  cancelBatch();
   const speed=frameStepper.set(value);
   try{localStorage.setItem(SPEED_KEY,String(speed));}catch{}
   return speed;
@@ -130,6 +138,12 @@ async function initialize() {
   // A display frame grants a bounded batch. Yield between GPU requests
   // instead of blocking or advancing several steps on stale wind bytes.
   let pending=0, retry, deadline, batchSpeed;
+  // Cancel scheduled retries even when pause and resume both happen
+  // between two animation frames.
+  cancelBatch=()=>{
+    clearTimeout(retry);
+    pending=0;
+  };
   function advance() {
     if (window.paused || document.hidden || batchSpeed!==frameStepper.speed) {
       pending=0;
@@ -141,6 +155,7 @@ async function initialize() {
         return;
       }
       pending--;
+      frameStepper.consume();
       stepSimulation();
       if (performance.now()>=deadline) break;
     }
@@ -148,7 +163,7 @@ async function initialize() {
   const renderLoop = () => {
     clearTimeout(retry);
     batchSpeed=frameStepper.speed;
-    pending=frameStepper.next(!window.paused && !document.hidden);
+    pending=frameStepper.next(!window.paused && !document.hidden,performance.now());
     deadline=performance.now()+14;
     if(!window.paused)fps.render();
     advance();
@@ -183,6 +198,7 @@ function stepSimulation() {
 }
 
 function reset() {
+  resetPlaybackClock();
   universe.reset();
   fluid.reset();
   // Imports may update cells synchronously after this reset.
@@ -209,6 +225,7 @@ function clearCanvas() {
 function undo() {
   const id=universe?.pop_undo_checkpoint();
   if (!id) return false;
+  resetPlaybackClock();
   // Do not reset the universe itself. Only reset visual fluid buffers after
   // a valid checkpoint, then discard observations from the abandoned future.
   fluid.reset();

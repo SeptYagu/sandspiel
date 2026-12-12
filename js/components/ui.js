@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, clearCanvas, undo, stepSimulation, getSimulationSpeed, setSimulationSpeed } from "../index.js";
+import { height, universe, width, reset, clearCanvas, undo, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, simulationRate } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
@@ -247,14 +247,15 @@ class Index extends React.Component {
     this.setState({ language });
   }
   togglePause() {
-    window.paused = !this.state.paused;
-    this.setState({ paused: !this.state.paused });
+    if (this.state.paused) this.play(); else this.pause();
   }
   play() {
+    if (window.paused) resetPlaybackClock();
     window.paused = false;
     this.setState({ paused: false });
   }
   pause() {
+    resetPlaybackClock();
     window.paused = true;
     this.setState({ paused: true });
   }
@@ -654,7 +655,7 @@ class Index extends React.Component {
         ? `#${currentSubmission.id}`
         : "";
     const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
-    const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
+    const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
         {this.state.ecologyDocked && createPortal(ecologyPanel, document.getElementById("ecology-dock"))}

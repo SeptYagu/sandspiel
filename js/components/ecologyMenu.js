@@ -1,5 +1,5 @@
 import React from "react";
-import { SPEEDS } from "../simulation-speed.mjs";
+import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
@@ -48,6 +48,7 @@ export default class EcologyMenu extends React.Component {
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
     const m=metricById(dataLayer),s=dataSummary;
+    const rate=paused ? null : this.props.simulationRate();
     return <section className="ecology-menu ecology-inline" aria-label={t("Ecology data","生态数据")}>
         <header className="ecology-heading"><strong>{t("Ecology data","生态数据")}</strong>{!docked && <button type="button" className="ecology-back" onClick={close}>{t("Elements","返回元素")}</button>}</header>
         <div className="ecology-content">
@@ -70,8 +71,12 @@ export default class EcologyMenu extends React.Component {
             <span>{t("Precip.","降水")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b>{c.weather.snow>0&&<> · {t("Snow share","雪占比")} {c.weather.snow}%</>}</span>
           </div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);markWorldChanged();this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
-          <label className="ecology-speed-row">{t("Simulation speed","模拟速度")}
-            <select className="ecology-speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))} title={t("Relative to normal speed on this device","以本设备的正常速度为基准")}>
+          <label className="ecology-speed-row">{t("Speed","模拟速度")}
+            {rate!=null && <span className="ecology-rate" data-slow={rate<speed*BASE_TPS*0.95}
+              title={t("Completed steps per second","实际每秒完成步数")}>
+              {rate<speed*BASE_TPS*0.95?"↓ ":""}{t("Actual ","实际 ")}{Math.round(rate)}{t("/s","步/秒")}
+            </span>}
+            <select className="ecology-speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))} title={t("1× targets 60 steps/s. ↓ means below target.","1× 目标为每秒 60 步，↓ 表示低于目标。")}>
               {SPEEDS.map(rate=><option key={rate} value={rate}>{rate}×</option>)}
             </select>
           </label>

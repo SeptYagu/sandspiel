@@ -41,6 +41,17 @@ module.exports = async (browser,url)=>{
           return Math.round(performance.now()-start);
         },n);
       }
+      const capture=()=>page.evaluate(()=>{
+          const cells=[];
+          for(let x=0;x<u.width();x++)for(let y=0;y<u.height();y++){
+            if(u.species_at(x,y))cells.push(x,y,...u.spot_report(x,y));
+          }
+          const stats=[...u.ecology_stats()];
+          const summary=u.weather_from_census(stats[species.Steam]);
+          if (String(summary)!==String(u.weather_summary())) throw Error("weather census mismatch");
+          return {cells,stats,rng:[...u.simulation_random_state()],
+            weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()};
+        });
       await run(8);
       const warm=await page.evaluate(()=>({...work}));
       assert(warm.draws>0 && warm.uploads>0 && warm.reads>0);
@@ -56,17 +67,7 @@ module.exports = async (browser,url)=>{
           u.paint(150,120,4,species.Sand);
         });
         const ms=await run(128);
-        const result=await page.evaluate(()=>{
-          const cells=[];
-          for(let x=0;x<u.width();x++)for(let y=0;y<u.height();y++){
-            if(u.species_at(x,y))cells.push(x,y,...u.spot_report(x,y));
-          }
-          const stats=[...u.ecology_stats()];
-          const summary=u.weather_from_census(stats[species.Steam]);
-          if (String(summary)!==String(u.weather_summary())) throw Error("weather census mismatch");
-          return {cells,stats,rng:[...u.simulation_random_state()],
-            weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()};
-        });
+        const result=await capture();
         assert(result.stats[25]>0);
         if(reference) assert.deepEqual(result,reference);
         else reference=result;
@@ -75,8 +76,25 @@ module.exports = async (browser,url)=>{
       }
       await page.locator(".ecology-step").click();
       assert.equal(await page.evaluate(()=>u.simulation_ticks()),129);
-      await page.evaluate(()=>{u.push_undo();u.paint(55,35,6,species.Fire);});
-      await run(3);
+      // All trials begin from the same undo checkpoint with GPU history cleared.
+      const undo=page.locator('[aria-label="Undo"]');
+      await page.evaluate(()=>u.push_undo());
+      let driven;
+      for (const rate of [1,5,10]) {
+        await undo.click();
+        await speed.selectOption(String(rate));
+        await page.evaluate(()=>{
+          u.push_undo();
+          u.paint(55,35,6,species.Fire);
+          u.paint(55,41,4,species.Gas);
+        });
+        const ms=await run(16);
+        const state=await capture();
+        assert.equal(state.ticks,145);
+        if(driven)assert.deepEqual(state,driven);
+        else driven=state;
+        console.log("FAST_ACTIVE",size,rate,ms,"ms for 16 ticks; matching world");
+      }
       const fire=await page.evaluate(()=>({...work}));
       assert(fire.reads>warm.reads && fire.uploads>warm.uploads && fire.draws>warm.draws);
       await page.locator('[aria-label="Undo"]').click();
@@ -93,6 +111,27 @@ module.exports = async (browser,url)=>{
       await page.waitForFunction(n=>work.reads>n,calm.reads,{timeout:5000});
       await page.mouse.up();
       await page.evaluate(()=>UI.pause());
+      if(size===300) {
+        await speed.selectOption("1");
+        await page.evaluate(()=>{u.push_undo();});
+        await undo.click();
+        await page.evaluate(()=>UI.play());
+        for(const [width,height] of [[1280,800],[320,568],[883,387]]){
+          await page.setViewportSize({width,height});
+          await page.waitForFunction(d=>UI.state.ecologyDocked===d,width>height && width-height>=376);
+          if(!await speed.isVisible())await page.locator(".ecology-button").click();
+          await page.locator(".ecology-rate").waitFor();
+          const info=await page.locator(".ecology-speed-row").evaluate(el=>{
+            const rate=el.querySelector(".ecology-rate"), select=el.querySelector("select");
+            return [rate.innerText,el.scrollWidth-el.clientWidth,
+              rate.getBoundingClientRect().right<=select.getBoundingClientRect().left];
+          });
+          assert.match(info[0],/Actual \d+\/s/);
+          assert(info[1]<=1 && info[2],"speed control overflow "+info);
+        }
+        await page.evaluate(()=>UI.pause());
+        await page.locator(".ecology-rate").waitFor({state:"hidden"});
+      }
     } finally {await page.close();}
   }
 };
