@@ -30,12 +30,12 @@ export default class EcologyMenu extends React.Component {
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
-    const {language,paused,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer}=this.props;
+    const {language,paused,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer,docked}=this.props;
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
     const m=metricById(dataLayer),s=dataSummary;
     return <section className="ecology-menu ecology-inline" aria-label={t("Ecology data","生态数据")}>
-        <header className="ecology-heading"><strong>{t("Ecology data","生态数据")}</strong><button type="button" className="ecology-back" onClick={close}>{t("Elements","返回元素")}</button></header>
+        <header className="ecology-heading"><strong>{t("Ecology data","生态数据")}</strong>{!docked && <button type="button" className="ecology-back" onClick={close}>{t("Elements","返回元素")}</button>}</header>
         <div className="ecology-content">
         <section className="data-layer-menu">
           <strong>{t("Map contours","全图等值线")}</strong>

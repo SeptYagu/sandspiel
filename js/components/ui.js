@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import * as Sentry from "@sentry/browser";
 
@@ -69,6 +70,10 @@ const ElementButton = (name, selectedElement, setElement, language) => {
 
 let sizeMap = [1, 3, 7, 19, 39];
 
+// Reserve a square as large as the viewport height, 206px for tools and
+// at least 170px for the observer. Never shrink the world merely to dock it.
+const shouldDockEcology = () => window.innerWidth > window.innerHeight && window.innerWidth - window.innerHeight >= 376;
+
 class Index extends React.Component {
   constructor(props) {
     super(props);
@@ -78,6 +83,7 @@ class Index extends React.Component {
       paused: !!window.paused,
       worldMenuOpen: false,
       ecologyMenuOpen: false,
+      ecologyDocked: shouldDockEcology(),
       worldStorage: worlds.state,
       submitting: false,
       size: 2,
@@ -101,7 +107,15 @@ class Index extends React.Component {
     this.load();
   }
 
+  updateEcologyLayout = () => {
+    const docked = shouldDockEcology();
+    document.getElementById("background").classList.toggle("ecology-docked", docked);
+    if (docked !== this.state.ecologyDocked) this.setState({ecologyDocked:docked});
+  };
+
   componentDidMount() {
+    this.updateEcologyLayout();
+    window.addEventListener("resize", this.updateEcologyLayout);
     this.unsubscribeWorlds = worlds.subscribe(worldStorage => this.setState({ worldStorage }));
     if (selfHosted) return;
     this.unregisterAuthObserver = firebase.auth().onAuthStateChanged((user) => {
@@ -112,6 +126,8 @@ class Index extends React.Component {
   }
 
   componentWillUnmount() {
+    window.removeEventListener("resize", this.updateEcologyLayout);
+    document.getElementById("background").classList.remove("ecology-docked");
     if (this.unsubscribeWorlds) this.unsubscribeWorlds();
     if (this.unregisterAuthObserver) {
       this.unregisterAuthObserver();
@@ -526,9 +542,12 @@ class Index extends React.Component {
       currentSubmission && currentSubmission.id
         ? `#${currentSubmission.id}`
         : "";
+    const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
+    const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
-        <div className={"game-panel"+(this.state.ecologyMenuOpen?" data-panel-open":"")}>
+        {this.state.ecologyDocked && createPortal(ecologyPanel, document.getElementById("ecology-dock"))}
+        <div className={"game-panel"+(inlineData?" data-panel-open":"")}>
         <div className="game-toolbar" role="group" aria-label={t("Simulation controls", "模拟控制")}>
         <button
           aria-label={paused ? t("Play", "播放") : t("Pause", "暂停")}
@@ -605,12 +624,10 @@ class Index extends React.Component {
           ↜
         </button>
         </div>
-        {this.state.ecologyMenuOpen ? (
-          <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>
-        ) : <>
+        {inlineData ? ecologyPanel : <>
         <div className="element-palette">
           {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
-          <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>
+          {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>

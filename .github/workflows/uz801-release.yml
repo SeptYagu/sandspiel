@@ -230,7 +230,7 @@ jobs:
               await closeMenu(thermal);
               const showLayer=async (id)=>{
                 if(!await thermal.locator('.ecology-inline').count())await thermal.locator('[data-species=Data]').click();
-                if(await thermal.locator('.menu-scrim').count()||await thermal.locator('.data-quick-select').count()||!await thermal.locator('.game-panel .ecology-inline').count())throw Error('Ecology data must be inline with a single selector');
+                if(await thermal.locator('.menu-scrim').count()||await thermal.locator('.data-quick-select').count()||!await thermal.locator('.game-panel .ecology-inline, #ecology-dock .ecology-inline').count())throw Error('Ecology data must be inline with a single selector');
                 await thermal.locator('.ecology-inline [data-layer="'+id+'"]').click();
                 if(!await thermal.locator('.ecology-inline').count())throw Error('Layer selection closed data panel');
                 await thermal.waitForFunction(id=>document.querySelector('#data-overlay').dataset.metric===id,id);
@@ -261,13 +261,21 @@ jobs:
                   const a=document.querySelector('#sand-canvas').getBoundingClientRect(),b=document.querySelector('#data-overlay').getBoundingClientRect();
                   return ['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1);
                 });
-                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect(),c=document.querySelector('#sand-canvas').getBoundingClientRect(),f=document.querySelector('#build-version').getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth,canvasBottom:c.bottom,canvasRight:c.right,footerTop:f.top,footerBottom:f.bottom};});
-                if(g.left<0||g.top<0||g.right>w+1||g.bottom>g.footerTop+1||g.footerBottom>h+1||g.overflow>1||(w<h?g.top<g.canvasBottom-1:g.left<g.canvasRight-1))throw Error('Inline data panel overlaps or overflows '+JSON.stringify(g));
+                const docked=w>h&&w-h>=376;
+                await thermal.waitForFunction(d=>window.UI.state.ecologyDocked===d,docked);
+                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect(),c=document.querySelector('#sand-canvas').getBoundingClientRect(),f=document.querySelector('#build-version').getBoundingClientRect(),u=document.querySelector('#ui').getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth,canvasLeft:c.left,canvasBottom:c.bottom,canvasRight:c.right,canvasWidth:c.width,footerTop:f.top,footerBottom:f.bottom,uiLeft:u.left,docked:!!el.closest('#ecology-dock'),palette:!!document.querySelector('.element-palette')};});
+                if(g.left<0||g.top<0||g.right>w+1||g.bottom>h+1||g.footerBottom>h+1||g.overflow>1)throw Error('Data panel overflow '+JSON.stringify(g));
+                if(docked) {
+                  if(!g.docked||!g.palette||g.right>g.canvasLeft+1||g.canvasRight>g.uiLeft+1||Math.abs(g.canvasWidth-(h-8))>2||await thermal.locator('.ecology-back, [data-species=Data]').count())throw Error('Three-column layout failed '+JSON.stringify(g));
+                  await thermal.locator('[data-species=Wall]').tap();
+                  if(!await thermal.locator('#ecology-dock .ecology-inline').count())throw Error('Drawing tool hides permanent observer');
+                } else if(g.docked||g.bottom>g.footerTop+1||(w<h?g.top<g.canvasBottom-1:g.left<g.canvasRight-1))throw Error('Inline data panel overlaps controls '+JSON.stringify(g));
                 const before=await thermal.locator('.ecology-inline').elementHandle();
                 await showLayer('temperature');await showLayer('light');
                 if(!await before.evaluate(el=>el.isConnected&&el===document.querySelector('.ecology-inline')))throw Error('Data panel replaced on layer switch');
               }
               await thermal.setViewportSize({width:390,height:844});
+              await thermal.waitForFunction(()=>!window.UI.state.ecologyDocked);
               await showLayer('');
               await thermal.locator('.ecology-back').click();
               await thermal.waitForFunction(()=>getComputedStyle(document.querySelector('#data-overlay')).display==='none');
@@ -417,9 +425,12 @@ jobs:
               if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Paused clock advanced');
               for(const [w,h] of [[320,568],[883,387],[1280,800]]) {
                 await thermal.setViewportSize({width:w,height:h});
+                await thermal.waitForFunction(d=>window.UI.state.ecologyDocked===d,w>h&&w-h>=376);
                 const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth};});
                 if(g.left<0||g.right>w+1||g.top<0||g.bottom>h+1||g.overflow>1)throw Error('Observer overflow '+JSON.stringify(g));
               }
+              await thermal.setViewportSize({width:390,height:844});
+              await thermal.waitForFunction(()=>!window.UI.state.ecologyDocked);
               await thermal.locator('.ecology-back').click();
               await openMenu(thermal);
               await thermal.locator('.world-save').click();
@@ -430,7 +441,7 @@ jobs:
               await thermal.locator('[data-ecology-clock="4801"]').waitFor();
               if(!await thermal.locator('.ecology-chart polyline').count())throw Error('Observation history missing');
               await thermal.close();
-              console.log('All ten live contour layers, masking, brush input, orientation and ecology observer passed');
+              console.log('All ten live contour layers, masking, brush input, orientation and permanent left ecology dock passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
