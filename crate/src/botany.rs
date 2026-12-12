@@ -30,6 +30,8 @@ pub fn initial_ra(s:Species)->Option<u8> {
 }
 fn new_cell(s:Species,energy:u8,resources:u8,g:u8)->Cell {Cell{species:s,ra:energy,rb:resources,clock:g}}
 fn die(u:&mut Universe,i:usize) {
+    #[cfg(test)]
+    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
     let c=u.cells[i];
     super::lifecycle::clear(u,i);
     u.cells[i]=new_cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
@@ -223,6 +225,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         let p=u.cells[j].ra;
                         u.cells[j].ra=pack(water(p)-1,nutrient(p)-1);
                     }
+                    #[cfg(test)]
+                    super::lifetime::germinate(u,i,None);
                     lifecycle::born(u,i);
                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+1,nutrient(c.rb)+1),u.generation.wrapping_add(1));
                 }
@@ -302,6 +306,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     if a>0 {a-=1;w=1;}
                     // Shoots share the founder's age. Only a new seed
                     // begins a distinct cohort; growing a branch is not rejuvenation.
+                    #[cfg(test)]
+                    super::lifetime::grow(u,i,j,species,species==Species::Seed);
                     if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
@@ -379,6 +385,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         if cw==0 {wt-=1;}
                         // Mycelium entering the neighboring substrate is
                         // the same colony, not a reset of its lifespan.
+                        #[cfg(test)]
+                        super::lifetime::grow(u,i,j,Species::Fungus,false);
                         u.birth[j]=u.birth[i];
                         u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e-=10;
@@ -405,6 +413,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&y+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
+                        #[cfg(test)]
+                        super::lifetime::grow(u,i,j,Species::Fungus,matches!(stage,Stage::Mature));
                         if matches!(stage,Stage::Mature){lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
                         u.cells[j]=new_cell(Species::Fungus,30,pack(1,0),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;

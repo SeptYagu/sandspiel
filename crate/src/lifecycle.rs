@@ -99,5 +99,9 @@ mod tests {
 
 pub fn tracks_life(s:Species)->bool {profile(s).is_some()}
 pub fn on_change(u:&mut Universe,i:usize,s:Species) {
+    #[cfg(test)]
+    if let Some(trial)=&mut u.life_trial {
+        trial.replace(i,u.cells[i].species,s,u.simulation_ticks);
+    }
     if tracks_life(s) {born(u,i);} else {clear(u,i);}
 }

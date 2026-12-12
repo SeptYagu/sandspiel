@@ -33,9 +33,7 @@ fn support(u:&Universe,x:i32,y:i32)->bool {
 }
 fn die(u:&mut Universe,i:usize) {
     #[cfg(test)]
-    if let Some(trial) = &mut u.life_trial {
-        trial.end(i, u.simulation_ticks, false);
-    }
+    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
     let c=u.cells[i];
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
@@ -68,11 +66,7 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
-    if is_animal(b.species) {
-        if let Some(trial) = &mut u.life_trial {
-            trial.end(j, u.simulation_ticks, true);
-        }
-    }
+    if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,super::lifetime::Outcome::Eaten);}
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}

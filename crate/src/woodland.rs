@@ -17,11 +17,17 @@ fn edges(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     [(y+1<h).then(||i+1),(x>0).then(||i-h),(x+1<w).then(||i+h),(y>0).then(||i-1)]
 }
 fn dead(u:&mut Universe,i:usize) {
+    #[cfg(test)]
+    super::lifetime::lost(u,i,super::lifetime::Outcome::Died);
     let c=u.cells[i];
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
     lifecycle::clear(u,i);
 }
 fn create_tissue(u:&mut Universe,parent:usize,j:usize,s:Species,e:u8,resources:u8) {
+    #[cfg(test)]
+    if organism(s) && u.cells[parent].species!=Species::TreeSeed {
+        super::lifetime::grow(u,parent,j,s,s==Species::TreeSeed);
+    }
     u.cells[j]=cell(s,e,resources,u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[parent];
     u.birth[j]=u.birth[parent];
@@ -122,6 +128,8 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         if t>=7&&t<=35&&light>=35&&u.rng.gen_range(0..if generous{3}else{8})==0 {
             if let Some(j)=d[0] {
                 if make_root(u,i,j) {
+                    #[cfg(test)]
+                    super::lifetime::germinate(u,i,Some(j));
                     u.cells[i]=cell(Species::TreeStem,58,c.rb,u.generation.wrapping_add(1));
                     lifecycle::born(u,i);u.birth[j]=u.birth[i];
                 }

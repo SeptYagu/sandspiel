@@ -201,11 +201,14 @@ impl<'a> SandApi<'a> {
         #[cfg(test)]
         if let Some(trial) = &mut self.universe.life_trial {
             trial.transfer(src, dst, swap);
+            trial.moving=true;
         }
         let birth_src=self.universe.birth[src];
         let birth_dst=self.universe.birth[dst];
         self.set(0, 0, if swap { old } else { EMPTY_CELL });
         self.set(dx, dy, cell);
+        #[cfg(test)]
+        if let Some(trial)=&mut self.universe.life_trial {trial.moving=false;}
         self.universe.temperatures[src] = b;
         self.universe.temperatures[dst] = a;
         if swap&&lifecycle::tracks_life(old.species){self.universe.birth[src]=birth_dst;}

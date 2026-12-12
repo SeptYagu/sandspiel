@@ -51,6 +51,8 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Check LIFE-120 founder tracking against the reference habitat
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_basin_diagnostic -- --ignored --nocapture
+      - name: Compare dormant seed survival and test copies for germination
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib dormant_seed_lifetime_diagnostic -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output
