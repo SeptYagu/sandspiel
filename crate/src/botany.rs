@@ -13,6 +13,8 @@ pub const MAX_RESERVE:u8=14;
 pub const LIGHT_MIN:u8=35;
 pub const TEMP_MIN:i16=5;
 pub const TEMP_MAX:i16=40;
+/// Photosynthetic tissue pays upkeep on alternating suitable, lit steps.
+pub const DAY_RESPIRATION_STRIDE:usize=2;
 pub fn water(p:u8)->u8 {p&15}
 pub fn nutrient(p:u8)->u8 {p>>4}
 pub fn pack(w:u8,n:u8)->u8 {(n<<4)|w}
@@ -195,9 +197,12 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             } else if lit {1} else {
                 if phase%40==0 {1}else{0}
             };
-            let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
+            #[cfg(not(test))]
+            let upkeep_stride=DAY_RESPIRATION_STRIDE;
             #[cfg(test)]
-            let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
+            let upkeep_stride=u.test_plant_day_cost_stride.max(1);
+            let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
+            let maintenance=if lit&&suitable&&phase%upkeep_stride!=0 {0}else{maintenance};
 
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by

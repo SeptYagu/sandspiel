@@ -45,6 +45,9 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
       - name: Compare plant vitality at fixed light and water
         run: cargo test --release --manifest-path crate/Cargo.toml --lib plant_vigour_calibration -- --ignored --nocapture
+      - name: Compare animal activity and feeding at matched resources
+        run: cargo test --manifest-path crate/Cargo.toml --release animal_activity_timescale_calibration -- --ignored --nocapture
+
       - name: Build
         run: pnpm run build
       - name: Validate static output

@@ -179,6 +179,9 @@ mod tests {
                 s.u.test_animal_cost_stride=stride;
                 s.u.test_predator_sight=sight;
                 s.u.test_predator_route=route;
+                // Keep the historical vegetation schedule in this paired
+                // route comparison; both arms use identical plants.
+                s.u.test_plant_day_cost_stride=1;
                 for x in 0..40{s.set(x,25,Species::Wall);}
                 s.soil(0,19,40,25,6,7);
                 // Standing forage runs along the surface, with occasional
@@ -205,6 +208,53 @@ mod tests {
         assert!(routed_catches>baseline_catches,"matched default-energy route did not improve catches: {routed_catches} vs {baseline_catches}");
     }
 
+    /// Ground fauna took around 1,200 actions per game day, yet a fully
+    /// hydrated, full animal starves in only 50 unfed actions. Compare
+    /// maintenance timing and food-waste policy as separate factors.
+    #[test]
+    #[ignore]
+    fn animal_activity_timescale_calibration() {
+        for seed in [16u32,73,191] {
+            for stride in [1u32,8,24,40] {
+                for full_bite in [false,true] {
+                    let mut s=Scenario::new(40,26);
+                    s.u.seed_initial_simulation(seed);
+                    s.u.test_animal_cost_stride=stride;
+                    s.u.test_eat_only_at_full_bite=full_bite;
+                    for x in 0..40{s.set(x,25,Species::Wall);}
+                    s.soil(0,19,40,25,6,7);
+                    for x in 3..36 {
+                        if x%4==0 {s.set(x,18,Species::Wood);}
+                        else {
+                            let soil=s.idx(x,19);
+                            s.u.cells[soil].rb-=2;s.u.cells[soil].ra-=2;
+                            s.set_with(x,18,Species::Plant,82,botany::pack(2,1));
+                        }
+                    }
+                    for x in [13,19,25,31]{s.set(x,17,Species::Mite);}
+                    s.set(37,18,Species::Predator);
+                    let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                    let mut daily=Vec::new();let mut early=Vec::new();
+                    for quarter in 1..=16 {
+                        s.run(super::super::climate::DAY_TICKS/4);
+                        assert_eq!(ledger,s.u.ecology_stats()[25..=26]);
+                        let mites=s.count(Species::Mite);let pred=s.count(Species::Predator);
+                        if quarter<4{early.push([mites,pred]);}
+                        if quarter%4==0 {
+                            let young=s.u.cells.iter().enumerate().filter(|(i,c)|{
+                                super::super::fauna::is_animal(c.species)&&
+                                  matches!(super::super::lifecycle::stage(c.species,s.u.simulation_ticks,s.u.birth[*i]),
+                                           super::super::lifecycle::Stage::Young)
+                            }).count();
+                            daily.push([mites,pred,young,s.count(Species::Plant),s.count(Species::Fungus)]);
+                        }
+                    }
+                    println!("ACTIVITY_TIME seed={seed} stride={stride} full_bite={full_bite} young_included [mite,pred,young,plant,fungus] {daily:?} early={early:?} events={:?}",s.u.test_fauna_tally);
+                }
+            }
+        }
+    }
+
     /// Hold light, germination and soil transfer unchanged. Check whether
     /// day respiration drains photosynthetic reserves before the next
     /// replenishment in independently seeded spring beds.
@@ -213,7 +263,8 @@ mod tests {
     fn plant_vigour_calibration() {
         const W:usize=32;const H:usize=24;
         for seed in [16u32,73,191] {
-          for wet in [2u8,6] {
+          for wet in [0u8,2,6] {
+            let mut old_d4=0;
             for stride in [1usize,2,4]{
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
@@ -230,6 +281,13 @@ mod tests {
                         .fold((0u32,0u32,0u32),|(n,w,e),c|(n+1,w+if c.ra<25{1}else{0},e+c.ra as u32));
                     let avg=if alive>0 {total/alive}else{0};
                     numbers.push([alive,weak,avg,s.count(Species::Seed) as u32,s.count(Species::Cloud) as u32]);
+                }
+                let final_alive=numbers[3][0];
+                if wet==0 {assert!(numbers.iter().all(|n|n[0]==0),"dry bed should never grow");}
+                if stride==1 {old_d4=final_alive;}
+                if stride==botany::DAY_RESPIRATION_STRIDE&&wet==6 {
+                    assert!(final_alive>old_d4,"day 4 decline, seed {seed}: {final_alive} vs {old_d4}");
+                    assert!(numbers[3][1]*4<final_alive,"most of the moist canopy must remain vigorous");
                 }
                 println!("PLANT_VIGOUR seed={seed} soil_water={wet} daytime_cost_stride={stride} [alive,weak,avg,seed,cloud] {numbers:?}");
             }

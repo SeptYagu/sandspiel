@@ -68,6 +68,11 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
 }
 fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
+    #[cfg(test)]
+    {
+        let metric=if a.species==Species::Predator {7}else{6};
+        u.test_fauna_tally[metric]+=1;
+    }
     let share=if w>=2{1}else{0};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=45;
     lifecycle::born(u,j);
@@ -186,7 +191,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=best {move_to(u,i,j);return;}
         }
     }
-    if u.cells[i].ra<80 {
+    let eat_at=80;
+    #[cfg(test)]
+    let eat_at=if u.test_eat_only_at_full_bite {
+        if c.species==Species::Predator {59}else{71}
+    }else{eat_at};
+    if u.cells[i].ra<eat_at {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {eat(u,i,j);return;}

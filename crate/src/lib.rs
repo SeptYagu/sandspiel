@@ -127,6 +127,8 @@ pub struct Universe {
     #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
+    test_eat_only_at_full_bite: bool,
+    #[cfg(test)]
     test_partial_leaf_grazing: bool,
     #[cfg(test)]
     test_plant_day_cost_stride: usize,
@@ -135,7 +137,7 @@ pub struct Universe {
     #[cfg(test)]
     test_predator_route: bool,
     #[cfg(test)]
-    test_fauna_tally: [u32; 6],
+    test_fauna_tally: [u32; 8],
 }
 
 pub struct SandApi<'a> {
@@ -679,15 +681,17 @@ impl Universe {
             #[cfg(test)]
             test_animal_cost_stride:1,
             #[cfg(test)]
+            test_eat_only_at_full_bite:false,
+            #[cfg(test)]
             test_partial_leaf_grazing:false,
             #[cfg(test)]
-            test_plant_day_cost_stride:1,
+            test_plant_day_cost_stride:botany::DAY_RESPIRATION_STRIDE,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]
             test_predator_route:true,
             #[cfg(test)]
-            test_fauna_tally:[0;6],
+            test_fauna_tally:[0;8],
         }
     }
 }
