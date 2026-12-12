@@ -137,11 +137,6 @@ button.selected {
   display: flex;
 }
 
-.dg {
-  display: none;
-  /* z-index: 5 !important; */
-}
-
 .menu {
   position: absolute;
   left: 10px;
@@ -792,6 +787,14 @@ button.element-button.selected {
 .world-terrain-info { overflow-wrap: anywhere; }
 
 .ecology-speed-row { display:flex; align-items:center; justify-content:space-between; gap:5px; font-size:11px; margin-block:3px; }
+#graphics-recovery {
+  position:fixed; inset:0; overflow:auto; background:#f3f3f4; color:#282828;
+  padding:clamp(12px,4vw,40px); text-align:left; font:15px/1.5 sans-serif;
+  overflow-wrap:anywhere; touch-action:pan-y;
+}
+#graphics-recovery > * { max-width:42rem; margin:0 auto 12px; }
+#graphics-recovery div { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#graphics-recovery button { display:block; flex:none; padding:8px; height:auto; width:auto; font:inherit; }
 .ecology-rate { font-variant-numeric:tabular-nums; }
 .ecology-rate[data-slow="true"] { color:#934600; font-weight:600; }
 .ecology-speed { font:inherit; max-width:46%; }
