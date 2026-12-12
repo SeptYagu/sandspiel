@@ -6,9 +6,9 @@ export const elementInfo = {
   Ice: { zh: "冰", category: "Environment", description: "Exchanges heat and melts at 2°C.", detail: "与周围物质交换热量，达到2°C融化。" },
   Gas: { zh: "气体", category: "Environment", description: "A mobile, highly flammable gas.", detail: "易流动、可燃的气体。" },
   Wood: { zh: "木材", category: "Life", description: "A sturdy material that burns and can be broken down by organisms.", detail: "坚固的有机物，可以燃烧，也可被生物分解。" },
-  Plant: { zh: "植物", category: "Life", description: "Grows especially well in contact with water.", detail: "接触水时更容易生长。" },
-  Fungus: { zh: "真菌", category: "Life", description: "Spreads across nearby materials.", detail: "向周围物质蔓延。" },
-  Seed: { zh: "种子", category: "Life", description: "Can grow on sand, plants and fungus.", detail: "可在沙、植物或真菌附近生长。" },
+  Plant: { zh: "植物", category: "Life", description: "Absorbs soil water and nutrients, grows in light, transpires and wilts without resources.", detail: "从邻近土壤吸收水分和养分，向光生长并蒸腾；资源不足会枯萎，成为有机质。" },
+  Fungus: { zh: "真菌", category: "Life", description: "Decomposes wood and colonizes litter in moist conditions, accelerating nutrient recycling.", detail: "在潮湿环境中分解木材、利用有机质繁殖，并加速养分回归土壤。" },
+  Seed: { zh: "种子", category: "Life", description: "Dormant until it reaches moist fertile soil with light and suitable temperature.", detail: "落在湿润、有肥力的土壤上，在有光且温度适宜时萌发；否则休眠。" },
   Mite: { zh: "螨虫", category: "Life", description: "Moves around, eats wood and plants, and is attracted to dust.", detail: "能够活动、取食木材和植物，并与彩尘产生交互。" },
   Fire: { zh: "火", category: "Environment", description: "Ignites combustible neighbors and creates rising flow.", detail: "引燃附近可燃物，并产生上升气流。" },
   Lava: { zh: "熔岩", category: "Environment", description: "Hot liquid rock; transfers heat and solidifies at 700°C.", detail: "向周围传热，冷却至700°C凝固成岩石。" },
@@ -25,7 +25,7 @@ export const elementInfo = {
   Organic: { zh: "有机质", category: "Environment", description: "Litter decomposes near moist soil or water at 5–45°C, becoming fertile soil.", detail: "枯枝落叶等有机质在潮湿且5–45°C的环境中逐渐分解为肥沃土壤。" },
   Heat: { zh: "加热", category: "Tools", description: "Raise local temperature with the brush.", detail: "提高画笔范围内的温度，不改变物质数量。" },
   Cool: { zh: "冷却", category: "Tools", description: "Lower local temperature with the brush.", detail: "降低画笔范围内的温度，不改变物质数量。" },
-  Temp: { zh: "测温", category: "Tools", description: "Touch the map to read temperature and, for soil, moisture and fertility.", detail: "点击地图测温；土壤还显示含水量与肥力。" },
+  Temp: { zh: "测温", category: "Tools", description: "Inspect temperature, soil moisture and fertility, or plant vitality and reserves.", detail: "读取温度；土壤显示含水量和肥力，植物显示活力、水分和养分。" },
   Wind: { zh: "风", category: "Tools", description: "Drag to move air and blow loose particles around.", detail: "在地图中拖动，产生气流并推动松散颗粒。" },
 };
 

@@ -280,8 +280,32 @@ jobs:
               await thermal.reload();
               await ready(thermal,450);
               if(await thermal.evaluate(()=>window.u.soil_moisture_at(100,100))!==1 || await thermal.evaluate(()=>window.u.soil_fertility_at(100,100))!==4)throw Error('Soil data lost on reload');
+              // Seed germination in the actual WASM and saved biological state.
+              const plant=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.reset();window.UI.pause();
+                for(let x=98;x<=102;x++)u.paint(x,104,1,s.Wall);
+                u.paint(100,103,1,s.Soil);
+                u.paint(100,102,1,s.Water);
+                // Block lateral runoff during the first infiltration step.
+                u.paint(99,102,1,s.Wall);u.paint(101,102,1,s.Wall);
+                for(let i=0;i<8;i++)u.tick();
+                u.paint(100,102,1,s.Seed);
+                for(let i=0;i<8;i++)u.tick();
+                return {species:u.species_at(100,102),energy:u.plant_energy_at(100,102),water:u.plant_water_at(100,102),nutrients:u.plant_nutrients_at(100,102)};
+              });
+              if(plant.species!==await thermal.evaluate(()=>window.species.Plant)||plant.energy<1||plant.water!==1||plant.nutrients!==1)throw Error('Seed germination failed '+JSON.stringify(plant));
+              await thermal.locator('[data-species=Temp]').tap();
+              const pb=await thermal.locator('#sand-canvas').boundingBox();
+              await thermal.touchscreen.tap(pb.x+pb.width*100.5/450,pb.y+pb.height*102.5/450);
+              if(!(await thermal.locator('.plant-probe').innerText()).includes('1/4'))throw Error('Plant probe failed');
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              const restoredPlant=await thermal.evaluate(()=>[window.u.plant_energy_at(100,102),window.u.plant_water_at(100,102),window.u.plant_nutrients_at(100,102)]);
+              if(JSON.stringify(restoredPlant)!==JSON.stringify([plant.energy,plant.water,plant.nutrients]))throw Error('Biology state lost on reload');
               await thermal.close();
-              console.log('Steam, cloud rainfall, soil infiltration, probe and persistence passed');
+              console.log('Steam, cloud rainfall, soil infiltration, plant germination, probes and persistence passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

@@ -90,9 +90,11 @@ void main() {
     hue = 0.9;
     saturation = 0.4;
     lightness = 1.0;
-  } else if (type == 11) { // plant
-    hue = 0.4;
-    saturation = 0.4;
+   } else if (type == 11) { // resource-limited plants
+    float vitality = clamp(data.g * 2.55, 0., 1.);
+    hue = 0.12 + vitality * 0.22;
+    saturation = 0.45 + vitality * 0.2;
+    lightness = 0.55 + vitality * 0.22;
   } else if (type == 12) { // acid
     hue = 0.18;
     saturation = 0.9;
@@ -146,7 +148,7 @@ void main() {
   } else if (type == 23) { // litter / organic matter
     hue = 0.12;
     saturation = 0.6;
-    lightness = 0.52 + data.g * 0.12;
+    lightness = 0.50 + clamp(data.b * 255. / 32., 0., 1.) * 0.08;
   }
   if (isSnapshot == false) {
     lightness *= (0.975 + snoise2(floor(uv * resolution / dpi)) * 0.025);

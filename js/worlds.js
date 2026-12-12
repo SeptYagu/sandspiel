@@ -91,7 +91,7 @@ function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = i
     done(meta);
   });
 }
-function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer) {
+function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer, format = heat ? 3 : 1) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const req = store.get(meta.id);
@@ -101,9 +101,9 @@ function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, upda
         abort(Error(tr("World changed in another tab; reload before saving.", "此世界已在其他标签页修改，请重新加载后再保存。")));
         return;
       }
-      const next = { ...live, format: heat ? 2 : 1, revision: live.revision + 1, updatedAt, writer: owner };
+      const next = { ...live, format, revision: live.revision + 1, updatedAt, writer: owner };
       store.put(next);
-      tx.objectStore("snapshots").put({ id: meta.id, format: heat ? 2 : 1, bytes, heat });
+      tx.objectStore("snapshots").put({ id: meta.id, format, bytes, heat });
       done(next);
     };
   });
@@ -139,8 +139,8 @@ async function recover(meta) {
   if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
     const bytes = decode(journal.cells, meta.size);
     const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
-    if (meta.format === 2 && !heat) throw Error("Recovery snapshot missing thermal state");
-    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer);
+    if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
+    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, journal.format === 3 ? 3 : (heat ? 2 : 1));
   }
   if (getLocal(key) === raw) removeLocal(key);
   return meta;
@@ -162,8 +162,8 @@ export async function prepareWorld(requestedSize) {
     }
     meta = await recover(meta);
     const snapshot = await read("snapshots", meta.id);
-    if (![1, 2].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
-    if (snapshot.format === 2) validateHeat(snapshot.heat, meta.size);
+    if (![1, 2, 3].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+    if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
     current = meta;
     setLocal(ACTIVE, meta.id);
@@ -175,7 +175,7 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat };
+    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format };
   } catch (e) {
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
@@ -200,7 +200,7 @@ function journal() {
   if (!current || !universe || stopped || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const ok = setLocal(key, JSON.stringify({ format: 3, revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -236,6 +236,7 @@ export function attachWorld(u, snapshot) {
   const dest = view();
   dest.set(snapshot.bytes);
   for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
+  if (snapshot.format < 3) { u.migrate_legacy_biology(); dirty = true; }
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
   u.flush_undos();

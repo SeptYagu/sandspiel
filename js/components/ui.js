@@ -84,6 +84,7 @@ class Index extends React.Component {
       selectedElement: Species.Water,
       sampleTemperature: null,
       sampleSoil: null,
+      samplePlant: null,
       language: getLanguage(),
     };
     window.UI = this;
@@ -349,6 +350,7 @@ class Index extends React.Component {
       cellsData[i + 2] = 0; // register B
       cellsData[i + 3] = 0; // clock
     }
+    universe.migrate_legacy_biology();
     universe.initialize_temperatures();
     universe.flush_undos();
     universe.push_undo();
@@ -434,6 +436,7 @@ class Index extends React.Component {
                   for (var i = 0; i < width * height * 4; i++) {
                     cellsData[i] = imgData.data[i];
                   }
+                  universe.migrate_legacy_biology();
                   universe.initialize_temperatures();
                   universe.flush_undos();
                   universe.push_undo();
@@ -602,12 +605,13 @@ class Index extends React.Component {
         </button>
         </div>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null, sampleSoil: null }), language))}
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null, sampleSoil: null, samplePlant: null }), language))}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
           {selectedName === "Temp" && this.state.sampleTemperature !== null && <span> · {this.state.sampleTemperature}°C</span>}
           {selectedName === "Temp" && this.state.sampleSoil && <span className="soil-probe"> · {t("Water", "含水")} {this.state.sampleSoil.moisture}/4 · {t("Fertility", "肥力")} {this.state.sampleSoil.fertility}/15</span>}
+          {selectedName === "Temp" && this.state.samplePlant && <span className="plant-probe"> · {t("Energy", "活力")} {this.state.samplePlant.energy}/100 · {t("Water", "水分")} {this.state.samplePlant.water}/4 · {t("Reserve", "养分")} {this.state.samplePlant.nutrients}</span>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
         <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
