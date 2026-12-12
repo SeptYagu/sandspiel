@@ -550,6 +550,32 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore]
+    fn watered_grass_recovery_comparison() {
+        let day=super::super::climate::DAY_TICKS;
+        let mut final_counts=[0usize;3];
+        for seed in [16u32,73,191] {
+            for (arm,gain) in [24u8,36,42].iter().copied().enumerate() {
+                let mut s=planting_bed(15,8);
+                s.u.seed_initial_simulation(seed);
+                s.u.test_photo_low_gain=gain;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                let mut samples=Vec::new();
+                for _ in 0..3 {
+                    s.run(day);
+                    let (living,vigorous)=s.u.cells.iter().filter(|c|c.species==Species::Plant)
+                        .fold((0usize,0usize),|(l,v),c|(l+1,v+usize::from(c.ra>=25)));
+                    samples.push([living,vigorous]);
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                }
+                final_counts[arm]+=samples[2][1];
+                println!("WATER_RECOVERY seed={} gain={} grass {:?}",seed,gain,samples);
+            }
+        }
+        assert!(final_counts[1]>final_counts[0],"no three-day gain for 36: {:?}",final_counts);
+    }
+
     /// Ordinary watering establishes a meadow that survives several days and
     /// produces seeds for the next generation.
     #[test]
