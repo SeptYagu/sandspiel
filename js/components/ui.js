@@ -6,7 +6,8 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset } from "../index.js";
+import { height, universe, width, reset, stepSimulation } from "../index.js";
+import EcologyMenu from "./ecologyMenu";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
 import SignInButton from "./signinButton.js";
@@ -76,6 +77,7 @@ class Index extends React.Component {
       submissionMenuOpen: false,
       paused: !!window.paused,
       worldMenuOpen: false,
+      ecologyMenuOpen: false,
       worldStorage: worlds.state,
       submitting: false,
       size: 2,
@@ -616,7 +618,10 @@ class Index extends React.Component {
           {selectedName === "Temp" && this.state.sampleAnimal && <span className="animal-probe"> · {t("Energy", "能量")} {this.state.sampleAnimal.energy}/100 · {t("Water", "水分")} {this.state.sampleAnimal.water}/4 · {t("Reserve", "养分")} {this.state.sampleAnimal.nutrients}</span>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
-        <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
+        <div className="status-footer">
+          <button type="button" className="ecology-button" onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Ecology","生态")}</button>
+          <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
+        </div>
         {this.state.currentSubmission && (
           <div className="submission-title">
             <button
@@ -633,6 +638,7 @@ class Index extends React.Component {
         )}
 
         </div>
+        {this.state.ecologyMenuOpen && <EcologyMenu language={language} universe={universe} paused={paused} togglePause={()=>this.togglePause()} step={()=>{this.pause();stepSimulation();}} close={()=>this.setState({ecologyMenuOpen:false})}/>}
         {this.state.worldMenuOpen && <WorldMenu language={language} storage={worldStorage} close={() => this.closeWorlds()} />}
         {this.state.submissionMenuOpen && (
           <Menu close={() => this.closeMenu()}>

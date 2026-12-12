@@ -4,6 +4,7 @@ import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld } from "./worlds";
+import { sampleEcology } from "./ecology";
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
   Sentry.init({
@@ -105,8 +106,7 @@ async function initialize() {
   const renderLoop = () => {
     if (!window.paused) {
       fps.render();
-      universe.tick();
-      fluid.update();
+      stepSimulation();
     }
     drawSand();
     window.animationId = requestAnimationFrame(renderLoop);
@@ -119,6 +119,12 @@ initialize().catch(error => {
   const ui = document.getElementById("ui");
   ui.textContent = /^zh/i.test(navigator.language) ? "游戏初始化失败，请刷新重试。" : "Game initialization failed. Please reload.";
 });
+
+function stepSimulation() {
+  universe.tick();
+  fluid.update();
+  if(!isBench)sampleEcology(universe);
+}
 
 function reset() {
   fluid.reset();
@@ -146,4 +152,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset };
+export { canvas, width, height, universe, reset, stepSimulation };

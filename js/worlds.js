@@ -1,6 +1,7 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../crate/pkg/sandtable";
 import { getLanguage } from "./language";
+import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
 
 const DB = "sandspiel-worlds";
 const ACTIVE = "sandspiel-active-world";
@@ -91,7 +92,7 @@ function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = i
     done(meta);
   });
 }
-function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer, format = heat ? 4 : 1) {
+function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer, format = heat ? 5 : 1, observation = null) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const req = store.get(meta.id);
@@ -103,7 +104,7 @@ function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, upda
       }
       const next = { ...live, format, revision: live.revision + 1, updatedAt, writer: owner };
       store.put(next);
-      tx.objectStore("snapshots").put({ id: meta.id, format, bytes, heat });
+      tx.objectStore("snapshots").put({ id: meta.id, format, bytes, heat, ...observation });
       done(next);
     };
   });
@@ -140,7 +141,10 @@ async function recover(meta) {
     const bytes = decode(journal.cells, meta.size);
     const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
     if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
-    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, [3,4].includes(journal.format) ? journal.format : (heat ? 2 : 1));
+    const format=[3,4,5].includes(journal.format) ? journal.format : (heat ? 2 : 1);
+    if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
+    const observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
+    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, format, observation);
   }
   if (getLocal(key) === raw) removeLocal(key);
   return meta;
@@ -162,13 +166,14 @@ export async function prepareWorld(requestedSize) {
     }
     meta = await recover(meta);
     const snapshot = await read("snapshots", meta.id);
-    if (![1, 2, 3, 4].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+    if (![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
     if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
     if (snapshot.format >= 4) for (let i=0;i<snapshot.bytes.length;i+=4) {
       const b=snapshot.bytes;
       if ([Species.Mite,Species.Predator].includes(b[i]) && (b[i+1]>100 || (b[i+2]&15)>4 || (b[i+2]>>4)>14)) throw Error('Invalid animal state');
     }
+    if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
     current = meta;
     setLocal(ACTIVE, meta.id);
     // Keep the current world explicit in the URL so refresh and multiple tabs
@@ -179,7 +184,7 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format };
+    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks) };
   } catch (e) {
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
@@ -204,7 +209,7 @@ function journal() {
   if (!current || !universe || stopped || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ format: 4, revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    const ok = setLocal(key, JSON.stringify({ format: 5, ...observationSnapshot(universe), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -215,12 +220,13 @@ function save(force = false) {
     if (stopped || location.hash) return;
     const bytes = capture();
     const heat = captureHeat();
+    const observation = observationSnapshot(universe);
     dirty = false;
     const key = RECOVERY + current.id;
     const oldJournal = getLocal(key);
     emit({ status: "saving", error: "" });
     try {
-      current = await updateSnapshot(current, bytes, heat);
+      current = await updateSnapshot(current, bytes, heat, current.revision, Date.now(), writer, 5, observation);
       if (getLocal(key) === oldJournal) removeLocal(key);
       emit({ current, status: "saved", error: "" });
     } catch (e) {
@@ -242,6 +248,8 @@ export function attachWorld(u, snapshot) {
   for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
   if (snapshot.format < 3) { u.migrate_legacy_biology(); dirty = true; }
   if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
+  restoreObservation(u,snapshot.ticks,snapshot.history);
+  if(snapshot.format<5)dirty=true;
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
   u.flush_undos();
