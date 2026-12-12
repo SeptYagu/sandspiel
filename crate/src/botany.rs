@@ -4,6 +4,7 @@
 //! Each living cell contains one structural nutrient unit in addition to its
 //! reserves. No water/nutrient is created by growth, seed dispersal or decay.
 use super::{Cell,Species,Universe};
+use super::lifecycle::{self,Stage};
 use rand::Rng;
 pub const MAX_WATER:u8=6;
 pub const MAX_RESERVE:u8=14;
@@ -148,7 +149,6 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     match c.species {
         Species::Seed=>{
-            use super::lifecycle::{self,Stage};
             lifecycle::ensure(u,i);
             if matches!(lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]),Stage::Expired) {die(u,i);return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
@@ -169,12 +169,15 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         let p=u.cells[j].ra;
                         u.cells[j].ra=pack(water(p)-1,nutrient(p)-1);
                     }
-                    lifecycle::clear(u,i);
+                    lifecycle::born(u,i);
                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+1,nutrient(c.rb)+1),u.generation.wrapping_add(1));
                 }
             }
         },
         Species::Plant=>{
+            lifecycle::ensure(u,i);
+            let stage=lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]);
+            if matches!(stage,Stage::Expired) {die(u,i);return;}
             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
             let season=super::climate::season_at(u.simulation_ticks);
             // Cold, non-lethal weather triggers dormancy instead of a fixed
@@ -191,7 +194,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             } else if lit {1} else {
                 if phase%40==0 {1}else{0}
             };
-            let mut e=c.ra.min(100).saturating_sub(cost);
+            let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
+            let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
             // a calendar colour filter. Dead tissue becomes litter and keeps
             // its water and minerals for the decomposer loop.
@@ -225,14 +229,18 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
                     // Short autumn days favour seed production over new shoots.
-                    let seed_chance=if season==super::climate::Season::Autumn{2}else{4};
-                    let species=if e>=85&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+                    let seed_chance=(if season==super::climate::Season::Autumn{2}else{4})
+                        * if matches!(stage,Stage::Old){2}else{1};
+                    let mature=matches!(stage,Stage::Mature|Stage::Old);
+                    let species=if mature&&e>=85&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
                     n-=1;e-=30;
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.
                     let mut w=0;
                     if a>0 {a-=1;w=1;}
-                    super::lifecycle::on_change(u,j,species);
+                    // Shoots share the founder's age. Only a new seed
+                    // begins a distinct cohort; growing a branch is not rejuvenation.
+                    if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
                 }
@@ -465,6 +473,33 @@ mod tests {    use super::*;
         step_cell(&mut u,0,0,100);
         assert_eq!(u.cells[0].species,Species::Plant);
         assert!(u.cells[0].ra>70,"plant did not resume photosynthesis: {}",u.cells[0].ra);
+    }
+
+    #[test]
+    fn vegetative_shoots_share_the_parent_age_and_expired_cells_recycle() {
+        let mut u=Universe::new(5,5);
+        let i=12;
+        u.cells[i]=new_cell(Species::Plant,100,pack(0,5),0);
+        u.cells[i+1]=new_cell(Species::Soil,5,1,0);
+        lifecycle::born(&mut u,i);
+        u.restore_simulation_ticks(3*lifecycle::TICKS_PER_PHASE);
+        for _ in 0..96 {
+            u.generation=u.generation.wrapping_add(2);
+            step_cell(&mut u,2,2,100);
+            if u.cells[11].species==Species::Plant {break;}
+        }
+        assert_eq!(u.cells[11].species,Species::Plant);
+        assert_eq!(u.birth[11],u.birth[i]);
+        assert_eq!(lifecycle::age(u.simulation_ticks,u.birth[11]),3);
+        assert!(!u.cells.iter().any(|c|c.species==Species::Seed));
+        let before=totals(&u);
+        u.restore_simulation_ticks(300*lifecycle::TICKS_PER_PHASE);
+        u.generation=u.generation.wrapping_add(2);
+        step_cell(&mut u,2,1,100);
+        step_cell(&mut u,2,2,100);
+        assert_eq!(u.cells[11].species,Species::Organic);
+        assert_eq!(u.cells[i].species,Species::Organic);
+        assert_eq!(totals(&u),before);
     }
 
     #[test]
