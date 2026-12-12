@@ -441,9 +441,11 @@ jobs:
                 chamber();
                 // The grazing fixture needs a rooted plant, not a fragment
                 // that correctly becomes litter before the fauna pass.
+                for(let x=99;x<=101;x++)u.paint(x,102,1,s.Wall);
                 u.paint(100,101,1,s.Empty);u.paint(100,101,1,s.Soil);
                 u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
                 for(let i=0;i<8;i++)u.tick();
+                if(u.species_at(100,101)!==s.Soil)throw Error('Grazing fixture lost rooted substrate');
                 const grazer={energy:u.animal_energy_at(99,100),nutrients:u.animal_nutrients_at(99,100),food:u.species_at(100,100)};
                 u.reset();chamber();u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
                 for(let i=0;i<8;i++)u.tick();
