@@ -768,3 +768,8 @@ button.element-button.selected {
     --panel-width:clamp(206px,calc(46vw - 46dvh),320px);
   }
 }
+
+.world-terrain-options { grid-column: 1 / -1; min-width: 0; }
+.world-terrain-options summary { cursor: pointer; }
+.world-terrain-options label { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+.world-terrain-info { overflow-wrap: anywhere; }
