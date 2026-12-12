@@ -5,7 +5,6 @@ use Wind;
 use EMPTY_CELL;
 
 // use std::cmp;
-use std::mem;
 use wasm_bindgen::prelude::*;
 // use web_sys::console;
 
@@ -42,6 +41,17 @@ pub enum Species {
 }
 
 impl Species {
+    fn from_id(id: u8) -> Option<Self> {
+        use self::Species::*;
+        Some(match id {
+            0=>Empty, 1=>Wall, 2=>Sand, 3=>Water, 4=>Gas, 5=>Cloner,
+            6=>Fire, 7=>Wood, 8=>Lava, 9=>Ice, 11=>Plant, 12=>Acid,
+            13=>Stone, 14=>Dust, 15=>Mite, 16=>Oil, 17=>Rocket, 18=>Fungus,
+            19=>Seed, 20=>Steam, 21=>Cloud, 22=>Soil, 23=>Organic, 24=>Predator,
+            _=>return None,
+        })
+    }
+
     pub fn update(&self, cell: Cell, api: SandApi) {
         match self {
             Species::Empty => {}
@@ -469,7 +479,10 @@ pub fn update_gas(cell: Cell, mut api: SandApi) {
 // }
 
 pub fn update_cloner(cell: Cell, mut api: SandApi) {
-    let mut clone_species = unsafe { mem::transmute(cell.rb as u8) };
+    let mut clone_species = match Species::from_id(cell.rb) {
+        Some(species) => species,
+        None => return,
+    };
     let g = api.universe.generation;
     for dx in [-1, 0, 1].iter().cloned() {
         for dy in [-1, 0, 1].iter().cloned() {
@@ -531,10 +544,13 @@ pub fn update_rocket(cell: Cell, mut api: SandApi) {
         return;
     }
 
-    let clone_species = if cell.rb != 100 {
-        unsafe { mem::transmute(cell.rb as u8) }
-    } else {
+    let clone_species = if cell.rb == 100 {
         Species::Sand
+    } else {
+        match Species::from_id(cell.rb) {
+            Some(species) => species,
+            None => return,
+        }
     };
 
     let (sx, sy) = api.rand_vec();

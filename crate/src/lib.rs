@@ -66,6 +66,16 @@ static EMPTY_CELL: Cell = Cell {
     clock: 0,
 };
 
+struct UndoSnapshot {
+    cells: Vec<Cell>,
+    temperatures: Vec<i16>,
+    thermal_tick: u8,
+    simulation_ticks: u32,
+    generation: u8,
+    rng: SplitMix64,
+    climate: weather::Climate,
+}
+
 #[wasm_bindgen]
 pub struct Universe {
     width: i32,
@@ -74,7 +84,7 @@ pub struct Universe {
     temperatures: Vec<i16>,
     thermal_tick: u8,
     simulation_ticks: u32,
-    undo_stack: VecDeque<(Vec<Cell>, Vec<i16>)>,
+    undo_stack: VecDeque<UndoSnapshot>,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
     generation: u8,
@@ -532,16 +542,35 @@ impl Universe {
     }
 
     pub fn push_undo(&mut self) {
-        self.undo_stack.push_front((self.cells.clone(), self.temperatures.clone()));
+        self.undo_stack.push_front(UndoSnapshot {
+            cells: self.cells.clone(),
+            temperatures: self.temperatures.clone(),
+            thermal_tick: self.thermal_tick,
+            simulation_ticks: self.simulation_ticks,
+            generation: self.generation,
+            rng: self.rng.clone(),
+            climate: self.climate.clone(),
+        });
         self.undo_stack.truncate(50);
     }
 
-    pub fn pop_undo(&mut self) {
-        let old_state = self.undo_stack.pop_front();
-        match old_state {
-            Some((cells, temperatures)) => { self.cells = cells; self.temperatures = temperatures; },
-            None => (),
+    /// Restore an edit checkpoint. GPU fluid history is intentionally cleared
+    /// by the caller, but time, temperatures and modeled climate rewind.
+    pub fn pop_undo(&mut self) -> bool {
+        let state = match self.undo_stack.pop_front() {
+            Some(state) => state,
+            None => return false,
         };
+        self.cells = state.cells;
+        self.temperatures = state.temperatures;
+        self.thermal_tick = state.thermal_tick;
+        self.simulation_ticks = state.simulation_ticks;
+        self.generation = state.generation;
+        self.rng = state.rng;
+        self.climate = state.climate;
+        self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
+        self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
+        true
     }
 
     pub fn flush_undos(&mut self) {
@@ -705,6 +734,27 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    #[test]
+    fn undo_rewinds_weather_and_clock_and_empty_undo_keeps_world() {
+        let mut u = Universe::new(4, 4);
+        u.cells[3].species = Species::Stone;
+        u.temperatures[3] = 28;
+        u.simulation_ticks = 9599;
+        u.climate.precipitation = 3;
+        u.push_undo();
+        u.reset();
+        u.simulation_ticks = 9601;
+        u.climate.precipitation = 0;
+        assert!(u.pop_undo());
+        assert_eq!(u.cells[3].species, Species::Stone);
+        assert_eq!(u.temperatures[3], 28);
+        assert_eq!(u.simulation_ticks, 9599);
+        assert_eq!(u.climate.precipitation, 3);
+        assert!(!u.pop_undo());
+        assert_eq!(u.cells[3].species, Species::Stone);
+        assert_eq!(u.simulation_ticks, 9599);
+    }
+
     #[test]
     fn census_counts_stored_water_and_minerals() {
         let mut u=Universe::new(3,1);

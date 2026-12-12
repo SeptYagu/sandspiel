@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, stepSimulation } from "../index.js";
+import { height, universe, width, reset, undo, stepSimulation } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot, pallette } from "../render.js";
 import { functions, storage } from "../api.js";
@@ -700,10 +700,7 @@ class Index extends React.Component {
           ))}
         </span>
         <button
-          onClick={() => {
-            reset();
-            universe.pop_undo();
-          }}
+          onClick={undo}
           aria-label={t("Undo", "撤销")}
           style={{ fontSize: 27 }}
         >

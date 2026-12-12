@@ -1,8 +1,7 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
-import { Species } from "../crate/pkg/sandtable";
+import { validateCells } from "./snapshot-validation";
 
 const legacyKey = "yagu-sand-canvas-v1";
-const valid = new Set(Object.values(Species).filter(Number.isInteger));
 const key = (width, height) => `${legacyKey}-${width}x${height}`;
 function read(keyName) {
   try { return JSON.parse(sessionStorage.getItem(keyName) || "null"); }
@@ -24,9 +23,7 @@ export function installDraft(universe) {
       const data = atob(saved.cells);
       const dest = view();
       if (data.length !== dest.length) throw Error("Invalid draft length");
-      for (let i = 0; i < data.length; i += 4) {
-        if (!valid.has(data.charCodeAt(i))) throw Error("Invalid draft species");
-      }
+      validateCells(Uint8Array.from(data, c => c.charCodeAt(0)), width);
       for (let i = 0; i < data.length; i++) dest[i] = i % 4 === 3 ? 0 : data.charCodeAt(i);
       if (![3,4,5].includes(saved.format)) universe.migrate_legacy_biology();
       if (![4,5].includes(saved.format)) universe.migrate_legacy_animals();

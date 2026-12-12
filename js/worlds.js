@@ -1,5 +1,6 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../crate/pkg/sandtable";
+import { validateCells as validate, validateAnimalCells } from "./snapshot-validation";
 import { getLanguage } from "./language";
 import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
 
@@ -7,7 +8,6 @@ const DB = "sandspiel-worlds";
 const ACTIVE = "sandspiel-active-world";
 const LEGACY = "yagu-sand-canvas-v1";
 const RECOVERY = "sandspiel-recovery:";
-const valid = new Set(Object.values(Species).filter(Number.isInteger));
 const tr = (en, zh) => getLanguage() === "zh" ? zh : en;
 const id = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const writer = id();
@@ -38,14 +38,6 @@ function setLocal(key, value) { try { localStorage.setItem(key, value); return t
 function removeLocal(key) { try { localStorage.removeItem(key); } catch {} }
 function parse(value) { try { return JSON.parse(value || "null"); } catch { return null; } }
 function supportedSize(n) { return n === 300 || n === 450; }
-function validate(bytes, size) {
-  if (!supportedSize(size) || !(bytes instanceof Uint8Array) || bytes.length !== size * size * 4) throw Error("Invalid world size or snapshot length");
-  for (let i = 0; i < bytes.length; i += 4) {
-    if (!valid.has(bytes[i])) throw Error("Invalid species in snapshot");
-    if (bytes[i] === Species.Soil && (bytes[i+1] > 15 || bytes[i+2] > 6)) throw Error("Invalid soil state");
-  }
-  return bytes;
-}
 function decode(encoded, size) {
   if (typeof encoded !== "string" || encoded.length > 2e6) throw Error("Invalid snapshot encoding");
   const binary = atob(encoded);
@@ -146,12 +138,21 @@ async function recover(meta) {
   // A journal is valid only for the revision it captured or a subsequent save
   // by the same tab. Never overwrite a newer change from another tab.
   if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
-    const bytes = decode(journal.cells, meta.size);
-    const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
-    if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
-    const format=[3,4,5].includes(journal.format) ? journal.format : (heat ? 2 : 1);
-    if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
-    const observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
+    let bytes, heat, format, observation;
+    try {
+      bytes = decode(journal.cells, meta.size);
+      heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
+      if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
+      format = [3,4,5].includes(journal.format) ? journal.format : (heat ? 2 : 1);
+      validateAnimalCells(bytes, format);
+      if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
+      observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
+    } catch (error) {
+      // An interrupted journal is not authoritative. Keep both the last
+      // committed world and the original journal rather than replacing either.
+      console.warn("Ignored incomplete world recovery journal:", error.message);
+      return meta;
+    }
     meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, format, observation);
   }
   if (getLocal(key) === raw) removeLocal(key);
@@ -177,10 +178,7 @@ export async function prepareWorld(requestedSize) {
     if (![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
     if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
-    if (snapshot.format >= 4) for (let i=0;i<snapshot.bytes.length;i+=4) {
-      const b=snapshot.bytes;
-      if ([Species.Mite,Species.Predator].includes(b[i]) && (b[i+1]>100 || (b[i+2]&15)>4 || (b[i+2]>>4)>14)) throw Error('Invalid animal state');
-    }
+    validateAnimalCells(snapshot.bytes, snapshot.format);
     if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
     current = meta;
     setLocal(ACTIVE, meta.id);

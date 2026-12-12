@@ -4,7 +4,7 @@ import { Wasm as WasmIntegration } from "@sentry/wasm";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld } from "./worlds";
-import { sampleEcology } from "./ecology";
+import { sampleEcology, rewindObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
@@ -141,16 +141,24 @@ function reset() {
   fluid.update();
 
   universe.reset();
-  // Undo and import also call reset, then update cells synchronously.
+  // Imports may update cells synchronously after this reset.
   markDataChanged();
 }
 
+function undo() {
+  if (!universe?.pop_undo()) return false;
+  // Do not reset the universe itself. Only reset visual fluid buffers after
+  // a valid checkpoint, then discard observations from the abandoned future.
+  fluid.reset();
+  rewindObservation(universe);
+  markDataChanged();
+  return true;
+}
+
 document.addEventListener("keydown", function (event) {
-  if ((event.ctrlKey || event.metaKey) && event.key === "z") {
-    if (!universe) return;
-    reset();
-    universe.pop_undo();
-  }
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+  if (event.target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+  if (undo()) event.preventDefault();
 });
 
 document.addEventListener("paste", function (event) {
@@ -162,4 +170,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset, stepSimulation, markDataChanged };
+export { canvas, width, height, universe, reset, undo, stepSimulation, markDataChanged };

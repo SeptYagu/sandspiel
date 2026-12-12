@@ -147,9 +147,17 @@ pub fn seasonal_world() -> Scenario {
     let (w,h)=(12usize,12usize);
     let mut s=Scenario::new(w,h);
     for x in 0..w {s.set(x,h-1,Species::Wall);}
-    s.soil(0,7,w,h-1,2,super::soil::INITIAL_FERTILITY);
-    for x in 0..6 {for y in 5..7 {s.set(x,y,Species::Water);}}
-    for x in 6..w {s.set_with(x,6,Species::Plant,70,super::botany::pack(2,1));}
+    s.soil(7,7,w,h-1,2,super::soil::INITIAL_FERTILITY);
+    // The pond has an impervious bed. If the whole pond is laid on top of
+    // initially underfilled porous soil, every drop can infiltrate before
+    // winter; that cannot exercise freezing of exposed liquid.
+    for x in 0..=6 { s.set(x,8,Species::Wall); }
+    for y in 5..8 {
+        s.set(0,y,Species::Wall);
+        s.set(6,y,Species::Wall);
+        for x in 1..6 { s.set(x,y,Species::Water); }
+    }
+    for x in 7..w {s.set_with(x,6,Species::Plant,70,super::botany::pack(2,1));}
     s
 }
 
@@ -222,8 +230,8 @@ mod tests {
                 max_temp[season]=max_temp[season].max(t);
             }
             let ice=s.count(Species::Ice)>0;
-            saw_ice|=ice;
-            saw_thaw|=saw_ice&&season!=3&&s.count(Species::Water)>0;
+            saw_ice|=season==3&&ice;
+            saw_thaw|=saw_ice&&season==0&&!ice&&s.count(Species::Water)>0;
             if step%128==0 {assert_eq!(s.u.ecology_stats()[25],water0,"water changed at tick {}",s.u.simulation_ticks());}
         }
         assert!(seen.iter().all(|v|*v),"not every season was observed: {:?}",seen);

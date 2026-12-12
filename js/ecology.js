@@ -23,6 +23,10 @@ export function restoreObservation(u, ticks=0, rows=[]) {
   u.restore_simulation_ticks(validTicks(ticks) ? ticks : 0);
   history=cleanHistory(rows,u.simulation_ticks());
 }
+export function rewindObservation(u) {
+  history=cleanHistory(history,u.simulation_ticks());
+  sampleEcology(u,true);
+}
 export function census(u) {
   const s=u.ecology_stats();
   const w=u.weather_summary();

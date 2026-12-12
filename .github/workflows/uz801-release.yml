@@ -77,6 +77,20 @@ jobs:
               await page.locator('.language-toggle').click();
               if (!(await page.locator('.element-description').innerText()).includes('Falls under gravity') || (await page.locator('.element-description').innerText()).includes('受重力')) throw Error('English description must not be bilingual');
               await page.locator('#sand-canvas').click({ position: { x: 100, y: 100 } });
+              await page.evaluate(()=>{
+                const u=window.u;
+                window.UI.pause();
+                u.reset();u.flush_undos();u.restore_simulation_ticks(9599);
+                u.paint(60,60,1,window.species.Stone);
+                u.push_undo();
+                u.paint(80,80,1,window.species.Wall);
+                u.restore_simulation_ticks(9601);
+              });
+              await page.locator('button[aria-label="Undo"]').click();
+              await page.keyboard.press('Control+z');
+              const undo=await page.evaluate(()=>[window.u.simulation_ticks(),window.u.species_at(60,60),window.u.species_at(80,80),window.species.Stone]);
+              if(undo[0]!==9599||undo[1]!==undo[3]||undo[2]!==0)throw Error('Undo did not rewind time or empty history erased the world '+undo);
+
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);
               if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');
@@ -180,6 +194,30 @@ jobs:
               await wp.locator('.world-save').click();
               await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
               if (await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('World A snapshot missing marker');
+              // Incomplete recovery text must not hide the committed world.
+              await wp.evaluate(async()=>{
+                const id=new URL(location.href).searchParams.get('world');
+                const meta=await new Promise((resolve,reject)=>{
+                  const req=indexedDB.open('sandspiel-worlds',1);
+                  req.onerror=()=>reject(req.error);
+                  req.onsuccess=()=>{
+                    const db=req.result, q=db.transaction('worlds').objectStore('worlds').get(id);
+                    q.onsuccess=()=>{db.close();resolve(q.result);};
+                    q.onerror=()=>{db.close();reject(q.error);};
+                  };
+                });
+                localStorage.setItem('sandspiel-recovery:'+id,JSON.stringify({
+                  at:meta.updatedAt+1,revision:meta.revision,writer:meta.writer,format:5,cells:''
+                }));
+              });
+              await wp.reload();
+              await ready(wp,450);
+              if(new URL(wp.url()).searchParams.get('world')!==firstId ||
+                 await wp.evaluate(()=>window.u.species_at(100,100))!==await wp.evaluate(()=>window.species.Wall)) {
+                throw Error('Incomplete recovery journal hid committed world');
+              }
+              await openMenu(wp);
+
               await wp.locator('.world-name').fill('Second world');
               await wp.locator('.world-new-size').selectOption('300');
               await wp.locator('.world-create-button').click();

@@ -89,6 +89,7 @@ pub fn step(u: &mut Universe) {
     let w = u.width as usize;
     let h = u.height as usize;
     let sun=daylight(u.simulation_ticks);
+    let season=season_at(u.simulation_ticks);
     for x in 0..w {
         let mut light: u8 = sun;
         for y in 0..h {
@@ -105,7 +106,7 @@ pub fn step(u: &mut Universe) {
                     // cool: rising into the cold upper air, or being trapped
                     // under a solid lid where it cools in place. Humid air
                     // reaches its dew point earlier than dry air.
-                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y),season_at(u.simulation_ticks));
+                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y),season);
                     // Only a real lid traps moisture. A leaf is not a lid: if
                     // plant tissue counted, every transpired unit would condense
                     // straight back onto the plant and a drought could never
@@ -146,11 +147,17 @@ pub fn step(u: &mut Universe) {
                     }
                 },
                 Species::Water => {
-                    // Only the first exposed water surface in a column receives sun.
-                    if light >= 35 {
-                        let t = &mut u.temperatures[i];
-                        let target=water_target(y,h,u.simulation_ticks);
-                        if *t >= 0 && *t < target { *t += 1; }
+                    let exposed=y>0&&matches!(u.cells[i-1].species,
+                        Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
+                    let target=water_target(y,h,u.simulation_ticks);
+                    if season==Season::Winter&&exposed {
+                        // Allow exposed ponds to lose heat even in daytime.
+                        // The normal heat solver propagates that gradient, and
+                        // a frozen surface insulates liquid left underneath.
+                        if u.temperatures[i]>target {u.temperatures[i]-=1;}
+                    } else if light>=35 {
+                        let t=&mut u.temperatures[i];
+                        if *t>=0&&*t<target {*t+=1;}
                     }
                     // Evaporation is driven by the water's own heat, not only by
                     // sunlight: a pond keeps evaporating after dark, just more
