@@ -4,7 +4,7 @@
 // API on loopback and this file serves dist plus the same-origin /save-api/
 // proxy, which is what the reverse proxy does in production.
 //
-//   pnpm run build
+//   # Populate dist/ from an exact successful GitHub Actions release.
 //   npm install --prefix test --ignore-scripts playwright && npx playwright install chromium
 //   node test_game.mjs
 //
@@ -32,7 +32,7 @@ const pwUrl = pwPath.startsWith('.')
   : pathToFileURL(path.resolve(pwPath)).href;
 const { chromium } = await import(pwUrl);
 
-if (!existsSync(path.join(DIST, 'index.html'))) throw new Error('Build the game first: ' + DIST);
+if (!existsSync(path.join(DIST, 'index.html'))) throw new Error('Materialize the verified prebuilt game first: ' + DIST);
 
 function front() {
   return http.createServer((req, res) => {
@@ -109,18 +109,25 @@ try {
     api.stdout.once('data', resolve);
     api.once('exit', code => reject(new Error('game_service.py exited: ' + code)));
   });
-  browser = await chromium.launch({ args: ARGS });
+  browser = await chromium.launch({ executablePath: process.env.SAND_CHROMIUM || undefined, args: ARGS });
 
   // ---- device A: paint, save, log in, upload --------------------------------
-  let cloudId, remote, savedTicks, savedTemp;
+  let cloudId, remote, savedTicks, savedTemp, captured;
   {
     const { ctx, page: a, errors } = await openGame(browser, { width: 390, height: 844 }, true);
     cloudId = await worldId(a);
     await a.evaluate(() => {
-      for (let i = 0; i < 64; i++) window.u.tick();
+      const u=window.u,s=window.species;
+      u.reset();u.restore_simulation_ticks(0);
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++) if(dx||dy)u.paint(130+dx,130+dy,1,s.Wall);
+      u.paint(130,130,1,s.Mite);
+      for (let i = 0; i < 64; i++) u.tick();
+      u.restore_simulation_ticks(2400);
       window.u.paint(100, 100, 3, window.species.Wall);
       window.u.heat_brush(110, 110, 1, 60);
     });
+    captured=await a.evaluate(()=>JSON.stringify({age:Array.from(u.life_stage_at(130,130)),random:Array.from(u.simulation_random_state()),weather:Array.from(u.weather_checkpoint())}));
+    if(JSON.parse(captured).age.join()!=='2,1')fail('synthetic animal age was not mature',captured);
     savedTicks = await a.evaluate(() => window.u.simulation_ticks());
     savedTemp = await a.evaluate(() => window.u.temperature_at(110, 110));
     const ambient = await a.evaluate(() => window.u.temperature_at(300, 40));
@@ -138,7 +145,10 @@ try {
     remote = listed.worlds.find(w => w.id === cloudId);
     if (!remote) fail('uploaded world missing on the server', listed);
     if (remote.size !== 450 || remote.format !== 5) fail('stored world has wrong shape', remote);
-    console.log('upload ok:', remote.id, remote.name, remote.size + 'x' + remote.size, 'rev', remote.revision);
+    const snapshot=await a.evaluate(async id=>(await (await fetch('/save-api/worlds/'+encodeURIComponent(id))).json()).snapshot,cloudId);
+    if(typeof snapshot.birth!=='string'||JSON.stringify(snapshot.random)!==JSON.stringify(JSON.parse(captured).random)||
+       JSON.stringify(snapshot.weather)!==JSON.stringify(JSON.parse(captured).weather))fail('server dropped a portable checkpoint');
+    console.log('upload ok:', remote.id, remote.size + 'x' + remote.size, 'modern content bytes',JSON.stringify(snapshot).length);
 
     // A local edit must survive a "continue": the pull is refused, not forced.
     await a.evaluate(() => window.u.paint(200, 200, 2, window.species.Water));
@@ -174,7 +184,9 @@ try {
     if (restoredTemp !== savedTemp) fail('restored world lost its temperature field', { restoredTemp, savedTemp });
     const ticks = await b.evaluate(() => window.u.simulation_ticks());
     if (ticks !== savedTicks) fail('restored world clock mismatch', { ticks, savedTicks });
-    console.log('restore ok: world', cloudId, 'ticks', ticks, 'temp', restoredTemp);
+    const loaded=await b.evaluate(()=>JSON.stringify({age:Array.from(u.life_stage_at(130,130)),random:Array.from(u.simulation_random_state()),weather:Array.from(u.weather_checkpoint())}));
+    if(loaded!==captured)fail('age, RNG or weather diverged on the second browser');
+    console.log('restore ok: world', cloudId, 'ticks', ticks, 'temp', restoredTemp, 'age/RNG/weather exact');
 
     await openMenu(b);
     await cloud(b).getByRole('button', { name: '退出', exact: true }).click();

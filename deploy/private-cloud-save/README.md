@@ -27,7 +27,7 @@
 - `js/components/worldMenu.js`：在世界菜单内提供挂载容器。
 - `js/worlds.js` 的 `cloudAdapter`：实现 `readLocal`、`getLink/setLink`、`pendingIds`、`onLocalSave`、`currentId/openLocal`、`importLocal`。只接受 format 5；导入前校验物种、动物寄存器、温度、时钟与观测样本，然后在一个 IndexedDB 事务里原子写入；正在打开的世界不会被热覆盖，而是先冻结保存、写入后整页重载。
 
-游戏级验收（需先 `pnpm run build`）：
+游戏级验收（在云端验证环境中先把已通过 GitHub Actions 的确切版本放到 `dist/`；不在本机或小棒编译）：
 
 ```sh
 npm install --prefix test --ignore-scripts playwright && npx playwright install chromium

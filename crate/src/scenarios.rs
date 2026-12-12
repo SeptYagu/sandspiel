@@ -175,7 +175,9 @@ mod tests {
         const W:usize=40;
         const H:usize=26;
         for seed in [16u32,73,191] {
-            for (wet,stride) in [(0u8,1),(2,1),(6,1),(6,2),(6,4)] {
+            for (wet,stride,bite_size_food) in [(0u8,1,false),(2,1,false),(6,1,false),
+                                                (6,2,false),(6,4,false),(6,8,false),
+                                                (6,1,true),(6,4,true),(6,8,true)] {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_animal_cost_stride=stride;
@@ -189,7 +191,23 @@ mod tests {
                 }
                 for x in [13,19,25,31] {s.set(x,18,Species::Mite);}
                 s.set(37,18,Species::Predator);
+                let inventory=s.u.ecology_stats();
+                if bite_size_food {
+                    // Offer edible shoots immediately instead of requiring
+                    // the grazers to wait for new growth. Transplant tissue
+                    // using two units of local pore water and two minerals:
+                    // initial totals do not change between paired conditions.
+                    for x in 2..W-2 {
+                        let above=s.idx(x,18);
+                        let below=s.idx(x,19);
+                        if s.u.cells[above].species!=Species::Empty {continue;}
+                        assert!(s.u.cells[below].species==Species::Soil&&s.u.cells[below].rb>=2&&s.u.cells[below].ra>=2);
+                        s.u.cells[below].rb-=2;s.u.cells[below].ra-=2;
+                        s.set_with(x,18,Species::Plant,85,botany::pack(2,1));
+                    }
+                }
                 let baseline=s.u.ecology_stats();
+                assert_eq!(inventory[25..=26],baseline[25..=26],"transplant changed initial material inventory");
                 let mut series=Vec::new();
                 let mut early_fauna=Vec::new();
                 for quarter in 1..=16 {
@@ -204,7 +222,7 @@ mod tests {
                     }
                 }
                 if wet==0 {assert!(series.iter().all(|row|row[0]==0),"plants grew without a water source");}
-                println!("CALIBRATE seed={seed} soil_water={wet} energy_charge_stride={stride} state=[plant,seed,fungus,mite,predator] {series:?} day1_quarters={early_fauna:?}");
+                println!("CALIBRATE seed={seed} soil_water={wet} energy_charge_stride={stride} initial_shoots={bite_size_food} state=[plant,seed,fungus,mite,predator] {series:?} day1_quarters={early_fauna:?}");
             }
         }
     }
