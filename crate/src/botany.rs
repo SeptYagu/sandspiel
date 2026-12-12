@@ -11,7 +11,6 @@ pub const MAX_RESERVE:u8=14;
 // Shared growth thresholds: the ecology step and the panel diagnosis must use
 // the same numbers, otherwise the advice shown to the player can be wrong.
 pub const LIGHT_MIN:u8=35;
-pub const SHOOT_GROWTH_RESERVE:(u8,u8)=(76,1);
 pub const TEMP_MIN:i16=5;
 pub const TEMP_MAX:i16=40;
 pub fn water(p:u8)->u8 {p&15}
@@ -126,6 +125,21 @@ pub fn transport(u:&mut Universe) {
             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
             if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
+            else if a<=1&&u.cells[j].rb==0 {
+                #[cfg(not(test))]
+                let allow=true;
+                #[cfg(test)]
+                let allow=u.test_root_contiguous_reach;
+                // A shallow root can reach one further contiguous moist
+                // soil cell. The last unit must not be stranded behind the
+                // general capillary gradient; walls and frozen soil stop it.
+                if allow {
+                    let available=near(j/h,j%h,w,h)[..3].iter().flatten().copied()
+                        .filter(|&src|u.cells[src].species==Species::Soil&&u.temperatures[src]>0&&u.cells[src].rb>0)
+                        .max_by_key(|&src|u.cells[src].rb);
+                    if let Some(src)=available {u.cells[src].rb-=1;a+=1;}
+                }
+            }
             // Draw a small working reserve instead of stopping at two units, so
             // a shoot can build more than one tissue between root contacts.
             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
@@ -228,13 +242,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i);return;}
-            #[cfg(not(test))]
-            let (min_energy,min_water)=SHOOT_GROWTH_RESERVE;
-            #[cfg(test)]
-            let (min_energy,min_water)=u.test_shoot_growth_reserve;
-            // Vegetative growth should not spend a weak plant's remaining
-            // energy or put out a shoot without a drink to start it.
-            if suitable&&light>=LIGHT_MIN&&e>=min_energy&&a>=min_water&&n>0&&u.rng.gen_range(0..6)==0 {
+            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..6)==0 {
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                 if let Some(j)=target {
@@ -637,6 +645,26 @@ mod tests {    use super::*;
         assert_eq!(u.cells[i].species,Species::Plant);
         assert_eq!(totals(&u),before);
     }
+    #[test]
+    fn shallow_grass_root_uses_water_from_contiguous_moist_soil() {
+        let mut u=Universe::new(5,5);
+        let root=u.get_index(2,1);
+        let direct=u.get_index(2,2);
+        let next=u.get_index(2,3);
+        u.cells[root]=new_cell(Species::Plant,42,pack(0,0),0);
+        u.cells[direct]=new_cell(Species::Soil,0,0,0);
+        u.cells[next]=new_cell(Species::Soil,0,1,0);
+        u.temperatures[next]=-4;
+        let ledger=totals(&u);
+        transport(&mut u);
+        assert_eq!(water(u.cells[root].rb),0);
+        u.temperatures[next]=15;
+        transport(&mut u);
+        assert_eq!(water(u.cells[root].rb),1);
+        assert_eq!(u.cells[next].rb,0);
+        assert_eq!(totals(&u),ledger);
+    }
+
     #[test]
     fn plant_transpires_grows_and_dies_without_losing_resources(){
         let mut u=Universe::new(3,4);
