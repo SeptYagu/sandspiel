@@ -605,8 +605,8 @@ class Index extends React.Component {
     const animal=r[0]===Species.Mite||r[0]===Species.Predator;
     const reasons = [
       t("conditions suitable", "条件适宜"),
-      t("dry soil", "土壤缺水"),
-      t("no nutrients", "土壤缺肥"),
+      r[0]===Species.Plant ? t("this tissue is short of water", "这处组织暂时缺水") : t("dry soil", "土壤缺水"),
+      r[0]===Species.Plant ? t("this tissue is short of nutrients", "这处组织暂时缺养分") : t("no nutrients", "土壤缺肥"),
       t("not enough light", "光照不足"),
       t("unsuitable temperature", "温度不宜"),
       t("no moist seed bed", "缺少湿润基质"),

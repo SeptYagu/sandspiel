@@ -205,6 +205,38 @@ mod tests {
         assert!(routed_catches>baseline_catches,"matched default-energy route did not improve catches: {routed_catches} vs {baseline_catches}");
     }
 
+    /// Hold light, germination and soil transfer unchanged. Check whether
+    /// day respiration drains photosynthetic reserves before the next
+    /// replenishment in independently seeded spring beds.
+    #[test]
+    #[ignore]
+    fn plant_vigour_calibration() {
+        const W:usize=32;const H:usize=24;
+        for seed in [16u32,73,191] {
+          for wet in [2u8,6] {
+            for stride in [1usize,2,4]{
+                let mut s=Scenario::new(W,H);
+                s.u.seed_initial_simulation(seed);
+                s.u.test_plant_day_cost_stride=stride;
+                for x in 0..W {s.set(x,H-1,Species::Wall);}
+                s.soil(0,16,W,H-1,wet,7);
+                for x in (3..W-3).step_by(3){s.set(x,15,Species::Seed);}
+                let baseline=s.u.ecology_stats()[25..=26].to_vec();
+                let mut numbers=Vec::new();
+                for day in 1..=4 {
+                    s.run(super::super::climate::DAY_TICKS);
+                    assert_eq!(baseline,s.u.ecology_stats()[25..=26],"seed {seed}, wet {wet}, stride {stride}, day {day}");
+                    let (alive,weak,total)=s.u.cells.iter().filter(|c|c.species==Species::Plant)
+                        .fold((0u32,0u32,0u32),|(n,w,e),c|(n+1,w+if c.ra<25{1}else{0},e+c.ra as u32));
+                    let avg=if alive>0 {total/alive}else{0};
+                    numbers.push([alive,weak,avg,s.count(Species::Seed) as u32,s.count(Species::Cloud) as u32]);
+                }
+                println!("PLANT_VIGOUR seed={seed} soil_water={wet} daytime_cost_stride={stride} [alive,weak,avg,seed,cloud] {numbers:?}");
+            }
+          }
+        }
+    }
+
     /// Fixed, independently seeded outdoor basins; moisture is varied without
     /// adding unlimited food or forcing any species to survive. Reports the
     /// trajectories so the next calibration has measured rather than assumed

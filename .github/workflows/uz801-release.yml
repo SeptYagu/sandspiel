@@ -43,6 +43,8 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
       - name: Compare predator encounters at matched search ranges
         run: cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
+      - name: Compare plant vitality at fixed light and water
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib plant_vigour_calibration -- --ignored --nocapture
       - name: Build
         run: pnpm run build
       - name: Validate static output

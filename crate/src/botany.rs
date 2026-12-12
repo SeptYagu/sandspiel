@@ -196,6 +196,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if phase%40==0 {1}else{0}
             };
             let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
+            #[cfg(test)]
+            let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
+
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
             // a calendar colour filter. Dead tissue becomes litter and keeps
@@ -369,6 +372,17 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     let i=x*h+y;
     let c=u.cells[i];
     let t=u.temperatures[i];
+    if c.species==Species::TreeSeed {
+        // Share the actual tree germination checks rather than reporting
+        // that bare/dry ground is suitable for an acorn.
+        if t<7||t>35 {return 4;}
+        if light<35 {return 3;}
+        if y+1>=h||u.cells[i+1].species!=Species::Soil {return 5;}
+        if u.temperatures[i+1]<=0 {return 4;}
+        if u.cells[i+1].rb==0 {return 1;}
+        if u.cells[i+1].ra==0 {return 2;}
+        return 0;
+    }
     if t<TEMP_MIN||t>TEMP_MAX {return 4;}
     match c.species {
         Species::Seed=>{
@@ -448,6 +462,21 @@ mod tests {    use super::*;
         transport(&mut u);
         assert!([4,5,8,9].iter().all(|&i|u.cells[i].species==Species::Organic));
         assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn tree_seed_diagnosis_tracks_its_real_germination_bed() {
+        let mut u=Universe::new(3,4);
+        let i=5;
+        u.cells[i]=new_cell(Species::TreeSeed,30,0,0);
+        assert_eq!(blocker(&u,1,1,100),5);
+        u.cells[i+1]=new_cell(Species::Soil,5,0,0);
+        assert_eq!(blocker(&u,1,1,100),1);
+        u.cells[i+1].rb=2;
+        u.temperatures[i+1]=0;
+        assert_eq!(blocker(&u,1,1,100),4);
+        u.temperatures[i+1]=15;
+        assert_eq!(blocker(&u,1,1,100),0);
     }
 
     #[test]
