@@ -574,6 +574,21 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore]
+    fn why_seed_birth_is_missing() {
+        for cadence in [1,2] {
+            let mut s=planting_bed(15,8);
+            s.u.test_plant_day_cost_stride=cadence;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            for day in 1..=6 {
+                s.run(super::super::climate::DAY_TICKS);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                println!("MEADOW_SEED cadence={cadence} day={day} births={} plants={} seeds={} stages=[adult,lit,warm,both,energy,water,nutrient,space] {:?}",s.u.test_herb_seed_births,s.count(Species::Plant),s.count(Species::Seed),s.u.test_herb_repro_stages);
+            }
+        }
+    }
+
     /// Ordinary watering establishes a meadow that survives several days and
     /// produces seeds for the next generation.
     #[test]

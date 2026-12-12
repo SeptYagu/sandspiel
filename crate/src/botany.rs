@@ -232,6 +232,16 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i);return;}
+            #[cfg(test)]
+            if matches!(stage,Stage::Mature|Stage::Old) {
+                u.test_herb_repro_stages[0]+=1;
+                if lit{u.test_herb_repro_stages[1]+=1;}
+                if suitable{u.test_herb_repro_stages[2]+=1;}
+                if suitable&&lit {u.test_herb_repro_stages[3]+=1;}
+                if suitable&&lit&&e>=72 {u.test_herb_repro_stages[4]+=1;}
+                if suitable&&lit&&e>=72&&a>0 {u.test_herb_repro_stages[5]+=1;}
+                if suitable&&lit&&e>=72&&a>0&&n>0 {u.test_herb_repro_stages[6]+=1;}
+            }
             if suitable&&lit&&e>=65&&n>0 {
                 // A mature, hydrated shoot releases seeds through a free
                 // gap even if every cardinal branch slot is occupied.
@@ -247,6 +257,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     }).find(|&j|u.cells[j].species==Species::Empty);
                     let rate=if season==super::climate::Season::Autumn {12}else{24}
                         * if matches!(stage,Stage::Old){2}else{1};
+                    #[cfg(test)]
+                    if free.is_some(){u.test_herb_repro_stages[7]+=1;}
                     if free.is_some()&&u.rng.gen_range(0..rate)==0 {free}else{None}
                 }else{None};
                 if let Some(j)=release {

@@ -135,6 +135,8 @@ pub struct Universe {
     #[cfg(test)]
     test_herb_seed_births: usize,
     #[cfg(test)]
+    test_herb_repro_stages: [u32; 8],
+    #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
     test_predator_route: bool,
@@ -690,6 +692,8 @@ impl Universe {
             test_plant_day_cost_stride:botany::DAY_RESPIRATION_STRIDE,
             #[cfg(test)]
             test_herb_seed_births:0,
+            #[cfg(test)]
+            test_herb_repro_stages:[0;8],
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]
