@@ -65,6 +65,30 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
         if if threat {t==Species::Predator||hazard(t)}else{food(s,t)} {d=dist;best=Some((x+dx,y+dy));}
     }}best
 }
+fn drinkable(u:&Universe,i:usize)->bool {
+    let c=u.cells[i];
+    c.species==Species::Water||(c.species==Species::Soil&&c.rb>0&&u.temperatures[i]>0)
+}
+
+fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
+    let mut nearest=None;
+    let mut best=5;
+    for dx in -4i32..=4 {
+        for dy in -4i32..=4 {
+            let distance=dx.abs()+dy.abs();
+            if distance==0||distance>=best {continue;}
+            let (a,b)=(x+dx,y+dy);
+            let si=match index(u,a,b) {Some(i)=>i,None=>continue};
+            if !drinkable(u,si) {continue;}
+            // A pool behind solid material or buried damp soil has no
+            // adjacent walkable tile, so don't chase it through the ground.
+            if !ADJ.iter().any(|&(ex,ey)|safe(u,a+ex,b+ey)&&support(u,a+ex,b+ey)) {continue;}
+            nearest=Some((a,b));best=distance;
+        }
+    }
+    nearest
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||c.clock==u.generation.wrapping_add(1){return;}
@@ -97,7 +121,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 let p=u.cells[j];
-                if p.species==Species::Water || (p.species==Species::Soil&&p.rb>0&&u.temperatures[j]>0) {
+                if drinkable(u,j) {
                     if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     else {u.cells[j].rb-=1;}
                     let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
@@ -119,7 +143,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if safe(u,x,y+1)&&!support(u,x,y) {
         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
     }
-    let target=nearest(u,x,y,c.species,false);
+    // A dehydrated animal searches nearby shorelines before ranging for
+    // food, unless close to starvation. Adjacent food, fleeing, and gravity
+    // keep their existing priority.
+    let thirsty=water(a.rb)==0&&a.ra>25;
+    let water_target=if thirsty {nearby_water(u,x,y)}else{None};
+    let target=water_target.or_else(||nearest(u,x,y,c.species,false));
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -146,6 +175,51 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn dehydrated_mite_prefers_a_reachable_shoreline() {
+        let mut u=Universe::new(12,3);
+        for x in 0..12 {
+            for y in [0,2] {
+                let i=u.get_index(x,y);
+                u.cells[i]=cell(Species::Wall,0,0,0);
+            }
+        }
+        let place=|u:&mut Universe,x,s,e,r|{let i=u.get_index(x,1);u.cells[i]=cell(s,e,r,0);};
+        place(&mut u,1,Species::Plant,70,0);
+        place(&mut u,7,Species::Water,110,0);
+        place(&mut u,4,Species::Mite,74,0);
+        let before=totals(&u);
+        update(&mut u,4,1);
+        assert_eq!(species(&u,5,1),Species::Mite);
+        u.generation=u.generation.wrapping_add(2);
+        update(&mut u,5,1);
+        assert_eq!(species(&u,6,1),Species::Mite);
+        u.generation=u.generation.wrapping_add(2);
+        update(&mut u,6,1);
+        assert_ne!(species(&u,7,1),Species::Water);
+        assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn dehydration_does_not_make_mites_walk_toward_a_sealed_water_cell() {
+        let mut u=Universe::new(12,3);
+        for x in 0..12 {
+            for y in [0,2] {
+                let i=u.get_index(x,y);
+                u.cells[i]=cell(Species::Wall,0,0,0);
+            }
+        }
+        let place=|u:&mut Universe,x,s,e,r|{let i=u.get_index(x,1);u.cells[i]=cell(s,e,r,0);};
+        place(&mut u,1,Species::Plant,70,0);
+        place(&mut u,4,Species::Mite,74,0);
+        place(&mut u,6,Species::Wall,0,0);
+        place(&mut u,7,Species::Water,110,0);
+        place(&mut u,8,Species::Wall,0,0);
+        update(&mut u,4,1);
+        assert_eq!(species(&u,3,1),Species::Mite);
+        assert_eq!(species(&u,7,1),Species::Water);
+    }
+
     #[test]
     fn grazing_predation_and_death_conserve_resources(){
         let mut u=Universe::new(3,1);
