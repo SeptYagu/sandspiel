@@ -129,6 +129,10 @@ void main() {
     hue = fract(fract(data.b * 2.) * 0.5) - 0.3;
     saturation = 0.7 * (data.g + 0.4) + data.b * 0.2;
     lightness = 0.9 * (data.g + 0.9);
+  } else if (type == 20) { // steam: nonflammable water vapor
+    hue = 0.55;
+    saturation = 0.15;
+    lightness = 0.85 + noise * 0.07;
   }
   if (isSnapshot == false) {
     lightness *= (0.975 + snoise2(floor(uv * resolution / dpi)) * 0.025);
