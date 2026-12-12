@@ -727,7 +727,7 @@ impl Universe {
             #[cfg(test)]
             life_trial: None,
             #[cfg(test)]
-            test_animal_cost_stride:fauna::MAINTENANCE_STRIDE,
+            test_animal_cost_stride:0, // use the same maintenance interval as play
             #[cfg(test)]
             test_generous_ecology:true,
             #[cfg(test)]

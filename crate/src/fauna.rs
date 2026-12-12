@@ -4,7 +4,8 @@ use super::{Cell,Species,Universe,EMPTY_CELL};
 use super::lifecycle::{self,Stage};
 use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
-pub const MAINTENANCE_STRIDE:u32=40;
+// The 84-step arm improved both species in the three paired basins.
+pub const MAINTENANCE_STRIDE:u32=84;
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
@@ -196,12 +197,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if matches!(stage,Stage::Expired) {die(u,i);return;}
     let t=u.temperatures[i];
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
-    #[cfg(not(test))]
-    let stride=MAINTENANCE_STRIDE;
-    #[cfg(test)]
-    let stride=u.test_animal_cost_stride.max(1);
     let generous=u.generous_ecology();
-    let stride=if generous&&stride>1 {stride*7/5}else{stride};
+    let stride=if generous {MAINTENANCE_STRIDE}else{40};
+    #[cfg(test)]
+    let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
     let cost=if phase%stride==0 {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
@@ -322,15 +321,15 @@ mod tests {
             let mut u=Universe::new(1,1);
             u.cells[0]=cell(Species::Predator,65,0,0);
             u.temperatures[0]=t;
-            for _ in 0..1500 {
+            for _ in 0..2400 {
                 u.simulation_ticks+=8;
                 step(&mut u);
                 if !is_animal(u.cells[0].species){return u.simulation_ticks;}
             }
-            panic!("Unfed predator did not exhaust reserves at {t}");
+            panic!("Unfed predator did not exhaust reserves at {}",t);
         }
         let curve:Vec<_>=(0..=45).map(lifespan).collect();
-        assert_eq!(curve[5],9856);
+        assert_eq!(curve[5],14784);
         assert!(curve[5..=40].iter().all(|&ticks|ticks==curve[5]));
         for delta in 1..=5 {
             assert_eq!(curve[5-delta],curve[40+delta]);

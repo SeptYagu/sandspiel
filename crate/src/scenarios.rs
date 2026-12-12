@@ -369,7 +369,8 @@ mod tests {
                 (6,4,true,false),(6,8,true,false),(6,1,true,true),(6,4,true,true),(6,8,true,true)] {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
-                s.u.test_animal_cost_stride=stride;
+                // Preserve the effective intervals used by this older sweep.
+                s.u.test_animal_cost_stride=if stride>1 {stride*7/5}else{stride};
                 s.u.test_partial_leaf_grazing=partial;
                 for x in 0..W {s.set(x,H-1,Species::Wall);}
                 s.soil(0,19,W,H-1,wet,7);

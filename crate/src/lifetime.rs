@@ -216,13 +216,14 @@ fn expiry_switch_keeps_senescence_and_starvation() {
         s.set_with(0,0,Mite,8,0);
         lifecycle::born(&mut s.u,0);
         Trial::start(&mut s.u,no_expiry);
-        // Beyond the last expiry bin, on a maintenance boundary (56 * 8).
-        s.u.restore_simulation_ticks(448 * 180);
+        // Beyond the last expiry bin, on a maintenance boundary.
+        let period=fauna::MAINTENANCE_STRIDE*8;
+        s.u.restore_simulation_ticks(period*120);
         fauna::step(&mut s.u);
         if no_expiry {
             assert!(matches!(lifecycle::stage_at(&s.u,0),lifecycle::Stage::Old));
             assert_eq!(s.u.cells[0].ra,4, "must still pay old-age maintenance");
-            s.u.restore_simulation_ticks(448 * 181);
+            s.u.restore_simulation_ticks(period*121);
             fauna::step(&mut s.u);
         }
         assert_eq!(s.u.cells[0].species, Species::Organic);
@@ -439,15 +440,15 @@ fn dormant_seed_lifetime_diagnostic() {
 #[test]
 #[ignore]
 fn lifetime_intervention_screen() {
-    // stride 40 / 60 maps to a real maintenance period of 56 / 84 ecology steps.
+    // Explicit intervals keep the reference and intervention arms stable.
     for (name,stride,bite,cooldown,rest) in [
-        ("current",40,false,0,false),
-        ("bite",40,true,0,false),
-        ("maintenance",60,false,0,false),
-        ("brood",40,false,DAY_TICKS/8,false),
-        ("rest",40,false,0,true),
-        ("bite+brood",40,true,DAY_TICKS/8,false),
-        ("combined",60,true,DAY_TICKS/8,true),
+        ("reference",56,false,0,false),
+        ("bite",56,true,0,false),
+        ("maintenance",84,false,0,false),
+        ("brood",56,false,DAY_TICKS/8,false),
+        ("rest",56,false,0,true),
+        ("bite+brood",56,true,DAY_TICKS/8,false),
+        ("combined",84,true,DAY_TICKS/8,true),
     ] {
         let mut groups:[Cohort;4]=Default::default();
         let mut adults=[0;2];

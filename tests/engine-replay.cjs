@@ -72,7 +72,7 @@ const deaths=[-9,0,4,5,40,41,45,56].map(t=>fixture(8,(cells,heat,step)=>{
   const i=(4*8+4)*4;
   cells().set([24,65,0,0],i);
   heat.fill(t);
-  for(let tick=8;tick<=12000;tick+=8){
+  for(let tick=8;tick<=19200;tick+=8){
     step(8);
     if(cells()[i]!==24)return tick;
   }
@@ -81,8 +81,9 @@ const deaths=[-9,0,4,5,40,41,45,56].map(t=>fixture(8,(cells,heat,step)=>{
 console.log("WASM_TEMPERATURE",deaths.join(","));
 assert.equal(deaths[0],8);
 assert.equal(deaths[7],8);
-assert.equal(deaths[3],9856);
-assert.equal(deaths[4],9856);
+// 65 starting energy, 3 per maintenance, 84 ecology steps per payment.
+assert.equal(deaths[3],22*84*8);
+assert.equal(deaths[4],22*84*8);
 assert(deaths[2]*3>=2*deaths[3] && deaths[2]<deaths[3]);
 assert.equal(deaths[2],deaths[5]);
 assert(deaths[1]<deaths[2] && deaths[1]===deaths[6]);
