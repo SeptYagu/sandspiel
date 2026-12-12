@@ -660,6 +660,29 @@ button.element-button.selected {
 .world-new-size { min-width: 0; height: 36px; font-size: 13px; }
 .world-create-button { white-space: nowrap; }
 .world-menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin-top: 6px; }
+/* Private cloud saves are a separate section inside the same world menu. */
+.world-cloud {
+  margin-top: 8px; padding-top: 6px;
+  border-top: 1px solid #c9cdc9;
+  font-size: 13px; line-height: 1.35;
+}
+.world-cloud h3 { margin: 0 0 4px; font-size: 14px; }
+.world-cloud p { margin: 4px 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.world-cloud form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 3px; }
+.world-cloud label { display: grid; gap: 2px; min-width: 0; font-size: 12px; }
+.world-cloud input { width: 100%; min-width: 0; height: 36px; font-size: 14px; }
+.world-cloud ul { max-height: 220px; margin: 4px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.world-cloud li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center; gap: 3px; margin: 3px 0;
+}
+.world-cloud li span { font-size: 12px; overflow-wrap: anywhere; }
+.world-cloud button { height: 36px; padding: 3px 6px; font-size: 14px; }
+.world-cloud > section > div { display: grid; gap: 3px; margin-top: 4px; }
+@media (max-width: 350px) {
+  .world-cloud form { grid-template-columns: minmax(0, 1fr); }
+  .world-cloud li { grid-template-columns: minmax(0, 1fr) auto; }
+}
 @media (max-width: 350px) {
   .world-create { grid-template-columns: minmax(0, 1fr) auto; }
   .world-create input { grid-column: 1 / -1; }
