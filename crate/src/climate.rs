@@ -23,9 +23,7 @@ impl Season {
     /// Full-sun half-width. Together with the twilight shoulders this gives
     /// 12/16/12/8 hours of light for spring/summer/autumn/winter.
     fn daylight_radius(self)->u32 {match self {Season::Spring=>1600,Season::Summer=>2400,Season::Autumn=>1600,Season::Winter=>800}}
-    /// Extra solar heating of open water above the local air target. Winter
-    /// water is allowed to reach freezing instead of being held at summer heat.
-    fn solar_offset(self)->i16 {match self {Season::Spring=>12,Season::Summer=>4,Season::Autumn=>6,Season::Winter=>-4}}
+
 }
 fn calendar_day(ticks:u32)->u64 {(ticks as u64 + DAY_TICKS as u64/2)/DAY_TICKS as u64}
 pub fn season_at(ticks:u32)->Season {
@@ -49,7 +47,14 @@ pub fn ambient_at_time(y:usize,h:usize,ticks:u32)->i16 {
     ambient_at(y,h)+season_at(ticks).temperature_offset() - ((100-daylight(ticks)) as i16 * 6 / 100)
 }
 pub fn water_target(y:usize,h:usize,ticks:u32)->i16 {
-    (ambient_at_time(y,h,ticks)+season_at(ticks).solar_offset()).min(32)
+    match season_at(ticks) {
+        // Preserve the established spring water cycle. The sun only moves
+        // exposed water toward these ceilings when there is sufficient light.
+        Season::Spring => 30,
+        Season::Summer => 32,
+        Season::Autumn => 24,
+        Season::Winter => (ambient_at_time(y,h,ticks)-4).min(0),
+    }
 }
 
 pub fn ambient_at(y: usize, h: usize) -> i16 {
@@ -100,7 +105,7 @@ pub fn step(u: &mut Universe) {
                     // cool: rising into the cold upper air, or being trapped
                     // under a solid lid where it cools in place. Humid air
                     // reaches its dew point earlier than dry air.
-                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y),*t);
+                    let dew = super::weather::Climate::dew_point(u.climate.humidity_at(x,y),season_at(u.simulation_ticks));
                     // Only a real lid traps moisture. A leaf is not a lid: if
                     // plant tissue counted, every transpired unit would condense
                     // straight back onto the plant and a drought could never
@@ -131,7 +136,7 @@ pub fn step(u: &mut Universe) {
                     // same droplet becomes snow when the cloud is at or below
                     // freezing; ice still counts as the same conserved unit.
                     if age >= threshold && (y+1 == h || u.cells[i+1].species != Species::Cloud) {
-                        let freezing=u.temperatures[i]<=1;
+                        let freezing=u.temperatures[i]<=0;
                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
                         u.cells[i].rb = 0;
                         u.climate.precipitation += 1;

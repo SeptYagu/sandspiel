@@ -400,7 +400,14 @@ mod tests {
             // Refill the sky as a rain event would.
             let w = s.w;
             for x in 0..w {
-                for k in 0..3 { s.set(x, 6 + k, Species::Water); }
+                let mut added=0;
+                for y in (0..=8).rev() {
+                    if s.u.cells[s.idx(x,y)].species != Species::Empty { continue; }
+                    s.set(x,y,Species::Water);
+                    added+=1;
+                    if added==3 { break; }
+                }
+                assert_eq!(added,3,"rain fixture requires three empty sky cells per column");
             }
             expected_water += (w * 3) as u32;
             for _ in 0..2 { s.run(1200); }

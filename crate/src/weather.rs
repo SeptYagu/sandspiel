@@ -108,11 +108,11 @@ impl Climate {
     /// Dew point approximation: humid air condenses while still warm, dry air
     /// only when it is genuinely cold. This is what makes "saturation" matter
     /// instead of a fixed altitude rule.
-    pub fn dew_point(humidity: u8, temperature: i16) -> i16 {
-        // Saturated air condenses at its current temperature; drier air has to
-        // cool further. Tying the spread to temperature keeps winter dew points
-        // below freezing instead of using a fixed warm-weather mapping.
-        temperature - ((100 - humidity as i16) * 24 / 100)
+    pub fn dew_point(humidity: u8, season: super::climate::Season) -> i16 {
+        // Use an independent seasonal reference, not the temperature of the
+        // parcel being tested. Otherwise T <= T - spread can never trigger
+        // ordinary cooling-driven condensation below near-total saturation.
+        8 + (humidity.min(100) as i16 * 16) / 100 + season.temperature_offset()
     }
 }
 
@@ -347,9 +347,12 @@ mod tests {
     }
 
     #[test]
-    fn dew_point_rises_with_humidity_and_follows_temperature() {
-        assert!(Climate::dew_point(90,20) > Climate::dew_point(30,20));
-        assert!(Climate::dew_point(0,20) < 10);
-        assert!(Climate::dew_point(100,-10) < Climate::dew_point(100,20));
+    fn dew_point_rises_with_humidity_and_varies_by_season() {
+        use super::super::climate::Season;
+        assert!(Climate::dew_point(90,Season::Spring) > Climate::dew_point(30,Season::Spring));
+        assert!(Climate::dew_point(0,Season::Spring) < 10);
+        assert!(Climate::dew_point(50,Season::Winter) < Climate::dew_point(50,Season::Spring));
+        let dew=Climate::dew_point(50,Season::Spring);
+        assert!(10 <= dew && 20 > dew, "a moderately humid parcel must condense as it cools");
     }
 }
