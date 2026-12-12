@@ -552,6 +552,9 @@ button.element-button.selected {
 }
 .element-description strong { font-size: 14px; }
 .element-description p { margin-top: 1px; }
+.element-diagnosis { font-size: 11px; line-height: 1.25; opacity: 0.85; border-top: 1px dashed #ccc; padding-top: 2px; }
+.element-diagnosis b { color: #245c2f; }
+.element-diagnosis b:only-child { color: inherit; }
 /* Short landscape: give otherwise-unused width to palette columns. */
 @media (orientation: landscape) and (max-height: 600px) {
   #background {
