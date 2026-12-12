@@ -202,6 +202,8 @@ impl Universe {
                 let idx = self.get_index(x, y);
                 self.cells[idx] = EMPTY_CELL;
                 self.temperatures[idx] = thermal::AMBIENT;
+                self.winds[idx] = Wind { dx:126,dy:126,pressure:0,density:0 };
+                self.burns[idx] = Wind { dx:0,dy:0,pressure:0,density:0 };
             }
         }
     }
@@ -407,8 +409,8 @@ impl Universe {
         let cells = (0..width * height).map(|_i| EMPTY_CELL).collect();
         let winds: Vec<Wind> = (0..width * height)
             .map(|_i| Wind {
-                dx: 0,
-                dy: 0,
+                dx: 126,
+                dy: 126,
                 pressure: 0,
                 density: 0,
             })
@@ -544,5 +546,18 @@ impl Universe {
         }
 
         cell.update(api);
+    }
+}
+
+#[cfg(test)]
+mod reset_tests {
+    use super::*;
+    #[test]
+    fn new_and_reset_have_neutral_wind() {
+        let mut u=Universe::new(3,3);
+        assert!(u.winds.iter().all(|v|v.dx==126&&v.dy==126));
+        u.winds[4].dx=255;
+        u.reset();
+        assert!(u.winds.iter().all(|v|v.dx==126&&v.dy==126));
     }
 }
