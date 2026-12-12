@@ -23,6 +23,7 @@
 import * as dat from "dat.gui";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { compileShaders } from "./fluidShaders";
+import { createWindReadback } from "./windReadback";
 const memory = wasm.memory;
 const canvas = document.getElementById("fluid-canvas");
 const sandCanvas = document.getElementById("sand-canvas");
@@ -452,16 +453,6 @@ function startFluid({ universe }) {
       gl.STATIC_DRAW
     );
 
-    if (isWebGL2 && !isIOS) {
-      const pbo = gl.createBuffer();
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
-      gl.bufferData(
-        gl.PIXEL_PACK_BUFFER,
-        new Uint8Array(width * height * 4),
-        gl.STATIC_DRAW
-      );
-    }
-
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(0);
 
@@ -539,7 +530,7 @@ function startFluid({ universe }) {
     velocity.swap();
   }
 
-  let sync = undefined;
+  const readWind = createWindReadback(gl, width, height, isWebGL2 && !isIOS);
 
   function update() {
     winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
@@ -798,20 +789,7 @@ function startFluid({ universe }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uTexture, velocity.read[2]);
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
-    if (!isWebGL2 || isIOS) {
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, winds);
-    } else if (sync === undefined) {
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0);
-      sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    } else {
-      const status = gl.clientWaitSync(sync, 0, 0);
-
-      if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) {
-        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, winds);
-        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, 0);
-        sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      }
-    }
+    readWind(winds);
 
     // GRADIENT SUBTRACT
     // burns
