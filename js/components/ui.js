@@ -83,6 +83,7 @@ class Index extends React.Component {
       currentSubmission: null,
       selectedElement: Species.Water,
       sampleTemperature: null,
+      sampleSoil: null,
       language: getLanguage(),
     };
     window.UI = this;
@@ -601,11 +602,12 @@ class Index extends React.Component {
         </button>
         </div>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null }), language))}
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null, sampleSoil: null }), language))}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
           {selectedName === "Temp" && this.state.sampleTemperature !== null && <span> · {this.state.sampleTemperature}°C</span>}
+          {selectedName === "Temp" && this.state.sampleSoil && <span className="soil-probe"> · {t("Water", "含水")} {this.state.sampleSoil.moisture}/4 · {t("Fertility", "肥力")} {this.state.sampleSoil.fertility}/15</span>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
         <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>

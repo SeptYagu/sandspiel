@@ -148,7 +148,14 @@ const paint = (event) => {
   const y = Math.max(0, Math.min(Math.floor(canvasTop), height - 1));
   const selected = window.UI.state.selectedElement;
   if (selected === -1) return;
-  if (selected === -4) { window.UI.setState({ sampleTemperature: universe.temperature_at(x, y) }); return; }
+  if (selected === -4) {
+    const moisture = universe.soil_moisture_at(x, y);
+    window.UI.setState({
+      sampleTemperature: universe.temperature_at(x, y),
+      sampleSoil: moisture < 0 ? null : { moisture, fertility: universe.soil_fertility_at(x, y) },
+    });
+    return;
+  }
   if (selected === -2 || selected === -3) { universe.heat_brush(x, y, sizeMap[window.UI.state.size], selected === -2 ? 60 : -60); return; }
   universe.paint(
     x,

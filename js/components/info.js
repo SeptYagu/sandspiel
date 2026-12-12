@@ -114,6 +114,10 @@ const Info = () => {
       Hot steam condenses at 85°C; cool evaporated moisture forms clouds in the upper atmosphere.
       <h4>Cloud</h4>
       Suspended water droplets drift in the wind and fall as rain; clouds shade the ground.
+      <h4>Soil</h4>
+      Absorbs rain, holds water, supports seepage and slowly releases moisture to the atmosphere.
+      <h4>Organic matter</h4>
+      Decomposes into fertile soil near water or moist soil at suitable temperatures.
       <h4>Heat, Cool, Temp</h4>
       Modify or measure local temperature.
       <h4>Acid </h4>

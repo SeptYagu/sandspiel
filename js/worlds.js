@@ -31,7 +31,10 @@ function parse(value) { try { return JSON.parse(value || "null"); } catch { retu
 function supportedSize(n) { return n === 300 || n === 450; }
 function validate(bytes, size) {
   if (!supportedSize(size) || !(bytes instanceof Uint8Array) || bytes.length !== size * size * 4) throw Error("Invalid world size or snapshot length");
-  for (let i = 0; i < bytes.length; i += 4) if (!valid.has(bytes[i])) throw Error("Invalid species in snapshot");
+  for (let i = 0; i < bytes.length; i += 4) {
+    if (!valid.has(bytes[i])) throw Error("Invalid species in snapshot");
+    if (bytes[i] === Species.Soil && (bytes[i+1] > 15 || bytes[i+2] > 4)) throw Error("Invalid soil state");
+  }
   return bytes;
 }
 function decode(encoded, size) {

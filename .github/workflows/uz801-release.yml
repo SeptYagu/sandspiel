@@ -30,7 +30,7 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
-      - name: Rust thermal and water cycle unit tests
+      - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Build
         run: pnpm run build
@@ -258,8 +258,30 @@ jobs:
                 return {sawCloud,sawRain,waterCount};
               });
               if(!weather.sawCloud||!weather.sawRain||weather.waterCount!==1) throw Error('Cloud rainfall failed '+JSON.stringify(weather));
+              // Real WASM infiltration plus a saved/restored soil state.
+              for(const name of ['Soil','Organic']) if(!await thermal.locator('[data-species='+name+']').count()) throw Error('Missing '+name);
+              const soil=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();window.UI.pause();
+                for(let x=98;x<=102;x++) for(let y=98;y<=102;y++) if(x!==100||![99,100].includes(y))u.paint(x,y,1,s.Wall);
+                u.paint(100,100,1,s.Soil);
+                u.paint(100,99,1,s.Water);
+                for(let i=0;i<16;i++)u.tick();
+                return {moisture:u.soil_moisture_at(100,100),fertility:u.soil_fertility_at(100,100),above:u.species_at(100,99)};
+              });
+              if(soil.moisture!==1||soil.fertility!==4||soil.above!==await thermal.evaluate(()=>window.species.Empty))throw Error('WASM infiltration failed '+JSON.stringify(soil));
+              await thermal.locator('[data-species=Temp]').tap();
+              const sb=await thermal.locator('#sand-canvas').boundingBox();
+              await thermal.touchscreen.tap(sb.x+sb.width*100.5/450,sb.y+sb.height*100.5/450);
+              if(!(await thermal.locator('.soil-probe').innerText()).includes('1/4'))throw Error('Soil probe failed');
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();
+              await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.soil_moisture_at(100,100))!==1 || await thermal.evaluate(()=>window.u.soil_fertility_at(100,100))!==4)throw Error('Soil data lost on reload');
               await thermal.close();
-              console.log('Steam, thermal field, touch temperature probe and cloud rainfall passed');
+              console.log('Steam, cloud rainfall, soil infiltration, probe and persistence passed');
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });

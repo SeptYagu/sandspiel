@@ -21,9 +21,11 @@ export const elementInfo = {
   Empty: { zh: "橡皮擦", category: "Tools", description: "Erases material from the world.", detail: "清除画笔覆盖的物质。" },
   Steam: { zh: "蒸汽", category: "Environment", description: "Hot steam condenses at 85°C; cool evaporated vapor rises and forms clouds in the upper atmosphere.", detail: "热蒸汽冷却至85°C凝结；水面蒸发的湿气上升，在高空形成云。" },
   Cloud: { zh: "云", category: "Environment", description: "Suspended water droplets drift with wind, shade the ground and eventually fall as rain.", detail: "悬浮水滴随风移动、遮挡日照，成熟后转为雨水下落。" },
+  Soil: { zh: "土壤", category: "Environment", description: "Absorbs rain, stores up to 4 water units and lets water seep downward. Wet soil is darker.", detail: "吸收雨水，每格最多储存4单位水，向下渗透并可形成渗流；湿土颜色较深。" },
+  Organic: { zh: "有机质", category: "Environment", description: "Litter decomposes near moist soil or water at 5–45°C, becoming fertile soil.", detail: "枯枝落叶等有机质在潮湿且5–45°C的环境中逐渐分解为肥沃土壤。" },
   Heat: { zh: "加热", category: "Tools", description: "Raise local temperature with the brush.", detail: "提高画笔范围内的温度，不改变物质数量。" },
   Cool: { zh: "冷却", category: "Tools", description: "Lower local temperature with the brush.", detail: "降低画笔范围内的温度，不改变物质数量。" },
-  Temp: { zh: "测温", category: "Tools", description: "Touch the map to read its temperature.", detail: "点击或触摸地图，查看该位置的温度。" },
+  Temp: { zh: "测温", category: "Tools", description: "Touch the map to read temperature and, for soil, moisture and fertility.", detail: "点击地图测温；土壤还显示含水量与肥力。" },
   Wind: { zh: "风", category: "Tools", description: "Drag to move air and blow loose particles around.", detail: "在地图中拖动，产生气流并推动松散颗粒。" },
 };
 
