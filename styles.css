@@ -792,4 +792,6 @@ button.element-button.selected {
 .world-terrain-info { overflow-wrap: anywhere; }
 
 .ecology-speed-row { display:flex; align-items:center; justify-content:space-between; gap:5px; font-size:11px; margin-block:3px; }
+.ecology-rate { font-variant-numeric:tabular-nums; }
+.ecology-rate[data-slow="true"] { color:#934600; font-weight:600; }
 .ecology-speed { font:inherit; max-width:46%; }
