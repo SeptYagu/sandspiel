@@ -203,32 +203,34 @@ mod tests {
 
     #[test]
     fn young_mites_cannot_reproduce_with_full_reserves(){
-        let mut low=Universe::new(5,3);
-        for x in 0..5 {for y in [0,2] {let i=low.get_index(x,y);low.cells[i]=cell(Species::Wall,0,0,0);}}
-        let start=low.get_index(2,1);
-        low.cells[start]=cell(Species::Mite,100,pack(3,4),0);
-        lifecycle::born(&mut low,start);
-        for _ in 0..100 {
-            let i=low.cells.iter().position(|c|c.species==Species::Mite).unwrap();
-            low.cells[i].ra=100;low.cells[i].rb=pack(3,4);
-            low.generation=low.generation.wrapping_add(2);
-            update(&mut low,(i/3) as i32,1);
-            assert_eq!(low.cells.iter().filter(|c|c.species==Species::Mite).count(),1);
-        }
-        low.restore_simulation_ticks(2*lifecycle::TICKS_PER_PHASE);
-        let mut reproduced=false;
-        for _ in 0..100 {
-            let i=low.cells.iter().position(|c|c.species==Species::Mite).unwrap();
-            low.cells[i].ra=100;low.cells[i].rb=pack(3,4);
-            low.generation=low.generation.wrapping_add(2);
-            update(&mut low,(i/3) as i32,1);
-            if low.cells.iter().filter(|c|c.species==Species::Mite).count()==2 {
-                reproduced=true;
-                assert!(low.birth.iter().any(|&a|a==lifecycle::stamp(low.simulation_ticks)));
-                break;
+        let offspring=|seed:u32,phase:u32| {
+            // Fresh, identical chambers avoid accumulating exhaled steam
+            // during artificial repeated fauna-only ticks. Only age and the
+            // recorded test seed vary.
+            let mut u=Universe::new(5,3);
+            u.seed_initial_simulation(seed);
+            for x in 0..5 {for y in [0,2] {
+                let i=u.get_index(x,y);u.cells[i]=cell(Species::Wall,0,0,0);
+            }}
+            let start=u.get_index(2,1);
+            u.cells[start]=cell(Species::Mite,100,pack(3,4),0);
+            lifecycle::born(&mut u,start);
+            u.restore_simulation_ticks(phase*lifecycle::TICKS_PER_PHASE);
+            let before=totals(&u);
+            update(&mut u,2,1);
+            assert_eq!(totals(&u),before);
+            let count=u.cells.iter().filter(|c|c.species==Species::Mite).count();
+            if count==2 {
+                assert!(u.birth.iter().any(|&a|a==lifecycle::stamp(u.simulation_ticks)));
             }
+            count-1
+        };
+        let mut adults=0;
+        for seed in 0..96 {
+            assert_eq!(offspring(seed,1),0);
+            adults+=offspring(seed,2);
         }
-        assert!(reproduced);
+        assert!(adults>0);
     }
 
     #[test]
