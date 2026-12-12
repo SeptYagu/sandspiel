@@ -33,7 +33,7 @@ let repeat = null;
 
 canvas.addEventListener("mousedown", (event) => {
   event.preventDefault();
-  universe.push_undo();
+  if (window.UI && window.UI.state.selectedElement !== -4) universe.push_undo();
   painting = true;
   clearInterval(repeat);
   repeat = window.setInterval(() => paint(event), 100);
@@ -61,7 +61,7 @@ canvas.addEventListener("mouseleave", (event) => {
 });
 
 canvas.addEventListener("touchstart", (event) => {
-  universe.push_undo();
+  if (window.UI && window.UI.state.selectedElement !== -4) universe.push_undo();
   if (event.cancelable) {
     event.preventDefault();
   }
@@ -146,7 +146,10 @@ const paint = (event) => {
 
   const x = Math.max(0, Math.min(Math.floor(canvasLeft), width - 1));
   const y = Math.max(0, Math.min(Math.floor(canvasTop), height - 1));
-  if (window.UI.state.selectedElement < 0) return;
+  const selected = window.UI.state.selectedElement;
+  if (selected === -1) return;
+  if (selected === -4) { window.UI.setState({ sampleTemperature: universe.temperature_at(x, y) }); return; }
+  if (selected === -2 || selected === -3) { universe.heat_brush(x, y, sizeMap[window.UI.state.size], selected === -2 ? 60 : -60); return; }
   universe.paint(
     x,
     y,
