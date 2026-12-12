@@ -22,6 +22,17 @@ export default class WorldMenu extends React.Component {
     this.cloudCancelled = true;
     if (this.cloudStop) { this.cloudStop(); this.cloudStop = null; }
   }
+  backupInput = null;
+  async downloadBackup() {
+    const result=await worlds.exportBackup();
+    if(!result)return;
+    const url=URL.createObjectURL(new Blob([result.text],{type:"application/json"}));
+    const a=document.createElement("a");
+    a.href=url;a.download=result.filename;a.hidden=true;
+    document.body.appendChild(a);
+    a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
   async run(fn) {
     if (this.state.busy) return;
     this.setState({ busy: true, error: "" });
@@ -82,6 +93,17 @@ export default class WorldMenu extends React.Component {
                 const persistent = await worlds.requestPersistence();
                 window.alert(persistent ? t("Persistent browser storage granted.", "浏览器已允许持久存储。") : t("Storage is saved locally, but the browser did not grant eviction protection.", "存档已保存在本地，但浏览器未授予防自动清理权限。"));
               })}>{t("Protect storage", "保护存档")}</button>
+            </div>
+            <div className="world-menu-actions world-backup-actions">
+              <button type="button" className="world-backup-export" disabled={busy} onClick={() => this.run(() => this.downloadBackup())}>{t("Export backup","导出备份")}</button>
+              <button type="button" className="world-backup-import" disabled={busy} onClick={() => this.backupInput?.click()}>{t("Import as new world","导入为新世界")}</button>
+              <input type="file" className="world-backup-file" hidden accept=".json,application/json"
+                ref={node=>{this.backupInput=node;}}
+                onChange={event=>{
+                  const file=event.target.files?.[0];
+                  event.target.value="";
+                  if(file)void this.run(()=>worlds.importBackup(file));
+                }}/>
             </div>
             {this.state.cloud && <section className="world-cloud" ref={this.cloudSlot} />}
           </>}

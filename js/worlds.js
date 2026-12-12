@@ -1,6 +1,7 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../crate/pkg/sandtable";
 import { validateCells as validate, validateAnimalCells } from "./snapshot-validation";
+import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
 import { getLanguage } from "./language";
 import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
@@ -338,6 +339,44 @@ export const worlds = {
       await save(true);
       const meta = terrain ? await putNew(title, size, terrain.cells, id(), terrain) : await putNew(title, size);
       navigate(meta);
+    });
+  },
+  async exportBackup() {
+    return exclusive(async () => {
+      await save(true);
+      const meta=await read("worlds",current.id);
+      const snapshot=meta ? await read("snapshots",meta.id) : null;
+      const data=cloudSnapshot(meta,snapshot);
+      if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
+      return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
+    });
+  },
+  async importBackup(file) {
+    return exclusive(async () => {
+      if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
+        throw Error(tr("The backup must be smaller than 2 MiB.", "请选择不超过 2 MiB 的世界备份。"));
+      }
+      let clean, bytes, heat, observation;
+      try {
+        clean=parseBackup(await file.text());
+        const incoming=clean.snapshot;
+        if(incoming.format!==CLOUD_FORMAT || !supportedSize(incoming.size) || !validTicks(incoming.ticks)) {
+          throw Error("Unsupported snapshot format");
+        }
+        bytes=decode(incoming.cells,incoming.size);
+        heat=decodeHeat(incoming.heat,incoming.size);
+        validateAnimalCells(bytes,incoming.format);
+        observation=cleanHistory(incoming.history,incoming.ticks);
+      } catch (error) {
+        throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
+                       "这个文件不是可读取的沙盒备份，当前世界没有被替换。"));
+      }
+      await save(true);
+      const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
+      const entry={id:id(),name,size:clean.snapshot.size,format:CLOUD_FORMAT,
+        revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true);
+      navigate(created);
     });
   },
   async rename(worldId, name) {

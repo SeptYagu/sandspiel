@@ -31,7 +31,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
-        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs
+        run: node tests/worldgen.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs
       - name: Rust ecology unit tests
         run: cargo test --manifest-path crate/Cargo.toml --lib
       - name: Compare inert particle dispatch on the same runner
@@ -540,6 +540,25 @@ jobs:
               await generated.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
               await generated.reload();await ready(generated,300);
               if(await generated.evaluate(()=>window.u.species_at(100,80)!==window.species.Wall))throw Error('Reload regenerated over a manual edit');
+              await openMenu(generated);
+              const previousWorld=new URL(generated.url()).searchParams.get('world');
+              const backupFile=generated.waitForEvent('download');
+              await generated.locator('.world-backup-export').click();
+              const savedBackup=await backupFile;
+              if(!savedBackup.suggestedFilename().endsWith('.sandspiel.json'))throw Error('Wrong backup filename');
+              const payload=require('node:fs').readFileSync(await savedBackup.path());
+              const backupData=JSON.parse(payload);
+              if(backupData.terrain.seed!==worldSeed||backupData.snapshot.format!==5)throw Error('Backup lost terrain metadata');
+              const input=generated.locator('.world-backup-file');
+              await input.setInputFiles({name:'losing-data.txt',mimeType:'text/plain',buffer:Buffer.from('ordinary text, not a save')});
+              await generated.getByText('This is not a readable Sandspiel backup. The current world was not replaced.',{exact:true}).first().waitFor();
+              if(new URL(generated.url()).searchParams.get('world')!==previousWorld)throw Error('Bad backup replaced open world');
+              await input.setInputFiles({name:'test.sandspiel.json',mimeType:'application/json',buffer:payload});
+              await generated.waitForURL(u=>u.searchParams.get('world')&&u.searchParams.get('world')!==previousWorld);
+              await ready(generated,300);
+              if(await generated.evaluate(()=>window.u.species_at(100,80)!==window.species.Wall))throw Error('Portable backup did not restore player edit');
+              await openMenu(generated);
+              if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
               console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
             } finally { await browser.close(); }
