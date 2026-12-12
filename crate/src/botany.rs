@@ -468,7 +468,9 @@ mod tests {    use super::*;
         assert!(u.cells[0].ra>=70,"dormant maintenance was too expensive: {}",u.cells[0].ra);
         u.cells[0].ra=70;
         u.temperatures[0]=20;
-        u.restore_simulation_ticks(0);
+        // Advance from this winter to the next spring. Jumping backward to
+        // year zero leaves an already-grown plant with a future birth stamp.
+        u.restore_simulation_ticks(super::super::climate::YEAR_TICKS);
         u.generation=u.generation.wrapping_add(2);
         step_cell(&mut u,0,0,100);
         assert_eq!(u.cells[0].species,Species::Plant);
