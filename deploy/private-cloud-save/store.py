@@ -1,6 +1,7 @@
 """Private, single-owner save store. Storage only; never exposes a network port."""
 import base64
 import binascii
+from contextlib import contextmanager
 import json
 import re
 import sqlite3
@@ -60,7 +61,7 @@ def validate(raw):
 class WorldStore:
     def __init__(self, path: Path):
         self.path = path
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS worlds(
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, rev INTEGER NOT NULL,
                 updated INTEGER NOT NULL, format INTEGER NOT NULL, size INTEGER NOT NULL,
@@ -69,6 +70,21 @@ class WorldStore:
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=5)
+
+    @contextmanager
+    def session(self):
+        """One connection per operation, committed and closed.
+
+        `with sqlite3.connect(...)` only ends the transaction; the handle stays
+        open, which locks the database file on Windows and leaks descriptors on
+        any platform.
+        """
+        db = self.connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     @staticmethod
     def key(world_id):
@@ -83,7 +99,7 @@ class WorldStore:
         if type(expected) is not int or expected < 0:
             raise ValueError("missing cloud revision")
         version, size = validate(raw)
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("BEGIN IMMEDIATE")
             prior = db.execute("SELECT rev, raw FROM worlds WHERE id=?", (key,)).fetchone()
             live = prior[0] if prior else 0
@@ -101,14 +117,14 @@ class WorldStore:
         return next_revision
 
     def list(self):
-        with self.connect() as db:
+        with self.session() as db:
             return db.execute("SELECT id,name,rev,updated,format,size FROM worlds ORDER BY updated DESC,id").fetchall()
 
     def get(self, world_id):
-        with self.connect() as db:
+        with self.session() as db:
             return db.execute("SELECT rev,raw FROM worlds WHERE id=?", (self.key(world_id),)).fetchone()
 
     def backup(self, world_id):
-        with self.connect() as db:
+        with self.session() as db:
             row = db.execute("SELECT previous FROM worlds WHERE id=?", (self.key(world_id),)).fetchone()
         return row[0] if row else None

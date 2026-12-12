@@ -1,6 +1,7 @@
 """Single-owner loopback API. Run behind a same-origin HTTPS reverse proxy."""
 import argparse
 from collections import deque
+from contextlib import contextmanager
 import getpass
 import hashlib
 from http import HTTPStatus, cookies
@@ -44,11 +45,21 @@ def setup(directory):
 class Sessions:
     def __init__(self, path):
         self.path = path
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY, expires INTEGER NOT NULL)")
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=3)
+
+    @contextmanager
+    def session(self):
+        """Commit and close, so the session database is never left locked."""
+        db = self.connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
 
     @staticmethod
     def key(token):
@@ -57,7 +68,7 @@ class Sessions:
     def create(self):
         token = secrets.token_urlsafe(32)
         now = int(time.time())
-        with self.connect() as db:
+        with self.session() as db:
             db.execute("DELETE FROM sessions WHERE expires <= ?", (now,))
             db.execute("INSERT INTO sessions VALUES(?,?)", (self.key(token), now + TTL))
         return token
@@ -65,13 +76,13 @@ class Sessions:
     def valid(self, token):
         if not token or not TOKEN.fullmatch(token):
             return False
-        with self.connect() as db:
+        with self.session() as db:
             return db.execute("SELECT 1 FROM sessions WHERE key=? AND expires>?",
                 (self.key(token), int(time.time()))).fetchone() is not None
 
     def revoke(self, token):
         if token and TOKEN.fullmatch(token):
-            with self.connect() as db:
+            with self.session() as db:
                 db.execute("DELETE FROM sessions WHERE key=?", (self.key(token),))
 
 
