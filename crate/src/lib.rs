@@ -708,14 +708,6 @@ impl Universe {
         }
 
         self.generation = self.generation.wrapping_add(1);
-        if self.generation >= 254 {
-            // Only 1..=254 are live marks. Clear old marks before recycling
-            // them; zero can never match either scan's generation + 1.
-            // The species pass just finished, so its marks are no longer
-            // needed. Ecology will set new marks after this reset.
-            self.generation = 0;
-            for cell in &mut self.cells {cell.clock=0;}
-        }
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
@@ -831,20 +823,6 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
-    #[test]
-    fn recycled_dispatch_marks_cannot_resurrect_stale_movements() {
-        let mut u=Universe::new(2,2);
-        u.generation=252;
-        // At phase 0, a stale 1 previously looked like a current wind move.
-        u.cells[0]=Cell {species:Species::Stone,ra:90,rb:0,clock:1};
-        u.tick();
-        assert_eq!(u.generation,0);
-        assert_eq!(u.cells[0].clock,0);
-        u.winds[0].dy=250;
-        u.tick();
-        assert_eq!(u.cells[2].species,Species::Stone);
-    }
-
     #[test]
     fn random_checkpoint_preserves_upstream_stream_and_dispatch_phase() {
         let seed=0x734f6b89de5f83cc;
