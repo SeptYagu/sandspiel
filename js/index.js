@@ -5,6 +5,7 @@ import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { prepareWorld, attachWorld } from "./worlds";
 import { sampleEcology } from "./ecology";
+import { createDataOverlay } from "./dataOverlay";
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 if (!selfHosted && !window.location.host.startsWith("localhost")) {
   Sentry.init({
@@ -103,12 +104,14 @@ async function initialize() {
   document.getElementById("world-stage").addEventListener("touchmove", e => {
     if (e.cancelable) e.preventDefault();
   });
+  const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
   const renderLoop = () => {
     if (!window.paused) {
       fps.render();
       stepSimulation();
     }
     drawSand();
+    if(drawData && window.UI) drawData(window.UI.state.dataLayer,performance.now(),report=>window.UI.setState({dataSummary:report}));
     window.animationId = requestAnimationFrame(renderLoop);
   };
   renderLoop();

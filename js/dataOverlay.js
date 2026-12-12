@@ -1,0 +1,147 @@
+import * as wasm from "../crate/pkg/sandtable_bg.wasm";
+import { Species } from "../crate/pkg/sandtable";
+
+// All values use the simulation's units. Missing values are masked, not zero.
+export const metrics=[
+ {id:"temperature",en:"Temperature",zh:"温度",color:"#e64a29",rgb:[230,74,41],unit:"°C",lo:-100,hi:1400,step:5},
+ {id:"light",en:"Light",zh:"光照",color:"#c89900",rgb:[200,153,0],unit:"%",lo:0,hi:100,step:20},
+ {id:"soilWater",en:"Soil moisture",zh:"土壤含水",color:"#167bd4",rgb:[22,123,212],unit:"/4",lo:0,hi:4,step:1,mask:"soil",reg:"b"},
+ {id:"fertility",en:"Soil fertility",zh:"土壤肥力",color:"#a76d24",rgb:[167,109,36],unit:"/15",lo:0,hi:15,step:3,mask:"soil",reg:"a"},
+ {id:"plantEnergy",en:"Plant vitality",zh:"植物活力",color:"#258e38",rgb:[37,142,56],unit:"/100",lo:0,hi:100,step:20,mask:"plant",reg:"a"},
+ {id:"plantWater",en:"Plant water",zh:"植物水分",color:"#0a9f9c",rgb:[10,159,156],unit:"/4",lo:0,hi:4,step:1,mask:"plant",reg:"w"},
+ {id:"plantNutrients",en:"Plant nutrients",zh:"植物养分",color:"#7c9c14",rgb:[124,156,20],unit:"/14",lo:0,hi:14,step:2,mask:"plant",reg:"n"},
+ {id:"animalEnergy",en:"Animal energy",zh:"动物能量",color:"#9a42c5",rgb:[154,66,197],unit:"/100",lo:0,hi:100,step:20,mask:"animal",reg:"a"},
+ {id:"animalWater",en:"Animal water",zh:"动物水分",color:"#3254cc",rgb:[50,84,204],unit:"/4",lo:0,hi:4,step:1,mask:"animal",reg:"w"},
+ {id:"animalNutrients",en:"Animal nutrients",zh:"动物养分",color:"#c24283",rgb:[194,66,131],unit:"/14",lo:0,hi:14,step:2,mask:"animal",reg:"n"}
+];
+export const metricById=id=>metrics.find(m=>m.id===id);
+function matches(m,s) {
+  return !m.mask || (m.mask==="soil"?s===Species.Soil:m.mask==="plant"?s===Species.Plant:s===Species.Mite||s===Species.Predator);
+}
+function readField(u,m,field) {
+  const w=u.width(),h=u.height();
+  const cells=new Uint8Array(wasm.memory.buffer,u.cells(),w*h*4);
+  const heat=m.id==="temperature"?new Int16Array(wasm.memory.buffer,u.temperatures(),w*h):null;
+  let min=Infinity,max=-Infinity,count=0;
+  const daylight=u.daylight();
+  for(let x=0;x<w;x++){
+    let light=daylight;
+    for(let y=0;y<h;y++){
+      const i=x*h+y,k=i*4,s=cells[k];
+      let v=NaN;
+      if(heat)v=heat[i];
+      else if(m.id==="light"){
+        v=light;
+        if(s===Species.Cloud)light=Math.max(0,light-18);
+        else if(s===Species.Plant)light=Math.max(0,light-28);
+        else if(s===Species.Seed||s===Species.Fungus)light=Math.max(0,light-12);
+        else if(s!==Species.Empty&&s!==Species.Gas&&s!==Species.Steam)light=0;
+      }else if(matches(m,s)){
+        const a=cells[k+1],b=cells[k+2];
+        v=m.reg==="a"?a:m.reg==="b"?b:m.reg==="w"?b&15:b>>4;
+      }
+      field[y*w+x]=v;
+      if(Number.isFinite(v)){count++;min=Math.min(min,v);max=Math.max(max,v);}
+    }
+  }
+  return {min:count?min:null,max:count?max:null,count};
+}
+function niceStep(m,range){
+  if(m.id!=="temperature")return m.step;
+  return [5,10,20,50,100,200,500].find(n=>range/n<=12)||500;
+}
+// Marching squares on cell centers. A square with a missing value is
+// excluded. Saddle connectivity is decided by its mean.
+function traceSquare(item,x,y,a,b,c,d,level,w,h){
+  const pts=[];
+  const cross=(p,q,px,py,qx,qy)=>{
+    if((p<level)===(q<level))return;
+    const t=(level-p)/(q-p);
+    pts.push([px+(qx-px)*t,py+(qy-py)*t]);
+  };
+  cross(a,b,x,y,x+1,y);cross(b,c,x+1,y,x+1,y+1);
+  cross(c,d,x+1,y+1,x,y+1);cross(d,a,x,y+1,x,y);
+  const segment=(p,q)=>{
+    item.path.moveTo(p[0],p[1]);item.path.lineTo(q[0],q[1]);
+    if(!item.point&&x>18&&x<w-18&&y>12&&y<h-12)item.point=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  };
+  if(pts.length===2){segment(pts[0],pts[1]);return 1;}
+  if(pts.length===4){
+    if(((a+b+c+d)/4>=level)===(a>=level)){segment(pts[0],pts[1]);segment(pts[2],pts[3]);}
+    else{segment(pts[0],pts[3]);segment(pts[1],pts[2]);}
+    return 2;
+  }
+  return 0;
+}
+export function createDataOverlay(u,sand){
+  const canvas=document.createElement("canvas");
+  canvas.id="data-overlay";canvas.setAttribute("aria-hidden","true");
+  canvas.style.display="none";sand.parentElement.appendChild(canvas);
+  const w=u.width(),h=u.height(),scale=2;
+  canvas.width=w*scale;canvas.height=h*scale;
+  const ctx=canvas.getContext("2d");
+  const scratch=document.createElement("canvas");scratch.width=w;scratch.height=h;
+  const sc=scratch.getContext("2d"),pixels=sc.createImageData(w,h);
+  const field=new Float32Array(w*h);
+  let active="",last=-Infinity,previousSummary="";
+  return (id,now,onSummary)=>{
+    const m=metricById(id);
+    if(!m){if(active){canvas.style.display="none";canvas.dataset.metric="";active="";previousSummary="";}return;}
+    if(active!==id||now-last>=250){
+      if(active!==id)previousSummary="";
+      const rect=sand.getBoundingClientRect();
+      canvas.style.width=rect.width+"px";canvas.style.height=rect.height+"px";
+      canvas.style.display="block";last=now;active=id;
+      const summary=readField(u,m,field);
+      const step=niceStep(m,summary.max-summary.min);
+      const paths=new Map(),boundary=new Path2D();
+      let segments=0;
+      const data=pixels.data,span=Math.max(1,m.id==="temperature"?summary.max-summary.min:m.hi-m.lo);
+      const low=m.id==="temperature"?summary.min:m.lo;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=y*w+x,v=field[i],p=i*4;
+        if(!Number.isFinite(v)){data[p+3]=0;continue;}
+        data[p]=m.rgb[0];data[p+1]=m.rgb[1];data[p+2]=m.rgb[2];
+        data[p+3]=Math.round(15+60*Math.max(0,Math.min(1,(v-low)/span)));
+        if(m.mask){
+          if(x===0||!Number.isFinite(field[i-1])){boundary.moveTo(x,y);boundary.lineTo(x,y+1);}
+          if(x===w-1||!Number.isFinite(field[i+1])){boundary.moveTo(x+1,y);boundary.lineTo(x+1,y+1);}
+          if(y===0||!Number.isFinite(field[i-w])){boundary.moveTo(x,y);boundary.lineTo(x+1,y);}
+          if(y===h-1||!Number.isFinite(field[i+w])){boundary.moveTo(x,y+1);boundary.lineTo(x+1,y+1);}
+        }
+        if(x===w-1||y===h-1)continue;
+        const b=field[i+1],c=field[i+w+1],d=field[i+w];
+        if(!Number.isFinite(b+c+d))continue;
+        const min=Math.min(v,b,c,d),max=Math.max(v,b,c,d);
+        if(min===max)continue;
+        const offset=m.id==="temperature"||m.id==="light"?0:.5;
+        for(let k=Math.floor((min+offset)/step)+1;k<=Math.floor((max+offset)/step);k++){
+          const level=k*step-offset;
+          if(!paths.has(k))paths.set(k,{path:new Path2D(),point:null});
+          segments+=traceSquare(paths.get(k),x+.5,y+.5,v,b,c,d,level,w,h);
+        }
+      }
+      ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
+      sc.putImageData(pixels,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(scratch,0,0);
+      ctx.strokeStyle=m.color;ctx.lineWidth=.8;
+      if(m.mask){ctx.globalAlpha=.75;ctx.stroke(boundary);ctx.globalAlpha=1;}
+      const labels=[];
+      for(const [k,item] of paths){
+        ctx.stroke(item.path);
+        if(item.point&&labels.length<9){
+          const [x,y]=item.point;
+          if(labels.every(p=>Math.hypot(x-p.x,y-p.y)>28))labels.push({x,y,text:String(k*step)});
+        }
+      }
+      ctx.font="12px system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.lineWidth=2.5;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.fillStyle=m.color;
+      for(const l of labels){ctx.strokeText(l.text,l.x,l.y);ctx.fillText(l.text,l.x,l.y);}
+      const report={id,...summary,step,segments};
+      canvas.dataset.metric=id;canvas.dataset.valid=String(summary.count);
+      canvas.dataset.min=String(summary.min);canvas.dataset.max=String(summary.max);
+      canvas.dataset.segments=String(segments);
+      const json=JSON.stringify(report);
+      if(json!==previousSummary){previousSummary=json;onSummary(report);}
+    }
+  };
+}
