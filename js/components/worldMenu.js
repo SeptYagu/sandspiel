@@ -9,12 +9,12 @@ export default class WorldMenu extends React.Component {
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
   componentDidMount() {
-    // One long-lived mount per menu, and only where /save-api/ really exists.
+    // The document keeps the queue alive after this view closes.
     cloudAvailable().then(ok => {
       if (!ok || this.cloudCancelled) return;
       this.setState({ cloud: true }, () => {
         if (this.cloudCancelled || !this.slotNode) return;
-        try { this.cloudStop = mountCloud(this.slotNode); }
+        try { this.cloudStop = mountCloud(this.slotNode,this.props.language,ok); }
         catch (e) { console.warn("Cloud save panel:", e); }
       });
     });

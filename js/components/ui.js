@@ -139,10 +139,10 @@ class Index extends React.Component {
 
   // Diagnose the cell under the pointer with data straight from the engine.
   probeSpot = (point,force=false) => {
-    if (!point || this.state.panMode) return;
+    if (!point || this.state.panMode || !watchableSpot(this.state.selectedElement)) return;
     this.spotPoint = { x:Math.floor(point.x), y:Math.floor(point.y) };
     const now = performance.now();
-    if (!force && now - this.spotStamp < 200) return;
+    if (!force && now - this.spotStamp < 200) { this.spotPending=true; return; }
     this.spotStamp = now;
     this.reportSpot();
   };
@@ -154,12 +154,13 @@ class Index extends React.Component {
   };
 
   reportSpot = () => {
+    this.spotPending=false;
     const point = this.spotPoint;
     if (!point || !watchableSpot(this.state.selectedElement)) {
       if (this.state.spot) this.setState({ spot: null });
       return;
     }
-    this.setState({ spot: { x: point.x, y: point.y, report: universe.spot_report(point.x, point.y) } });
+    this.setState({ spot: { x: point.x, y: point.y, tick:universe.simulation_ticks(), report: universe.spot_report(point.x, point.y) } });
   };
 
   togglePan = () => {
@@ -593,6 +594,8 @@ class Index extends React.Component {
     const spot = this.state.spot;
     if (!spot) return null;
     const r = spot.report;
+    const material=Species[r[0]];
+    const name=r[0]===Species.Empty ? t("Empty","空格") : t(material,elementInfo[material]?.zh || material);
     const light = r[1];
     const temp = r[2];
     const soilWater = r[3];
@@ -633,7 +636,8 @@ class Index extends React.Component {
       t("no decomposable substrate", "缺少可分解底物"),
     ];
     return (
-      <p className="element-diagnosis" aria-live="off">
+      <p className="element-diagnosis" aria-live="off" data-tick={spot.tick}>
+        {t("Tick ","模拟步 ")}{spot.tick} · ({spot.x}, {spot.y}) · {name} ·{" "}
         {parts.join(" · ")}{hasGrowthRule&&<> · <b>{reasons[blocker] || reasons[0]}</b></>}
       </p>
     );

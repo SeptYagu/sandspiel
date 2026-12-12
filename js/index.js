@@ -1,6 +1,7 @@
 import { community, selfHosted } from "./hosting";
 import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
+import { startCloudSync } from "./cloud-save";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
 import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
@@ -146,6 +147,7 @@ async function initialize() {
   }
   window.u = universe;
   const restored = !isBench && (prepared ? attachWorld(universe, prepared) : installDraft(universe));
+  if (prepared && !isBench) startCloudSync();
   // Mount after the saved world is loaded so the controls reflect its state.
   mountApp();
   if (!isBench) installInput(canvas,universe,fluid,markDataChanged,checkpoint);
@@ -187,8 +189,9 @@ async function initialize() {
     if(!window.paused)fps.render();
     advance();
     fluid.present();
-    if (window.UI?.spotPoint && !window.UI.state.panMode && window.UI.state.inspectMode &&
-        window.UI.spotRevision !== dataRevision && performance.now()-window.UI.spotStamp>=250) {
+    if (window.UI?.spotPoint && !window.UI.state.panMode &&
+        (window.UI.spotRevision !== dataRevision || window.UI.spotPending) &&
+        performance.now()-window.UI.spotStamp>=250) {
       window.UI.spotRevision=dataRevision;
       window.UI.spotStamp=performance.now();
       window.UI.reportSpot();

@@ -15,6 +15,10 @@ export function makeSaveApi(fetcher = globalThis.fetch.bind(globalThis)) {
       }),
     });
     if (r.status === 204) return undefined;
+    if (path==='session' && method==='GET' &&
+        (r.status!==200 || !r.headers.get('content-type')?.includes('application/json'))) {
+      throw new CloudSaveError(r.status);
+    }
     const json = await r.json();
     if (!r.ok) throw new CloudSaveError(r.status, json.error);
     return json;
@@ -48,7 +52,8 @@ export function makeCloudSync(api, local) {
   }
   async function push(id, optIn) {
     return run(id, async () => {
-      const data = await local.readLocal(id);
+      if (!optIn && !(await local.getLink(id))) return {status:'not_linked'};
+      const data = await local.readLocal(id,{committedOnly:!optIn});
       if (!data) throw new CloudSaveError(404, 'local_world_not_found');
       const link = await local.getLink(id);
       if (!link && !optIn) return { status: 'not_linked' };
@@ -78,7 +83,7 @@ export function makeCloudSync(api, local) {
       if (remote.revision !== meta.revision) return { status: 'refresh_list' };
       if (!asCopy && before && link.cloudRevision === remote.revision) return { status: 'unchanged' };
       const installed = await local.importLocal({
-        id: meta.id, name: meta.name, snapshot: remote.snapshot,
+        id: meta.id, name: remote.name ?? meta.name, snapshot: remote.snapshot,
       }, { asCopy, expectedLocalRevision: before?.localRevision ?? null });
       if (!asCopy) await local.setLink(installed.id, {
         cloudRevision: remote.revision, localRevision: installed.localRevision,

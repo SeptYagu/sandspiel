@@ -519,16 +519,28 @@ export const worlds = {
     return exclusive(async () => {
       name = cleanName(name);
       await saveTail.catch(() => {});
+      const active=worldId===current.id;
+      if (active && dirty) await save(true);
+      let changed=false;
       const meta = await transact(["worlds"], "readwrite", (tx, done, abort) => {
         const store = tx.objectStore("worlds"), req = store.get(worldId);
         req.onsuccess = () => {
           if (!req.result) { abort(Error("World not found")); return; }
-          const next = { ...req.result, name };
+          const live=req.result;
+          if (active && live.revision!==current.revision) {
+            abort(Error(tr("World changed in another tab. Reload first.", "其他标签页已修改此世界，请先刷新。")));
+            return;
+          }
+          if (live.name===name) { done(live); return; }
+          changed=true;
+          const next = { ...live, name, revision:live.revision+1, updatedAt:Date.now(), writer };
           store.put(next);
           done(next);
         };
       });
-      if (worldId === current.id) current = { ...current, name: meta.name };
+      if (!changed) return;
+      if (active) current=meta;
+      notifySaved(worldId);
       await refresh();
     });
   },
@@ -593,12 +605,12 @@ function cloudSnapshot(meta, snapshot) {
 }
 let cloudCheckpointSupport = 0;
 export function setCloudCheckpointSupport(supported) {cloudCheckpointSupport=[1,2].includes(supported)?supported:0;}
-async function cloudReadLocal(worldId) {
+async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   if (!db) return null;
   // Uploads describe committed state, so finish a pending edit first. Without
   // the `dirty` guard every sync round would write a fresh revision and the
   // world would never look unchanged to the sync layer.
-  if (worldId === current?.id && dirty && !stopped && !frozen) await save(true);
+  if (!committedOnly && worldId === current?.id && dirty && !stopped && !frozen) await save(true);
   const {meta, snapshot} = await readWorld(worldId);
   const data = cloudSnapshot(meta, snapshot);
   if(data&&cloudCheckpointSupport) {
@@ -625,7 +637,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
         abort(Error(tr("World changed while importing; reload and try again.", "导入期间本机世界已变化，请重新加载后再试。")));
         return;
       }
-      const next = { ...live, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
+      const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
       snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}) });
       done(next);
@@ -687,7 +699,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   }
   let next;
   try {
-    next = await writeImported(existing, bytes, heat, ticks, history, false, random, birth, weather);
+    next = await writeImported({...existing,name:base}, bytes, heat, ticks, history, false, random, birth, weather);
   } catch (e) {
     if (wasCurrent && !stopped) {
       frozen = false;
