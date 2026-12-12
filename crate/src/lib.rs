@@ -9,6 +9,7 @@ mod species;
 mod thermal;
 mod climate;
 mod soil;
+mod botany;
 mod utils;
 
 use rand::{Rng, SeedableRng};
@@ -42,7 +43,7 @@ impl Cell {
     pub fn new(species: Species) -> Cell {
         Cell {
             species: species,
-            ra: if species == Species::Soil { soil::INITIAL_FERTILITY } else { 100 + (js_sys::Math::random() * 50.) as u8 },
+            ra: botany::initial_ra(species).unwrap_or_else(|| 100 + (js_sys::Math::random() * 50.) as u8),
             rb: 0,
             clock: 0,
         }
@@ -259,6 +260,7 @@ impl Universe {
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
         if self.thermal_tick % 8 == 0 {
             soil::step(self);
+            botany::transport(self);
             climate::step(self);
         }
     }
@@ -274,6 +276,31 @@ impl Universe {
     pub fn species_at(&self, x: i32, y: i32) -> Species {
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return Species::Wall; }
         self.get_cell(x, y).species
+    }
+
+    pub fn plant_energy_at(&self, x:i32,y:i32)->i16 {
+        if self.species_at(x,y)!=Species::Plant { return -1; }
+        self.get_cell(x,y).ra as i16
+    }
+
+    pub fn plant_water_at(&self,x:i32,y:i32)->i16 {
+        if self.species_at(x,y)!=Species::Plant { return -1; }
+        botany::water(self.get_cell(x,y).rb) as i16
+    }
+
+    pub fn plant_nutrients_at(&self,x:i32,y:i32)->i16 {
+        if self.species_at(x,y)!=Species::Plant { return -1; }
+        botany::nutrient(self.get_cell(x,y).rb) as i16
+    }
+
+    // Pre-ecology plant registers represented animation/burning, not resources.
+    // Migration preserves species and position without inventing stored water.
+    pub fn migrate_legacy_biology(&mut self) {
+        for c in self.cells.iter_mut() {
+            if let Some(ra)=botany::initial_ra(c.species) {
+                if c.species!=Species::Soil { c.ra=ra; c.rb=0; }
+            }
+        }
     }
 
     pub fn soil_moisture_at(&self, x: i32, y: i32) -> i16 {
@@ -347,7 +374,7 @@ impl Universe {
                     self.temperatures[i] = thermal::initial(species);
                     self.cells[i] = Cell {
                         species: species,
-                        ra: if species == Species::Soil { soil::INITIAL_FERTILITY } else { 60
+                        ra: if let Some(ra) = botany::initial_ra(species) { ra } else { 60
                             + (size as u8)
                             + (self.rng.gen::<f32>() * 30.) as u8
                             + ((self.generation % 127) as i8 - 60).abs() as u8 },

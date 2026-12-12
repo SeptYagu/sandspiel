@@ -59,6 +59,11 @@ pub fn step(u: &mut Universe) {
                     }
                     light = 0;
                 },
+                Species::Plant | Species::Seed | Species::Fungus => {
+                    super::botany::step_cell(u,x,y,light);
+                    if u.cells[i].species==Species::Plant { light=light.saturating_sub(28); }
+                    else if u.cells[i].species!=Species::Empty { light=light.saturating_sub(12); }
+                },
                 Species::Soil => {
                     // Moisture evaporates from sunlit soil into a free air cell.
                     if light >= 35 && y > 0 && u.cells[i].rb > 0 &&

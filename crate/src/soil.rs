@@ -6,6 +6,7 @@ use super::{Cell, Species, Universe, EMPTY_CELL};
 pub const CAPACITY: u8 = 4;
 pub const INITIAL_FERTILITY: u8 = 4;
 pub const MAX_FERTILITY: u8 = 15;
+#[cfg(test)]
 const HUMUS_FERTILITY: u8 = 12;
 
 fn absorb(u: &mut Universe, soil: usize, water: usize) {
@@ -48,11 +49,13 @@ pub fn step(u: &mut Universe) {
                 if t >= 5 && t <= 45 && neighbours.iter().flatten().any(|&j|
                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
                     u.cells[j].species == Species::Water) {
-                    u.cells[i].rb = u.cells[i].rb.saturating_add(1);
+                    let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+                    u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {4} else {1});
                     if u.cells[i].rb >= 32 {
                         u.cells[i].species = Species::Soil;
-                        u.cells[i].ra = HUMUS_FERTILITY;
-                        u.cells[i].rb = 0;
+                        let reserves=u.cells[i].ra;
+                        u.cells[i].ra = super::botany::nutrient(reserves);
+                        u.cells[i].rb = super::botany::water(reserves);
                     }
                 }
                 continue;
@@ -160,7 +163,7 @@ mod tests {
     #[test]
     fn moist_litter_becomes_fertile_soil_and_nutrients_spread() {
         let mut u=Universe::new(2,2);
-        u.cells[0]=cell(Species::Organic,100,0);
+        u.cells[0]=cell(Species::Organic,super::botany::pack(0,12),0);
         u.cells[1]=cell(Species::Soil,4,1);
         u.cells[2]=cell(Species::Wall,0,0);
         u.cells[3]=cell(Species::Wall,0,0);
