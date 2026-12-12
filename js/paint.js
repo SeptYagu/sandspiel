@@ -30,6 +30,7 @@ const sub = (a, b) => {
 let painting = false;
 let lastPaint = null;
 let repeat = null;
+let lastHeat = 0;
 
 canvas.addEventListener("mousedown", (event) => {
   event.preventDefault();
@@ -150,7 +151,13 @@ const paint = (event) => {
   if (selected === -1) return;
   const size = sizeMap[window.UI.state.size];
   if (selected === -2 || selected === -3) {
-    universe.heat_brush(x, y, size, selected === -2 ? 60 : -60);
+    // Heat and cool deliver a gentle dose per input event, not one per
+    // interpolated stroke point: the old path stacked ±60 °C on every
+    // overlapping sample and appeared not to spread at all.
+    const now = performance.now();
+    if (now - lastHeat < 90) return;
+    lastHeat = now;
+    universe.heat_brush(x, y, size, selected === -2 ? 5 : -5);
   } else {
     universe.paint(x, y, size, selected);
   }

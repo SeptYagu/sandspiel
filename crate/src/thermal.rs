@@ -15,14 +15,51 @@ pub fn initial(s: Species) -> i16 {
     }
 }
 
+/// Thermal resistance of a material. Air is a poor conductor, wood and walls
+/// worse; wet minerals move heat quickly. Used to build a per-bond divisor so
+/// a rock wall insulates and water mixes heat readily.
+fn resistance(s: Species) -> i32 {
+    match s {
+        Species::Wall => 20,
+        Species::Wood => 8,
+        Species::Empty | Species::Gas => 6,
+        Species::Steam | Species::Cloud => 5,
+        Species::Plant | Species::Organic | Species::Seed | Species::Fungus => 4,
+        Species::Ice => 2,
+        Species::Water | Species::Lava | Species::Fire => 3,
+        _ => 3,
+    }
+}
+
 fn divisor(a: Species, b: Species) -> i32 {
-    if a == Species::Wall || b == Species::Wall { 24 }
-    else if a == Species::Empty || b == Species::Empty { 12 }
-    else { 4 }
+    (resistance(a) + resistance(b)).max(2)
+}
+
+/// Cheap deterministic dither so integer division cannot freeze a small
+/// gradient. Without it any difference below the divisor is truncated to zero
+/// and the field stalls forever.
+fn dither(seed: usize, tick: u8) -> i32 {
+    let h = (seed as u32)
+        .wrapping_mul(2654435761)
+        .wrapping_add((tick as u32).wrapping_mul(40503));
+    ((h >> 9) & 7) as i32
+}
+
+/// Integer division with stochastic rounding: the expected exchange equals the
+/// exact value, so heat still diffuses when the difference is smaller than the
+/// divisor, without storing a residue field.
+fn scaled(diff: i32, div: i32, seed: usize, tick: u8) -> i32 {
+    if diff == 0 { return 0; }
+    let q = diff / div;
+    let r = diff % div;
+    let extra = if r != 0 && dither(seed, tick) < r.abs() { r.signum() } else { 0 };
+    q + extra
 }
 
 fn exchange(u: &mut Universe, a: usize, b: usize) {
-    let delta = (u.temperatures[a] as i32 - u.temperatures[b] as i32) / divisor(u.cells[a].species, u.cells[b].species);
+    let div = divisor(u.cells[a].species, u.cells[b].species);
+    let diff = u.temperatures[a] as i32 - u.temperatures[b] as i32;
+    let delta = scaled(diff, div, a ^ b, u.thermal_tick);
     u.temperatures[a] -= delta as i16;
     u.temperatures[b] += delta as i16;
 }
@@ -47,12 +84,16 @@ pub fn step(u: &mut Universe) {
     let ticks=u.simulation_ticks;
     for (i, c) in u.cells.iter_mut().enumerate() {
         let t = &mut u.temperatures[i];
-        // Approximate exchange with ambient air, and hysteresis to prevent
-        // unstable oscillations at the freezing/boiling points.
+        // Air drifts toward the local atmospheric temperature through a limited
+        // exchange instead of being overwritten, so a warm plume is not erased
+        // before it can spread to its neighbours.
         let air = super::climate::ambient_at_time(i % h, h, ticks);
-        if c.species == Species::Empty && (*t - air).abs() > 1 {
+        if c.species == Species::Empty {
             let diff = *t - air;
-            *t -= if diff.abs() < 64 { diff.signum() } else { diff / 64 };
+            if diff.abs() > 1 {
+                let d = scaled(diff as i32, 12, i, u.thermal_tick);
+                *t -= if d == 0 { diff.signum() } else { d as i16 };
+            }
         }
         let next = match c.species {
             Species::Water if *t <= -2 => Some((Species::Ice, 0)),
@@ -74,6 +115,12 @@ pub fn step(u: &mut Universe) {
 mod tests {
     use super::*;
     use super::super::{Cell, SandApi};
+
+    fn fill(u: &mut Universe, s: Species, t: i16) {
+        for c in u.cells.iter_mut() { c.species = s; c.rb = 0; }
+        for temp in u.temperatures.iter_mut() { *temp = t; }
+    }
+
     #[test]
     fn conduction_conserves_pair_heat() {
         let mut u = Universe::new(2, 1);
@@ -81,8 +128,55 @@ mod tests {
         u.cells[1].species = Species::Ice;
         u.temperatures = vec![100, -20];
         exchange(&mut u, 0, 1);
-        assert_eq!(u.temperatures, vec![70, 10]);
+        assert_eq!(u.temperatures[0] + u.temperatures[1], 80);
+        assert!(u.temperatures[0] < 100 && u.temperatures[1] > -20);
     }
+
+    #[test]
+    fn small_gradients_still_diffuse() {
+        // Differences below the old 4 / 12 / 24 °C divisors used to truncate to
+        // zero and freeze the field.
+        for (species, gap) in [(Species::Water, 2i16), (Species::Empty, 5), (Species::Wall, 8), (Species::Stone, 3)] {
+            let mut u = Universe::new(4, 1);
+            fill(&mut u, species, 20);
+            u.temperatures[0] = 20 + gap * 3;
+            u.temperatures[1] = if species == Species::Empty { 20 } else { 20 + gap * 2 };
+            let hot = u.temperatures[0];
+            let initial: Vec<i16> = u.temperatures.clone();
+            let before: i32 = initial.iter().map(|t| *t as i32).sum();
+            let mut spread = false;
+            for _ in 0..16 {
+                u.thermal_tick = u.thermal_tick.wrapping_add(2);
+                step(&mut u);
+                spread |= (1..4).any(|i| u.temperatures[i] > initial[i]);
+            }
+            let after: i32 = u.temperatures.iter().map(|t| *t as i32).sum();
+            // Air exchanges heat with the atmosphere on purpose; solids do not.
+            if species != Species::Empty {
+                assert_eq!(before, after, "heat not conserved for {:?}", species);
+            }
+            assert!(u.temperatures[0] < hot, "hot cell never cooled for {:?}", species);
+            assert!(spread, "heat never spread to any neighbour for {:?}", species);
+        }
+    }
+
+    #[test]
+    fn hot_spot_spreads_and_flattens() {
+        let n = 24usize;
+        let mut u = Universe::new(n as i32, 1);
+        fill(&mut u, Species::Stone, 20);
+        u.temperatures[0] = 320;
+        let total: i32 = u.temperatures.iter().map(|t| *t as i32).sum();
+        let start_peak = u.temperatures[0];
+        for _ in 0..400 { u.thermal_tick = u.thermal_tick.wrapping_add(2); step(&mut u); }
+        let peak = *u.temperatures.iter().max().unwrap();
+        let warm = u.temperatures.iter().filter(|t| **t > 22).count();
+        let sum: i32 = u.temperatures.iter().map(|t| *t as i32).sum();
+        assert!(peak < start_peak, "peak never decayed: {} -> {}", start_peak, peak);
+        assert!(warm >= 3, "heat never reached neighbours: {} warm cells", warm);
+        assert!((sum - total).abs() <= n as i32, "heat was not conserved: {} -> {}", total, sum);
+    }
+
     #[test]
     fn phases_preserve_water_cells() {
         let mut u = Universe::new(1, 1);
@@ -97,6 +191,7 @@ mod tests {
         step(&mut u);
         assert_eq!(u.cells[0].species, Species::Stone);
     }
+
     #[test]
     fn movement_and_undo_keep_temperature() {
         let mut u = Universe::new(2, 1);

@@ -400,16 +400,28 @@ impl Universe {
         report
     }
 
+    /// Apply a gentle, time-limited heat dose. `delta` is the change at the
+    /// brush centre; the edge receives about half so the spot has no hard rim
+    /// and repeated strokes do not pile up a full dose over overlapping cells.
     pub fn heat_brush(&mut self, x: i32, y: i32, size: i32, delta: i16) {
         let radius = size.max(1) as f32 / 2.0;
         let r = radius.ceil() as i32;
+        let r2 = (radius * radius).max(1.0);
         for dx in -r..=r {
             for dy in -r..=r {
+                let d2 = (dx * dx + dy * dy) as f32;
+                if d2 > r2 { continue; }
                 let nx = x + dx;
                 let ny = y + dy;
-                if (dx*dx + dy*dy) as f32 > radius*radius || nx < 0 || ny < 0 || nx >= self.width || ny >= self.height { continue; }
+                if nx < 0 || ny < 0 || nx >= self.width || ny >= self.height { continue; }
+                let falloff = 0.5 + 0.5 * (1.0 - d2 / r2);
+                let amount = (delta as f32 * falloff).round() as i16;
+                let amount = if amount == 0 && delta != 0 { delta.signum() } else { amount };
                 let i = self.get_index(nx, ny);
-                self.temperatures[i] = self.temperatures[i].saturating_add(delta).max(thermal::MIN).min(thermal::MAX);
+                self.temperatures[i] = self.temperatures[i]
+                    .saturating_add(amount)
+                    .max(thermal::MIN)
+                    .min(thermal::MAX);
             }
         }
     }

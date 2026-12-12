@@ -345,7 +345,9 @@ jobs:
                 u.paint(101,102,1,s.Wall);
                 u.paint(99,102,1,s.Wall);
                 if(u.species_at(100,102)!==s.Seed) throw Error('Fixture seed placement failed');
-                for(let i=0;i<8;i++) {
+                // Germination is staggered on purpose, so allow many ecological
+                // steps instead of assuming the first one succeeds.
+                for(let i=0;i<400;i++) {
                   u.tick();
                   if(u.species_at(100,102)===s.Plant)break;
                 }
