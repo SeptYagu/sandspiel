@@ -35,6 +35,7 @@ pub enum Species {
     Oil = 16,
     Rocket = 17,
     Steam = 20,
+    Cloud = 21,
 }
 
 impl Species {
@@ -48,6 +49,7 @@ impl Species {
             Species::Stone => update_stone(cell, api),
             Species::Gas => update_gas(cell, api),
             Species::Steam => update_steam(cell, api),
+            Species::Cloud => update_cloud(cell, api),
             Species::Cloner => update_cloner(cell, api),
             Species::Rocket => update_rocket(cell, api),
             Species::Fire => update_fire(cell, api),
@@ -79,6 +81,7 @@ pub fn update_sand(cell: Cell, mut api: SandApi) {
     } else if nbr.species == Species::Water
         || nbr.species == Species::Gas
         || nbr.species == Species::Steam
+        || nbr.species == Species::Cloud
         || nbr.species == Species::Oil
         || nbr.species == Species::Acid
     {
@@ -151,6 +154,7 @@ pub fn update_stone(cell: Cell, mut api: SandApi) {
     } else if nbr_species == Species::Water
         || nbr_species == Species::Gas
         || nbr_species == Species::Steam
+        || nbr_species == Species::Cloud
         || nbr_species == Species::Oil
         || nbr_species == Species::Acid
     {
@@ -166,7 +170,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
     let dx1 = api.get(dx, 1);
     // let mut dx0 = api.get(dx, 0);
     //fall down
-    if below.species == Species::Empty || below.species == Species::Oil {
+    if matches!(below.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
         let mut ra = cell.ra;
         if api.once_in(20) {
             //randomize direction when falling sometimes
@@ -175,12 +179,12 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
         api.move_to(0, 1, Cell { ra, ..cell }, true);
 
         return;
-    } else if dx1.species == Species::Empty || dx1.species == Species::Oil {
+    } else if matches!(dx1.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
         //fall diagonally
         api.move_to(dx, 1, cell, true);
         return;
-    } else if api.get(-dx, 1).species == Species::Empty {
-        api.move_to(-dx, 1, cell, false);
+    } else if matches!(api.get(-dx, 1).species, Species::Empty | Species::Steam | Species::Cloud) {
+        api.move_to(-dx, 1, cell, true);
         return;
     }
     let left = cell.ra % 2 == 0;
@@ -207,7 +211,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
                 )
             }
         }
-    } else if dx0.species == Species::Empty || dx0.species == Species::Oil {
+    } else if matches!(dx0.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
         api.move_to(dx, 0, Cell { rb: 3, ..cell }, true);
         let (dx, dy) = api.rand_vec_8();
         let nbr = api.get(dx, dy);
@@ -358,6 +362,18 @@ pub fn update_steam(cell: Cell, mut api: SandApi) {
     for (x, y) in [(0, -1), (dx, -1), (-dx, -1), (dx, 0), (-dx, 0)].iter().cloned() {
         if api.get(x, y).species == Species::Empty {
             api.move_to(x, y, cell, false);
+            return;
+        }
+    }
+}
+
+// Suspended cloud droplets drift gently, with faster motion in the wind pass.
+pub fn update_cloud(cell: Cell, mut api: SandApi) {
+    if !api.once_in(4) { return; }
+    let dx = api.rand_dir_2();
+    for x in [dx, -dx].iter().cloned() {
+        if api.get(x, 0).species == Species::Empty {
+            api.move_to(x, 0, cell, false);
             return;
         }
     }
@@ -523,6 +539,7 @@ pub fn update_rocket(cell: Cell, mut api: SandApi) {
         } else if nbr.species == Species::Water
             || nbr.species == Species::Gas
         || nbr.species == Species::Steam
+        || nbr.species == Species::Cloud
             || nbr.species == Species::Oil
             || nbr.species == Species::Acid
         {
@@ -903,6 +920,7 @@ pub fn update_seed(cell: Cell, mut api: SandApi) {
         } else if nbr.species == Species::Water
             || nbr.species == Species::Gas
         || nbr.species == Species::Steam
+        || nbr.species == Species::Cloud
             || nbr.species == Species::Oil
             || nbr.species == Species::Acid
         {

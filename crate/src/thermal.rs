@@ -8,6 +8,7 @@ pub fn initial(s: Species) -> i16 {
     match s {
         Species::Ice => -20,
         Species::Steam => 110,
+        Species::Cloud => 12,
         Species::Fire => 600,
         Species::Lava => 1100,
         _ => AMBIENT,
@@ -47,15 +48,16 @@ pub fn step(u: &mut Universe) {
         let t = &mut u.temperatures[i];
         // Approximate exchange with ambient air, and hysteresis to prevent
         // unstable oscillations at the freezing/boiling points.
-        if c.species == Species::Empty && (*t - AMBIENT).abs() > 1 {
-            let diff = *t - AMBIENT;
+        let air = super::climate::ambient_at(i % h, h);
+        if c.species == Species::Empty && (*t - air).abs() > 1 {
+            let diff = *t - air;
             *t -= if diff.abs() < 64 { diff.signum() } else { diff / 64 };
         }
         let next = match c.species {
             Species::Water if *t <= -2 => Some((Species::Ice, 0)),
             Species::Ice if *t >= 2 => Some((Species::Water, 0)),
             Species::Water if *t >= 100 => Some((Species::Steam, *t - 5)),
-            Species::Steam if *t <= 85 => Some((Species::Water, *t + 5)),
+            Species::Steam if c.rb != super::climate::HUMID_VAPOR && *t <= 85 => Some((Species::Water, *t + 5)),
             Species::Lava if *t <= 700 => Some((Species::Stone, *t)),
             _ => None,
         };

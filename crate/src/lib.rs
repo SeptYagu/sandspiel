@@ -7,6 +7,7 @@ extern crate web_sys;
 
 mod species;
 mod thermal;
+mod climate;
 mod utils;
 
 use rand::{Rng, SeedableRng};
@@ -222,7 +223,7 @@ impl Universe {
         }
         self.generation = self.generation.wrapping_add(1);
         for x in 0..self.width {
-            let scanx = if self.generation % 2 == 0 {
+            let scanx = if self.thermal_tick % 2 == 0 {
                 self.width - (1 + x)
             } else {
                 x
@@ -252,6 +253,7 @@ impl Universe {
         self.generation = self.generation.wrapping_add(1);
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
+        if self.thermal_tick % 8 == 0 { climate::step(self); }
     }
 
     pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
@@ -260,6 +262,11 @@ impl Universe {
         for (cell, temp) in self.cells.iter().zip(self.temperatures.iter_mut()) {
             *temp = thermal::initial(cell.species);
         }
+    }
+
+    pub fn species_at(&self, x: i32, y: i32) -> Species {
+        if x < 0 || y < 0 || x >= self.width || y >= self.height { return Species::Wall; }
+        self.get_cell(x, y).species
     }
 
     pub fn temperature_at(&self, x: i32, y: i32) -> i16 {
@@ -442,6 +449,7 @@ impl Universe {
             Species::Fire => 5,
             Species::Gas => 5,
             Species::Steam => 8,
+            Species::Cloud => 14,
             /*
              Some hacked species values exist outside of the enum values.
              Making sure the default case is emitted allows "BELP" to have a defined wind threshold.
