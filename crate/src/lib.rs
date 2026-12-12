@@ -133,7 +133,7 @@ pub struct Universe {
     #[cfg(test)]
     test_root_contiguous_reach: bool,
     #[cfg(test)]
-    test_plant_litter_water: bool,
+    test_plant_root_delivery_first: bool,
     #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
@@ -689,7 +689,7 @@ impl Universe {
             #[cfg(test)]
             test_root_contiguous_reach:true,
             #[cfg(test)]
-            test_plant_litter_water:true,
+            test_plant_root_delivery_first:true,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]

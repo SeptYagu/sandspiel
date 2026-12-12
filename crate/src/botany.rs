@@ -116,30 +116,19 @@ pub fn transport(u:&mut Universe) {
     u.rooted_plants=rooted;
     u.root_queue=queue;
     if !has_roots {return;}
+    #[cfg(not(test))]
+    let delivery_first=true;
+    #[cfg(test)]
+    let delivery_first=u.test_plant_root_delivery_first;
     for x in 0..w {for y in 0..h {
         let i=x*h+y;
         if u.cells[i].species!=Species::Plant {continue;}
-        if y+1<h {move_reserves(u,i,i+1,true);}
-        if x+1<w {move_reserves(u,i,i+h,false);}
+        if !delivery_first {
+            if y+1<h {move_reserves(u,i,i+1,true);}
+            if x+1<w {move_reserves(u,i,i+h,false);}
+        }
         for j in near(x,y,w,h).iter().flatten().copied() {
-            if u.temperatures[j]<=0 {continue;}
-            if u.cells[j].species==Species::Organic {
-                #[cfg(not(test))]
-                let can_use_litter=j%h>=y;
-                #[cfg(test)]
-                let can_use_litter=j%h>=y&&u.test_plant_litter_water;
-                let stored=water(u.cells[j].ra);
-                let held=water(u.cells[i].rb);
-                // Moist litter already supports roots and seed germination.
-                // Growing tissue can take its stored water too, but litter's
-                // minerals still require decomposition before root uptake.
-                if can_use_litter&&stored>0&&held<2 {
-                    u.cells[j].ra=pack(stored-1,nutrient(u.cells[j].ra));
-                    u.cells[i].rb=pack(held+1,nutrient(u.cells[i].rb));
-                }
-                continue;
-            }
-            if u.cells[j].species!=Species::Soil {continue;}
+            if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
             if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
             else if a<=1&&u.cells[j].rb==0 {
@@ -163,6 +152,16 @@ pub fn transport(u:&mut Universe) {
             u.cells[i].rb=pack(a,b);
         }
     }}
+    if delivery_first {
+        // Take up moisture at the ground first, then send it up the stem
+        // before the daylight step can spend reserves or wilt a tip.
+        for x in 0..w {for y in (0..h).rev() {
+            let i=x*h+y;
+            if u.cells[i].species!=Species::Plant {continue;}
+            if y+1<h {move_reserves(u,i,i+1,true);}
+            if x+1<w {move_reserves(u,i,i+h,false);}
+        }}
+    }
 }
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
@@ -663,22 +662,21 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
     #[test]
-    fn damp_litter_can_water_an_established_grass_root_without_giving_free_minerals() {
-        let mut u=Universe::new(5,5);
-        let root=u.get_index(2,1);
-        let litter=u.get_index(2,2);
-        u.cells[root]=new_cell(Species::Plant,42,pack(0,0),0);
-        u.cells[litter]=new_cell(Species::Organic,pack(1,4),0,0);
-        let ledger=totals(&u);
-        u.temperatures[litter]=-1;
-        transport(&mut u);
-        assert_eq!(water(u.cells[root].rb),0);
-        u.temperatures[litter]=15;
-        transport(&mut u);
-        assert_eq!(water(u.cells[root].rb),1);
-        assert_eq!(nutrient(u.cells[root].rb),0);
-        assert_eq!(u.cells[litter].ra,pack(0,4));
-        assert_eq!(totals(&u),ledger);
+    fn newly_absorbed_water_reaches_the_grass_tip_before_daylight_use() {
+        for source_first in [false,true] {
+            let mut u=Universe::new(5,5);
+            u.test_plant_root_delivery_first=source_first;
+            let tip=u.get_index(2,1);
+            let base=u.get_index(2,2);
+            let soil=u.get_index(2,3);
+            u.cells[tip]=new_cell(Species::Plant,42,pack(0,0),0);
+            u.cells[base]=new_cell(Species::Plant,42,pack(0,0),0);
+            u.cells[soil]=new_cell(Species::Soil,0,1,0);
+            let before=totals(&u);
+            transport(&mut u);
+            assert_eq!(water(u.cells[tip].rb),if source_first {1}else{0});
+            assert_eq!(totals(&u),before);
+        }
     }
 
     #[test]

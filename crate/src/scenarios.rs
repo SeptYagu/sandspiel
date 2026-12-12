@@ -560,9 +560,7 @@ mod tests {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_root_contiguous_reach=extended;
-                // Hold the separately measured litter feature off so this
-                // regression isolates the original shallow-root change.
-                s.u.test_plant_litter_water=false;
+                s.u.test_plant_root_delivery_first=false;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut samples=Vec::new();
                 for _ in 0..3 {
@@ -581,30 +579,28 @@ mod tests {
 
     #[test]
     #[ignore]
-    fn grass_wet_litter_recovery() {
+    fn grass_root_delivery_order() {
         let day=super::super::climate::DAY_TICKS;
-        let mut totals=[[0usize;2];2];
+        let mut totals=[[0usize;3];2];
         for seed in [16u32,73,191] {
-            for litter in [false,true] {
+            for first in [false,true] {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
-                s.u.test_plant_litter_water=litter;
+                s.u.test_plant_root_delivery_first=first;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut result=Vec::new();
-                for _ in 0..3 {
+                for d in 0..3 {
                     s.run(day);
-                    let alive=s.count(Species::Plant);
+                    let n=s.count(Species::Plant);
                     let vigorous=s.u.cells.iter().filter(|c|c.species==Species::Plant&&c.ra>=25).count();
-                    result.push([alive,vigorous]);
+                    totals[first as usize][d]+=vigorous;
+                    result.push([n,vigorous]);
                     assert_eq!(s.u.ecology_stats()[25..=26],ledger);
                 }
-                totals[litter as usize][0]+=result[1][0];
-                totals[litter as usize][1]+=result[2][0];
-                println!("LITTER_RECOVERY seed={} litter={} grass {:?}",seed,litter,result);
+                println!("ROOT_ORDER seed={} source_first={} grass {:?}",seed,first,result);
             }
         }
-        assert!(totals[1][0]*100>=totals[0][0]*95&&totals[1][1]>totals[0][1],
-                "wet litter should preserve day-two survival and improve day-three survival: {:?}",totals);
+        assert!(totals[1][2]>totals[0][2],"root delivery order must improve three-day vigor: {:?}",totals);
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
@@ -624,6 +620,7 @@ mod tests {
         // Seed phenology is a separate legacy release fixture. Current
         // roots have their own wet/dry survival and real-water uptake tests.
         s.u.test_root_contiguous_reach=false;
+        s.u.test_plant_root_delivery_first=false;
         let mut peak_seed=0;
         for _ in 0..2 {
             s.run(super::super::climate::DAY_TICKS);
