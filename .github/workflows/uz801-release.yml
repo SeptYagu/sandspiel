@@ -117,6 +117,21 @@ jobs:
 
 
               await require('./tests/undo-budget.cjs')(page);
+              const winter=await page.evaluate(()=>{
+                const v=window.u.constructor.new(32,100);
+                try {
+                  v.restore_simulation_ticks(30*9600+4800);
+                  v.paint(16,10,5,window.species.Water);
+                  for(let i=0;i<110;i++)v.tick();
+                  const levels=[];
+                  for(let x=0;x<32;x++)for(let y=0;y<100;y++){
+                    if([window.species.Ice,window.species.Water].includes(v.species_at(x,y)))levels.push(y);
+                  }
+                  return {count:levels.length,top:Math.min(...levels),total:v.ecology_stats()[25]};
+                }finally{v.free();}
+              });
+              console.log('Winter fall',winter);
+              if(!winter.count||winter.top<90||winter.total!==21)throw Error('Suspended winter water '+JSON.stringify(winter));
               await page.goto('http://127.0.0.1:8080/?size=300');
               await page.waitForFunction(() => window.u && window.u.width() === 300);
               if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');

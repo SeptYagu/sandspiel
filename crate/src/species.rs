@@ -225,7 +225,7 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
         return;
     }
     //fall down
-    if matches!(below.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
+    if matches!(below.species, Species::Empty | Species::Gas | Species::Oil | Species::Steam | Species::Cloud) {
         let mut ra = cell.ra;
         if api.once_in(20) {
             //randomize direction when falling sometimes
@@ -234,11 +234,11 @@ pub fn update_water(cell: Cell, mut api: SandApi) {
         api.move_to(0, 1, Cell { ra, ..cell }, true);
 
         return;
-    } else if matches!(dx1.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
+    } else if matches!(dx1.species, Species::Empty | Species::Gas | Species::Oil | Species::Steam | Species::Cloud) {
         //fall diagonally
         api.move_to(dx, 1, cell, true);
         return;
-    } else if matches!(api.get(-dx, 1).species, Species::Empty | Species::Steam | Species::Cloud) {
+    } else if matches!(api.get(-dx, 1).species, Species::Empty | Species::Gas | Species::Steam | Species::Cloud) {
         api.move_to(-dx, 1, cell, true);
         return;
     }
@@ -835,8 +835,12 @@ pub fn update_wood(cell: Cell, mut api: SandApi) {
         );
     }
 }
-pub fn update_ice(_cell: Cell, _api: SandApi) {
-    // Water/ice phase changes are handled by the shared thermal step.
+pub fn update_ice(cell: Cell, mut api: SandApi) {
+    // A frozen drop (including snow and old saves) still has weight.
+    // Ice floats on water and rests on ground; it does not flow sideways.
+    if matches!(api.get(0,1).species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) {
+        api.move_to(0,1,cell,true);
+    }
 }
 
 pub fn update_plant(_cell: Cell, _api: SandApi) {

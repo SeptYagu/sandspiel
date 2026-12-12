@@ -84,9 +84,9 @@ void main() {
     hue = (data.g * 0.1);
     lightness = 0.7 + data.g * 0.25 + noise * 0.1;
   } else if (type == 9) { // ice
-    hue = 0.6;
-    saturation = 0.4;
-    lightness = 0.7 + data.g * 0.5;
+    hue = 0.515;
+    saturation = 0.19;
+    lightness = 0.88 + data.g * 0.12;
   } else if (type == 10) { // sink
     hue = 0.9;
     saturation = 0.4;

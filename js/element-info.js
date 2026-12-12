@@ -3,7 +3,7 @@ export const elementInfo = {
   Sand: { zh: "沙", category: "Environment", description: "Falls under gravity and sinks in water.", detail: "受重力下落，形成沙堆，在水中下沉。" },
   Water: { zh: "水", category: "Environment", description: "Flows downhill, freezes at -2°C, boils at 100°C. Sunlit surfaces evaporate even below boiling.", detail: "向低处流动；−2°C结冰，100°C汽化。受日照的水面也能低温蒸发。" },
   Stone: { zh: "岩石", category: "Environment", description: "Forms arches and breaks into sand under high pressure.", detail: "可形成拱状结构，受到较大压力时碎成沙。" },
-  Ice: { zh: "冰", category: "Environment", description: "Exchanges heat and melts at 2°C.", detail: "与周围物质交换热量，达到2°C融化。" },
+  Ice: { zh: "冰", category: "Environment", description: "Falls through air, floats on water and melts at 2°C.", detail: "无支撑时下落，漂浮在水面，达到 2°C 融化。" },
   Gas: { zh: "气体", category: "Environment", description: "A mobile, highly flammable gas.", detail: "易流动、可燃的气体。" },
   Wood: { zh: "木材", category: "Life", description: "A sturdy material that burns and can be broken down by organisms.", detail: "坚固的有机物，可以燃烧，也可被生物分解。" },
   Plant: { zh: "植物", category: "Life", description: "Draws soil water and nutrients through its base tissue, grows toward light, transpires vapor and turns to litter when it dries out or loses contact with rooted tissue.", detail: "通过基部组织从土壤吸水吸肥，向光生长、蒸腾水汽；缺水或与根基断开时会变成有机质。" },

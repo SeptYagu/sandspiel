@@ -192,7 +192,7 @@ pub fn step(u: &mut Universe) {
                     // cell per tick, so normalize the number of chances per
                     // descent to one weather interval. Pools keep their rate.
                     let falling=y+1<h && matches!(u.cells[i+1].species,
-                        Species::Empty|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
+                        Species::Empty|Species::Gas|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
                     if u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
                         outlet(u,i,y).is_some() {
                         let chance = if u.temperatures[i] >= 25 { 8 }
@@ -345,6 +345,41 @@ mod tests {
         assert_eq!(u.climate.precipitation,1);
         assert_eq!(u.climate.snow,1);
         assert_eq!(u.ecology_stats()[25],before);
+    }
+
+    #[test]
+    fn unsupported_frozen_rain_settles_and_floats_on_a_pond() {
+        let mut u=Universe::new(1,32);
+        u.restore_simulation_ticks(30*DAY_TICKS+DAY_TICKS/2);
+        u.temperatures.fill(-8);
+        u.cells[0]=Cell{species:Species::Cloud,ra:110,rb:20,clock:0};
+        u.cells[31]=cell(Species::Wall);
+        step(&mut u);
+        assert_eq!(u.cells[0].species,Species::Ice);
+        for _ in 0..40 { u.tick(); }
+        assert_eq!(u.cells[30].species,Species::Ice);
+        assert_eq!(u.ecology_stats()[25],1);
+        u.cells[31]=cell(Species::Water);
+        u.temperatures[31]=1;
+        u.tick();
+        assert_eq!(u.cells[30].species,Species::Ice);
+        assert_eq!(u.cells[31].species,Species::Water);
+        assert_eq!(u.ecology_stats()[25],2);
+    }
+
+    #[test]
+    fn liquid_and_ice_displace_gas_without_deleting_it() {
+        for s in [Species::Water,Species::Ice] {
+            let mut u=Universe::new(1,2);
+            u.cells[0]=cell(s);
+            u.cells[1]=cell(Species::Gas);
+            u.temperatures[0]=-1;
+            u.temperatures[1]=18;
+            u.tick();
+            assert_eq!(u.cells[1].species,s);
+            assert_eq!(u.cells[0].species,Species::Gas);
+            assert_eq!(&u.temperatures[..],&[18,-1]);
+        }
     }
 
     #[test]
