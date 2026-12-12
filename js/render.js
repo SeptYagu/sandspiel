@@ -39,6 +39,7 @@ let startWebGL = ({ canvas, universe, isSnapshot = false }) => {
       ],
       dpi: window.devicePixelRatio * 2,
       isSnapshot,
+      daylight: () => isSnapshot ? 1 : universe.daylight()/100,
       // backBuffer: lastFrame
     },
 

@@ -68,6 +68,7 @@ pub struct Universe {
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
     thermal_tick: u8,
+    simulation_ticks: u32,
     undo_stack: VecDeque<(Vec<Cell>, Vec<i16>)>,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
@@ -260,6 +261,7 @@ impl Universe {
 
         self.generation = self.generation.wrapping_add(1);
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
+        self.simulation_ticks = self.simulation_ticks.saturating_add(1);
         if self.thermal_tick % 2 == 0 { thermal::step(self); }
         if self.thermal_tick % 8 == 0 {
             soil::step(self);
@@ -269,6 +271,31 @@ impl Universe {
         }
     }
 
+    pub fn simulation_ticks(&self) -> u32 { self.simulation_ticks }
+    pub fn restore_simulation_ticks(&mut self, ticks:u32) {
+        self.simulation_ticks=ticks;
+        self.thermal_tick=ticks as u8;
+    }
+    pub fn daylight(&self)->u8 {climate::daylight(self.simulation_ticks)}
+    pub fn ecology_stats(&self)->Vec<u32> {
+        // 0..24: species counts; 25,26: modeled water and mineral units.
+        let mut s=vec![0u32;27];
+        for c in self.cells.iter() {
+            let k=c.species as usize;
+            if k<25{s[k]+=1;}
+            let (w,n)=match c.species {
+                Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(1,0),
+                Species::Soil=>(c.rb as u32,c.ra as u32),
+                Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator=>
+                    (botany::water(c.rb) as u32,1+botany::nutrient(c.rb) as u32),
+                Species::Organic=>(botany::water(c.ra) as u32,botany::nutrient(c.ra) as u32),
+                Species::Wood=>(0,4),
+                _=>(0,0)
+            };
+            s[25]+=w;s[26]+=n;
+        }
+        s
+    }
     pub fn temperatures(&self) -> *const i16 { self.temperatures.as_ptr() }
 
     pub fn initialize_temperatures(&mut self) {
@@ -450,6 +477,7 @@ impl Universe {
             cells,
             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
             thermal_tick: 0,
+            simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),
             burns,
             winds,

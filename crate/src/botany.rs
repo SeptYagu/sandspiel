@@ -89,7 +89,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         },
         Species::Plant=>{
             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
-            let mut e=c.ra.min(100).saturating_sub(if suitable{1}else{4});
+            // Dark hours use a reduced respiration rate so a healthy plant
+            // can survive a night; shade during daytime is still costly.
+            let night=super::climate::daylight(u.simulation_ticks)==0;
+            let cost=if !suitable {4} else if night {
+                if u.simulation_ticks%128==0 {1}else{0}
+            } else {1};
+            let mut e=c.ra.min(100).saturating_sub(cost);
             let air=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
             // Photosynthesis draws on sunlight and real absorbed water.
             // Transpiration creates exactly one cool-vapor particle per unit.
@@ -152,6 +158,19 @@ mod tests {
             _=>(w,n)
         })
     }
+    #[test]
+    fn healthy_plant_survives_dark_half_cycle(){
+        let mut u=Universe::new(1,1);
+        u.cells[0]=new_cell(Species::Plant,90,0,0);
+        for t in (2400..=7200).step_by(8) {
+            u.restore_simulation_ticks(t);
+            u.generation=u.generation.wrapping_add(2);
+            step_cell(&mut u,0,0,0);
+        }
+        assert_eq!(u.cells[0].species,Species::Plant);
+        assert!(u.cells[0].ra>=50 && u.cells[0].ra<90);
+    }
+
     #[test]
     fn germination_requires_moist_fertile_ground_and_light(){
         let mut u=Universe::new(3,4);

@@ -1,10 +1,24 @@
-//! Closed, particle-count-conserving water cycle. Constant sunlight and a
+//! Closed, particle-count-conserving water cycle. Day/night sunlight and a
 //! simplified altitude gradient, not a quantitative atmospheric model.
 use super::{Species, Universe};
 use rand::Rng;
 
 // Distinguish cool evaporated moisture from the existing hot steam.
 pub const HUMID_VAPOR: u8 = 128;
+pub const DAY_TICKS:u32=9600;
+
+// Tick zero is noon. Long daylight plateau, gradual dawn/dusk and a
+// dark half-cycle. Integer arithmetic keeps the climate deterministic.
+pub fn daylight(ticks:u32)->u8 {
+    let p=ticks%DAY_TICKS;
+    let d=p.min(DAY_TICKS-p);
+    if d<=1600 {100}
+    else if d>=2400 {0}
+    else {((2400-d)*100/800) as u8}
+}
+pub fn ambient_at_time(y:usize,h:usize,ticks:u32)->i16 {
+    ambient_at(y,h) - ((100-daylight(ticks)) as i16 * 6 / 100)
+}
 
 pub fn ambient_at(y: usize, h: usize) -> i16 {
     if h <= 1 { return 20; }
@@ -14,8 +28,9 @@ pub fn ambient_at(y: usize, h: usize) -> i16 {
 pub fn step(u: &mut Universe) {
     let w = u.width as usize;
     let h = u.height as usize;
+    let sun=daylight(u.simulation_ticks);
     for x in 0..w {
-        let mut light: u8 = 100;
+        let mut light: u8 = sun;
         for y in 0..h {
             let i = x*h+y;
             let species = u.cells[i].species;
@@ -23,7 +38,7 @@ pub fn step(u: &mut Universe) {
                 Species::Empty | Species::Gas => {},
                 Species::Steam if u.cells[i].rb == HUMID_VAPOR => {
                     let t = &mut u.temperatures[i];
-                    let diff = *t - ambient_at(y,h);
+                    let diff = *t - ambient_at_time(y,h,u.simulation_ticks);
                     // Moist air approaches the local atmospheric temperature.
                     if diff != 0 { *t -= if diff.abs() < 8 { diff.signum() } else { diff / 8 }; }
                     if y < h/3 && *t <= 25 {
@@ -56,6 +71,10 @@ pub fn step(u: &mut Universe) {
                                 *t -= 2;
                             }
                         }
+                    }
+                    if sun==0 && y>0 && u.cells[i-1].species==Species::Empty &&
+                        u.temperatures[i]>ambient_at_time(y,h,u.simulation_ticks)+2 {
+                        u.temperatures[i]-=1;
                     }
                     light = 0;
                 },
@@ -92,6 +111,24 @@ mod tests {
     use super::super::{Cell, Wind};
     fn cell(s: Species) -> Cell { Cell { species:s, ra:111, rb:0, clock:0 } }
     fn count(u: &Universe, s: Species) -> usize { u.cells.iter().filter(|c| c.species == s).count() }
+
+    #[test]
+    fn daily_light_and_temperature_cycle() {
+        assert_eq!(daylight(0),100);
+        assert_eq!(daylight(2000),50);
+        assert_eq!(daylight(4800),0);
+        assert_eq!(daylight(7600),50);
+        assert_eq!(daylight(DAY_TICKS),100);
+        assert_eq!(ambient_at_time(99,100,4800),14);
+        let mut u=Universe::new(1,3);
+        u.cells[2]=cell(Species::Water);
+        u.restore_simulation_ticks(4800);
+        u.temperatures[2]=25;
+        step(&mut u);
+        assert_eq!(u.temperatures[2],24);
+        assert_eq!(u.cells[2].species,Species::Water);
+        u.tick();assert_eq!(u.simulation_ticks(),4801);
+    }
 
     #[test]
     fn altitude_gradient_and_shade() {

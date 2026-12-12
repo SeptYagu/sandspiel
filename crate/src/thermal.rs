@@ -44,11 +44,12 @@ pub fn step(u: &mut Universe) {
             }
         }
     }
+    let ticks=u.simulation_ticks;
     for (i, c) in u.cells.iter_mut().enumerate() {
         let t = &mut u.temperatures[i];
         // Approximate exchange with ambient air, and hysteresis to prevent
         // unstable oscillations at the freezing/boiling points.
-        let air = super::climate::ambient_at(i % h, h);
+        let air = super::climate::ambient_at_time(i % h, h, ticks);
         if c.species == Species::Empty && (*t - air).abs() > 1 {
             let diff = *t - air;
             *t -= if diff.abs() < 64 { diff.signum() } else { diff / 64 };
