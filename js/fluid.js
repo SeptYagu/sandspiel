@@ -352,22 +352,24 @@ function startFluid({ universe }) {
       texType,
       gl.NEAREST
     );
+    // CPU input grids are byte RGBA and stay at the simulation size.
+    // Allocate once here, then update their contents without redefining storage.
     burns = createFBO(
       8,
-      texWidth,
-      texHeight,
-      rg.internalFormat,
-      rg.format,
-      texType,
+      universe.width(),
+      universe.height(),
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
       ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
     );
     cells = createFBO(
       10,
-      texWidth,
-      texHeight,
-      rg.internalFormat,
-      rg.format,
-      texType,
+      universe.width(),
+      universe.height(),
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
       ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
     );
     velocityOut = createFBO(
@@ -584,26 +586,26 @@ function startFluid({ universe }) {
     velocity.swap();
 
     gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.texImage2D(
+    gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.RGBA,
+      0,
+      0,
       width,
       height,
-      0,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
       burnsData
     );
 
     gl.bindTexture(gl.TEXTURE_2D, cells[0]);
-    gl.texImage2D(
+    gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.RGBA,
+      0,
+      0,
       width,
       height,
-      0,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
       cellsData
