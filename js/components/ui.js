@@ -589,6 +589,12 @@ class Index extends React.Component {
     const blocker = r[8];
     const parts = [];
     if (soilWater >= 0) parts.push(t("Soil water", "土壤含水") + " " + soilWater + "/6");
+    if (r[0]===Species.Plant) {
+      const rootWater=r[11]??-1;
+      parts.push(rootWater>=0
+        ? t("Water near roots", "根边可取水") + " " + rootWater
+        : t("No direct contact with unfrozen soil", "这格草未直接接触可取水的土壤"));
+    }
     if (soilFert >= 0) parts.push(t("Fertility", "肥力") + " " + soilFert + "/15");
     parts.push(t("Light", "光照") + " " + light + "%");
     parts.push(temp + "°C");

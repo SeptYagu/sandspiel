@@ -133,8 +133,6 @@ pub struct Universe {
     #[cfg(test)]
     test_root_contiguous_reach: bool,
     #[cfg(test)]
-    test_plant_root_delivery_first: bool,
-    #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
     test_predator_route: bool,
@@ -482,9 +480,9 @@ impl Universe {
     /// One compact report for the ecology panel so the browser never has to
     /// re-implement simulation rules to explain a spot.
     /// [species, light, temperature, soil water, soil fertility,
-    ///  cell water, cell nutrients, cell energy, growth blocker, age phase, life stage]
+    ///  cell water, cell nutrients, cell energy, growth blocker, age phase, life stage, reachable grass root water]
     pub fn spot_report(&self, x: i32, y: i32) -> Vec<i32> {
-        let mut report = vec![-1i32; 11];
+        let mut report = vec![-1i32; 12];
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return report; }
         let (ux, uy) = (x as usize, y as usize);
         let i = self.get_index(x, y);
@@ -508,6 +506,7 @@ impl Universe {
             report[7] = c.ra as i32;
         }
         report[8] = botany::blocker(self, ux, uy, light) as i32;
+        if c.species==Species::Plant {report[11]=botany::grass_root_water(self,ux,uy);}
         if lifecycle::tracks_life(c.species) {
             report[9]=lifecycle::age(self.simulation_ticks,self.birth[i]) as i32;
             report[10]=lifecycle::stage(c.species,self.simulation_ticks,self.birth[i]) as i32;
@@ -688,8 +687,6 @@ impl Universe {
             test_plant_day_cost_stride:1,
             #[cfg(test)]
             test_root_contiguous_reach:true,
-            #[cfg(test)]
-            test_plant_root_delivery_first:true,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]

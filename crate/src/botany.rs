@@ -39,6 +39,32 @@ fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     [if y+1<h {Some(i+1)}else{None},if x>0 {Some(i-h)}else{None},
      if x+1<w {Some(i+h)}else{None},if y>0 {Some(i-1)}else{None}]
 }
+/// Count local water reachable from a plant's warm soil contacts. This
+/// is a snapshot of accessible pore water, not the water in the tissue
+/// or a promise that an uninterrupted route reaches distant roots.
+pub fn grass_root_water(u:&Universe,x:usize,y:usize)->i32 {
+    let (w,h)=(u.width as usize,u.height as usize);
+    if x>=w||y>=h||u.cells[x*h+y].species!=Species::Plant {return -1;}
+    let warm_soil=|i:usize|u.cells[i].species==Species::Soil&&u.temperatures[i]>0;
+    let mut visited=[usize::MAX;16];
+    let mut len=0;
+    let mut water=0i32;
+    let mut add=|j:usize| {
+        if !visited[..len].contains(&j) {
+            visited[len]=j;len+=1;water+=u.cells[j].rb as i32;
+        }
+    };
+    for j in near(x,y,w,h).iter().flatten().copied().filter(|&j|warm_soil(j)) {
+        add(j);
+        if u.cells[j].rb==0 {
+            for k in near(j/h,j%h,w,h)[..3].iter().flatten().copied().filter(|&k|warm_soil(k)) {
+                add(k);
+            }
+        }
+    }
+    if len==0 {-1}else{water}
+}
+
 /// Ground a surface colony can rest on: anything that is not air or a fluid.
 fn solid(s:Species)->bool {
     !matches!(s,Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas|Species::Oil|Species::Acid)
@@ -116,17 +142,11 @@ pub fn transport(u:&mut Universe) {
     u.rooted_plants=rooted;
     u.root_queue=queue;
     if !has_roots {return;}
-    #[cfg(not(test))]
-    let delivery_first=true;
-    #[cfg(test)]
-    let delivery_first=u.test_plant_root_delivery_first;
     for x in 0..w {for y in 0..h {
         let i=x*h+y;
         if u.cells[i].species!=Species::Plant {continue;}
-        if !delivery_first {
-            if y+1<h {move_reserves(u,i,i+1,true);}
-            if x+1<w {move_reserves(u,i,i+h,false);}
-        }
+        if y+1<h {move_reserves(u,i,i+1,true);}
+        if x+1<w {move_reserves(u,i,i+h,false);}
         for j in near(x,y,w,h).iter().flatten().copied() {
             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
@@ -152,16 +172,6 @@ pub fn transport(u:&mut Universe) {
             u.cells[i].rb=pack(a,b);
         }
     }}
-    if delivery_first {
-        // Take up moisture at the ground first, then send it up the stem
-        // before the daylight step can spend reserves or wilt a tip.
-        for x in 0..w {for y in (0..h).rev() {
-            let i=x*h+y;
-            if u.cells[i].species!=Species::Plant {continue;}
-            if y+1<h {move_reserves(u,i,i+1,true);}
-            if x+1<w {move_reserves(u,i,i+h,false);}
-        }}
-    }
 }
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
@@ -662,21 +672,21 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
     #[test]
-    fn newly_absorbed_water_reaches_the_grass_tip_before_daylight_use() {
-        for source_first in [false,true] {
-            let mut u=Universe::new(5,5);
-            u.test_plant_root_delivery_first=source_first;
-            let tip=u.get_index(2,1);
-            let base=u.get_index(2,2);
-            let soil=u.get_index(2,3);
-            u.cells[tip]=new_cell(Species::Plant,42,pack(0,0),0);
-            u.cells[base]=new_cell(Species::Plant,42,pack(0,0),0);
-            u.cells[soil]=new_cell(Species::Soil,0,1,0);
-            let before=totals(&u);
-            transport(&mut u);
-            assert_eq!(water(u.cells[tip].rb),if source_first {1}else{0});
-            assert_eq!(totals(&u),before);
-        }
+    fn grass_probe_distinguishes_dry_direct_soil_and_reachable_water() {
+        let mut u=Universe::new(5,5);
+        let grass=u.get_index(2,1);
+        let near=u.get_index(2,2);
+        let wet=u.get_index(2,3);
+        u.cells[grass]=new_cell(Species::Plant,42,0,0);
+        assert_eq!(grass_root_water(&u,2,1),-1);
+        u.cells[near]=new_cell(Species::Soil,1,0,0);
+        u.cells[wet]=new_cell(Species::Soil,1,2,0);
+        let before=totals(&u);
+        assert_eq!(grass_root_water(&u,2,1),2);
+        assert_eq!(u.spot_report(2,1)[11],2);
+        u.temperatures[wet]=0;
+        assert_eq!(grass_root_water(&u,2,1),0);
+        assert_eq!(totals(&u),before);
     }
 
     #[test]

@@ -560,7 +560,6 @@ mod tests {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
                 s.u.test_root_contiguous_reach=extended;
-                s.u.test_plant_root_delivery_first=false;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut samples=Vec::new();
                 for _ in 0..3 {
@@ -575,32 +574,6 @@ mod tests {
             }
         }
         assert!(final_counts[1]>final_counts[0],"no third-day vigor gain from reaching local water: {:?}",final_counts);
-    }
-
-    #[test]
-    #[ignore]
-    fn grass_root_delivery_order() {
-        let day=super::super::climate::DAY_TICKS;
-        let mut totals=[[0usize;3];2];
-        for seed in [16u32,73,191] {
-            for first in [false,true] {
-                let mut s=planting_bed(15,8);
-                s.u.seed_initial_simulation(seed);
-                s.u.test_plant_root_delivery_first=first;
-                let ledger=s.u.ecology_stats()[25..=26].to_vec();
-                let mut result=Vec::new();
-                for d in 0..3 {
-                    s.run(day);
-                    let n=s.count(Species::Plant);
-                    let vigorous=s.u.cells.iter().filter(|c|c.species==Species::Plant&&c.ra>=25).count();
-                    totals[first as usize][d]+=vigorous;
-                    result.push([n,vigorous]);
-                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
-                }
-                println!("ROOT_ORDER seed={} source_first={} grass {:?}",seed,first,result);
-            }
-        }
-        assert!(totals[1][2]>totals[0][2],"root delivery order must improve three-day vigor: {:?}",totals);
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
@@ -620,7 +593,6 @@ mod tests {
         // Seed phenology is a separate legacy release fixture. Current
         // roots have their own wet/dry survival and real-water uptake tests.
         s.u.test_root_contiguous_reach=false;
-        s.u.test_plant_root_delivery_first=false;
         let mut peak_seed=0;
         for _ in 0..2 {
             s.run(super::super::climate::DAY_TICKS);
