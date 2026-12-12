@@ -776,8 +776,11 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
     if below==Species::Empty { api.move_to(0,1,cell,false); }
-    else if matches!(below,Species::Water|Species::Steam|Species::Cloud|Species::Gas) {
-        api.move_to(0,1,cell,true);
+    else if below==Species::Water {
+        // Seeds are buoyant: a submerged seed rises to the surface instead of
+        // sinking below a light-blocking water layer where it can never sprout.
+        // Swap with the water above so the displaced unit is not destroyed.
+        if api.get(0,-1).species==Species::Water { api.move_to(0,-1,cell,true); }
     }
     // On ground the seed remains dormant until conditions allow germination.
 }

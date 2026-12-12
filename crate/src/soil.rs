@@ -3,7 +3,7 @@
 //! accumulated decomposition progress. No extra per-cell array is needed.
 use super::{Cell, Species, Universe, EMPTY_CELL};
 
-pub const CAPACITY: u8 = 4;
+pub const CAPACITY: u8 = 6;
 pub const INITIAL_FERTILITY: u8 = 4;
 pub const MAX_FERTILITY: u8 = 15;
 #[cfg(test)]
@@ -77,10 +77,14 @@ pub fn step(u: &mut Universe) {
             let m = u.cells[i].rb;
             if m == 0 { continue; }
 
-            // Downward percolation is favored over lateral equalization.
+            // Downward percolation distinguishes two regimes: water held below
+            // field capacity only moves when the layer below is two units
+            // drier (so light rain stays in the rooting layer), while a
+            // saturated layer drains freely and recharges deeper groundwater.
             if let Some(j) = below {
                 if u.cells[j].species == Species::Soil && u.temperatures[j] > 0 &&
-                    u.cells[j].rb < CAPACITY && m >= u.cells[j].rb {
+                    u.cells[j].rb < CAPACITY &&
+                    (m == CAPACITY || m >= u.cells[j].rb.saturating_add(2)) {
                     transfer(u,i,j); continue;
                 }
                 if m == CAPACITY && u.cells[j].species == Species::Empty {
@@ -103,6 +107,25 @@ pub fn step(u: &mut Universe) {
                         u.cells[j+1].species == Species::Empty {
                         release(u,i,j); break;
                     }
+                }
+            }
+        }
+    }
+
+    // Capillary rise: without it every unit sinks below the reach of shallow
+    // roots and ordinary planting fails no matter how much water is added.
+    // This pass runs top-down (so a unit climbs at most one cell per pass) and
+    // only every other hydrology step, i.e. slower than gravity infiltration.
+    if (u.thermal_tick / 8) % 2 == 0 {
+        for x in 0..w {
+            for y in 0..h.saturating_sub(1) {
+                let i = x*h+y;
+                if u.cells[i].species != Species::Soil || u.temperatures[i] <= 0 { continue; }
+                let below = i+1;
+                if u.cells[below].species != Species::Soil || u.temperatures[below] <= 0 { continue; }
+                if u.cells[below].rb >= u.cells[i].rb.saturating_add(2) {
+                    u.cells[i].rb += 1;
+                    u.cells[below].rb -= 1;
                 }
             }
         }
@@ -138,7 +161,7 @@ mod tests {
     }
 
     #[test]
-    fn infiltration_percolation_and_seepage_preserve_water() {
+    fn light_rain_soaks_in_and_stays_in_the_rooting_layer() {
         let mut u=Universe::new(3,5);
         u.cells.fill(cell(Species::Wall,0,0));
         u.cells[6]=cell(Species::Water,110,0);
@@ -147,17 +170,34 @@ mod tests {
         step(&mut u);
         assert_eq!(u.cells[7].rb,1);
         assert_eq!(u.cells[6].species,Species::Empty);
+        // Below field capacity the unit stays where a shallow root can reach
+        // it instead of draining into the bedrock.
         step(&mut u);
-        assert_eq!(u.cells[8].rb,1);
+        assert_eq!(u.cells[8].rb,0);
+        assert_eq!(u.cells[7].rb,1);
         assert_eq!(water_total(&u),1);
-        u.cells[8].rb=4;
-        u.cells[13]=EMPTY_CELL;
-        u.cells[14]=EMPTY_CELL;
+    }
+
+    #[test]
+    fn capillary_rise_wets_a_dry_surface_and_saturated_banks_run_off() {
+        let mut u=Universe::new(1,3);
+        u.cells[0]=cell(Species::Soil,4,0);
+        u.cells[1]=cell(Species::Soil,4,CAPACITY);
+        u.cells[2]=cell(Species::Wall,0,0);
         let total=water_total(&u);
-        step(&mut u);
-        assert_eq!(u.cells[13].species,Species::Water);
-        assert_eq!(u.cells[8].rb,3);
-        assert_eq!(water_total(&u),total);
+        for _ in 0..16 { step(&mut u); assert_eq!(water_total(&u),total); }
+        assert!(u.cells[0].rb>0,"dry surface was never refilled");
+        assert_eq!(u.cells[0].rb as usize+u.cells[1].rb as usize,total);
+
+        let mut r=Universe::new(2,2);
+        r.cells[0]=cell(Species::Soil,4,CAPACITY);
+        r.cells[1]=EMPTY_CELL;
+        r.cells[2]=EMPTY_CELL;
+        r.cells[3]=EMPTY_CELL;
+        let total=water_total(&r);
+        step(&mut r);
+        assert!(r.cells.iter().any(|c|c.species==Species::Water));
+        assert_eq!(water_total(&r),total);
     }
 
     #[test]
@@ -203,7 +243,8 @@ mod tests {
         for wind in u.winds.iter_mut() { *wind=Wind {dx:126,dy:126,pressure:0,density:0}; }
         for x in 0..w {
             for y in 24..h {u.cells[x*h+y]=cell(Species::Soil,4,0);}
-            for y in 3..7 {u.cells[x*h+y]=cell(Species::Cloud,110,0);}
+            // Deep rainfall: enough water to recharge several soil layers.
+            for y in 8..24 {u.cells[x*h+y]=cell(Species::Water,110,0);}
         }
         let total=water_total(&u);
         let mut wet=false;

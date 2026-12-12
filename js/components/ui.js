@@ -93,7 +93,10 @@ class Index extends React.Component {
       dataLayer: "",
       dataSummary: null,
       language: getLanguage(),
+      spot: null,
     };
+    this.spotPoint = null;
+    this.spotStamp = 0;
     window.UI = this;
     saveLanguage(this.state.language);
     //if we start in the background, pause;
@@ -113,8 +116,45 @@ class Index extends React.Component {
     if (docked !== this.state.ecologyDocked) this.setState({ecologyDocked:docked});
   };
 
+  // Diagnose the cell under the pointer with data straight from the engine.
+  probeSpot = (event) => {
+    const canvas = document.getElementById("sand-canvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(0, Math.min(Math.floor(((event.clientX - rect.left) * width) / rect.width), width - 1));
+    const y = Math.max(0, Math.min(Math.floor(((event.clientY - rect.top) * height) / rect.height), height - 1));
+    this.spotPoint = { x, y };
+    const now = performance.now();
+    if (now - this.spotStamp < 200) return;
+    this.spotStamp = now;
+    this.reportSpot();
+  };
+
+  clearSpot = () => {
+    this.spotPoint = null;
+    if (this.state.spot) this.setState({ spot: null });
+  };
+
+  reportSpot = () => {
+    const point = this.spotPoint;
+    const watched = [Species.Seed, Species.Plant, Species.Fungus, Species.Soil];
+    if (!point || !watched.includes(this.state.selectedElement)) {
+      if (this.state.spot) this.setState({ spot: null });
+      return;
+    }
+    this.setState({ spot: { x: point.x, y: point.y, report: universe.spot_report(point.x, point.y) } });
+  };
+
   componentDidMount() {
     this.updateEcologyLayout();
+    const canvas = document.getElementById("sand-canvas");
+    if (canvas) {
+      canvas.addEventListener("mousemove", this.probeSpot);
+      canvas.addEventListener("touchmove", this.probeSpot, { passive: true });
+      canvas.addEventListener("mouseleave", this.clearSpot);
+      canvas.addEventListener("touchend", this.clearSpot);
+    }
     window.addEventListener("resize", this.updateEcologyLayout);
     this.unsubscribeWorlds = worlds.subscribe(worldStorage => this.setState({ worldStorage }));
     if (selfHosted) return;
@@ -126,6 +166,13 @@ class Index extends React.Component {
   }
 
   componentWillUnmount() {
+    const canvas = document.getElementById("sand-canvas");
+    if (canvas) {
+      canvas.removeEventListener("mousemove", this.probeSpot);
+      canvas.removeEventListener("touchmove", this.probeSpot);
+      canvas.removeEventListener("mouseleave", this.clearSpot);
+      canvas.removeEventListener("touchend", this.clearSpot);
+    }
     window.removeEventListener("resize", this.updateEcologyLayout);
     document.getElementById("background").classList.remove("ecology-docked");
     if (this.unsubscribeWorlds) this.unsubscribeWorlds();
@@ -522,6 +569,44 @@ class Index extends React.Component {
       });
   }
 
+  // Live germination/growth diagnosis for the cell under the pointer. Values
+  // come from the engine so the advice matches what the simulation does.
+  renderDiagnosis(t) {
+    const spot = this.state.spot;
+    if (!spot) return null;
+    const r = spot.report;
+    const light = r[1];
+    const temp = r[2];
+    const soilWater = r[3];
+    const soilFert = r[4];
+    const cellWater = r[5];
+    const cellNutrient = r[6];
+    const cellEnergy = r[7];
+    const blocker = r[8];
+    const parts = [];
+    if (soilWater >= 0) parts.push(t("Soil water", "土壤含水") + " " + soilWater + "/6");
+    if (soilFert >= 0) parts.push(t("Fertility", "肥力") + " " + soilFert + "/15");
+    parts.push(t("Light", "光照") + " " + light + "%");
+    parts.push(temp + "°C");
+    if (cellEnergy >= 0) {
+      parts.push(t("Vigour", "活力") + " " + cellEnergy);
+      parts.push(t("Water", "水分") + " " + cellWater + " · " + t("Nutrients", "养分") + " " + cellNutrient);
+    }
+    const reasons = [
+      t("conditions suitable", "条件适宜"),
+      t("dry soil", "土壤缺水"),
+      t("no nutrients", "土壤缺肥"),
+      t("not enough light", "光照不足"),
+      t("unsuitable temperature", "温度不宜"),
+      t("no moist seed bed", "缺少湿润基质"),
+    ];
+    return (
+      <p className="element-diagnosis" aria-live="off">
+        {parts.join(" · ")} · <b>{reasons[blocker] || reasons[0]}</b>
+      </p>
+    );
+  }
+
   render() {
     let { size, paused, selectedElement, currentSubmission, language, worldStorage } = this.state;
     const zh = language === "zh";
@@ -626,12 +711,13 @@ class Index extends React.Component {
         </div>
         {inlineData ? ecologyPanel : <>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }, this.reportSpot), language))}
           {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
+          {this.renderDiagnosis(t)}
         </section>
 
         </>}

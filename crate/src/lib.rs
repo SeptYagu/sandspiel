@@ -12,6 +12,8 @@ mod soil;
 mod botany;
 mod fauna;
 mod utils;
+#[cfg(test)]
+mod scenarios;
 
 use rand::{Rng, SeedableRng};
 use rand_xoshiro::SplitMix64;
@@ -364,6 +366,38 @@ impl Universe {
     pub fn temperature_at(&self, x: i32, y: i32) -> i16 {
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return thermal::AMBIENT; }
         self.temperatures[self.get_index(x, y)]
+    }
+
+    /// One compact report for the ecology panel so the browser never has to
+    /// re-implement simulation rules to explain a spot.
+    /// [species, light, temperature, soil water, soil fertility,
+    ///  cell water, cell nutrients, cell energy, growth blocker]
+    pub fn spot_report(&self, x: i32, y: i32) -> Vec<i32> {
+        let mut report = vec![-1i32; 9];
+        if x < 0 || y < 0 || x >= self.width || y >= self.height { return report; }
+        let (ux, uy) = (x as usize, y as usize);
+        let i = self.get_index(x, y);
+        let c = self.cells[i];
+        let light = climate::light_at(self, ux, uy);
+        report[0] = c.species as i32;
+        report[1] = light as i32;
+        report[2] = self.temperatures[i] as i32;
+        let soil = if c.species == Species::Soil {
+            Some(i)
+        } else if uy + 1 < self.height as usize && self.cells[i+1].species == Species::Soil {
+            Some(i + 1)
+        } else { None };
+        if let Some(j) = soil {
+            report[3] = self.cells[j].rb as i32;
+            report[4] = self.cells[j].ra as i32;
+        }
+        if matches!(c.species, Species::Plant | Species::Seed | Species::Fungus | Species::Mite | Species::Predator) {
+            report[5] = botany::water(c.rb) as i32;
+            report[6] = botany::nutrient(c.rb) as i32;
+            report[7] = c.ra as i32;
+        }
+        report[8] = botany::blocker(self, ux, uy, light) as i32;
+        report
     }
 
     pub fn heat_brush(&mut self, x: i32, y: i32, size: i32, delta: i16) {

@@ -25,6 +25,29 @@ pub fn ambient_at(y: usize, h: usize) -> i16 {
     8 + (12 * y / (h - 1)) as i16
 }
 
+/// Light attenuation for one cell of a column. The simulation and the panel
+/// diagnosis both use this function so the displayed light cannot drift away
+/// from the light the plants actually receive.
+pub fn shade(light: u8, s: Species) -> u8 {
+    match s {
+        Species::Empty | Species::Gas | Species::Steam => light,
+        Species::Cloud | Species::Plant => light.saturating_sub(18),
+        Species::Seed | Species::Fungus | Species::Organic => light.saturating_sub(8),
+        _ => 0,
+    }
+}
+
+/// Sunlight reaching one cell, walking down the column with the same rules.
+pub fn light_at(u: &Universe, x: usize, y: usize) -> u8 {
+    let h = u.height as usize;
+    let mut light = daylight(u.simulation_ticks);
+    for yy in 0..y.min(h) {
+        light = shade(light, u.cells[x * h + yy].species);
+        if light == 0 { return 0; }
+    }
+    light
+}
+
 pub fn step(u: &mut Universe) {
     let w = u.width as usize;
     let h = u.height as usize;
@@ -80,8 +103,10 @@ pub fn step(u: &mut Universe) {
                 },
                 Species::Plant | Species::Seed | Species::Fungus => {
                     super::botany::step_cell(u,x,y,light);
-                    if u.cells[i].species==Species::Plant { light=light.saturating_sub(28); }
-                    else if u.cells[i].species!=Species::Empty { light=light.saturating_sub(12); }
+                    // Per-cell shading stays below the photosynthesis threshold
+                    // only for a tall canopy: a three-cell shoot can still feed
+                    // its own lower leaves through internal transport.
+                    light = shade(light, u.cells[i].species);
                 },
                 Species::Soil => {
                     // Moisture evaporates from sunlit soil into a free air cell.
