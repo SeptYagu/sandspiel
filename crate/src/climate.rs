@@ -96,6 +96,19 @@ pub fn light_at(u: &Universe, x: usize, y: usize) -> u8 {
     light.percent()
 }
 
+// Find an actual air outlet above a porous mat. A solid roof, occupied
+// outlet or map boundary seals it. Don't overwrite tissue to emit vapor.
+fn outlet(u:&Universe,i:usize,y:usize)->Option<usize> {
+    for j in (i-y..i).rev() {
+        match u.cells[j].species {
+            Species::Fungus=>continue,
+            Species::Empty=>return Some(j),
+            _=>return None,
+        }
+    }
+    None
+}
+
 pub fn step(u: &mut Universe) {
     let w = u.width as usize;
     let h = u.height as usize;
@@ -175,8 +188,13 @@ pub fn step(u: &mut Universe) {
                     // slowly. A hard temperature gate made the whole night (and
                     // then the following day) completely dry once rain had
                     // cooled the surface below it.
-                    if u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
-                        y > 0 && u.cells[i-1].species == Species::Empty {
+                    // A falling drop is not a pond surface. On tall maps it
+                    // otherwise rolls for evaporation dozens of times before
+                    // landing. Boiling still runs in the thermal solver.
+                    let falling=y+1<h && matches!(u.cells[i+1].species,
+                        Species::Empty|Species::Gas|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
+                    if !falling && u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
+                        outlet(u,i,y).is_some() {
                         let chance = if u.temperatures[i] >= 25 { 8 }
                             else if u.temperatures[i] >= 15 { 16 }
                             else if light >= 35 { 32 } else { 80 };
@@ -207,12 +225,15 @@ pub fn step(u: &mut Universe) {
                     }
                     // Moisture evaporates from sunlit soil into a free air cell.
                     if light >= 35 && y > 0 && u.cells[i].rb > 0 &&
-                        u.temperatures[i] >= 15 && u.cells[i-1].species == Species::Empty &&
-                        u.rng.gen_range(0..32) == 0 {
-                        u.cells[i].rb -= 1;
-                        u.temperatures[i] -= 1;
-                        u.cells[i-1] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
-                        u.temperatures[i-1] = u.temperatures[i];
+                        u.temperatures[i] >= 15 {
+                        if let Some(j)=outlet(u,i,y) {
+                            if u.rng.gen_range(0..32) == 0 {
+                                u.cells[i].rb -= 1;
+                                u.temperatures[i] -= 1;
+                                u.cells[j] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
+                                u.temperatures[j] = u.temperatures[i];
+                            }
+                        }
                     }
                 },
                 Species::Ice => {
@@ -323,6 +344,52 @@ mod tests {
         assert_eq!(u.climate.precipitation,1);
         assert_eq!(u.climate.snow,1);
         assert_eq!(u.ecology_stats()[25],before);
+    }
+
+    #[test]
+    fn rain_lands_before_evaporating_on_tall_maps() {
+        for h in [300,450] {
+            let mut u=Universe::new(1,h);
+            u.seed_initial_simulation(16);
+            u.cells[0]=Cell{species:Species::Cloud,ra:110,rb:20,clock:0};
+            u.cells[h as usize-1]=cell(Species::Wall);
+            step(&mut u);
+            assert_eq!(u.cells[0].species,Species::Water);
+            for _ in 0..h-2 {u.tick();}
+            assert_eq!(u.cells[h as usize-2].species,Species::Water);
+            assert_eq!(u.ecology_stats()[25],1);
+            for _ in 0..256 {
+                step(&mut u);
+                if count(&u,Species::Steam)>0 {break;}
+            }
+            assert_eq!(count(&u,Species::Steam),1);
+            assert_eq!(u.ecology_stats()[25],1);
+        }
+    }
+
+    #[test]
+    fn evaporation_requires_an_open_outlet_above_the_mat() {
+        for source in [Species::Water,Species::Soil] {
+            let mut u=Universe::new(1,5);
+            u.cells[1]=cell(Species::Fungus);
+            u.cells[2]=cell(Species::Fungus);
+            u.cells[3]=Cell{species:source,ra:6,rb:1,clock:0};
+            u.cells[4]=cell(Species::Wall);
+            assert_eq!(outlet(&u,3,3),Some(0));
+            u.cells[0]=cell(Species::Stone);
+            assert_eq!(outlet(&u,3,3),None);
+            u.cells[0]=super::super::EMPTY_CELL;
+            let total=u.ecology_stats()[25];
+            // Isolate the evaporation path from feeding and transpiration.
+            u.temperatures[1]=0;u.temperatures[2]=0;
+            for _ in 0..512 {
+                step(&mut u);
+                if count(&u,Species::Steam)>0 {break;}
+            }
+            assert_eq!(count(&u,Species::Steam),1);
+            assert_eq!(count(&u,Species::Fungus),2);
+            assert_eq!(u.ecology_stats()[25],total);
+        }
     }
 
     #[test]
