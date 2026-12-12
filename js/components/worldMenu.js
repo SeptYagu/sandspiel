@@ -1,8 +1,27 @@
 import React from "react";
 import { worlds } from "../worlds";
+import { cloudAvailable, mountCloud } from "../cloud-save";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false };
+  cloudStop = null;
+  cloudCancelled = false;
+  cloudSlot = (node) => { this.slotNode = node; };
+  componentDidMount() {
+    // One long-lived mount per menu, and only where /save-api/ really exists.
+    cloudAvailable().then(ok => {
+      if (!ok || this.cloudCancelled) return;
+      this.setState({ cloud: true }, () => {
+        if (this.cloudCancelled || !this.slotNode) return;
+        try { this.cloudStop = mountCloud(this.slotNode); }
+        catch (e) { console.warn("Cloud save panel:", e); }
+      });
+    });
+  }
+  componentWillUnmount() {
+    this.cloudCancelled = true;
+    if (this.cloudStop) { this.cloudStop(); this.cloudStop = null; }
+  }
   async run(fn) {
     if (this.state.busy) return;
     this.setState({ busy: true, error: "" });
@@ -13,8 +32,7 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error } = this.state;
-    const current = storage.current;
+    const { name, size, busy, error } = this.state;    const current = storage.current;
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
@@ -51,6 +69,7 @@ export default class WorldMenu extends React.Component {
                 window.alert(persistent ? t("Persistent browser storage granted.", "浏览器已允许持久存储。") : t("Storage is saved locally, but the browser did not grant eviction protection.", "存档已保存在本地，但浏览器未授予防自动清理权限。"));
               })}>{t("Protect storage", "保护存档")}</button>
             </div>
+            {this.state.cloud && <section className="world-cloud" ref={this.cloudSlot} />}
           </>}
           <p className="world-storage-note">{t("Saved on this browser. Worlds are paused while closed; clearing site data removes saves. Switch worlds before deleting the current one.", "存档保存在此浏览器。关闭后世界暂停；清除网站数据会删除存档。删除当前世界前请先切换。")}</p>
         </section>

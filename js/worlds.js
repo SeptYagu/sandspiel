@@ -12,6 +12,14 @@ const tr = (en, zh) => getLanguage() === "zh" ? zh : en;
 const id = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const writer = id();
 let db, current, universe, stopped = false, busy = false, dirty = false, timer, saveTail = Promise.resolve();
+// Cloud import freezes local saving for the few milliseconds between writing an
+// imported world and reloading it, so an in-flight autosave cannot overwrite
+// what was just imported.
+let frozen = false;
+const savedListeners = new Set();
+function notifySaved(worldId) {
+  for (const fn of savedListeners) { try { fn(worldId); } catch (e) { console.warn("World save listener:", e); } }
+}
 let state = { ready: false, list: [], current: null, status: "loading", error: "" };
 const listeners = new Set();
 function emit(patch) {
@@ -206,7 +214,7 @@ function decodeHeat(encoded, size) {
   return validateHeat(new Int16Array(raw.buffer), size);
 }
 function journal() {
-  if (!current || !universe || stopped || location.hash || (!dirty && window.paused)) return;
+  if (!current || !universe || stopped || frozen || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
     const ok = setLocal(key, JSON.stringify({ format: 5, ...observationSnapshot(universe), revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
@@ -214,10 +222,10 @@ function journal() {
   } catch (e) { fail(e); }
 }
 function save(force = false) {
-  if (!current || !universe || stopped || location.hash) return Promise.resolve();
+  if (!current || !universe || stopped || frozen || location.hash) return Promise.resolve();
   if (!force && !dirty && window.paused) return Promise.resolve();
   const task = saveTail.catch(() => {}).then(async () => {
-    if (stopped || location.hash) return;
+    if (stopped || frozen || location.hash) return;
     const bytes = capture();
     const heat = captureHeat();
     const observation = observationSnapshot(universe);
@@ -229,6 +237,7 @@ function save(force = false) {
       current = await updateSnapshot(current, bytes, heat, current.revision, Date.now(), writer, 5, observation);
       if (getLocal(key) === oldJournal) removeLocal(key);
       emit({ current, status: "saved", error: "" });
+      notifySaved(current.id);
     } catch (e) {
       dirty = true;
       fail(e);
@@ -336,6 +345,7 @@ export const worlds = {
         tx.objectStore("snapshots").delete(worldId);
       });
       removeLocal(RECOVERY + worldId);
+      clearCloudLink(worldId);
       await refresh();
     });
   },
@@ -343,4 +353,171 @@ export const worlds = {
     try { return !!(navigator.storage?.persist && await navigator.storage.persist()); }
     catch { return false; }
   },
+};
+
+// ---------------------------------------------------------------------------
+// Private cloud saves. See deploy/private-cloud-save/README.md: the game owns
+// its IndexedDB schema, the sync layer only ever sees a plain snapshot object.
+// Only committed format-5 worlds (cells + heat + clock + ecology samples) are
+// eligible, and only worlds the game actually saved are announced.
+const CLOUD_LINK = "sandspiel-cloud-link:";
+const CLOUD_FORMAT = 5;
+// Links normally live in localStorage. The map keeps them usable for this
+// session if the browser refuses storage, and a missing link only ever means
+// "ask before overwriting", never "overwrite".
+const cloudLinks = new Map();
+function cloudLink(worldId) {
+  const stored = parse(getLocal(CLOUD_LINK + worldId));
+  if (stored && Number.isInteger(stored.cloudRevision) && Number.isInteger(stored.localRevision)) return stored;
+  return cloudLinks.get(worldId) || null;
+}
+function setCloudLink(worldId, versions) {
+  const value = { cloudRevision: versions.cloudRevision, localRevision: versions.localRevision };
+  cloudLinks.set(worldId, value);
+  setLocal(CLOUD_LINK + worldId, JSON.stringify(value));
+}
+function clearCloudLink(worldId) {
+  cloudLinks.delete(worldId);
+  removeLocal(CLOUD_LINK + worldId);
+}
+function cloudSnapshot(meta, snapshot) {
+  if (!meta || !snapshot || meta.format !== CLOUD_FORMAT || snapshot.format !== CLOUD_FORMAT) return null;
+  const bytes = validate(snapshot.bytes, meta.size);
+  const heat = validateHeat(snapshot.heat, meta.size);
+  const ticks = validTicks(snapshot.ticks) ? snapshot.ticks : 0;
+  return {
+    format: CLOUD_FORMAT,
+    size: meta.size,
+    cells: encode(bytes),
+    heat: encode(new Uint8Array(heat.buffer, heat.byteOffset, heat.length * 2)),
+    ticks,
+    history: cleanHistory(snapshot.history, ticks),
+  };
+}
+async function cloudReadLocal(worldId) {
+  if (!db) return null;
+  // Uploads describe committed state, so finish a pending edit first. Without
+  // the `dirty` guard every sync round would write a fresh revision and the
+  // world would never look unchanged to the sync layer.
+  if (worldId === current?.id && dirty && !stopped && !frozen) await save(true);
+  const meta = await read("worlds", worldId);
+  const snapshot = meta ? await read("snapshots", worldId) : null;
+  const data = cloudSnapshot(meta, snapshot);
+  return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
+}
+function writeImported(meta, bytes, heat, ticks, history, asNew) {
+  return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
+    const store = tx.objectStore("worlds");
+    const snapshots = tx.objectStore("snapshots");
+    if (asNew) {
+      store.add(meta);
+      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history });
+      done(meta);
+      return;
+    }
+    const req = store.get(meta.id);
+    req.onsuccess = () => {
+      const live = req.result;
+      if (!live || live.revision !== meta.revision) {
+        abort(Error(tr("World changed while importing; reload and try again.", "导入期间本机世界已变化，请重新加载后再试。")));
+        return;
+      }
+      const next = { ...live, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
+      store.put(next);
+      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history });
+      done(next);
+    };
+  });
+}
+async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision = null } = {}) {
+  const incoming = remote?.snapshot;
+  if (!incoming || incoming.format !== CLOUD_FORMAT || !supportedSize(incoming.size)) {
+    throw Error(tr("Unsupported cloud save format.", "云端存档格式不受支持。"));
+  }
+  const size = incoming.size;
+  if (!validTicks(incoming.ticks)) throw Error(tr("Cloud save has an invalid clock.", "云端存档的模拟时钟无效。"));
+  const bytes = decode(incoming.cells, size);
+  const heat = decodeHeat(incoming.heat, size);
+  // Species and observation validation stays with the game, as the store says.
+  for (let i = 0; i < bytes.length; i += 4) {
+    if ([Species.Mite, Species.Predator].includes(bytes[i]) &&
+        (bytes[i + 1] > 100 || (bytes[i + 2] & 15) > 4 || (bytes[i + 2] >> 4) > 14)) {
+      throw Error(tr("Cloud save has invalid animals.", "云端存档的动物状态无效。"));
+    }
+  }
+  const ticks = incoming.ticks;
+  const history = cleanHistory(incoming.history, ticks);
+  const base = String(remote.name || "").trim().slice(0, 60) || tr("Cloud world", "云端世界");
+  const now = Date.now();
+  if (asCopy) {
+    const copyName = (base + tr(" (copy)", " · 副本")).slice(0, 60);
+    const meta = { id: id(), name: copyName, size, format: CLOUD_FORMAT, revision: 1, createdAt: now, updatedAt: now, writer };
+    const created = await writeImported(meta, bytes, heat, ticks, history, true);
+    await refresh();
+    return created;
+  }
+  const existing = await read("worlds", remote.id);
+  if (!existing) {
+    if (expectedLocalRevision !== null) {
+      throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
+    }
+    const meta = { id: remote.id, name: base, size, format: CLOUD_FORMAT, revision: 1, createdAt: now, updatedAt: now, writer };
+    const created = await writeImported(meta, bytes, heat, ticks, history, true);
+    await refresh();
+    return created;
+  }
+  if (existing.revision !== expectedLocalRevision) {
+    throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
+  }
+  // The open world is never patched in memory: saving is frozen for the instant
+  // it takes the menu to reload this world from storage.
+  const wasCurrent = existing.id === current?.id;
+  if (wasCurrent) {
+    frozen = true;
+    clearInterval(timer);
+    timer = undefined;
+    setTimeout(() => { if (!stopped) { frozen = false; autoSave(); } }, 8000);
+  }
+  try {
+    const next = await writeImported(existing, bytes, heat, ticks, history, false);
+    if (wasCurrent) { current = next; emit({ current, status: "saved", error: "" }); }
+    await refresh();
+    return next;
+  } catch (e) {
+    if (wasCurrent && !stopped) {
+      frozen = false;
+      timer = setInterval(() => { if (!document.hidden) autoSave(); }, 5000);
+    }
+    throw e;
+  }
+}
+async function cloudOpenLocal(worldId) {
+  const meta = await read("worlds", worldId);
+  if (!meta) throw Error(tr("World not found.", "世界不存在。"));
+  // Reopening the world that is already loaded must go through a real reload,
+  // otherwise the imported bytes would never reach the running simulation.
+  if (meta.id === current?.id) { navigate(meta); return; }
+  await worlds.open(meta.id);
+}
+async function cloudPendingIds() {
+  if (!db) return [];
+  const list = await read("worlds");
+  return list.filter(meta => {
+    const link = cloudLink(meta.id);
+    return link && meta.revision > link.localRevision;
+  }).map(meta => meta.id);
+}
+function onLocalSave(fn) {
+  savedListeners.add(fn);
+  return () => savedListeners.delete(fn);
+}
+export const cloudAdapter = {
+  readLocal: cloudReadLocal,
+  getLink: cloudLink,
+  setLink: setCloudLink,
+  pendingIds: cloudPendingIds,
+  onLocalSave,
+  currentId: () => current?.id,
+  openLocal: cloudOpenLocal,
+  importLocal: cloudImportLocal,
 };

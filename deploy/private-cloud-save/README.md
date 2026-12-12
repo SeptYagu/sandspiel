@@ -19,4 +19,23 @@
 
 进入这个目录运行 `python -m unittest -v` 和 `node test_sync.mjs`。可选浏览器验收：在本目录以 `npm install --prefix test --ignore-scripts playwright @sparticuz/chromium` 准备测试依赖，在同一网络环境里分别运行 `python browser_fixture.py` 和 `node test_browser.mjs`。浏览器测试使用模拟存档和隔离示例密码；不要把测试文件部署到小棒。
 
+## 游戏内接入
+
+世界菜单每次打开先请求 `/save-api/session`；只有该地址真的由本服务回答（200 且为 JSON），菜单底部才出现「云存档」区。没有反代的静态站、以及未登录的访客，看到的仍然只有浏览器存档，不会出现一个永远登不进去的表单。
+
+- `js/cloud-save.js`：可用性探测与面板挂载（一次菜单一个长期实例，关闭菜单即卸载）。
+- `js/components/worldMenu.js`：在世界菜单内提供挂载容器。
+- `js/worlds.js` 的 `cloudAdapter`：实现 `readLocal`、`getLink/setLink`、`pendingIds`、`onLocalSave`、`currentId/openLocal`、`importLocal`。只接受 format 5；导入前校验物种、动物寄存器、温度、时钟与观测样本，然后在一个 IndexedDB 事务里原子写入；正在打开的世界不会被热覆盖，而是先冻结保存、写入后整页重载。
+
+游戏级验收（需先 `pnpm run build`）：
+
+```sh
+npm install --prefix test --ignore-scripts playwright && npx playwright install chromium
+node test_game.mjs        # 自带 Node 同源前端 + 代理，并拉起 game_service.py
+```
+
+覆盖：菜单出现云存档区、登录、上传当前世界、本机有改动时拒绝覆盖、另存云端副本、另一浏览器恢复（细胞/温度/时钟一致）、退出后会话失效、未登录看不到列表。`game_service.py` 只用于本机，使用临时目录里的隔离密码。
+
+一次登录要做 600k 次 PBKDF2：本机约 0.6 秒，软件渲染的无头浏览器下实测 2 秒以上；小棒这类 ARM 设备会更慢。这是每次新登录的一次性开销，期间面板显示「正在检查登录状态」。如果嫌慢，只能调低 `service.py` 的 `ITERATIONS`，属于安全强度取舍，不要顺手改。
+
 本分支只交付接入候选，不默认启用或替换当前沙盒。未改动游戏模拟、主线和发布配置。

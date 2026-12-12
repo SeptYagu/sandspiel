@@ -16,6 +16,10 @@ export function mountCloudPanel(host, adapter) {
   root.append(create('h3','云存档'), status, details);
   host.append(root);
   let closed = false, authenticated = false, busy = false, timer, inProgress;
+  // The mount-time session check is only a first guess. If the user signs in
+  // before it answers (slow link, password manager), its stale "not logged in"
+  // result must not replace the world list with the login form again.
+  let userActed = false;
   const pending = new Set();
   const setStatus = message => { if (!closed) status.textContent = message; };
   function error(err) {
@@ -25,6 +29,7 @@ export function mountCloudPanel(host, adapter) {
   async function action(task) {
     if (busy || closed) return;
     busy = true;
+    userActed = true;
     try { return await task(); } catch (e) { error(e); }
     finally { busy = false; }
   }
@@ -88,10 +93,14 @@ export function mountCloudPanel(host, adapter) {
     if(!inProgress)void flush();
   }
   api.session().then(r=>{
-    if(closed)return;
+    if(closed||userActed)return;
     if(r.authenticated)return showWorlds();
     showLogin();setStatus('登录后可同步自己的世界。');
-  }).catch(error);
+  }).catch(e=>{
+    // Offline or a broken proxy: still offer the form so the user can retry.
+    error(e);
+    if(!closed&&!userActed)showLogin();
+  });
   async function flush() {
     if (closed||inProgress||!authenticated||navigator.onLine===false)return;
     inProgress=(async()=>{
