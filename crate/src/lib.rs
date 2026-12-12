@@ -123,6 +123,8 @@ pub struct Universe {
     climate: weather::Climate,
     rooted_plants: Vec<bool>,
     root_queue: Vec<usize>,
+    #[cfg(test)]
+    test_animal_cost_stride: u32,
 }
 
 pub struct SandApi<'a> {
@@ -662,6 +664,8 @@ impl Universe {
             climate: weather::Climate::new(width as usize, height as usize),
             rooted_plants: Vec::new(),
             root_queue: Vec::new(),
+            #[cfg(test)]
+            test_animal_cost_stride:1,
         }
     }
 }

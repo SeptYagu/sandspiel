@@ -104,6 +104,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if t < -8 || t>55 || ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i);return;}
     let cost=if t<5||t>40{5}else if water(c.rb)>0{2}else{3};
     let cost=cost+if matches!(stage,Stage::Old){1}else{0};
+    // Production retains the proven timing while the experiment varies only
+    // recurring energy charge; drinking, movement, reproduction and food
+    // supply keep their original schedule and rules.
+    #[cfg(test)]
+    let cost=if (u.simulation_ticks/8)%u.test_animal_cost_stride.max(1)==0{cost}else{0};
+
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {die(u,i);return;}
     let offset=u.rng.gen_range(0..8);

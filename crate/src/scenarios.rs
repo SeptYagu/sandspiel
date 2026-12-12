@@ -175,9 +175,10 @@ mod tests {
         const W:usize=40;
         const H:usize=26;
         for seed in [16u32,73,191] {
-            for wet in [0u8,2,6] {
+            for (wet,stride) in [(0u8,1),(2,1),(6,1),(6,2),(6,4)] {
                 let mut s=Scenario::new(W,H);
                 s.u.seed_initial_simulation(seed);
+                s.u.test_animal_cost_stride=stride;
                 for x in 0..W {s.set(x,H-1,Species::Wall);}
                 s.soil(0,19,W,H-1,wet,7);
                 for x in [4,8,12,16,20,24,28,32,36] {s.set(x,18,Species::Seed);}
@@ -190,16 +191,20 @@ mod tests {
                 s.set(37,18,Species::Predator);
                 let baseline=s.u.ecology_stats();
                 let mut series=Vec::new();
-                for day in 1..=4 {
-                    s.run(super::super::climate::DAY_TICKS);
+                let mut early_fauna=Vec::new();
+                for quarter in 1..=16 {
+                    s.run(super::super::climate::DAY_TICKS/4);
                     let current=s.u.ecology_stats();
                     assert_eq!(baseline[25..=26],current[25..=26],
-                        "material ledger diverged, seed {seed}, water {wet}, day {day}");
-                    series.push([Species::Plant,Species::Seed,Species::Fungus,Species::Mite,Species::Predator]
-                        .map(|species|s.count(species)));
+                        "material ledger diverged, seed {seed}, water {wet}, stride {stride}, quarter {quarter}");
+                    if quarter<=4 {early_fauna.push([s.count(Species::Mite),s.count(Species::Predator)]);}
+                    if quarter%4==0 {
+                        series.push([Species::Plant,Species::Seed,Species::Fungus,Species::Mite,Species::Predator]
+                            .map(|species|s.count(species)));
+                    }
                 }
                 if wet==0 {assert!(series.iter().all(|row|row[0]==0),"plants grew without a water source");}
-                println!("CALIBRATE seed={seed} soil_water={wet} state=[plant,seed,fungus,mite,predator] {series:?}");
+                println!("CALIBRATE seed={seed} soil_water={wet} energy_charge_stride={stride} state=[plant,seed,fungus,mite,predator] {series:?} day1_quarters={early_fauna:?}");
             }
         }
     }
