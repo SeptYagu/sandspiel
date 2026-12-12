@@ -88,7 +88,7 @@ function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = i
     done(meta);
   });
 }
-function updateSnapshot(meta, bytes, expected = meta.revision, updatedAt = Date.now(), owner = writer) {
+function updateSnapshot(meta, bytes, heat = null, expected = meta.revision, updatedAt = Date.now(), owner = writer) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const req = store.get(meta.id);
@@ -98,9 +98,9 @@ function updateSnapshot(meta, bytes, expected = meta.revision, updatedAt = Date.
         abort(Error(tr("World changed in another tab; reload before saving.", "此世界已在其他标签页修改，请重新加载后再保存。")));
         return;
       }
-      const next = { ...live, revision: live.revision + 1, updatedAt, writer: owner };
+      const next = { ...live, format: heat ? 2 : 1, revision: live.revision + 1, updatedAt, writer: owner };
       store.put(next);
-      tx.objectStore("snapshots").put({ id: meta.id, format: 1, bytes });
+      tx.objectStore("snapshots").put({ id: meta.id, format: heat ? 2 : 1, bytes, heat });
       done(next);
     };
   });
@@ -135,7 +135,9 @@ async function recover(meta) {
   // by the same tab. Never overwrite a newer change from another tab.
   if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
     const bytes = decode(journal.cells, meta.size);
-    meta = await updateSnapshot(meta, bytes, meta.revision, journal.at, journal.writer);
+    const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
+    if (meta.format === 2 && !heat) throw Error("Recovery snapshot missing thermal state");
+    meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer);
   }
   if (getLocal(key) === raw) removeLocal(key);
   return meta;
@@ -157,7 +159,8 @@ export async function prepareWorld(requestedSize) {
     }
     meta = await recover(meta);
     const snapshot = await read("snapshots", meta.id);
-    if (meta.format !== 1 || snapshot?.format !== 1) throw Error("Unsupported or missing world snapshot");
+    if (![1, 2].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+    if (snapshot.format === 2) validateHeat(snapshot.heat, meta.size);
     validate(snapshot.bytes, meta.size);
     current = meta;
     setLocal(ACTIVE, meta.id);
@@ -169,7 +172,7 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes };
+    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat };
   } catch (e) {
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
@@ -178,11 +181,23 @@ export async function prepareWorld(requestedSize) {
 }
 function view() { return new Uint8Array(wasm.memory.buffer, universe.cells(), current.size * current.size * 4); }
 function capture() { return new Uint8Array(view()); }
+function heatView() { return new Int16Array(wasm.memory.buffer, universe.temperatures(), current.size * current.size); }
+function captureHeat() { return new Int16Array(heatView()); }
+function validateHeat(heat, size) {
+  if (!(heat instanceof Int16Array) || heat.length !== size*size || heat.some(t=>t < -100 || t > 1400)) throw Error("Invalid thermal snapshot");
+  return heat;
+}
+function decodeHeat(encoded, size) {
+  if (typeof encoded !== "string" || encoded.length > 1e6) throw Error("Invalid thermal encoding");
+  const raw = Uint8Array.from(atob(encoded), c=>c.charCodeAt(0));
+  if (raw.length !== size*size*2) throw Error("Invalid thermal snapshot length");
+  return validateHeat(new Int16Array(raw.buffer), size);
+}
 function journal() {
   if (!current || !universe || stopped || location.hash || (!dirty && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
-    const ok = setLocal(key, JSON.stringify({ revision: current.revision, writer, at: Date.now(), cells: encode(capture()) }));
+    const ok = setLocal(key, JSON.stringify({ revision: current.revision, writer, at: Date.now(), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -192,12 +207,13 @@ function save(force = false) {
   const task = saveTail.catch(() => {}).then(async () => {
     if (stopped || location.hash) return;
     const bytes = capture();
+    const heat = captureHeat();
     dirty = false;
     const key = RECOVERY + current.id;
     const oldJournal = getLocal(key);
     emit({ status: "saving", error: "" });
     try {
-      current = await updateSnapshot(current, bytes);
+      current = await updateSnapshot(current, bytes, heat);
       if (getLocal(key) === oldJournal) removeLocal(key);
       emit({ current, status: "saved", error: "" });
     } catch (e) {
@@ -217,6 +233,8 @@ export function attachWorld(u, snapshot) {
   const dest = view();
   dest.set(snapshot.bytes);
   for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
+  if (snapshot.heat) heatView().set(snapshot.heat);
+  else u.initialize_temperatures();
   u.flush_undos();
   u.push_undo();
   window.stopboot = true;
