@@ -168,12 +168,29 @@ mod tests {
         assert_eq!(u.cells[0].species,Species::Soil);
         assert_eq!(u.cells[0].ra,HUMUS_FERTILITY);
         assert_eq!(water_total(&u),1);
-        u.cells[2]=cell(Species::Soil,2,1);
-        u.cells[0].rb=1;
-        let total=u.cells[0].ra+u.cells[2].ra;
-        step(&mut u);
-        assert_eq!(u.cells[0].ra+u.cells[2].ra,total);
-        assert!(u.cells[2].ra>2);
+        // Isolate horizontal nutrient exchange from vertical drainage.
+        let mut wet=Universe::new(2,1);
+        wet.cells[0]=cell(Species::Soil,HUMUS_FERTILITY,1);
+        wet.cells[1]=cell(Species::Soil,2,1);
+        let total=wet.cells[0].ra+wet.cells[1].ra;
+        step(&mut wet);
+        assert_eq!(wet.cells[0].ra+wet.cells[1].ra,total);
+        assert_eq!(wet.cells[1].ra,3);
+        assert_eq!(water_total(&wet),2);
+    }
+
+    #[test]
+    fn exposed_wet_soil_returns_water_to_atmosphere() {
+        let mut u=Universe::new(1,2);
+        u.cells[1]=cell(Species::Soil,4,4);
+        let total=water_total(&u);
+        for _ in 0..1000 {
+            super::super::climate::step(&mut u);
+            assert_eq!(water_total(&u),total);
+            if u.cells[0].species==Species::Steam { break; }
+        }
+        assert_eq!(u.cells[0].species,Species::Steam);
+        assert_eq!(u.cells[1].rb,3);
     }
 
     #[test]
