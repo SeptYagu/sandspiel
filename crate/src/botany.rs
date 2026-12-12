@@ -11,7 +11,7 @@ pub const MAX_RESERVE:u8=14;
 // Shared growth thresholds: the ecology step and the panel diagnosis must use
 // the same numbers, otherwise the advice shown to the player can be wrong.
 pub const LIGHT_MIN:u8=35;
-pub const DEPLETED_PHOTO_GAIN:u8=36;
+pub const SHOOT_GROWTH_RESERVE:(u8,u8)=(76,1);
 pub const TEMP_MIN:i16=5;
 pub const TEMP_MAX:i16=40;
 pub fn water(p:u8)->u8 {p&15}
@@ -215,14 +215,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             if suitable&&light>=LIGHT_MIN&&e<=76 {
                 if a>0 {
                     if let Some(j)=vent {
-                        #[cfg(not(test))]
-                        let recovery=DEPLETED_PHOTO_GAIN;
-                        #[cfg(test)]
-                        let recovery=u.test_photo_low_gain;
-                        // A depleted leaf uses the same real water droplet
-                        // more effectively; dry or shaded tissue gets no gain.
-                        let gain=if e<=60 {recovery}else{24};
-                        a-=1;e=(e+gain).min(100);
+                        a-=1;e=(e+24).min(100);
                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     } else {
@@ -235,7 +228,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i);return;}
-            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..6)==0 {
+            #[cfg(not(test))]
+            let (min_energy,min_water)=SHOOT_GROWTH_RESERVE;
+            #[cfg(test)]
+            let (min_energy,min_water)=u.test_shoot_growth_reserve;
+            // Vegetative growth should not spend a weak plant's remaining
+            // energy or put out a shoot without a drink to start it.
+            if suitable&&light>=LIGHT_MIN&&e>=min_energy&&a>=min_water&&n>0&&u.rng.gen_range(0..6)==0 {
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
                 if let Some(j)=target {

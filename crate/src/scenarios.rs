@@ -556,10 +556,10 @@ mod tests {
         let day=super::super::climate::DAY_TICKS;
         let mut final_counts=[0usize;3];
         for seed in [16u32,73,191] {
-            for (arm,gain) in [24u8,36,42].iter().copied().enumerate() {
+            for (arm,reserve) in [(65u8,0u8),(76,1),(78,2)].iter().copied().enumerate() {
                 let mut s=planting_bed(15,8);
                 s.u.seed_initial_simulation(seed);
-                s.u.test_photo_low_gain=gain;
+                s.u.test_shoot_growth_reserve=reserve;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut samples=Vec::new();
                 for _ in 0..3 {
@@ -570,10 +570,10 @@ mod tests {
                     assert_eq!(s.u.ecology_stats()[25..=26],ledger);
                 }
                 final_counts[arm]+=samples[2][1];
-                println!("WATER_RECOVERY seed={} gain={} grass {:?}",seed,gain,samples);
+                println!("WATER_RECOVERY seed={} reserve={:?} grass {:?}",seed,reserve,samples);
             }
         }
-        assert!(final_counts[1]>final_counts[0],"no three-day gain for 36: {:?}",final_counts);
+        assert!(final_counts[1]>final_counts[0],"no third-day vigor gain on the default reserve: {:?}",final_counts);
     }
 
     /// Ordinary watering establishes a meadow that survives several days and

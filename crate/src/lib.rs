@@ -131,7 +131,7 @@ pub struct Universe {
     #[cfg(test)]
     test_plant_day_cost_stride: usize,
     #[cfg(test)]
-    test_photo_low_gain: u8,
+    test_shoot_growth_reserve: (u8,u8),
     #[cfg(test)]
     test_predator_sight: i32,
     #[cfg(test)]
@@ -685,7 +685,7 @@ impl Universe {
             #[cfg(test)]
             test_plant_day_cost_stride:1,
             #[cfg(test)]
-            test_photo_low_gain:botany::DEPLETED_PHOTO_GAIN,
+            test_shoot_growth_reserve:botany::SHOOT_GROWTH_RESERVE,
             #[cfg(test)]
             test_predator_sight:7,
             #[cfg(test)]
