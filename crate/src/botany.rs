@@ -200,10 +200,15 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             let (stride,rest)=(2,true);
             #[cfg(test)]
             let (stride,rest)=(u.test_plant_day_cost_stride.max(1),u.test_grass_rest);
-            let resting=rest&&suitable&&c.ra<=40&&a==0;
+            // Reduce upkeep while there is a real water source. A dry
+            // plant cannot remain green indefinitely on the recovery clock.
+            let recoverable=a>=2||((lit||c.ra<=40)&&ns.iter().flatten().any(|&j|
+                (u.cells[j].species==Species::Soil&&u.cells[j].rb>=3&&u.temperatures[j]>0)||
+                u.cells[j].species==Species::Water));
+            let resting=rest&&suitable&&c.ra<=40&&recoverable;
             let maintenance=if resting {
                 if phase%48==0{1}else{0}
-            } else if lit&&suitable&&phase%stride!=0 {0}else{maintenance};
+            } else if lit&&suitable&&recoverable&&phase%stride!=0 {0}else{maintenance};
 
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
