@@ -28,6 +28,7 @@ export function installDraft(universe) {
         if (!valid.has(data.charCodeAt(i))) throw Error("Invalid draft species");
       }
       for (let i = 0; i < data.length; i++) dest[i] = i % 4 === 3 ? 0 : data.charCodeAt(i);
+      universe.initialize_temperatures();
       universe.flush_undos();
       universe.push_undo();
       edited = true;
