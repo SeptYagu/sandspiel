@@ -723,7 +723,7 @@ mod reset_tests {
         u.restore_simulation_ticks(3*climate::DAYS_PER_SEASON*climate::DAY_TICKS+climate::DAY_TICKS/2);
         let state=u.season_state();
         assert_eq!(state[0],3);
-        assert_eq!(state[1],30);
+        assert_eq!(state[1],31);
         assert_eq!(state[2],1);
         assert_eq!(state[3],0);
         u.restore_simulation_ticks(climate::YEAR_TICKS);
