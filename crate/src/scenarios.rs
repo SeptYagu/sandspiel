@@ -583,19 +583,28 @@ mod tests {
     fn generous_ecology_paired_samples() {
         let day=super::super::climate::DAY_TICKS;
         let mut totals=[[[0usize;6];3];2];
+        let mut stress=[[0usize;2];2];
         for seed in [16u32,73,191] {
             for generous in [false,true] {
                 let mut meadow=planting_bed(15,8);
                 let mut floor=forest_floor(6,8);
                 let mut grove=Scenario::new(40,25);
                 let mut animals=Scenario::new(40,26);
-                for case in [&mut meadow,&mut floor,&mut grove,&mut animals] {
+                // A second grove loses direct light before its third day.
+                // The isolated predator has its usual reserves, but no prey.
+                let mut shaded=Scenario::new(40,25);
+                let mut fasting=Scenario::new(16,12);
+                for case in [&mut meadow,&mut floor,&mut grove,&mut animals,&mut shaded,&mut fasting] {
                     case.u.seed_initial_simulation(seed);
                     case.u.test_generous_ecology=generous;
                 }
-                grove.soil(0,17,40,24,5,8);
-                for x in 0..40 {grove.set(x,24,Species::Wall);}
-                for x in [6,16,26,36] {grove.set(x,16,Species::TreeSeed);}
+                for case in [&mut grove,&mut shaded] {
+                    case.soil(0,17,40,24,5,8);
+                    for x in 0..40 {case.set(x,24,Species::Wall);}
+                    for x in [6,16,26,36] {case.set(x,16,Species::TreeSeed);}
+                }
+                for x in 0..16 {fasting.set(x,11,Species::Wall);}
+                fasting.set(8,10,Species::Predator);
                 animals.soil(0,19,40,25,6,7);
                 for x in 0..40{animals.set(x,25,Species::Wall);}
                 for x in 3..36 {
@@ -623,14 +632,47 @@ mod tests {
                         floor.count(Species::Fungus),grove.count(Species::TreeLeaf),
                         animals.count(Species::Mite),animals.count(Species::Predator)]);
                 }
+                let arm=generous as usize;
+                let food_ledger=fasting.u.ecology_stats()[25..=26].to_vec();
+                fasting.run(day);
+                assert_eq!(fasting.u.ecology_stats()[25..=26],food_ledger);
+                let survivors=fasting.count(Species::Predator);
+                fasting.run(day);
+                assert_eq!(fasting.count(Species::Predator),0,"fasting must eventually exhaust reserves");
+                assert_eq!(fasting.u.ecology_stats()[25..=26],food_ledger);
+
+                // Pause incoming sunlight without overwriting water in the sky.
+                let cutoff=day*7/4;
+                shaded.run(cutoff);
+                assert!(shaded.count(Species::TreeLeaf)>0);
+                for _ in 0..(3*day-cutoff) {
+                    for x in 0..40 {
+                        let i=shaded.idx(x,0);
+                        if shaded.u.cells[i].species==Species::Empty {shaded.set(x,0,Species::Wall);}
+                    }
+                    shaded.run(1);
+                }
+                assert_eq!(shaded.u.ecology_stats()[25..=26],ledgers[2]);
+                let leaves=shaded.count(Species::TreeLeaf);
+                stress[arm][0]+=leaves;
+                stress[arm][1]+=survivors;
+                println!("PROFILE_STRESS seed={seed} generous={generous} shaded_leaves_d3={leaves} fasting_predator_d1={survivors}");
                 for d in 0..3 {for k in 0..6 {totals[generous as usize][d][k]+=counts[d][k];}}
                 println!("PLAYABLE_PROFILE seed={} generous={} [grass,seed,fungus,tree_leaf,mite,predator] {:?}",seed,generous,counts);
             }
         }
-        for k in [0,1,2,3,4] {
+        // After correcting partial-block wind both profiles fill all 4 crowns
+        // (13 leaves per tree) and keep every founder predator on day one.
+        // Require that ceiling AND a strict advantage under resource stress.
+        for arm in 0..2 {
+            assert_eq!(totals[arm][2][3],3*4*13,"lost full crowns: {:?}",totals);
+            assert_eq!(totals[arm][0][5],3,"lost first-day predators: {:?}",totals);
+        }
+        assert!(stress[1][0]>stress[0][0],"day-three shaded crowns did not improve: {:?}",stress);
+        assert!(stress[1][1]>stress[0][1],"first-day fasting survival did not improve: {:?}",stress);
+        for k in [0,1,2,4] {
             assert!(totals[1][2][k]>totals[0][2][k],"day-three profile item {} did not improve: {:?}",k,totals);
         }
-        assert!(totals[1][0][5]>totals[0][0][5],"first-day predator survival did not improve: {:?}",totals);
     }
 
     /// Check playable survival separately from the seed-phenology fixture.
