@@ -1,7 +1,7 @@
 // Descriptions reflect current Sandspiel behavior, not planned ecological rules.
 export const elementInfo = {
   Sand: { zh: "沙", category: "Environment", description: "Falls under gravity and sinks in water.", detail: "受重力下落，形成沙堆，在水中下沉。" },
-  Water: { zh: "水", category: "Environment", description: "Flows downhill, freezes at -2°C, boils at 100°C. Sunlit surfaces evaporate even below boiling.", detail: "向低处流动；−2°C结冰，100°C汽化。受日照的水面也能低温蒸发。" },
+  Water: { zh: "水", category: "Environment", description: "Flows downhill, freezes at -2°C, boils at 100°C. Warm surfaces can evaporate even at night.", detail: "向低处流动，−2°C 结冰，100°C 汽化。有气体出口时，温暖的水面夜间也能蒸发。" },
   Stone: { zh: "岩石", category: "Environment", description: "Forms arches and breaks into sand under high pressure.", detail: "可形成拱状结构，受到较大压力时碎成沙。" },
   Ice: { zh: "冰", category: "Environment", description: "Falls through air, floats on water and melts at 2°C.", detail: "无支撑时下落，漂浮在水面，达到 2°C 融化。" },
   Gas: { zh: "气体", category: "Environment", description: "A mobile, highly flammable gas.", detail: "易流动、可燃的气体。" },
@@ -13,7 +13,7 @@ export const elementInfo = {
   TreeStem: { zh: "树干", category: "Life", description: "Connects roots to the crown and moves resources.", detail: "连接树根和树冠，输送储备。"},
   TreeLeaf: { zh: "树叶", category: "Life", description: "Uses sunlight and absorbed water to feed the tree.", detail: "用光照和吸收的水为树体提供能量。"},
   Seed: { zh: "种子", category: "Life", description: "Sprouts on moist, fertile soil or litter at 3–42°C. No light needed to germinate. Shoots cross up to 3 layers of thawed soil, litter or water.", detail: "在湿润肥沃的土或有机质上，3–42°C 时无光也能萌发。可穿过最多 3 层未冻结的土、有机质或水出苗。" },
-  Mite: { zh: "螨虫", category: "Life", description: "Grazes plants and seeds, drinks water, escapes predators, reproduces when well fed and dies without food.", detail: "取食植物和种子，饮水，躲避捕食者；资源充足时繁殖，饥饿时死亡并形成有机质。" },
+  Mite: { zh: "螨虫", category: "Life", description: "Grazes grass, tree leaves, seeds and fungi. Drinks from water or damp soil. Reproduces when well fed and flees predators.", detail: "取食草、树叶、种子和真菌，从水或解冻的湿土中饮水。躲避捕食者，资源充足时繁殖。" },
   Predator: { zh: "捕食者", category: "Life", description: "Hunts mites nearby, consumes their resources, reproduces when well fed, and dies without prey.", detail: "追踪并捕食附近螨虫，获取其资源；食物充足时繁殖，猎物不足则衰弱死亡。" },
   Fire: { zh: "火", category: "Environment", description: "Ignites combustible neighbors and creates rising flow.", detail: "引燃附近可燃物，并产生上升气流。" },
   Lava: { zh: "熔岩", category: "Environment", description: "Hot liquid rock; transfers heat and solidifies at 700°C.", detail: "向周围传热，冷却至700°C凝固成岩石。" },

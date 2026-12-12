@@ -165,6 +165,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
             }
         }
     } else if (2..=45).contains(&t) &&
+        !d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf) &&
         super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
         // Emergence consumes this stem's growth opportunity.
     } else if (2..=45).contains(&t)&&a>0&&n>0 {
@@ -179,8 +180,12 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         // Prefer a small crown near the stem. Leave the central vertical
         // edge open until the trunk reaches the prototype's bounded height.
         let height=((y+1)..h).take_while(|yy|u.cells[x*h+yy].species==Species::TreeStem).count();
-        let options=if !have_leaf || height>=5 {
+        // A passing vapor parcel must not force the first leaf to
+        // replace the leading bud and permanently truncate the trunk.
+        let options=if height>=5 {
             [(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf),(d[3],Species::TreeLeaf)]
+        }else if !have_leaf {
+            [(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf),(None,Species::TreeLeaf)]
         }else{
             [(d[3],Species::TreeStem),(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf)]
         };

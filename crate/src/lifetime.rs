@@ -51,7 +51,10 @@ pub struct Trial {
 }
 
 impl Trial {
-    fn start(u: &mut Universe, no_expiry: bool) {
+    pub(super) fn surviving_founders(&self,s:Species)->usize {
+        self.records.iter().filter(|a|a.parent.is_none() && a.species==s && a.finish.is_none()).count()
+    }
+    pub(super) fn start(u: &mut Universe, no_expiry: bool) {
         assert!(u.life_trial.is_none());
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
@@ -160,6 +163,14 @@ pub(super) fn grow(u:&mut Universe,i:usize,j:usize,role:Species,independent:bool
     if let Some(t)=&mut u.life_trial {
         if independent {t.offspring(i,j,role,u.simulation_ticks);}
         else {t.attach(t.positions[i].expect("missing tissue parent"),j,role);}
+    }
+}
+
+pub(super) fn seed_head(u:&mut Universe,i:usize) {
+    if let Some(t)=&mut u.life_trial {
+        let parent=t.positions[i].expect("seed head without plant");
+        t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::SeedSet);
+        t.register(i,Seed,u.simulation_ticks,Some(parent));
     }
 }
 

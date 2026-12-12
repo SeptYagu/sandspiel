@@ -11,6 +11,7 @@ pub enum Outcome {
     #[cfg(test)] Eaten,
     #[cfg(test)] Overwritten,
     #[cfg(test)] Germinated,
+    #[cfg(test)] SeedSet,
 }
 
 pub const TICKS_PER_PHASE:u32=super::climate::DAY_TICKS/8;

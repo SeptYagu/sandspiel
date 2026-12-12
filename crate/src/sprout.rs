@@ -43,7 +43,7 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
     if m==0 {*n-=1;} else {m-=1;}
     if w==0 {*a-=1;w=1;}
     let role=if u.cells[i].species==Plant {Plant}
-        else if y>1 && cover(u.cells[j-1].species) {TreeStem}
+        else if (y>1 && cover(u.cells[j-1].species)) || space.is_some() {TreeStem}
         else {TreeLeaf};
     #[cfg(test)]
     super::lifetime::grow(u,i,j,role,false);

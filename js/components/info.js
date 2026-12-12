@@ -87,7 +87,7 @@ const Info = () => {
       <h4>Sand </h4>
       Sinks in water.
       <h4>Water </h4>
-      Flows downhill, freezes at −2°C, boils at 100°C; exposed sunlit surfaces also evaporate.
+      Flows downhill, freezes at −2°C and boils at 100°C. Warm water can evaporate at night through an open air path.
       <h4>Stone </h4>
       Forms arches, turns into sand under pressure.
       <h4>Ice </h4>
@@ -97,15 +97,15 @@ const Info = () => {
       <h4>Cloner </h4>
       Copies the first element it touches. 
       <h4>Mite </h4>
-      Eats wood and plant, but loves dust! Slides on ice..
+      Grazes grass, tree leaves, seeds and fungi. It drinks from water or thawed damp soil and flees predators.
       <h4>Wood </h4>
-      Sturdy, but biodegradable.
+      Porous wood decomposes when colonized by moist fungi.
       <h4>Plant </h4>
-      Thrives in wet enviroments.
+      Needs light, moisture, nutrients and contact with rooted tissue.
       <h4>Fungus </h4>
       Decomposes damp litter and wood. Water and vapor pass through. Each layer blocks 1% of incoming light.
       <h4>Seed </h4>
-      Settles through loose fungus and sprouts in light on moist fertile soil.
+      Sprouts even in darkness on moist, fertile soil or litter. Tree seeds need soil. Both can emerge through up to three layers of thawed soil, litter or water.
       <h4>Fire </h4>
       Hot!
       <h4>Lava </h4>
@@ -121,7 +121,7 @@ const Info = () => {
       <h4>Animal food chain</h4>
       Mites graze plants and seeds; predators hunt mites. Both need food and water, reproduce from reserves, and become litter when they die.
       <h4>Plant ecology</h4>
-      Seeds germinate on moist fertile soil. Plants grow with light, temperature, water and nutrients; transpiration returns water to the atmosphere. Dead plants become organic matter, and fungi accelerate decomposition.
+      Each layer of living tissue, litter or wood transmits 99% of incoming light. Water and gases can pass through these layers. Shoots spend stored reserves to emerge. Photosynthesis needs light and water. Dead plants become organic matter, and fungi accelerate decomposition.
       <h4>Heat, Cool and Ecology data</h4>
       Modify temperature with brushes. The Ecology data panel shows live contours for temperature, light and soil, plant and animal resources.
       <h4>Acid </h4>

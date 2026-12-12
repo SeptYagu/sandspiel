@@ -219,16 +219,20 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     _=>false
                 };
                 if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
+                    // Loaded seeds may already carry the maximum legal
+                    // reserves. Leave any excess in the bed.
+                    let dw=u8::from(water(c.rb)<MAX_WATER);
+                    let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
                     if u.cells[j].species==Species::Soil {
-                        u.cells[j].rb-=1;u.cells[j].ra-=1;
+                        u.cells[j].rb-=dw;u.cells[j].ra-=dn;
                     } else {
                         let p=u.cells[j].ra;
-                        u.cells[j].ra=pack(water(p)-1,nutrient(p)-1);
+                        u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
                     }
                     #[cfg(test)]
                     super::lifetime::germinate(u,i,None);
                     lifecycle::born(u,i);
-                    u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+1,nutrient(c.rb)+1),u.generation.wrapping_add(1));
+                    u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
                 }
             }
         },
@@ -290,7 +294,20 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             if e==0 {die(u,i,Outcome::Exhausted);return;}
-            if suitable && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+            // A ripe terminal shoot can set seed in place. Waiting for an
+            // empty neighboring cell AND spare minerals prevented dense
+            // meadows from ever renewing. Leave the stalk rooted below.
+            if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
+                u.cells[i+1].species==Species::Plant &&
+                matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
+                (phase+x*13)%(if generous {96}else{192})==0 {
+                #[cfg(test)]
+                super::lifetime::seed_head(u,i);
+                lifecycle::born(u,i);
+                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                return;
+            }
+            if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
             }
             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
@@ -600,7 +617,8 @@ mod tests {    use super::*;
             u.cells[2]=new_cell(Species::Fungus,100,pack(3,4),0);
             // The only vacant neighbor is the final cell of the map.
             step_cell(&mut u,1,0,0);
-            assert_eq!(u.cells[3].species,Species::Empty);
+            // An open gas outlet may receive vapor, never unsupported tissue.
+            assert!(matches!(u.cells[3].species,Species::Empty|Species::Steam));
             u.cells[3]=new_cell(Species::Organic,pack(1,4),0,0);
             u.temperatures[3]=0;
             assert!(!fungus_water_source(&u,3));
@@ -708,6 +726,45 @@ mod tests {    use super::*;
         assert_eq!(u.cells[i].species,Species::Organic);
         assert_eq!(totals(&u),before);
     }
+    #[test]
+    fn a_mature_crowded_shoot_can_set_seed_without_spare_minerals() {
+        let mut u=Universe::new(1,4);
+        u.cells[1]=new_cell(Species::Plant,40,pack(2,0),0);
+        u.cells[2]=new_cell(Species::Plant,50,0,0);
+        u.cells[3]=new_cell(Species::Soil,0,1,0);
+        lifecycle::born(&mut u,1);
+        lifecycle::born(&mut u,2);
+        let parent=u.birth[2];
+        u.restore_simulation_ticks(96*8*7);
+        let before=totals(&u);
+        step_cell(&mut u,0,1,100);
+        assert_eq!(u.cells[1].species,Species::Seed);
+        assert_eq!(u.cells[2].species,Species::Plant);
+        assert_eq!(u.birth[2],parent);
+        assert_eq!(u.birth[1],lifecycle::stamp(u.simulation_ticks));
+        assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn a_full_seed_never_overdraws_its_bed_or_breaks_snapshot_limits() {
+        for bed in [Species::Organic,Species::Soil] {
+            for (w,n) in [(6,14),(5,14),(6,13)] {
+                let mut u=Universe::new(1,2);
+                u.cells[0]=new_cell(Species::Seed,30,pack(w,n),0);
+                u.cells[1]=if bed==Species::Soil {new_cell(bed,6,4,0)}
+                    else {new_cell(bed,pack(4,6),0,0)};
+                let before=totals(&u);
+                for _ in 0..128 {
+                    step_cell(&mut u,0,0,0);
+                    if u.cells[0].species==Species::Plant {break;}
+                }
+                assert_eq!(u.cells[0].species,Species::Plant);
+                assert_eq!(u.cells[0].rb,pack(MAX_WATER,MAX_RESERVE));
+                assert_eq!(totals(&u),before);
+            }
+        }
+    }
+
     #[test]
     fn germination_requires_moist_fertile_ground_even_in_darkness(){
         let mut u=Universe::new(3,4);

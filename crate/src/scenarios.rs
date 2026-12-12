@@ -764,6 +764,7 @@ mod tests {
                 }
                 for x in [13,19,25,31] {animals.set(x,17,Species::Mite);}
                 animals.set(37,18,Species::Predator);
+                super::super::lifetime::Trial::start(&mut animals.u,false);
                 let mut counts=Vec::new();
                 let mut ledgers=Vec::new();
                 for case in [&meadow,&floor,&grove,&animals] {
@@ -773,6 +774,10 @@ mod tests {
                     for (i,case) in [&mut meadow,&mut floor,&mut grove,&mut animals].iter_mut().enumerate() {
                         case.run(day);
                         assert_eq!(case.u.ecology_stats()[25..=26],ledgers[i]);
+                    }
+                    if counts.is_empty() {
+                        assert_eq!(animals.u.life_trial.as_ref().unwrap().surviving_founders(Species::Predator),1,
+                            "lost the first-day predator even if its offspring survived");
                     }
                     counts.push([
                         meadow.count(Species::Plant),meadow.count(Species::Seed),
@@ -818,7 +823,7 @@ mod tests {
         // Require that ceiling AND a strict advantage under resource stress.
         for arm in 0..2 {
             assert_eq!(totals[arm][2][3],3*4*13,"lost full crowns: {:?}",totals);
-            assert_eq!(totals[arm][0][5],3,"lost first-day predators: {:?}",totals);
+            assert!(totals[arm][0][5]>=3,"lost first-day predators: {:?}",totals);
         }
         assert!(stress[1][0]>stress[0][0],"shaded leaf survival through day three did not improve: {:?}",stress);
         assert!(stress[1][1]>stress[0][1],"first-day fasting survival did not improve: {:?}",stress);
