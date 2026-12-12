@@ -24,9 +24,9 @@ let pallette_data = pallette();
 const selfHosted = window.location.hostname === "sandspiel.yagu1.us.ci";
 
 const ElementButton = (name, selectedElement, setElement, language) => {
-  let elementID = name === "Wind" ? -1 : Species[name];
+  let elementID = ({ Wind: -1, Heat: -2, Cool: -3, Temp: -4 })[name] ?? Species[name];
 
-  let color = pallette_data[elementID] || "rgba(180,180,180,0.25)";
+  let color = ({ "-2": "rgba(230,100,50,0.25)", "-3": "rgba(80,150,230,0.25)", "-4": "rgba(160,160,160,0.25)" })[elementID] || pallette_data[elementID] || "rgba(180,180,180,0.25)";
   let selected = elementID == selectedElement;
 
   let background = "inherit";
@@ -82,6 +82,7 @@ class Index extends React.Component {
       dataURL: {},
       currentSubmission: null,
       selectedElement: Species.Water,
+      sampleTemperature: null,
       language: getLanguage(),
     };
     window.UI = this;
@@ -347,6 +348,7 @@ class Index extends React.Component {
       cellsData[i + 2] = 0; // register B
       cellsData[i + 3] = 0; // clock
     }
+    universe.initialize_temperatures();
     universe.flush_undos();
     universe.push_undo();
 
@@ -431,6 +433,7 @@ class Index extends React.Component {
                   for (var i = 0; i < width * height * 4; i++) {
                     cellsData[i] = imgData.data[i];
                   }
+                  universe.initialize_temperatures();
                   universe.flush_undos();
                   universe.push_undo();
                   this.pause();
@@ -502,9 +505,9 @@ class Index extends React.Component {
     let { size, paused, selectedElement, currentSubmission, language, worldStorage } = this.state;
     const zh = language === "zh";
     const t = (en, cn) => zh ? cn : en;
-    const selectedName = selectedElement === -1 ? "Wind" : Species[selectedElement];
+    const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool", "-4": "Temp" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
-    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x)))];
+    const names = ["Wind", ...Object.keys(Species).filter((x) => !Number.isInteger(Number.parseInt(x))), "Heat", "Cool", "Temp"];
     const changeSize = (event) => {
       const next = Number(event.target.value);
       if (next === width) return;
@@ -598,10 +601,11 @@ class Index extends React.Component {
         </button>
         </div>
         <div className="element-palette">
-          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id }), language))}
+          {names.map((name) => ElementButton(name, selectedElement, (id) => this.setState({ selectedElement: id, sampleTemperature: null }), language))}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <strong>{zh ? (info?.zh || selectedName) : selectedName}</strong>
+          {selectedName === "Temp" && this.state.sampleTemperature !== null && <span> · {this.state.sampleTemperature}°C</span>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
         </section>
         <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
