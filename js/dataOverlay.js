@@ -52,23 +52,32 @@ function niceStep(m,range){
 }
 // Marching squares on cell centers. A square with a missing value is
 // excluded. Saddle connectivity is decided by its mean.
-function traceSquare(item,x,y,a,b,c,d,level,w,h){
-  const pts=[];
-  const cross=(p,q,px,py,qx,qy)=>{
-    if((p<level)===(q<level))return;
-    const t=(level-p)/(q-p);
-    pts.push([px+(qx-px)*t,py+(qy-py)*t]);
-  };
-  cross(a,b,x,y,x+1,y);cross(b,c,x+1,y,x+1,y+1);
-  cross(c,d,x+1,y+1,x,y+1);cross(d,a,x,y+1,x,y);
-  const segment=(p,q)=>{
-    item.path.moveTo(p[0],p[1]);item.path.lineTo(q[0],q[1]);
-    if(!item.point&&x>18&&x<w-18&&y>12&&y<h-12)item.point=[(p[0]+q[0])/2,(p[1]+q[1])/2];
-  };
-  if(pts.length===2){segment(pts[0],pts[1]);return 1;}
-  if(pts.length===4){
-    if(((a+b+c+d)/4>=level)===(a>=level)){segment(pts[0],pts[1]);segment(pts[2],pts[3]);}
-    else{segment(pts[0],pts[3]);segment(pts[1],pts[2]);}
+function crossing(points,n,level,p,q,px,py,qx,qy){
+  if((p<level)===(q<level))return n;
+  const t=(level-p)/(q-p);
+  points[n]=px+(qx-px)*t;
+  points[n+1]=py+(qy-py)*t;
+  return n+2;
+}
+function segment(item,points,p,q,x,y,w,h){
+  const px=points[p],py=points[p+1],qx=points[q],qy=points[q+1];
+  item.path.moveTo(px,py);item.path.lineTo(qx,qy);
+  if(!item.point&&x>18&&x<w-18&&y>12&&y<h-12)item.point=[(px+qx)/2,(py+qy)/2];
+}
+function traceSquare(item,points,x,y,a,b,c,d,level,w,h){
+  // Reuse eight coordinates in edge order, rather than making arrays and
+  // closures for each square and each level during the full-grid scan.
+  let n=crossing(points,0,level,a,b,x,y,x+1,y);
+  n=crossing(points,n,level,b,c,x+1,y,x+1,y+1);
+  n=crossing(points,n,level,c,d,x+1,y+1,x,y+1);
+  n=crossing(points,n,level,d,a,x,y+1,x,y);
+  if(n===4){segment(item,points,0,2,x,y,w,h);return 1;}
+  if(n===8){
+    if(((a+b+c+d)/4>=level)===(a>=level)){
+      segment(item,points,0,2,x,y,w,h);segment(item,points,4,6,x,y,w,h);
+    } else {
+      segment(item,points,0,6,x,y,w,h);segment(item,points,2,4,x,y,w,h);
+    }
     return 2;
   }
   return 0;
@@ -83,6 +92,7 @@ export function createDataOverlay(u,sand){
   const scratch=document.createElement("canvas");scratch.width=w;scratch.height=h;
   const sc=scratch.getContext("2d"),pixels=sc.createImageData(w,h);
   const field=new Float32Array(w*h);
+  const points=new Float64Array(8);
   // Resize the displayed layer without re-scanning the simulation grid.
   const fit = () => {
     const rect = sand.getBoundingClientRect();
@@ -114,6 +124,8 @@ export function createDataOverlay(u,sand){
       let segments=0;
       const data=pixels.data,span=Math.max(1,m.id==="temperature"?summary.max-summary.min:m.hi-m.lo);
       const low=m.id==="temperature"?summary.min:m.lo;
+      const hasContours=summary.count>0&&summary.min!==summary.max;
+      const offset=m.id==="temperature"||m.id==="light"?0:.5;
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=y*w+x,v=field[i],p=i*4;
         if(!Number.isFinite(v)){data[p+3]=0;continue;}
@@ -125,16 +137,15 @@ export function createDataOverlay(u,sand){
           if(y===0||!Number.isFinite(field[i-w])){boundary.moveTo(x,y);boundary.lineTo(x+1,y);}
           if(y===h-1||!Number.isFinite(field[i+w])){boundary.moveTo(x,y+1);boundary.lineTo(x+1,y+1);}
         }
-        if(x===w-1||y===h-1)continue;
+        if(!hasContours||x===w-1||y===h-1)continue;
         const b=field[i+1],c=field[i+w+1],d=field[i+w];
         if(!Number.isFinite(b+c+d))continue;
         const min=Math.min(v,b,c,d),max=Math.max(v,b,c,d);
         if(min===max)continue;
-        const offset=m.id==="temperature"||m.id==="light"?0:.5;
         for(let k=Math.floor((min+offset)/step)+1;k<=Math.floor((max+offset)/step);k++){
           const level=k*step-offset;
           if(!paths.has(k))paths.set(k,{path:new Path2D(),point:null});
-          segments+=traceSquare(paths.get(k),x+.5,y+.5,v,b,c,d,level,w,h);
+          segments+=traceSquare(paths.get(k),points,x+.5,y+.5,v,b,c,d,level,w,h);
         }
       }
       ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);

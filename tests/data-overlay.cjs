@@ -25,7 +25,7 @@ const memory = new ArrayBuffer(24);
 const temperatures = new Int16Array(memory, 16, 4);
 temperatures.fill(20);
 const u = { width: () => 2, height: () => 2, cells: () => 0, temperatures: () => 16, daylight: () => 100 };
-const create = vm.runInNewContext(source + "\ncreateDataOverlay", {
+const { createDataOverlay: create, traceSquare } = vm.runInNewContext(source + "\n({createDataOverlay, traceSquare})", {
   document: { createElement: makeCanvas },
   wasm: { memory: { buffer: memory } },
   Species: { Empty: 0 }, Float32Array,
@@ -62,3 +62,22 @@ assert.equal(overlay.style.display, "block");
 assert.equal(reports.at(-1).max, 90);
 assert.equal(redraws, 5);
 console.log("Pass: revision-driven contour, throttle, resize, layer switching");
+
+// Shared scratch may contain any coordinates from the preceding square.
+const points = new Float64Array(8).fill(999);
+const checkSquare = (values, expected) => {
+  const commands = [];
+  const path = {
+    moveTo: (...coords) => commands.push(["M", ...coords]),
+    lineTo: (...coords) => commands.push(["L", ...coords]),
+  };
+  const item = { path };
+  const n = traceSquare(item, points, 20, 20, ...values, 0, 100, 100);
+  assert.equal(n, expected.length / 2);
+  assert.deepEqual(commands, expected);
+};
+checkSquare([1, -1, -1, -1], [["M",20.5,20],["L",20,20.5]]);
+checkSquare([1, -1, 1, -1], [["M",20.5,20],["L",21,20.5],["M",20.5,21],["L",20,20.5]]);
+checkSquare([1, -3, 1, -3], [["M",20.25,20],["L",20,20.25],["M",21,20.75],["L",20.75,21]]);
+checkSquare([1, 2, 2, 1], []);
+console.log("Pass: contour segments, both saddle pairings, and reused scratch");
