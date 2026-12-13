@@ -12,5 +12,6 @@ crate/target
 crate/wasm-pack.log
 crate/Cargo.lock
 .firebase
+/.workbuddy/
 # Local browser-test dependencies and throwaway service state
 deploy/private-cloud-save/test/
