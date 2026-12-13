@@ -48,7 +48,7 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
-      - name: Check one day of evaporation, rainfall, clear spells and water conservation
+      - name: Check up to three days of evaporation, rainfall, clear spells and water conservation
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_ -- --ignored --nocapture
       - name: Verify grass recovery uses real water rather than free energy
         if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}

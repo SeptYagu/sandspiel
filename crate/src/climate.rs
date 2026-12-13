@@ -444,6 +444,32 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_showers_join_established_banks_without_chaining() {
+        for source in [0,3] {
+            let mut u=Universe::new(450,300);
+            u.temperatures.fill(8);
+            let mut add=|x:usize,y:usize,age:u8| {
+                u.cells[x*300+y]=Cell{species:Species::Cloud,ra:110,rb:MIST|age,clock:0};
+            };
+            for r in 0..4 {
+                add(r*128,0,if r==source {SHOWER_AGE} else {SHOWER_AGE/2});
+                add(r*128+2,0,DRIZZLE_AGE-1);
+                add(r*128,128,SHOWER_AGE/2);
+            }
+            super::super::weather::step(&mut u);
+            step(&mut u);
+            for r in 0usize..4 {
+                let expected=if r.abs_diff(source)<=1 {Species::Water} else {Species::Cloud};
+                assert_eq!(u.cells[r*128*300].species,expected);
+                assert_eq!(u.cells[(r*128+2)*300].species,Species::Cloud);
+                assert_eq!(u.cells[r*128*300+128].species,Species::Cloud);
+            }
+            assert_eq!(u.climate.precipitation,2);
+            assert_eq!(u.ecology_stats()[25],12);
+        }
+    }
+
+    #[test]
     fn lone_high_condensate_drains_even_without_neighbours() {
         let mut u=Universe::new(1,180);
         u.temperatures.fill(8);
@@ -687,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "full day release regression on short and full-sized maps"]
+    #[ignore = "multi-day release regression on full-sized maps"]
     fn lake_flux_over_a_day() {
         for (w,h) in [(32,40),(32,300),(32,450),(300,300),(450,450)] {
             let mut u=Universe::new(w,h);
@@ -696,51 +722,62 @@ mod tests {
             for x in 0..w {
                 for y in h-10..h { u.paint(x,y,1,Species::Water); }
             }
-            let (mut rain,mut wet,mut peak,mut clear,mut longest)=(0,0,0,0,0);
-            let mut previous=0;
             let mut air=0;
-            let mut shower=false;
-            let (mut visible,mut streak,mut longest_visible,mut peak_drops)=(0,0,0,0);
-            let (mut dry,mut longest_dry)=(0,0);
-            let window=super::super::weather::INTERVAL;
-            for tick in (8..=DAY_TICKS).step_by(8) {
-                for _ in 0..8 { u.tick(); }
-                // The weather pass clears precipitation before the climate
-                // pass on tick 64. Include that tick in the completed window.
-                if tick%window==0 { previous=0; }
-                let drops=u.climate.precipitation-previous;
-                previous=u.climate.precipitation;
-                rain+=drops;
-                shower|=drops>0;
-                let stats=u.ecology_stats();
-                assert_eq!(stats[25],(w*10) as u32);
-                // Count actual falling water at least seven cells above the
-                // initial surface, including drops released in earlier windows.
-                let aloft=u.cells.chunks_exact(h as usize).map(|column|
-                    column[..h as usize-16].iter().filter(|c| c.species==Species::Water).count()
-                ).sum::<usize>();
-                peak_drops=peak_drops.max(aloft);
-                if aloft>0 {visible+=1;streak+=1;dry=0;} else {streak=0;dry+=1;}
-                longest_dry=longest_dry.max(dry);
-                longest_visible=longest_visible.max(streak);
-                air=stats[20]+stats[21];
-                peak=peak.max(air);
-                if tick%window==0 {
-                    if shower { wet+=1;clear=0; } else { clear+=1; }
-                    longest=longest.max(clear);
-                    shower=false;
+            let mut streak=0;
+            let mut total_visible=0;
+            let days=if w>=300 {3} else {1};
+            for day in 1..=days {
+                let start_air=air;
+                let (mut rain,mut wet,mut peak,mut clear,mut longest)=(0,0,0,0,0);
+                let mut previous=0;
+                let mut shower=false;
+                let (mut visible,mut longest_visible,mut peak_drops)=(0,0,0);
+                let (mut dry,mut longest_dry)=(0,0);
+                let window=super::super::weather::INTERVAL;
+                for tick in (8..=DAY_TICKS).step_by(8) {
+                    for _ in 0..8 { u.tick(); }
+                    // The weather pass clears precipitation before the climate
+                    // pass on tick 64. Include that tick in the completed window.
+                    if tick%window==0 { previous=0; }
+                    let drops=u.climate.precipitation-previous;
+                    previous=u.climate.precipitation;
+                    rain+=drops;
+                    shower|=drops>0;
+                    let stats=u.ecology_stats();
+                    assert_eq!(stats[25],(w*10) as u32);
+                    // Count actual falling water at least seven cells above the
+                    // initial surface, including drops released in earlier windows.
+                    let aloft=u.cells.chunks_exact(h as usize).map(|column|
+                        column[..h as usize-16].iter().filter(|c| c.species==Species::Water).count()
+                    ).sum::<usize>();
+                    peak_drops=peak_drops.max(aloft);
+                    if aloft>0 {visible+=1;streak+=1;dry=0;} else {streak=0;dry+=1;}
+                    longest_dry=longest_dry.max(dry);
+                    longest_visible=longest_visible.max(streak);
+                    air=stats[20]+stats[21];
+                    peak=peak.max(air);
+                    if tick%window==0 {
+                        if shower { wet+=1;clear=0; } else { clear+=1; }
+                        longest=longest.max(clear);
+                        shower=false;
+                    }
                 }
+                // Only standing/falling water, vapor and cloud in this fixture.
+                let evap=rain+air-start_air;
+                println!("LAKE_FLUX {w}x{h} day={day} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak} visible={visible} streak={longest_visible} peak_drops={peak_drops} dry={longest_dry} end_air={air}");
+                if w>=300 && day==1 {
+                    assert!(evap<w as u32 && visible>0 && visible<600);
+                    assert!(rain>=evap/3 && longest_dry>=120 && wet<40);
+                }
+                assert!(rain>0 && evap<=3*w as u32 && peak<2*w as u32);
+                assert!(wet<=90 && longest>=8);
+                if w==32 { assert!(wet<=50); }
+                total_visible+=visible;
+                if w>=300 {assert!(longest_visible<300);}
             }
-            // Only standing/falling water, vapor and cloud in this fixture.
-            let evap=rain+air;
-            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak} visible={visible} streak={longest_visible} peak_drops={peak_drops} dry={longest_dry} end_air={air}");
-            if w>=300 {
-                assert!(evap<w as u32 && visible>0 && visible<600 && longest_visible<300);
-                assert!(rain>=evap/3 && longest_dry>=120 && wet<40);
-            }
-            assert!(rain>0 && evap<=3*w as u32 && peak<2*w as u32);
-            assert!(wet<=90 && longest>=8);
-            if w==32 { assert!(wet<=50); }
+            // Three-day baselines before neighbouring banks joined showers.
+            if w==300 {assert!(total_visible<1179);}
+            if w==450 {assert!(total_visible<1693);}
         }
     }
 

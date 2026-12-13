@@ -157,7 +157,7 @@ pub(super) struct Scratch {
     mean_temp:Vec<i32>,
     air_heat:Vec<i32>,
     mist:Vec<usize>,
-    showers:Vec<bool>,
+    oldest:Vec<u8>,
 }
 
 /// Recompute the coarse field. One pass over the grid every `INTERVAL` ticks.
@@ -174,10 +174,10 @@ pub fn step(u: &mut Universe) {
     const REGION:usize=8*BLOCK;
     let rows=h.div_ceil(REGION);
     let region=|i:usize| (i/h/REGION)*rows+(i%h)/REGION;
-    let Scratch{vapor,cloud,mean_temp,air_heat,mist,showers}=&mut u.weather_work;
+    let Scratch{vapor,cloud,mean_temp,air_heat,mist,oldest}=&mut u.weather_work;
     mist.clear();
-    showers.resize(w.div_ceil(REGION)*rows,false);
-    showers.fill(false);
+    oldest.resize(w.div_ceil(REGION)*rows,0);
+    oldest.fill(0);
     air_heat.resize(bw*bh,0);
     air_heat.fill(0);
     vapor.resize(bw*bh,0);
@@ -213,7 +213,8 @@ pub fn step(u: &mut Universe) {
                     air[b] += 1;
                     if c.rb>=MIST+DRIZZLE_AGE && u.temperatures[i]>0 {
                         mist.push(i);
-                        if c.rb>=MIST+SHOWER_AGE {showers[region(i)]=true;}
+                        let age=&mut oldest[region(i)];
+                        *age=(*age).max(c.rb & !MIST);
                     }
                 }
                 Species::Empty | Species::Gas => { air[b] += 1; }
@@ -226,10 +227,17 @@ pub fn step(u: &mut Universe) {
         }
         mean_temp[bx]+=surface.unwrap_or(20);
     }
-    // Clear just the fine-droplet flag. The climate pass checks the
-    // cloud base and converts each released unit exactly once.
+    // A nearby shower can draw in an established cloud bank. Read only
+    // the original ages so it cannot cascade across the map in one pass.
+    // Keep separate altitude bands and never wrap across a map edge.
     for &i in mist.iter() {
-        if showers[region(i)] {u.cells[i].rb &= !MIST;}
+        let r=region(i);
+        let nearby=(r>=rows && oldest[r-rows]>=SHOWER_AGE) ||
+            (r+rows<oldest.len() && oldest[r+rows]>=SHOWER_AGE);
+        if oldest[r]>=SHOWER_AGE || (oldest[r]>=SHOWER_AGE/2 && nearby) {
+            // The climate pass still requires an exposed cloud base.
+            u.cells[i].rb &= !MIST;
+        }
     }
     // Horizontal land/sea contrast stays separate from vertical air heat.
     for (bx,t) in mean_temp.iter_mut().enumerate() {
