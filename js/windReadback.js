@@ -4,6 +4,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
   const pack = gl.PIXEL_PACK_BUFFER;
   let buffer = asynchronous ? gl.createBuffer() : null;
   let fence = null;
+  let flushed = false;
   let pending = null;
   if (buffer) {
     gl.bindBuffer(pack, buffer);
@@ -48,6 +49,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
       read(0);
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (fence) {
+        flushed = false;
         pending = source;
         return copied;
       }
@@ -61,8 +63,17 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
   transfer.take=take;
   // Ignore the old transfer after a reset. Later transfers use the same
   // buffer in GL command order, without a blocking wait or a stale copy.
-  transfer.ready = () => !fence || gl.isContextLost() ||
-    gl.clientWaitSync(fence, 0, 0) !== gl.TIMEOUT_EXPIRED;
+  transfer.ready = () => {
+    if (!fence || gl.isContextLost()) return true;
+    if (gl.clientWaitSync(fence, 0, 0) !== gl.TIMEOUT_EXPIRED) return true;
+    // A second step can be due before the browser's end-of-frame submit.
+    // Send outstanding commands once. Never wait here or flush every poll.
+    if (!flushed) {
+      gl.flush();
+      flushed = true;
+    }
+    return false;
+  };
   transfer.discard = () => {
     if (fence) gl.deleteSync(fence);
     fence = null;

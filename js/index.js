@@ -5,7 +5,7 @@ import { startCloudSync } from "./cloud-save";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
 import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
-import { makeFrameStepper } from "./simulation-speed.mjs";
+import { makeFrameStepper, makePresentationClock } from "./simulation-speed.mjs";
 
 const SPEED_KEY="sandspiel-simulation-speed";
 function storedSpeed(){try{return Number(localStorage.getItem(SPEED_KEY)||"1");}catch{return 1;}}
@@ -18,10 +18,12 @@ export function resetPlaybackClock(){
   manualSteps=0;
   cancelBatch();
   frameStepper.reset();
+  fps.reset();
 }
 document.addEventListener("visibilitychange",resetPlaybackClock);
 function setSimulationSpeed(value){
   cancelBatch();
+  fps.reset();
   const speed=frameStepper.set(value);
   try{localStorage.setItem(SPEED_KEY,String(speed));}catch{}
   return speed;
@@ -99,7 +101,12 @@ if (!selfHosted && "serviceWorker" in navigator) {
 
 let universe, width, height, fluid, drawSand;
 let dataRevision = 0;
+let edited = true;
 function markDataChanged() {
+  edited = true;
+  recordChange();
+}
+function recordChange() {
   dataRevision++;
   markWorldChanged();
 }
@@ -158,6 +165,8 @@ async function initialize() {
   });
   const drawData = !isBench ? createDataOverlay(universe, canvas) : null;
   let drawnRevision = -1;
+  let displayedLayer;
+  const shouldPresent=makePresentationClock();
   // A display frame grants a bounded batch. Yield between GPU requests
   // instead of blocking or advancing several steps on stale wind bytes.
   let pending=0, retry, deadline, batchSpeed;
@@ -183,14 +192,24 @@ async function initialize() {
       if (performance.now()>=deadline) break;
     }
   }
-  const renderLoop = () => {
+  const renderLoop = (time=performance.now()) => {
     clearTimeout(retry);
     batchSpeed=frameStepper.speed;
     pending=frameStepper.next(!window.paused && !document.hidden,performance.now());
     deadline=performance.now()+14;
-    if(!window.paused)fps.render();
     advance();
     if (manualSteps) runManualStep();
+    const layer=window.UI?.state.dataLayer;
+    const urgent=edited || window.paused || isBench || layer!==displayedLayer || window.UI?.spotPending;
+    const dirty=drawnRevision!==dataRevision || isBench;
+    const defer=dirty && !shouldPresent(time,batchSpeed,frameStepper.behind,urgent);
+    if(!window.paused && !document.hidden)fps.render(time,dirty && !defer);
+    if(defer){
+      window.animationId=requestAnimationFrame(renderLoop);
+      return;
+    }
+    edited=false;
+    displayedLayer=layer;
     fluid.present();
     if (window.UI?.spotPoint && !window.UI.state.panMode &&
         (window.UI.spotRevision !== dataRevision || window.UI.spotPending) &&
@@ -199,7 +218,7 @@ async function initialize() {
       window.UI.spotStamp=performance.now();
       window.UI.reportSpot();
     }
-    if (drawnRevision !== dataRevision || isBench) {
+    if (dirty) {
       drawSand();
       drawnRevision = dataRevision;
     }
@@ -231,7 +250,7 @@ function runManualStep() {
 
 function advanceSimulation() {
   universe.tick();
-  markDataChanged();
+  recordChange();
   fluid.update(true);
   if(!isBench)sampleEcology(universe);
 }

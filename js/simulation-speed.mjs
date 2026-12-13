@@ -17,6 +17,7 @@ export function makeFrameStepper(initial=1) {
   return {
     get speed(){return speed;},
     get rate(){return measured;},
+    get behind(){return credit+1e-7>=1;},
     get lostMs(){return lostMs;},
     reset,
     set(value){speed=normalizeSpeed(value);reset();return speed;},
@@ -46,6 +47,46 @@ export function makeFrameStepper(initial=1) {
     consume(){
       credit=Math.max(0,credit-1);
       completed++;
+    }
+  };
+}
+
+// Merge only intermediate images while a fast batch still owes whole
+// simulation steps. Carry fractional display time across refresh rates.
+export function makePresentationClock(){
+  const spacing=1000/30;
+  let due=null;
+  return function present(now, speed, behind, urgent){
+    if(urgent || speed<5 || !behind || !Number.isFinite(now)){
+      due=null;
+      return true;
+    }
+    if(due===null || now>=due+spacing || due-now>spacing+0.5)due=now;
+    if(now+0.5<due)return false;
+    due+=spacing;
+    return true;
+  };
+}
+
+// A callback waiting for the next GPU result may present no new image.
+// Count actual submissions over elapsed time, including those idle gaps.
+export function makeDisplayRate(){
+  let start=null, count=0;
+  function reset(){start=null;count=0;}
+  return {
+    reset,
+    record(now,drew){
+      if(start===null || now<start){
+        start=now;
+        count=0;
+        return null;
+      }
+      if(drew)count++;
+      if(now-start<500)return null;
+      const rate=Math.round(count*1000/(now-start));
+      count=0;
+      start=now;
+      return rate;
     }
   };
 }

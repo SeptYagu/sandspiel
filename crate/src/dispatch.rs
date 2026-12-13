@@ -13,11 +13,20 @@ impl Universe {
         let h = self.height as usize;
         let column = x as usize * h;
         let mut y = 0;
+        let mut misses = 0;
         while y < h {
-            let end = if N == 0 { h } else { (y + N).min(h) };
-            if SKIP && FAST && N != 0 && end - y == N && self.settled::<N>(x, y, column + y) {
-                y = end;
-                continue;
+            let mut end = if N == 0 { h } else { (y + N).min(h) };
+            if SKIP && FAST && N != 0 && end - y == N {
+                if self.settled::<N>(x, y, column + y) {
+                    misses = 0;
+                    y = end;
+                    continue;
+                }
+                // Two boundaries are common at a thin layer. After three
+                // misses in a row, finish this column in one scalar loop.
+                // Reassess at every column, including on the next tick.
+                misses += 1;
+                if misses == 3 { end = h; }
             }
             // Mixed groups, moving edges and the final short group use
             // the same per-particle dispatch as the ungrouped reference.

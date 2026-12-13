@@ -27,6 +27,7 @@ function fixture(asynchronous = true, deliver) {
       fences.add(f);
       return f;
     },
+    flush: () => {gl.flushes=(gl.flushes||0)+1;},
     clientWaitSync: (f,flags,timeout) => {
       assert(fences.has(f));assert.equal(flags,0);assert.equal(timeout,0);
       return gl.status;
@@ -40,6 +41,21 @@ function fixture(asynchronous = true, deliver) {
   };
   return {gl,calls,fences,read:create(gl,2,2,asynchronous,deliver)};
 }
+const early=fixture();
+early.read(winds);
+assert.equal(early.read.ready(),true);
+assert(!early.gl.flushes);
+early.gl.status=early.gl.TIMEOUT_EXPIRED;
+for(let i=0;i<20;i++)assert.equal(early.read.ready(),false);
+assert.equal(early.gl.flushes,1);
+early.read.discard();
+assert.equal(early.read.ready(),true);
+early.read(winds);
+assert.equal(early.read.ready(),false);
+assert.equal(early.gl.flushes,2);
+early.gl.lost=true;
+assert.equal(early.read.ready(),true);
+assert.equal(early.gl.flushes,2);
 const events=[];
 const split=fixture(true,(bytes,tag)=>events.push([bytes[0],tag]));
 split.read(winds,1);

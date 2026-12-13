@@ -62,7 +62,16 @@ async function trial(browser,url,size,reference,scene){
           }
         } else if(metrics.clip)metrics.otherClips++;
       });
-      wrap("readPixels",()=>{metrics.issued++;metrics.sent=performance.now();});
+      wrap("readPixels",()=>{
+        metrics.issued++;
+        metrics.sent=performance.now();
+        metrics.submitted=false;
+      });
+      wrap("flush",()=>{
+        if(metrics.submitted)throw Error("duplicate submit for one transfer");
+        metrics.submitted=true;
+        metrics.flushes++;
+      });
       wrap("getBufferSubData",(_target,_offset,dest)=>{
         metrics.wait.push(performance.now()-metrics.sent);
         metrics.last=dest;
@@ -90,7 +99,7 @@ async function trial(browser,url,size,reference,scene){
       }
       const m=window.metrics={
         clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
-        pressureDraws:0,otherClips:0,uploaded:0,uploads:0
+        pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0
       };
       function hash(bytes){
         let h=2166136261;
@@ -138,7 +147,7 @@ async function trial(browser,url,size,reference,scene){
       return {
         state:{samples,density,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
         active,steps,issued:m.issued,elapsed,clipped:m.clipped,
-        pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,
+        pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,flushes:m.flushes,
         uploadSaved:Math.round(100*(1-m.uploaded/(m.uploads*count))),
         saved:Math.round((m.clipped-m.pixels/count)*100/(25*steps)),
         delivery:[0.5,0.95,1].map(q=>Math.round(m.wait[Math.ceil(m.wait.length*q)-1])),
@@ -147,6 +156,7 @@ async function trial(browser,url,size,reference,scene){
     assert.deepEqual(errors,[]);
     assert.equal(result.issued,result.steps);
     assert.equal(result.pressureDraws,25*result.steps);
+    assert(result.flushes<=result.issued);
     assert(result.uploads>=result.steps);
     if(reference || scene==="broad"){
       assert.equal(result.uploadSaved,0);
@@ -194,6 +204,6 @@ module.exports=async (browser,url)=>{
     console.log("WIND_PARITY",size,scene,local.steps,"steps, identical wind and world snapshots;",
       "ms",original.elapsed,local.elapsed,"pressure pixel savings %",local.saved,
       "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
-      "delivery ms p50/p95/max",original.delivery,local.delivery);
+      "early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
   }
 };

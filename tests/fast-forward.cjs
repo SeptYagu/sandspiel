@@ -12,6 +12,9 @@ module.exports = async (browser,url)=>{
             const fn=type.prototype[method];
             type.prototype[method]=function(...args){
               if(this.canvas.id==="fluid-canvas") work[key]++;
+              if(window.profile && this.canvas.id==="sand-canvas" && key==="uploads"){
+                window.profile.draws.push(performance.now());
+              }
               return fn.apply(this,args);
             };
           }
@@ -24,22 +27,47 @@ module.exports = async (browser,url)=>{
         UI.pause();
         const tick=u.tick.bind(u);
         u.tick=()=>{
+          const at=performance.now();
           tick();
+          if(window.profile)window.profile.cpu.push(performance.now()-at);
           if(u.simulation_ticks()===window.stopAt) UI.pause();
         };
       });
-      async function run(n){
-        return page.evaluate(async n=>{
+      async function run(n,label){
+        const report=await page.evaluate(async n=>{
+          const m=window.profile={cpu:[],draws:[],frames:[]};
           const start=performance.now();
           window.stopAt=u.simulation_ticks()+n;
           UI.play();
           while(!window.paused) {
             if(performance.now()-start>30000) throw Error("simulation stalled");
             await new Promise(requestAnimationFrame);
+            m.frames.push(performance.now());
           }
-          if(u.simulation_ticks()!==stopAt)throw Error("batch overshot pause");
-          return Math.round(performance.now()-start);
+          const elapsed=performance.now()-start;
+          window.profile=null;
+          if(u.simulation_ticks()!==stopAt || m.cpu.length!==n)throw Error("batch overshot pause");
+          const gaps=times=>times.slice(1).map((t,i)=>t-times[i]);
+          function summary(samples){
+            if(!samples.length)return null;
+            samples.sort((a,b)=>a-b);
+            return [0.5,0.95,0.99].map(p=>+samples[Math.ceil(p*samples.length)-1].toFixed(2));
+          }
+          const frames=gaps(m.frames);
+          return {
+            ms:Math.round(elapsed),tps:Math.round(1000*n/elapsed),
+            draws:m.draws.length,submittedFps:Math.round(1000*m.draws.length/elapsed),
+            cpuMs:summary(m.cpu),frameMs:summary(frames),displayMs:summary(gaps(m.draws)),
+            over50ms:frames.filter(v=>v>50).length,intervals:frames.length,
+            counter:document.getElementById("fps").textContent
+          };
         },n);
+        if(label){
+          assert(report.draws>0 && report.draws<=n+1,"missing or duplicate sand uploads");
+          if(label==="calm-1")assert.match(report.counter,/^FPS:\d+$/);
+          console.log("FRAME_TIMING",size,label,JSON.stringify(report));
+        }
+        return report.ms;
       }
       const capture=()=>page.evaluate(()=>{
           const cells=[];
@@ -66,7 +94,7 @@ module.exports = async (browser,url)=>{
           u.paint(140,80,3,species.Seed);
           u.paint(150,120,4,species.Sand);
         });
-        const ms=await run(128);
+        const ms=await run(128,"calm-"+rate);
         const result=await capture();
         assert(result.stats[25]>0);
         if(reference) assert.deepEqual(result,reference);
@@ -88,7 +116,7 @@ module.exports = async (browser,url)=>{
           u.paint(55,35,6,species.Fire);
           u.paint(55,41,4,species.Gas);
         });
-        const ms=await run(16);
+        const ms=await run(16,"active-"+rate);
         const state=await capture();
         assert.equal(state.ticks,145);
         if(driven)assert.deepEqual(state,driven);
