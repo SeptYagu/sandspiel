@@ -15,10 +15,13 @@ const {createHash} = require("node:crypto");
 const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\n/)
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
+// Relative to v0.1.168, the sole state changes are Cloud.rb bit 7
+// at (67,2) on step 512 and one drifting cloud at y=37 from step
+// 112 on the 450 map. Keep the pre-condensation and ledger pins.
 const cases=[
-  [93,79,0,512,"58d7509d8580dd6627e3f04006161199b946eca3c2e016a80e7fa3e2488ddae2"],
+  [93,79,0,512,"210310db1b9cc023b6641eacfe7917d548e37e0649d5ace8373954743be0cfcd"],
   [300,300,30,160,"fd3063f3d9ebefc86f527731057a0e3a89bae2a6e3c306a40911948e335aee24"],
-  [450,450,12,160,"fda979a91823615c8f97f785b1845205ca630e6955f8f38915d544b02155e134"]
+  [450,450,12,160,"48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"]
 ];
 if(nativeOnly){
   for(const [x,,,steps,expected] of cases){

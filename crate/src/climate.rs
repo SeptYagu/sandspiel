@@ -432,6 +432,24 @@ mod tests {
     }
 
     #[test]
+    fn lone_high_condensate_drains_even_without_neighbours() {
+        let mut u=Universe::new(1,180);
+        u.temperatures.fill(8);
+        u.cells[0]=Cell{species:Species::Steam,ra:110,rb:HUMID_VAPOR,clock:0};
+        step(&mut u);
+        assert_eq!(u.cells[0].rb,MIST);
+        let period=super::super::weather::INTERVAL/8;
+        for n in 1..=u32::from(SHOWER_AGE)+period {
+            if n%period==0 {super::super::weather::step(&mut u);}
+            step(&mut u);
+            if n<=u32::from(SHOWER_AGE) {assert_eq!(u.cells[0].species,Species::Cloud);}
+        }
+        assert_eq!(u.cells[0].species,Species::Water);
+        assert_eq!(u.climate.precipitation,1);
+        assert_eq!(u.ecology_stats()[25],1);
+    }
+
+    #[test]
     fn fine_cloud_freezes_and_low_condensation_keeps_its_old_timing() {
         let mut u=Universe::new(2,180);
         u.temperatures.fill(8);
