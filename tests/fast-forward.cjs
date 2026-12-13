@@ -6,15 +6,52 @@ module.exports = async (browser,url)=>{
     try {
       await page.addInitScript(()=>{
         window.work={draws:0,uploads:0,reads:0};
+        // Read only the live packet before transfer. Do not request the
+        // WASM wind pointer here: that would invalidate its calm flag.
+        const checkpoints=new Set([16,64,120,128,256,384,512,600]);
+        function hash(buffer,start,length){
+          let h=2166136261;
+          const bytes=new Uint8Array(buffer,start,length);
+          for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619);
+          return h>>>0;
+        }
         if(window.Worker)window.Worker=class extends Worker{
           constructor(...args){
             super(...args);
             this.addEventListener("message",({data})=>{
-              if(data.type==="result" && data.generation===work.epoch)work.reads++;
+              if(data.type!=="result" || data.generation!==work.epoch)return;
+              work.reads++;
+              const p=window.profile;
+              if(!p?.long)return;
+              if(data.step!==++p.received)p.badOrder=true;
+              const now=performance.now();
+              p.delays.push(now-p.issued[data.step]);
+              if(data.step===120)p.warmEnd=now;
+              if(data.step===600)p.lastReply=now;
+              if(checkpoints.has(data.step)){
+                // Full rows keep their grid offset. Narrow rectangles are
+                // compact at zero. Unused bytes still contain cell data.
+                const {x=0,y=0,cols=u.width(),rows=u.height()}=data;
+                const offset=data.cols===undefined ? 4*y*u.width() : 0;
+                p.wind.push([data.step,x,y,cols,rows,hash(data.buffer,offset,4*cols*rows)]);
+              }
             });
           }
           postMessage(msg,...others){
-            if(msg.type==="step")work.epoch=msg.generation;
+            if(msg.type==="step"){
+              work.epoch=msg.generation;
+              const p=window.profile;
+              if(p?.long){
+                if(msg.step!==++p.sent)p.badOrder=true;
+                if(checkpoints.has(msg.step)){
+                  const bytes=4*u.width()*u.height();
+                  p.world.push([msg.step,u.simulation_ticks(),hash(msg.buffer,0,bytes),
+                    hash(msg.buffer,bytes,bytes),...u.simulation_random_state(),
+                    ...u.weather_checkpoint()]);
+                }
+                p.issued[msg.step]=performance.now();
+              }
+            }
             super.postMessage(msg,...others);
           }
         };
@@ -66,12 +103,13 @@ module.exports = async (browser,url)=>{
       async function run(n,label){
         const report=await page.evaluate(async ([n,active])=>{
           const initial=work.reads;
-          const m=window.profile={cpu:[],draws:[],frames:[]};
+          const m=window.profile={cpu:[],draws:[],frames:[],long:active && n===600,
+            sent:0,received:0,world:[],wind:[],delays:[],issued:[]};
           const start=performance.now();
           window.stopAt=u.simulation_ticks()+n;
           UI.play();
           while(!window.paused || (active && work.reads-initial<n)) {
-            if(performance.now()-start>30000) throw Error("simulation stalled");
+            if(performance.now()-start>(m.long?180000:30000)) throw Error("simulation stalled at "+u.simulation_ticks());
             await new Promise(requestAnimationFrame);
             m.frames.push(performance.now());
           }
@@ -85,20 +123,27 @@ module.exports = async (browser,url)=>{
             return [0.5,0.95,0.99].map(p=>+samples[Math.ceil(p*samples.length)-1].toFixed(2));
           }
           const frames=gaps(m.frames);
+          if(m.long && (m.badOrder || m.sent!==n || m.received!==n || !m.warmEnd || !m.lastReply))
+            throw Error("missing or reordered wind step "+[m.sent,m.received,n]);
           return {
             ms:Math.round(elapsed),tps:Math.round(1000*n/elapsed),
             draws:m.draws.length,submittedFps:Math.round(1000*m.draws.length/elapsed),
             cpuMs:summary(m.cpu),frameMs:summary(frames),displayMs:summary(gaps(m.draws)),
             over50ms:frames.filter(v=>v>50).length,intervals:frames.length,
+            trace:m.long?{world:m.world,wind:m.wind}:null,
+            steadyTps:m.long?Math.round((n-120)*1000/(m.lastReply-m.warmEnd)):null,
+            replyMs:summary(m.delays),
+            reads:work.reads-initial,
             counter:document.getElementById("fps").textContent
           };
         },[n,Boolean(label && label.startsWith("active-"))]);
+        const {trace,...timing}=report;
         if(label){
           assert(report.draws>0 && report.draws<=n+1,"missing or duplicate sand uploads");
           if(label==="calm-1")assert.match(report.counter,/^FPS:\d+$/);
-          console.log("FRAME_TIMING",size,label,threaded?"worker":"main",JSON.stringify(report));
+          console.log("FRAME_TIMING",size,label,threaded?"worker":"main",JSON.stringify(timing));
         }
-        return report.ms;
+        return trace || report.ms;
       }
       const capture=()=>page.evaluate(()=>{
           const cells=[];
@@ -153,6 +198,27 @@ module.exports = async (browser,url)=>{
         if(driven)assert.deepEqual(state,driven);
         else driven=state;
         console.log("FAST_ACTIVE",size,rate,ms,"ms for 16 ticks; matching world");
+      }
+      if(threaded){
+        let baseline;
+        for(const rate of [1,5,10]){
+          await undo.click();
+          await speed.selectOption(String(rate));
+          await page.evaluate(()=>{
+            u.push_undo();
+            u.paint(55,35,6,species.Fire);
+            u.paint(55,41,4,species.Gas);
+          });
+          const trace=await run(600,"active-long-"+rate);
+          const state=await capture();
+          assert.equal(state.ticks,729);
+          const points=[16,64,120,128,256,384,512,600];
+          assert.deepEqual(trace.world.map(([step,tick])=>[step,tick]),points.map(i=>[i,129+i]));
+          assert.deepEqual(trace.wind.map(row=>row[0]),points);
+          if(baseline)assert.deepEqual({trace,state},baseline,"long replay "+size+" at "+rate+"x");
+          else baseline={trace,state};
+          console.log("LONG_ACTIVE",size,rate,"600 ordered worker results, 8 checkpoints, tick",state.ticks);
+        }
       }
       const fire=await counts();
       assert(fire.reads>warm.reads && fire.uploads>warm.uploads && fire.draws>warm.draws);
