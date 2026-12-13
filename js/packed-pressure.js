@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -23,7 +23,16 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
     return surface;
   }
   try {
-    const vertex=compile(gl.VERTEX_SHADER,`#version 300 es
+    // Only packed passes use integer gl_FragCoord without interpolants.
+    // The shared element buffer starts with indices 0,1,2. Cover the
+    // viewport once, avoiding helper fragments along the quad diagonal.
+    const draw=triangle ? target=>blit(target,3) : blit;
+    const vertex=compile(gl.VERTEX_SHADER,triangle ? `#version 300 es
+      void main(){
+        vec2 p=gl_VertexID==0 ? vec2(-1.,-1.) :
+               gl_VertexID==1 ? vec2(-1.,3.) : vec2(3.,-1.);
+        gl_Position=vec4(p,0.,1.);
+      }` : `#version 300 es
       layout(location=0) in vec2 aPosition;
       void main(){gl_Position=vec4(aPosition,0.0,1.0);}`);
     function program(body){
@@ -198,9 +207,9 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       pack.bind();
       gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
       if(pair)gl.activeTexture(gl.TEXTURE1);
-      else blit(a[1]);
+      else draw(a[1]);
       gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
-      blit(pair || d[1]);
+      draw(pair || d[1]);
 
       const pairs=stagger && !clip ? Math.floor(iterations/2) : 0;
       if(pairs){
@@ -208,7 +217,7 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
         gl.viewport(0,0,w+1,h+1);
         prepare.bind();
-        blit(offsetDiv[1]);
+        draw(offsetDiv[1]);
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D,offsetDiv[0]);
       }
@@ -219,17 +228,17 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         gl.viewport(0,0,w+1,h+1);
         shift.bind();
         gl.bindTexture(gl.TEXTURE_2D,a[0]);
-        blit(b[1]);
+        draw(b[1]);
         gl.viewport(0,0,w,h);
         align.bind();
         gl.bindTexture(gl.TEXTURE_2D,b[0]);
-        blit(a[1]);
+        draw(a[1]);
       }
       step.bind();
       let read=a,write=b;
       for(let i=2*pairs;i<iterations;i++){
         gl.bindTexture(gl.TEXTURE_2D,read[0]);
-        blit(write[1]);
+        draw(write[1]);
         const tmp=read;read=write;write=tmp;
       }
 
@@ -239,7 +248,7 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       if(clip)gl.scissor(clip[0],clip[1],clip[2],clip[3]);
       unpack.bind();
       gl.bindTexture(gl.TEXTURE_2D,read[0]);
-      blit(pressure.write[1]);
+      draw(pressure.write[1]);
       pressure.swap();
     };
   } catch(error) {
@@ -249,6 +258,10 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.deleteTexture(texture);
     }
     for(const p of programs)gl.deleteProgram(p.program);
+    if(triangle){
+      console.warn("Using pressure quads",error);
+      return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,false);
+    }
     if(stagger){
       console.warn("Using aligned pressure tiles",error);
       return packedPressure(gl,Program,allocate,blit,width,height,combine,false);

@@ -2,6 +2,50 @@ import assert from "node:assert/strict";
 import {windPipeline,sourceBox,copySources} from "../js/wind-pipeline.mjs";
 import {makeFrameStepper,makePlaybackBatch} from "../js/simulation-speed.mjs";
 
+// Advance the same inputs with replies arriving before or after the next
+// CPU tick. Check the bytes visible at the tick boundary, not just order.
+for(const schedule of ["early","late","mixed"]){
+  const n=17,bytes=n*n*4,queue=[];
+  const burns=new Uint8Array(bytes),cells=new Uint8Array(bytes);
+  let winds=new Uint8Array(bytes),bounds;
+  const pipeline=windPipeline({
+    width:n,height:n,source:()=>bounds,burns:()=>burns,cells:()=>cells,winds:()=>winds
+  },(packet,transfer)=>queue.push(structuredClone(packet,{transfer})),()=>{});
+  const expected=new Uint8Array(bytes);
+  function patch(k){
+    const x=k%5,y=k%7,cols=n-5,rows=n-7;
+    for(let row=y;row<y+rows;row++){
+      const offset=4*(row*n+x);
+      expected.fill(k&255,offset,offset+4*cols);
+    }
+  }
+  function reply(){
+    const p=queue.shift(),k=p.step;
+    const cols=n-5,rows=n-7;
+    new Uint8Array(p.buffer,0,4*cols*rows).fill(k&255);
+    pipeline.receive({...p,x:k%5,y:k%7,cols,rows});
+  }
+  for(let k=1;k<=2048;k++){
+    if(!pipeline.ready(true))reply();
+    assert(pipeline.ready(true));
+    if(k>2)patch(k-2);
+    assert.deepEqual(winds,expected,schedule+" wind at "+k);
+    // A new backing store models growth while a transfer is in flight.
+    if(k%47===0)winds=winds.slice();
+    cells.fill(k&255);
+    burns.fill(0);
+    const x=k%(n-1),y=k%n;
+    bounds=k%9?[x,y,x+2,y+1]:null;
+    if(bounds)burns.fill(k&255,4*(y*n+x),4*(y*n+x+2));
+    pipeline.update();
+    const p=queue.at(-1);
+    assert.equal(p.step,k);
+    assert.deepEqual(new Uint8Array(p.buffer,0,bytes),cells);
+    assert.deepEqual(new Uint8Array(p.buffer,bytes),burns);
+    if(schedule==="early" || (schedule==="mixed" && k%11<5))while(queue.length)reply();
+  }
+}
+
 // Alternate reusable packets, moving, shrinking and extinguishing a
 // thin source. Check every byte, including the row gaps and the last cell.
 assert.equal(sourceBox(null,null),null);

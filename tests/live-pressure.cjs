@@ -51,13 +51,17 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
     // Detect fallback without adding GL calls inside the timed interval.
     await worker.evaluate(()=>{
       const p=WebGL2RenderingContext.prototype,original=p.useProgram;
-      const upload=p.texSubImage2D;
+      const upload=p.texSubImage2D,draw=p.drawElements;
+      p.drawElements=function(...args){
+        if(args[1]===3)algorithms.triangle=true;
+        return draw.apply(this,args);
+      };
       p.texSubImage2D=function(...args){
         if(args[6]===this.RED)algorithms.single=true;
         return upload.apply(this,args);
       };
       const seen=new Set();
-      self.algorithms={aligned:false,shifted:false,single:false};
+      self.algorithms={triangle:false,aligned:false,shifted:false,single:false};
       p.useProgram=function(program){
         if(program && !seen.has(program)){
           seen.add(program);
@@ -66,7 +70,7 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
         }
         return original.call(this,program);
       };
-      setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;},10000);
+      setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;p.drawElements=draw;},10000);
     });
     await page.evaluate(track=>{
       const tick=u.tick.bind(u),n=u.width();
@@ -92,6 +96,7 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
+    if(process.argv[3]==="triangle")assert.equal(algorithms.triangle,mode==="worker-triangle");
     if(archive || process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
     assert.equal(algorithms.shifted,mode==="worker-staggered" || mode==="worker");
     const event=page.waitForEvent("download");
@@ -131,12 +136,13 @@ async function main(){
     assert(!/swiftshader|llvmpipe|software|basic render/i.test(gpu));
     await probe.close();
     let failures=0;
-    for(const size of archives?[450]:[300,450]){
+    for(const size of (archives || process.argv[3]==="triangle")?[450]:[300,450]){
       const baseline=[];
       const history={wind:[],rng:[],input:[]};
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
-        const modes=process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
+        const modes=process.argv[3]==="triangle"?["worker-aligned","worker-triangle"]:
+          process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
           batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();
         const arms=archives?[0,1,2].map(i=>archives[(i+round-1)%3]):modes;

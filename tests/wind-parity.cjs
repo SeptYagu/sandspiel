@@ -143,7 +143,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         const upload=p.texSubImage2D;
         probe.cellBytes=probe.burnPixels=probe.burnUploads=0;
         p.texSubImage2D=function(...args){
@@ -220,6 +220,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           }
           if(active?.pack)probe.packs++;
           if(active?.dual)probe.dual++;
+          if(args[1]===3)probe.triangles++;
           if(active?.pressure){
             probe.draws++;
             if(active.staggered)probe.staggered++;
@@ -444,7 +445,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("worker upload stride leaked");
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
-        return {ids,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+        return {ids,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
@@ -485,6 +486,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
       const split=threaded==="worker-split";
+      assert.equal(density.triangles,threaded==="worker-triangle"?27*result.packedSteps:0,
+        "only pack, 25 pressure passes and unpack may use one triangle");
       assert.equal(density.packs,result.packedSteps*(split?2:1));
       assert.equal(density.dual,split?0:result.packedSteps);
       result.packDraws=density.packs;
@@ -616,6 +619,11 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const triangle=await trial(browser,url,size,false,scene,false,"worker-triangle");
+      assert.deepEqual(triangle.state,concurrent.state,"triangle changed world or smoke");
+      for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
+        assert.equal(triangle[key],concurrent[key],"triangle changed "+key);
+      console.log("WIND_TRIANGLE",size,scene,"quad/triangle ms",concurrent.elapsed,triangle.elapsed);
       const rgbaCells=await trial(browser,url,size,false,scene,false,"worker-wide-cells");
       assert.deepEqual(rgbaCells.state,concurrent.state,"species input changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash"])

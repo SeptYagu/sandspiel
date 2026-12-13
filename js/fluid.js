@@ -412,9 +412,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(0);
 
-    return (destination) => {
+    return (destination, count=6) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, destination);
-      gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
     };
   })();
 
@@ -436,7 +436,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
   // for compatibility and same-device comparisons.
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
-    packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered");
+    packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
+      mode==="worker-triangle");
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
