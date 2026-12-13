@@ -190,18 +190,23 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
 // and simulation time. A window spans one reduced photosynthesis cycle,
 // then a successful vent replenishes enough energy to close it. Rotate
 // which leaves are exposed in daylight instead of locking them to night.
-const VENT_INTERVAL:usize=521;
+const VENT_INTERVAL:usize=701;
 pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
-    #[cfg(test)]
-    let interval={
-        static PERIOD:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
-        *PERIOD.get_or_init(||std::env::var("VENT_INTERVAL").ok()
-            .and_then(|v|v.parse().ok()).unwrap_or(VENT_INTERVAL))
-    };
-    #[cfg(not(test))]
-    let interval=VENT_INTERVAL;
     let offset=(i as u32).wrapping_mul(2654435761);
-    (phase+(offset>>12) as usize)%interval<8
+    (phase+(offset>>12) as usize)%VENT_INTERVAL<8
+}
+
+// At the last unit of tissue water, reduced gas exchange can cover
+// maintenance but cannot keep refilling the entire growth reserve.
+fn hydration_ceiling()->u8 {
+    #[cfg(test)]
+    {
+        static CAP:std::sync::OnceLock<u8>=std::sync::OnceLock::new();
+        *CAP.get_or_init(||std::env::var("DRY_CAP").ok()
+            .and_then(|v|v.parse().ok()).unwrap_or(56))
+    }
+    #[cfg(not(test))]
+    {56}
 }
 
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
@@ -314,7 +319,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // spent and carbon gain is reduced rather than zero.
                         // This keeps a crowded clump from dying of an
                         // algorithmic lack of adjacent air.
-                        e=(e+8).min(100);
+                        let ceiling=if a==1 {hydration_ceiling()}else{100};
+                        if e<ceiling { e=(e+8).min(ceiling); }
                     }
                 }
             }

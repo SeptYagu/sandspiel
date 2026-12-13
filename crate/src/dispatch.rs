@@ -213,7 +213,7 @@ mod tests {
             if start%128==0 {
                 let old=grass(start,17,true);
                 let open=crate::botany::transpiration_window(5,((start+8)/8) as usize);
-                assert_eq!((old.cells[5].ra,b.cells[5].ra),(55,if open {78}else{62}));
+                assert_eq!((old.cells[5].ra,b.cells[5].ra),(55,if open {78}else{56}));
                 assert_eq!(b.cells[5].rb,if open {0}else{1});
                 seen[open as usize]=true;
                 if seen==[true,true] && start>=256 {break;}
