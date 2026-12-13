@@ -15,6 +15,8 @@ scalar-settled = []
 # Isolate the mixed-water visit and the particle transfer in CI.
 scalar-enclosed = []
 scalar-transfers = []
+# Compare vertical sand/water movement against generic moves.
+scalar-fall = []
 # Isolate the wind movement prefilter from particle grouping in CI.
 unfiltered-wind = []
 # Retain velocity filtering but visit each sky cell individually in CI.

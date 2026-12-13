@@ -23,6 +23,7 @@ const scalarThermal = load(process.argv[6]);
 const scalarSettled = load(process.argv[7]);
 const scalarEnclosed = load(process.argv[8]);
 const scalarTransfers = load(process.argv[9]);
+const scalarFall = load(process.argv[10]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
@@ -56,6 +57,10 @@ function world(w,n,scene) {
       // Water trapped between walls and alternating stone banks. Remove
       // part of the bank during the normal edit and undo replay.
       kind=y===n-1 ? 1 : x%4===0 ? 1 : x%4===2 ? 13 : 3;
+    } else if(scene==="shower"){
+      // Isolated falling pairs, alternating species and pore delays.
+      kind=y===n-1 ? 1 : (y+x)%3===0 ? (x%2 ? 3 : 2) : 0;
+      temps[i/4]=kind ? 23 : 12;
     } else if(scene==="falling"){
       kind=y===n-1 ? 1 : y<n/3 ? (x%3===1 ? 3 : 2) : 0;
     } else if(scene==="strata"){
@@ -100,7 +105,8 @@ function world(w,n,scene) {
     else if(scene==="mixed" && y>=n/4)kind=[0,1,2,3,13,22][(x+5*y)%6];
     grid[i]=kind;
     grid[i+1]=kind===22 ? 8 : kind===7 ? 0 : kind>1 ? 110 : 0;
-    grid[i+2]=kind===22 ? 4 : kind===7 ? 90 :
+    grid[i+2]=scene==="shower" && kind===3 ? [0,5,64,128,192][y%5] :
+      kind===22 ? 4 : kind===7 ? 90 :
       scene==="phase-edge" && kind===20 && y%32===15 ? 128 : 0;
   }
   if(scene==="seams" || scene==="strata"){
@@ -153,6 +159,10 @@ for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mi
   const driven=windCases.includes(scene);
   compare(driven?unfiltered:scalar,n,scene,driven?"WIND_MOTION_WASM":"PARTICLE_WASM");
   if(driven)compare(scalarWind,n,scene,"WIND_SPANS_WASM");
+}
+
+for(const n of [300,450])for(const scene of ["falling","shower","mixed","seams","ground","water","sand"]){
+  compare(scalarFall,n,scene,"FALL_WASM");
 }
 
 for(const n of [300,450])for(const scene of ["water","channels","falling","seams","mixed"]){

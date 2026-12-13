@@ -49,6 +49,34 @@ impl Universe {
             && blocks_water(cells[i-h+1].species) && blocks_water(cells[i+h+1].species)
     }
 
+    // The caller checked the live cell below and owns the next visit in
+    // this column. A vertical fall into air needs no coordinate lookup or
+    // lifetime transfer. Keep the ordinary sampler, including rejections.
+    #[inline]
+    fn fall_into_air(&mut self, i:usize, mut cell:Cell) {
+        let dst=i+1;
+        self.rng.direction_sample();
+        let clock=self.generation.wrapping_add(1);
+        let mut vacancy=super::EMPTY_CELL;
+        if cell.species==Species::Water {
+            use rand::Rng;
+            if self.rng.gen_range(0..20i32)==0 {
+                cell.ra=100+self.rng.gen_range(0..50i32) as u8;
+            }
+            super::porosity::clear_wait(&mut cell);
+            // Water swaps even with air. Sand leaves a fresh vacancy.
+            vacancy=self.cells[dst];
+        }
+        cell.clock=clock;
+        vacancy.clock=clock;
+        self.marks.write(dst);
+        self.cells[i]=vacancy;
+        self.cells[dst]=cell;
+        self.birth[i]=0;
+        self.birth[dst]=0;
+        self.temperatures.swap(i,dst);
+    }
+
     pub(super) fn particles<const SKIP: bool, const FAST: bool, const N: usize>(&mut self, x: i32) {
         let h = self.height as usize;
         let column = x as usize * h;
@@ -78,6 +106,20 @@ impl Universe {
                 }
                 if !SKIP || !matches!(cell.species, Species::Empty | Species::Wall | Species::Mite | Species::Predator) {
                     if !self.marks.skip(i, cell.clock, self.generation) {
+                        #[cfg(test)]
+                        let tracking=self.life_trial.is_some();
+                        #[cfg(not(test))]
+                        let tracking=false;
+                        if SKIP && FAST && N!=0 && !cfg!(feature="scalar-fall") && !tracking
+                            && matches!(cell.species, Species::Sand | Species::Water)
+                            && y+1<h && self.cells[i+1].species==Species::Empty
+                        {
+                            self.fall_into_air(i,cell);
+                            // The destination was just marked. Even across a
+                            // group boundary it cannot act again this pass.
+                            y+=2;
+                            continue;
+                        }
                         if SKIP && FAST && N != 0 && !cfg!(feature="scalar-enclosed")
                             && cell.species == Species::Water && cell.rb == 0
                             && self.enclosed_water(x, y, i)
@@ -242,6 +284,41 @@ mod tests {
                     assert!(!u.enclosed_water(1,3,center));
                 }
                 u.cells[index].species=kind;
+            }
+        }
+    }
+
+    #[test]
+    fn falling_air_swaps_match_scalar_across_spans_clocks_and_pore_waits() {
+        for kind in [Species::Sand,Species::Water] {
+            for seed in 1..=32 {
+                let make=|| {
+                    let mut u=Universe::new(3,99);
+                    u.seed_initial_simulation(seed);
+                    u.generation=255;
+                    u.cells.fill(Cell{species:Species::Wall,ra:0,rb:0,clock:0});
+                    for (y,rb) in [(0,0),(15,4),(31,64),(45,128),(63,192),(79,255),(97,0)] {
+                        let i=99+y;
+                        u.cells[i]=Cell{species:kind,ra:72,rb,clock:0};
+                        u.cells[i+1]=Cell{species:Species::Empty,ra:17,rb:5,clock:19};
+                        u.temperatures[i]=-5;
+                        u.temperatures[i+1]=93;
+                        u.birth[i]=15;
+                        u.birth[i+1]=45;
+                    }
+                    u.marks.write(99+45);
+                    u
+                };
+                let (mut base,mut fast)=(make(),make());
+                base.particles::<true,true,0>(1);
+                fast.particles::<true,true,16>(1);
+                assert_eq!(base.cells,fast.cells);
+                assert_eq!(base.birth,fast.birth);
+                assert_eq!(base.temperatures,fast.temperatures);
+                assert_eq!(base.simulation_random_state(),fast.simulation_random_state());
+                assert_eq!(base.marks.bits,fast.marks.bits);
+                assert_eq!(fast.cells[99+45].species,kind);
+                assert_eq!(fast.cells[99+98].species,kind);
             }
         }
     }
