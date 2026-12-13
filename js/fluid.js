@@ -446,7 +446,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   }
 
   const readWind = createWindReadback(gl,width,height,asynchronous,
-    domain && domain.receive,()=>gl.bindFramebuffer(gl.FRAMEBUFFER,velocityOut[1]),grids.onRows);
+    domain && domain.receive,()=>gl.bindFramebuffer(gl.FRAMEBUFFER,velocityOut[1]),grids.onRows,mode==="worker-rows");
 
   function limitTo(box) {
     gl.enable(gl.SCISSOR_TEST);

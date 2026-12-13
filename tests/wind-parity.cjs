@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false,fullOnly=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false,fullOnly=false,rowsOnly=false){
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -99,7 +99,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const result=copy.call(this,src,...args);
         const m=window.metrics;
         if(m && this.length===m.bytes && src?.buffer?.byteLength===2*m.bytes &&
-            this.buffer.byteLength>2*m.bytes && this.byteOffset===u.winds()) {
+            this.buffer.byteLength>2*m.bytes && (m.last===this || this.byteOffset===u.winds())) {
           m.last=this;
         }
         return result;
@@ -122,7 +122,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
       };
     });
-    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":fullOnly?"&wind=worker-full":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
+    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":fullOnly?"&wind=worker-full":rowsOnly?"&wind=worker-rows":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const worker=threaded && page.workers()[0];
     if(threaded){
@@ -147,6 +147,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.disable=function(cap){
           if(cap===this.SCISSOR_TEST)probe.clipped=false;
           return disable.call(this,cap);
+        };
+        const read=p.readPixels;
+        probe.pixels=0;
+        p.readPixels=function(x,y,w,h,format,type,...rest){
+          if(type===this.UNSIGNED_BYTE)probe.pixels+=w*h;
+          return read.call(this,x,y,w,h,format,type,...rest);
         };
         const viewport=p.viewport;
         p.viewport=function(x,y,w,h){
@@ -335,11 +341,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,clips:probe.clips,draws,error:gl.getError()};
+        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.draws,25*result.steps);
       result.pressure=density.pressure;
+      result.readPixels=density.pixels;
+      if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
+      else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
       result.packedClips=density.clips/25;
@@ -456,6 +465,14 @@ module.exports=async (browser,url)=>{
         assert.equal(before.packedSteps+concurrent.packedClips,concurrent.steps);
         console.log("CLIPPED_PRESSURE",size,scene,"full-only/local worker ms",
           before.elapsed,concurrent.elapsed,"clipped steps",concurrent.packedClips,"of",concurrent.steps);
+      }
+      if(!["broad","delayed"].includes(scene)){
+        const rows=await trial(browser,url,size,false,scene,false,true,false,false,true);
+        assert.deepEqual(rows.state,concurrent.state,"rectangle readback changed world");
+        assert.equal(rows.pressure,concurrent.pressure);
+        assert.equal(rows.readRows,concurrent.readRows);
+        console.log("WIND_RECT",size,scene,"rows/rectangle pixels",rows.readPixels,concurrent.readPixels,
+          "worker ms",rows.elapsed,concurrent.elapsed);
       }
       console.log("PACKED_PRESSURE",size,scene,"scalar/packed worker ms",scalar.elapsed,concurrent.elapsed,
         "tiled steps",concurrent.packedSteps,"of",concurrent.steps,"pressure hash",concurrent.pressure);

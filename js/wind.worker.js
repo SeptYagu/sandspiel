@@ -18,7 +18,7 @@ function initialize({width,height,mode}) {
     width,height,cells,winds:cells,
     burns:()=>new Uint8Array(packet.buffer,bytes),
     source:()=>packet.source,
-    onRows(y,rows){packet.y=y;packet.rows=rows;},
+    onRows(y,rows,x,cols){Object.assign(packet,{y,rows,x,cols});},
     calm(){}
   };
   solver=startFluid({context,grids,asynchronous:false,mode});
@@ -36,8 +36,8 @@ self.onmessage=({data})=>{
       solver.setWind(data.gesture);
       solver.update(true);
       packet=null;
-      const {generation,step,buffer,y,rows,source}=data;
-      self.postMessage({type:"result",generation,step,buffer,y,rows,source},[buffer]);
+      const {generation,step,buffer,y,rows,x,cols,source}=data;
+      self.postMessage({type:"result",generation,step,buffer,y,rows,x,cols,source},[buffer]);
       break;
     }
   }

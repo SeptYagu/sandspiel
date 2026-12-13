@@ -1,6 +1,6 @@
 // The solver produces RGBA8 wind bytes in the currently bound framebuffer.
 // Keep at most one outstanding GPU transfer, without blocking the normal path.
-export function createWindReadback(gl, width, height, asynchronous, deliver, bindOutput, onRows) {
+export function createWindReadback(gl, width, height, asynchronous, deliver, bindOutput, onRows, rowsOnly=false) {
   const pack = gl.PIXEL_PACK_BUFFER;
   let buffer = asynchronous ? gl.createBuffer() : null;
   let fence = null;
@@ -111,10 +111,14 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
       delayed = true;
       return copied;
     }
-    // The worker can reuse the input packet after texture upload. Read
-    // complete rows so their byte stride matches both the packet and WASM.
-    // The solve includes old and new support. Other rows stay in WASM.
-    if(onRows && box) {
+    // The worker has uploaded the cells. Reuse the start of that packet
+    // for tightly packed pixels, leaving the burn buffer untouched.
+    if(onRows && box && !rowsOnly && box[2]<width) {
+      const [x,y,w,h]=box;
+      gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,winds);
+      onRows(y,h,x,w);
+      if(deliver)deliver(winds,source,box,true);
+    } else if(onRows && box) {
       const y=box[1], rows=box[3];
       gl.readPixels(0,y,width,rows,gl.RGBA,gl.UNSIGNED_BYTE,winds,4*y*width);
       onRows(y,rows);

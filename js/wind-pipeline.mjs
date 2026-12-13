@@ -13,7 +13,19 @@ export function windPipeline(grids, send, wake) {
     const {buffer,y=0,rows=grids.height}=packet;
     if(!Number.isInteger(y) || !Number.isInteger(rows) || y<0 || rows<1 || y+rows>grids.height)
       throw Error("Invalid wind rows");
-    grids.winds().set(new Uint8Array(buffer,y*stride,rows*stride),y*stride);
+    const out=grids.winds();
+    const {x,cols}=packet;
+    if(cols===undefined && x===undefined){
+      out.set(new Uint8Array(buffer,y*stride,rows*stride),y*stride);
+    } else {
+      if(!Number.isInteger(x) || !Number.isInteger(cols) || x<0 || cols<1 || x+cols>grids.width)
+        throw Error("Invalid wind columns");
+      // Apply only the valid pixels. Outside the union of old and new
+      // support the last delivered bytes remain correct, even on shrink.
+      for(let row=0;row<rows;row++){
+        out.set(new Uint8Array(buffer,4*row*cols,4*cols),(y+row)*stride+4*x);
+      }
+    }
     pool.push(packet);
     applied++;
   }

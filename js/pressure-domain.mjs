@@ -25,15 +25,17 @@ export function pressureDomain(width, height, iterations) {
     const w=rect[2]-rect[0], h=rect[3]-rect[1];
     return w*h < width*height*0.75 ? [rect[0],rect[1],w,h] : null;
   }
-  function support(data, box) {
-    // Only rows copied by the PBO can carry new support flags. Strip
-    // their A bytes before exposing the original wind encoding to WASM.
+  function support(data, box, compact) {
+    // Only the worker's compact read starts at byte zero with a
+    // shortened stride. Convert support back to world texture coordinates
+    // and never inspect the stale particle bytes beyond its last pixel.
     const start=box ? box[1] : 0;
     const stop=box ? start+box[3] : height;
     let left=width, right=-1, top=height, bottom=-1;
-    for (let y=start, i=start*width; y<stop; y++) {
+    const x0=compact ? box[0] : 0, x1=compact ? x0+box[2] : width;
+    for (let y=start, i=compact ? 0 : start*width; y<stop; y++) {
       let first=width, last=-1;
-      for (let x=0; x<width; x++, i++) {
+      for (let x=x0; x<x1; x++, i++) {
         if (data[4*i+3]) {
           data[4*i+3]=0;
           if (x<first) first=x;
@@ -58,9 +60,9 @@ export function pressureDomain(width, height, iterations) {
     // The readback occurs before projection. A pressure difference can
     // affect a neighbouring velocity. Include the actual injection too,
     // even when its pressure was zero, allowing for linear sampling.
-    receive(winds, source, box) {
+    receive(winds, source, box, compact=false) {
       if (!source || !source.probe) return;
-      const raw = support(winds,box);
+      const raw = support(winds,box,compact);
       if (source===stamp) previous=expand(union(raw,source.burns),1);
     },
     // While the last readback is travelling, the last solve rectangle

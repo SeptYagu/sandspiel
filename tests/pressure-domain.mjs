@@ -104,4 +104,20 @@ for(const [x,y] of [[0,0],[1,h-1],[w-1,1],[150,225],[w-1,h-1]]){
     encloses(early,domain.begin(next,false).work);
   }
 }
+// Padded input and compact output must identify the same nonzero support.
+for(const [x,y,cols,rows] of [[0,0,1,1],[23,36,101,37],[299,449,1,1],[0,201,99,17]]){
+  const packed=pressureDomain(w,h,25), full=pressureDomain(w,h,25);
+  const buf=new Uint8Array(w*h*4).fill(255);
+  buf.fill(0,0,cols*rows*4);
+  winds.fill(0);
+  for(const i of [0,Math.floor(cols*rows/2),cols*rows-1]){
+    buf[i*4+3]=255;
+    winds[at(x+i%cols,y+Math.floor(i/cols))+3]=255;
+  }
+  packed.receive(buf,packed.begin(null,false),[x,y,cols,rows],true);
+  full.receive(winds,full.begin(null,false));
+  assert.deepEqual(packed.begin(null,false),full.begin(null,false));
+  assert.equal(buf[cols*rows*4+3],255);
+  for(let i=3;i<cols*rows*4;i+=4)assert.equal(buf[i],0);
+}
 console.log("Pressure bounds: sources, preview coverage, stale mask, dense fallback, reprobe, reset passed");

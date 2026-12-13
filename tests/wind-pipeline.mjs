@@ -84,6 +84,22 @@ pipe.update();
 assert.deepEqual([...winds],[...Array(8).fill(128),...Array(8).fill(31)]);
 assert.deepEqual([...new Uint8Array(sent[0].buffer,16)],[...burns]);
 
+// Narrow results are packed at zero. Neither side of the rectangle
+// nor any row outside it may inherit the overlaid particle snapshot.
+const narrow=sent.shift();
+new Uint8Array(narrow.buffer,0,16).fill(251);
+new Uint8Array(narrow.buffer,0,4).fill(42);
+new Uint8Array(narrow.buffer,4,4).fill(43);
+pipe.receive({...narrow,x:1,y:0,cols:1,rows:2});
+const previous=winds;
+winds=winds.slice();
+pipe.update();
+assert.deepEqual([...winds],[128,128,128,128,42,42,42,42,31,31,31,31,43,43,43,43]);
+assert.equal(previous[4],128);
+const invalid=sent.shift();
+pipe.receive({...invalid,x:1,y:0,cols:2,rows:1});
+assert.throws(()=>pipe.update(),/Invalid wind columns/);
+
 let ms=0, open=false, ticks=0, run=true;
 const stepper=makeFrameStepper(10);
 const batch=makePlaybackBatch(stepper,{now:()=>ms,running:()=>run,eventDriven:true,

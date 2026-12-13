@@ -208,4 +208,16 @@ assert.equal(b.calls.length,callCount);
 const synchronous=fixture(false);
 synchronous.read(winds);
 assert.deepEqual(synchronous.calls,[["read",winds]]);
+{
+  const received=[], regions=[], calls=[];
+  const gl={isContextLost:()=>false,RGBA:1,UNSIGNED_BYTE:2,readPixels(...args){calls.push(args);}};
+  const read=create(gl,7,8,false,(...args)=>received.push(args),null,(...args)=>regions.push(args));
+  const dest=new Uint8Array(7*8*4);
+  read(dest,1,[2,3,3,4]);
+  read(dest,2,[0,2,7,5]);
+  read(dest,3,null);
+  assert.deepEqual(calls,[[2,3,3,4,1,2,dest],[0,2,7,5,1,2,dest,56],[0,0,7,8,1,2,dest]]);
+  assert.deepEqual(regions,[[3,4,2,3],[2,5]]);
+  assert.deepEqual(received,[[dest,1,[2,3,3,4],true],[dest,2,[0,2,7,5]],[dest,3]]);
+}
 console.log("Pass: one live fence over 500 transfers; no blocking on timeout; failed fence falls back; synchronous route unchanged.");
