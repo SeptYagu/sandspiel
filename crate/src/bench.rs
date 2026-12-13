@@ -11,7 +11,9 @@
 //! numbers are comparable between runs on the same machine. They are *not* a
 //! claim about phone frame rates: the browser adds rendering, uploads and the
 //! wind solve on top of `tick`.
-use super::{botany, climate, fauna, soil, thermal, Cell, Species, Universe, Wind};
+use super::{botany, soil, Cell, Species, Universe, Wind};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 /// One world size and one content pattern, built deterministically.
@@ -126,6 +128,13 @@ fn bench_worlds(size: usize) -> Vec<Bench> {
 
 // Check outside the timed region. Invalid runs must not look like speedups.
 fn check_load(name: &str, u: &Universe) {
+    if name == "woodland" {
+        let stats = u.ecology_stats();
+        for kind in [Species::TreeRoot, Species::TreeStem, Species::TreeLeaf] {
+            assert!(stats[kind as usize + 2] >= u.width as u32/12, "lost {kind:?} in woodland");
+        }
+        return;
+    }
     if !matches!(name, "meadow" | "animals") { return; }
     let stats = u.ecology_stats();
     let grass = stats[Species::Plant as usize];
@@ -149,74 +158,109 @@ fn stats(mut samples: Vec<Duration>) -> (f64, f64) {
     (median, p95)
 }
 
-fn time<F: FnMut()>(samples: usize, mut f: F) -> (f64, f64) {
-    let mut v = Vec::with_capacity(samples);
-    for _ in 0..samples {
-        let start = Instant::now();
-        f();
-        v.push(start.elapsed());
-    }
-    stats(v)
+// This entire module and the phase boundaries are cfg(test). Only the
+// reporting thread collects durations. Other tests never share its clock.
+struct Trace {
+    last: Instant,
+    samples: Vec<(&'static str, Duration)>,
 }
 
-/// Time one tick, then the individual phases that make up a tick.
-/// The phase numbers come from separate calls on the same state, so they add up
-/// to roughly one tick and show where the time goes.
-pub fn run(size: usize, tick_samples: usize, phase_samples: usize) {
-    println!("\n## size {size} ({size}x{size})");
-    println!("| world | tick median µs | tick p95 µs | ticks/s | per frame (3 ticks) ms |");
-    println!("|---|---:|---:|---:|---:|");
-    let mut per_world = Vec::new();
-    for world in bench_worlds(size) {
-        let mut u = world.universe;
-        for _ in 0..40 {
-            u.tick();
-        }
-        check_load(world.name, &u);
-        let (median, p95) = time(tick_samples, || u.tick());
-        check_load(world.name, &u);
-        println!(
-            "| {} | {:.0} | {:.0} | {:.0} | {:.2} |",
-            world.name,
-            median,
-            p95,
-            1e6 / median.max(0.001),
-            median * 3.0 / 1000.0
-        );
-        per_world.push((world.name, u));
-    }
+thread_local! {
+    static TRACE: RefCell<Option<Trace>> = const { RefCell::new(None) };
+}
 
-    println!("\n| world | particles | thermal | soil | transport | ecology | fauna | sum |");
-    println!("|---|---:|---:|---:|---:|---:|---:|---:|");
-    for (name, mut u) in per_world {
-        // Both particle passes of a tick: the wind-driven move and the
-        // per-species update. They are the only phases that run every tick.
-        let (particles, _) = time(phase_samples, || {
-            for x in 0..u.width {
-                for y in 0..u.height {
-                    let cell = u.get_cell(x, y);
-                    let wind = u.get_wind(x, y);
-                    Universe::blow_wind(cell, wind, super::SandApi { universe: &mut u, x, y });
-                }
-            }
-            u.generation = u.generation.wrapping_add(1);
-            for x in 0..u.width {
-                for y in 0..u.height {
-                    let cell = u.get_cell(x, y);
-                    Universe::update_cell(cell, super::SandApi { universe: &mut u, x, y });
-                }
-            }
-        });
-        let (heat, _) = time(phase_samples, || thermal::step(&mut u));
-        let (water, _) = time(phase_samples, || soil::step(&mut u));
-        let (moved, _) = time(phase_samples, || botany::transport(&mut u));
-        let (eco, _) = time(phase_samples, || climate::step(&mut u));
-        let (animals, _) = time(phase_samples, || fauna::step(&mut u));
-        let total = particles + heat / 2.0 + (water + moved + eco + animals) / 8.0;
-        println!(
-            "| {} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} | {:.0} |",
-            name, particles, heat, water, moved, eco, animals, total
-        );
+#[inline]
+pub(super) fn mark(name: &'static str) {
+    TRACE.with(|slot| {
+        if let Some(trace) = slot.borrow_mut().as_mut() {
+            let now = Instant::now();
+            trace.samples.push((name, now - trace.last));
+            trace.last = now;
+        }
+    });
+}
+
+// Keep the seven historical comparison fixtures unchanged. Include a
+// connected canopy in the phase report so woody transport is timed too.
+fn profile_worlds(size: usize) -> Vec<Bench> {
+    let mut worlds = bench_worlds(size);
+    let mut u = new(size);
+    let depth = size/6;
+    ground(&mut u, depth, Species::Soil, soil::INITIAL_FERTILITY, soil::CAPACITY);
+    let root = size-depth;
+    let organ = |species| Cell { species, ra: 56, rb: botany::pack(3, 3), clock: 0 };
+    for x in (4..size-4).step_by(8) {
+        let base = x*size+root;
+        u.cells[base] = organ(Species::TreeRoot);
+        for y in 1..=6 { u.cells[base-y] = organ(Species::TreeStem); }
+        for col in x-2..=x+2 { u.cells[col*size+root-7] = organ(Species::TreeLeaf); }
+    }
+    u.initialize_temperatures();
+    worlds.push(Bench { name: "woodland", universe: u });
+    worlds
+}
+
+fn run(size: usize) {
+    const TICKS: usize = 128;
+    for (original, measured) in profile_worlds(size).into_iter().zip(profile_worlds(size)) {
+        let name = original.name;
+        let (mut normal, mut traced) = (original.universe, measured.universe);
+        for u in [&mut normal, &mut traced] {
+            // No GPU in this benchmark. Keep the movement scan enabled for
+            // fire, and use the confirmed still field for the other worlds.
+            if name != "fire" { u.confirm_calm_wind(); }
+            for _ in 0..48 { u.tick(); }
+            check_load(name, u);
+        }
+
+        let mut ticks = Vec::with_capacity(TICKS);
+        for _ in 0..TICKS {
+            let start = Instant::now();
+            normal.tick();
+            ticks.push(start.elapsed());
+        }
+        let samples = Vec::with_capacity(TICKS * 5);
+        TRACE.with(|slot| *slot.borrow_mut() = Some(Trace { samples, last: Instant::now() }));
+        for _ in 0..TICKS { traced.tick(); }
+        let trace = TRACE.with(|slot| slot.borrow_mut().take().unwrap());
+
+        for u in [&normal, &traced] { check_load(name, u); }
+        assert_eq!(normal.cells, traced.cells, "{size} {name}");
+        assert_eq!(normal.temperatures, traced.temperatures);
+        assert_eq!(normal.birth, traced.birth);
+        assert_eq!(normal.burns, traced.burns);
+        assert_eq!(normal.weather_checkpoint(), traced.weather_checkpoint());
+        assert_eq!(normal.simulation_random_state(), traced.simulation_random_state());
+        assert_eq!(normal.simulation_ticks(), traced.simulation_ticks());
+        assert_eq!(normal.ecology_stats(), traced.ecology_stats());
+
+        // Sum actual calls rather than adding medians from separate passes.
+        let mut phases: BTreeMap<&str, Vec<Duration>> = BTreeMap::new();
+        for (label, elapsed) in trace.samples {
+            phases.entry(label).or_default().push(elapsed);
+        }
+        for (label, calls) in [
+            ("wind", TICKS), ("particles", TICKS), ("heat_x", TICKS/4), ("heat_y", TICKS/4),
+            ("air_phase", TICKS/2), ("weather", TICKS / super::weather::INTERVAL as usize),
+            ("index", TICKS/8), ("climate", TICKS/8),
+        ] {
+            assert_eq!(phases[label].len(), calls, "{size} {name} {label}");
+        }
+        if name == "woodland" { assert_eq!(phases["trees"].len(), TICKS/8); }
+        if name == "animals" { assert_eq!(phases["animals"].len(), TICKS/8); }
+        if name == "meadow" { assert_eq!(phases["grass"].len(), TICKS/8); }
+        let average = |v: &[Duration]| v.iter().sum::<Duration>().as_secs_f64()*1e6/TICKS as f64;
+        let mean = average(&ticks);
+        let (median, p95) = stats(ticks);
+        let mut total = 0.0;
+        let mut parts = Vec::new();
+        for (label, values) in phases {
+            let cost = average(&values);
+            total += cost;
+            parts.push(format!("{label}({})={cost:.1}", values.len()));
+        }
+        println!("PHASES {size} {name} us/tick mean={mean:.1} median={median:.1} p95={p95:.1} traced={total:.1} {}",
+            parts.join(" "));
     }
 }
 
@@ -231,7 +275,7 @@ mod tests {
     #[ignore]
     fn perf_report() {
         for size in [300usize, 450] {
-            run(size, 60, 20);
+            run(size);
         }
     }
 

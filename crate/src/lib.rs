@@ -803,12 +803,6 @@ impl Universe {
         return self.cells[i];
     }
 
-    #[cfg(test)]
-    fn get_wind(&self, x: i32, y: i32) -> Wind {
-        let i = self.get_index(x, y);
-        return self.winds[i];
-    }
-
     fn tick_dispatch<const SKIP: bool>(&mut self) {
         self.tick_engine::<SKIP,true,true,{dispatch::SPAN}>();
     }
@@ -836,6 +830,7 @@ impl Universe {
         } else {
             self.apply_wind::<SKIP, false, false>();
         }
+        #[cfg(test)] bench::mark("wind");
         self.generation = self.generation.wrapping_add(1);
         self.marks.clear();
         for x in 0..self.width {
@@ -852,8 +847,15 @@ impl Universe {
         self.marks.clear();
         self.thermal_tick = self.thermal_tick.wrapping_add(1);
         self.simulation_ticks = self.simulation_ticks.saturating_add(1);
-        if self.thermal_tick % 2 == 0 { thermal::run::<FAST>(self); }
-        if self.simulation_ticks % weather::INTERVAL == 0 { weather::step(self); }
+        #[cfg(test)] bench::mark("particles");
+        if self.thermal_tick % 2 == 0 {
+            thermal::run::<FAST>(self);
+            #[cfg(test)] bench::mark("air_phase");
+        }
+        if self.simulation_ticks % weather::INTERVAL == 0 {
+            weather::step(self);
+            #[cfg(test)] bench::mark("weather");
+        }
         if self.thermal_tick % 8 == 0 {
             if LOCAL {ecology_work::step(self);return;}
             soil::step(self);

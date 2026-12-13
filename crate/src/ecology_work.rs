@@ -40,16 +40,28 @@ impl Work {
 pub(super) fn step(u:&mut Universe) {
     let mut work=std::mem::take(&mut u.ecology_work);
     work.scan(u);
+    #[cfg(test)] super::bench::mark("index");
     // Soil only moves water or converts litter in place. Transport can
     // detach tissue, never create a new stem/leaf/grass ahead of its pass.
-    if !work.ground.is_empty() {soil::step_rows(u,work.ground.clone());}
-    if !work.plants.is_empty() {botany::transport_at(u,&work.plants);}
-    if !work.trees.is_empty() {woodland::transport_at(u,&work.trees);}
+    if !work.ground.is_empty() {
+        soil::step_rows(u,work.ground.clone());
+        #[cfg(test)] super::bench::mark("soil");
+    }
+    if !work.plants.is_empty() {
+        botany::transport_at(u,&work.plants);
+        #[cfg(test)] super::bench::mark("grass");
+    }
+    if !work.trees.is_empty() {
+        woodland::transport_at(u,&work.trees);
+        #[cfg(test)] super::bench::mark("trees");
+    }
     climate::step(u);
+    #[cfg(test)] super::bench::mark("climate");
     // No earlier ecology pass creates animals. Newborns and moved animals
     // are stamped for the next pass, including moves beyond the old span.
     if !work.animals.is_empty() {
         fauna::step_rows(u,work.animals.start as i32..work.animals.end as i32);
+        #[cfg(test)] super::bench::mark("animals");
     }
     u.ecology_work=work;
 }

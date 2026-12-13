@@ -89,6 +89,7 @@ pub(super) fn run<const COLUMNS:bool>(u:&mut Universe) {
             }
         }
     }
+    #[cfg(test)] super::bench::mark(if phase < 2 { "heat_x" } else { "heat_y" });
     let ticks=u.simulation_ticks;
     // The atmospheric target only depends on the row, so compute it once per
     // step instead of once per cell: the altitude term is a division.

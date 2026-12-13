@@ -87,6 +87,8 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_intervention_screen -- --ignored --nocapture
+      - name: Measure production tick phases and verify traced worlds
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_report -- --ignored --nocapture
       - name: Compare inert particle dispatch on the same runner
         run: cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
       - name: Compare four-day ecology across seeded basins
