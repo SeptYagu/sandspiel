@@ -643,16 +643,24 @@ impl Universe {
             let mut first = stride;
             let mut last = 0;
             let end = row.len() / 8 * 8;
-            let mut start = 0;
-            while start < end {
-                if !cfg!(feature = "scalar-wind") && start % 32 == 0 && end - start >= 32
-                    && dispatch::unchanged_wind_span(&row[start..], &cache[start..])
+            let (mut lo, mut hi) = (0, end);
+            // Stop probing at the first mixed span on each side so dense
+            // textures retain the original gather loop in the middle.
+            if !cfg!(feature = "scalar-wind") {
+                while hi - lo >= 32
+                    && dispatch::unchanged_wind_span(&row[lo..], &cache[lo..])
                 {
-                    start += 32;
-                    continue;
+                    lo += 32;
                 }
-                let group = &row[start..start + 8];
-                let old = &mut cache[start..start + 8];
+                while hi - lo > 32
+                    && dispatch::unchanged_wind_span(&row[hi-32..], &cache[hi-32..])
+                {
+                    hi -= 32;
+                }
+            }
+            for (k, (group, old)) in row[lo..hi].chunks_exact(8)
+                .zip(cache[lo..hi].chunks_exact_mut(8)).enumerate()
+            {
                 let ids = [
                     group[0].species as u8, group[1].species as u8,
                     group[2].species as u8, group[3].species as u8,
@@ -661,10 +669,10 @@ impl Universe {
                 ];
                 if *old != ids[..] {
                     old.copy_from_slice(&ids);
+                    let start = lo + k * 8;
                     first = first.min(start);
                     last = start + 8;
                 }
-                start += 8;
             }
             for x in end..row.len() {
                 let id = row[x].species as u8;

@@ -38,7 +38,8 @@ function packProbe(w,n,scene){
   pack(); // allocate before taking any views
   const grid=new Uint8Array(w.memory.buffer,w.universe_cells(u),4*n*n);
   for(let i=0;i<n*n;i++){
-    grid[4*i]=scene==="mixed" ? i%4 : scene==="water" ? 3 : 0;
+    const band=scene==="band" && Math.abs(i%n-n/2)<32;
+    grid[4*i]=scene==="mixed" || band ? i%4 : scene==="water" ? 3 : 0;
     grid[4*i+1]=i;
     grid[4*i+2]=i>>4;
     grid[4*i+3]=i>>8;
@@ -46,7 +47,8 @@ function packProbe(w,n,scene){
   const samples=[];
   return {
     edit(i){
-      const pos=i%3===0 ? n*n-1 : n*Math.floor(n/2)+(i%32);
+      const x=[n-1,i%32,n-1-i%32,n/2+i%32][i%4];
+      const pos=i%4===0 ? n*n-1 : n*Math.floor(n/2)+x;
       grid[pos*4]=grid[pos*4]===6 ? 0 : 6;
       const ids=new Uint8Array(w.memory.buffer,pack(),n*n);
       const ptr=w.universe_wind_species_rect(u);
@@ -66,7 +68,7 @@ function packProbe(w,n,scene){
     close(){w.__wbg_universe_free(u,0);}
   };
 }
-for(const n of [300,450])for(const scene of ["air","water","mixed"]){
+for(const n of [300,450])for(const scene of ["air","water","mixed","band"]){
   const a=packProbe(scalarWind,n,scene),b=packProbe(release,n,scene);
   try{
     for(let i=0;i<64;i++)assert.deepEqual(b.edit(i),a.edit(i));
