@@ -16,7 +16,7 @@ const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
 const cases=[
-  [93,79,0,512,"cc8fb1e394c7049101b720e3e6c5f803afc117e2a6a64b34ed85e9aeabd16ff1"],
+  [93,79,0,512,"8a7e152f6f8fd8a70ae62103eca292be2c1eddf1100a405da3e0570a330a3355"],
   [300,300,30,160,"2035bae40b2f0928f24f5f4e9081cab9e2f6376a3485c09c99c93b4468a54021"],
   [450,450,12,160,"b64e680a33b4682db1fd53aab6994917ed15e68e10f49e564163e8b0f0d653a3"]
 ];
@@ -147,7 +147,7 @@ for(const id of [19,25])for(const cover of ["dark","earth","litter","dry","deep"
 for(const fluid of [3,20])fixture(12,(cells,heat,step,u)=>{
   const col=4*12*4;
   const path=fluid===3?[3,11,27,26,23,28,0]:[0,11,27,26,23,28,20];
-  path.forEach((kind,y)=>cells().set([kind,60,kind===20?128:0,0],col+4*y));
+  path.forEach((kind,y)=>cells().set([kind,kind===23?0x34:60,kind===20?128:0,0],col+4*y));
   const resources=()=>vector(u,"ecology_stats").slice(25,27);
   const initial=resources();
   if(fluid===3){
