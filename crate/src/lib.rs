@@ -880,20 +880,22 @@ impl Universe {
         for x in 0..self.width {
             for y in 0..self.height {
                 let i = self.get_index(x, y);
-                if FILTER && self.winds[i].below_motion_threshold() {
-                    // Weather adds to the real (not necessarily 126) bytes.
-                    // Inspect the current cell: an earlier move can change it.
-                    if !weather || !matches!(self.cells[i].species,
-                        Species::Steam | Species::Cloud | Species::Gas) {
-                        continue;
-                    }
-                }
+                // Test the live cell first. Most of a sparse scene is
+                // empty sky, where no velocity bytes need to be fetched.
                 let cell = self.cells[i];
                 if SKIP && matches!(cell.species,
                     Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
                     continue;
                 }
-                Self::blow_wind(cell, self.winds[i], SandApi { universe: self, x, y });
+                let wind = self.winds[i];
+                // The three airborne materials still receive the actual
+                // biased bytes when the weather field can add momentum.
+                if FILTER && wind.below_motion_threshold()
+                    && !(weather && matches!(cell.species, Species::Steam | Species::Cloud | Species::Gas))
+                {
+                    continue;
+                }
+                Self::blow_wind(cell, wind, SandApi { universe: self, x, y });
             }
         }
     }

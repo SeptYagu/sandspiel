@@ -19,22 +19,25 @@ const scalar = load(process.argv[2]);
 const release = load(process.argv[3]);
 const unfiltered = load(process.argv[4]);
 
+const windCases=["gust","storm","fire"];
+
 function world(w,n,scene) {
   const u=w.universe_new(n,n);
   w.universe_reset(u);
   w.universe_restore_simulation_ticks(u,112);
   w.universe_restore_simulation_random_state(u,16,0,224);
   w.universe_confirm_calm_wind(u);
-  const driven=scene==="gust" || scene==="storm";
+  const driven=windCases.includes(scene);
   function drive(){
     // Invalidate the calm shortcut. Keep the same input on both paths.
     const wind=new Uint8Array(w.memory.buffer,w.universe_winds(u),4*n*n);
     for(let x=0;x<n;x++)for(let y=0;y<n;y++){
       const i=4*(x*n+y);
-      const inside=scene==="storm" || (Math.abs(x-n/2)<12 && Math.abs(y-n/2)<12);
+      const inside=scene==="storm" ||
+        (scene==="gust" && Math.abs(x-n/2)<12 && Math.abs(y-n/2)<12);
       wind[i]=inside?48:128;
       wind[i+1]=inside?183:126;
-      wind[i+2]=(x+y)%256;
+      wind[i+2]=scene==="fire"?0:(x+y)%256;
     }
   }
   if(driven)drive();
@@ -42,15 +45,21 @@ function world(w,n,scene) {
   for(let x=0;x<n;x++)for(let y=0;y<n;y++){
     const i=4*(x*n+y);
     let kind=0;
-    if(y===n-1)kind=1;
+    if(scene==="fire"){
+      // The native fire benchmark has roughly seven eighths empty sky.
+      const surface=n-Math.floor(n/8)-1;
+      if(y>surface)kind=7;
+      else if(y===surface && x%5<2)kind=6;
+    } else if(y===n-1)kind=1;
     else if((scene==="water" || driven) && y>=n/2)kind=3;
     else if(scene==="sand" && y>=n/2)kind=2;
     else if(scene==="ground" && y>=n/2)kind=y>=n*0.75 ? 13 : 22;
     else if(scene==="mixed" && y>=n/4)kind=[0,1,2,3,13,22][(x+5*y)%6];
     grid[i]=kind;
-    grid[i+1]=kind===22 ? 8 : kind>1 ? 110 : 0;
-    grid[i+2]=kind===22 ? 4 : 0;
+    grid[i+1]=kind===22 ? 8 : kind===7 ? 0 : kind>1 ? 110 : 0;
+    grid[i+2]=kind===22 ? 4 : kind===7 ? 90 : 0;
   }
+  if(scene==="fire")w.universe_initialize_temperatures(u);
   function digest(){
     const hash=createHash("sha256");
     function add(ptr,length){hash.update(new Uint8Array(w.memory.buffer,ptr,length));}
@@ -87,8 +96,8 @@ function world(w,n,scene) {
   };
 }
 
-for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed","gust","storm"]){
-  const driven=scene==="gust" || scene==="storm";
+for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed",...windCases]){
+  const driven=windCases.includes(scene);
   const a=world(driven?unfiltered:scalar,n,scene), b=world(release,n,scene);
   try {
     assert.equal(a.digest(),b.digest());
