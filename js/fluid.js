@@ -164,6 +164,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
   let windGesture = null;
 
   const { gl, ext, isWebGL2 } = context;
+  // Burns add the same scalar to every channel, and the brush has R=G.
+  // Keep R and B at full resolution and precision. Alpha is never sampled
+  // by the display or feedback. Leave the main thread as the reference.
+  const compactSmoke=!!grids.onRows && isWebGL2 && mode!=="worker-rgba" &&
+    ext.formatRG.internalFormat===gl.RG16F && fluidColor[0]===fluidColor[1];
   let {
     baseVertexShader,
     clearShader,
@@ -177,7 +182,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
     pressureShader,
     gradientSubtractShader,
     velocityOutShader,
-  } = compileShaders(gl);
+  } = compileShaders(gl,compactSmoke);
 
   class GLProgram {
     constructor(vertexShader, fragmentShader) {
@@ -252,7 +257,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
     texHeight = gl.drawingBufferHeight >> config.TEXTURE_DOWNSAMPLE;
 
     const texType = ext.halfFloatTexType;
-    const rgba = ext.formatRGBA;
+    const smoke = compactSmoke ? ext.formatRG : ext.formatRGBA;
     const rg = ext.formatRG;
     const r = ext.formatR;
 
@@ -269,8 +274,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
       2,
       texWidth,
       texHeight,
-      rgba.internalFormat,
-      rgba.format,
+      smoke.internalFormat,
+      smoke.format,
       texType,
       ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
     );
@@ -808,7 +813,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
     gl.uniform1i(splatProgram.uniforms.uTarget, texUnit++);
 
     // gl.uniform1i(splatProgram.uniforms.uTarget, density.read[2]);
-    gl.uniform3f(splatProgram.uniforms.color, color[0], color[1], color[2]);
+    gl.uniform3f(splatProgram.uniforms.color, color[0], compactSmoke ? color[2] : color[1], color[2]);
     blit(density.write[1]);
     density.swap();
   }

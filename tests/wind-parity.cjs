@@ -120,7 +120,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           });
         }
         postMessage(msg,...rest){
-          if(msg.type==="step" && window.metrics)window.metrics.epoch=msg.generation;
+          if(msg.type==="step" && window.metrics){
+            window.metrics.epoch=msg.generation;
+            if(window.metrics.brush && msg.step===8)
+              msg.gesture={x:120,y:135,dx:7,dy:-3,size:6};
+          }
           super.postMessage(msg,...rest);
         }
       };
@@ -186,6 +190,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return bind.call(this,target,fbo);
         };
         p.drawElements=function(...args){
+          if(probe.current===null)probe.display=this.getParameter(this.CURRENT_PROGRAM);
           if(active?.projection){
             probe.projections++;
             probe.finalVelocity=probe.current;
@@ -226,7 +231,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         u.paint(n-2,2,7,s.Fire);
       }
       const m=window.metrics={
-        readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
+        brush:scene==="brush",readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
         copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
       };
@@ -325,6 +330,20 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,density);
         const data=new Float32Array(n*n*4);
         gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,data);
+        const attachment=key=>gl.getFramebufferAttachmentParameter(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,key);
+        const compact=attachment(gl.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE)===0;
+        if(attachment(gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE)!==16 ||
+           attachment(gl.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE)!==16)throw Error("smoke precision");
+        const texture=attachment(gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+        let tinted=false;
+        for(let i=0;i<data.length;i+=4){
+          if(compact){
+            data[i+2]=data[i+1];
+            data[i+1]=data[i];
+          }
+          if(data[i]!==data[i+1])throw Error("nonredundant smoke channel");
+          if(data[i]!==data[i+2])tinted=true;
+        }
         // Compare the last completed Jacobi field before RGBA8 quantization.
         // Read outside the timed interval. Scalar pressure is in R, packed
         // tiles are (bottom-left, bottom-right, top-left, top-right).
@@ -366,10 +385,28 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
-          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
+        // Replay the actual display program on the final density texture
+        // after timing. Reading immediately avoids a discarded back buffer.
+        if(!probe.display)throw Error("no worker display program");
+        const pixels=probe.pixels;
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.viewport(0,0,n,n);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.useProgram(probe.display);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0);
+        const rgba=new Uint8Array(n*n*4);
+        gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+        let image=2166136261;
+        for(const byte of rgba)image=Math.imul(image^byte,16777619);
+        return {compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
+          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
+      assert.equal(density.compact,threaded!=="worker-rgba");
+      if(scene==="brush")assert(density.tinted,"missing colored wind stroke");
+      result.image=density.image;
       assert.equal(density.draws,25*result.steps);
       assert.equal(density.projections,result.steps);
       assert.equal(density.combined,threaded==="worker-separate"?0:result.steps);
@@ -475,7 +512,18 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
   } finally {await page.close();}
 }
 
+function checkSmoke(size,scene,rgba,compact){
+  assert.deepEqual(compact.state,rgba.state,"smoke or world changed");
+  assert.equal(compact.velocity,rgba.velocity);
+  assert.equal(compact.pressure,rgba.pressure);
+  assert.equal(compact.image,rgba.image,"display pixels changed");
+  console.log("SMOKE_RG",size,scene,"RGBA/RG ms",rgba.elapsed,compact.elapsed,
+    "density",compact.state.density,"image",compact.image);
+}
+
 module.exports=async (browser,url)=>{
+  const brush=await trial(browser,url,300,false,"brush",false,true);
+  checkSmoke(300,"brush",await trial(browser,url,300,false,"brush",false,"worker-rgba"),brush);
   for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"],[300,"recover"],[300,"delayed"]]){
     const original=await trial(browser,url,size,true,scene);
     const local=await trial(browser,url,size,false,scene);
@@ -515,6 +563,8 @@ module.exports=async (browser,url)=>{
         console.log("WIND_DUAL",size,scene,"split/dual pack draws",split.packDraws,concurrent.packDraws,
           "worker ms",split.elapsed,concurrent.elapsed);
       }
+      const rgba=await trial(browser,url,size,false,scene,false,"worker-rgba");
+      checkSmoke(size,scene,rgba,concurrent);
       const separate=await trial(browser,url,size,false,scene,false,"worker-separate");
       assert.deepEqual(separate.state,concurrent.state,"combined wind output changed world");
       assert.equal(separate.pressure,concurrent.pressure);

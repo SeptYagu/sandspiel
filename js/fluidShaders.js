@@ -11,7 +11,7 @@ let pressureShaderString = require("./glsl/pressure.glsl");
 let gradientSubtractShaderString = require("./glsl/gradientSubtract.glsl");
 let velocityOutShaderString = require("./glsl/velocityOut.glsl");
 
-function compileShaders(gl) {
+function compileShaders(gl,compactSmoke=false) {
   function compileShader(type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
@@ -25,7 +25,8 @@ function compileShaders(gl) {
 
   const baseVertexShader = compileShader(gl.VERTEX_SHADER, baseVertex);
   const clearShader = compileShader(gl.FRAGMENT_SHADER, clearShaderString);
-  const displayShader = compileShader(gl.FRAGMENT_SHADER, displayShaderString);
+  const displayShader = compileShader(gl.FRAGMENT_SHADER,
+    (compactSmoke ? "#define COMPACT_SMOKE\n" : "") + displayShaderString);
   const splatShader = compileShader(gl.FRAGMENT_SHADER, splatShaderString);
   const advectionManualFilteringShader = compileShader(
     gl.FRAGMENT_SHADER,
