@@ -251,8 +251,11 @@ impl Universe {
             }
             if self.marks.unmarked(start, end) {
                 // Nothing in the span can move or observe another draw.
-                // No direction is observed. Preserve every rejection.
-                self.rng.discard_directions::<N>();
+                // Keep the original sampler (including every rejection),
+                // without interleaving clock writes or testing each mark.
+                let mut rng = self.rng.clone();
+                for _ in 0..N { rng.direction_sample(); }
+                self.rng = rng;
                 if kind == Sand {
                     let clock = self.generation.wrapping_add(1);
                     for cell in &mut self.cells[start..end] { cell.clock = clock; }

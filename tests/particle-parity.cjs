@@ -25,7 +25,7 @@ const scalarEnclosed = load(process.argv[8]);
 const scalarTransfers = load(process.argv[9]);
 const scalarFall = load(process.argv[10]);
 const scalarMinerals = load(process.argv[11]);
-const scalarDraws = load(process.argv[12]);
+const scalarDepth = load(process.argv[12]);
 const scalarBanks = load(process.argv[13]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
@@ -172,7 +172,7 @@ for(const n of [300,450])for(const scene of ["falling","shower","mixed","seams",
 }
 
 for(const n of [300,450])for(const scene of ["water","channels","shallow","strata","sand","mixed","falling","seams"]){
-  compare(scalarDraws,n,scene,"DRAWS_WASM");
+  compare(scalarDepth,n,scene,"DEPTH_WASM");
   compare(scalarBanks,n,scene,"BANKS_WASM");
 }
 

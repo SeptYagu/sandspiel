@@ -172,6 +172,10 @@ fn leaf_interception(u:&mut Universe,i:usize,y:usize,h:usize)->bool {
 }
 
 pub fn step(u: &mut Universe) {
+    run::<{!cfg!(feature="scalar-depth")}>(u);
+}
+
+fn run<const DEPTH:bool>(u:&mut Universe) {
     u.marks.clear();
     let w = u.width as usize;
     let h = u.height as usize;
@@ -247,6 +251,14 @@ pub fn step(u: &mut Universe) {
                 Species::Water => {
                     #[cfg(test)]
                     if u.habitat.uptake && leaf_interception(u,i,y,h) {continue;}
+                    // Read the post-update cell above: an outlet can open
+                    // earlier in this same column. Under water there is no
+                    // exposure, and below 35% no solar heating. Once light
+                    // rounds to zero, further attenuation cannot raise it.
+                    if DEPTH && light<35 && y>0 && u.cells[i-1].species==Species::Water {
+                        if light!=0 {column.shade(Species::Water,u);}
+                        continue;
+                    }
                     let exposed=y>0&&matches!(u.cells[i-1].species,
                         Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
                     let target=water_target(y,h,u.simulation_ticks);
@@ -580,6 +592,36 @@ mod tests {
         step(&mut u);
         assert_eq!(u.temperatures[2],21);
         assert_eq!(u.temperatures[6],20);
+    }
+
+    #[test]
+    fn submerged_water_matches_full_climate_across_light_and_season_edges() {
+        for tick in [0,2120,2128,4800,30*DAY_TICKS,30*DAY_TICKS+4800] {
+            let make=|| {
+                let mut u=Universe::new(4,450);
+                u.seed_initial_simulation(73);
+                u.restore_simulation_ticks(tick);
+                u.cells.fill(cell(Species::Water));
+                for (i,t) in u.temperatures.iter_mut().enumerate() {*t=(i%43) as i16-3;}
+                for i in [0,450,464,511,899,900,977,1350,1420] {
+                    u.cells[i]=cell(Species::Empty);
+                }
+                u.cells[463]=cell(Species::Fungus);
+                u.cells[978]=cell(Species::Cloud);
+                u.cells[978].rb=20;
+                u.cells[1421]=cell(Species::Ice);
+                u
+            };
+            let (mut base,mut fast)=(make(),make());
+            for _ in 0..16 {
+                run::<false>(&mut base);
+                run::<true>(&mut fast);
+                assert_eq!(base.cells,fast.cells);
+                assert_eq!(base.temperatures,fast.temperatures);
+                assert_eq!(base.simulation_random_state(),fast.simulation_random_state());
+                assert_eq!(base.weather_checkpoint(),fast.weather_checkpoint());
+            }
+        }
     }
 
     #[test]

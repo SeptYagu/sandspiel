@@ -103,26 +103,6 @@ impl SimulationRandom {
     fn direction_sample(&mut self) -> i32 {
         self.gen_range(0..1000i32)
     }
-    // Equivalent to N discarded gen_range(0..1000i32) results in rand
-    // 0.8.8. Each draw accepts iff the low word of draw*1000 is below
-    // the largest power-of-two multiple of 1000 that fits in u32.
-    // The first N raw draws are mandatory. Count rejected draws without
-    // branching, then sample the missing results with the original API.
-    #[inline]
-    fn discard_directions<const N:usize>(&mut self) {
-        let mut rng=self.clone();
-        let mut missing=N;
-        if !cfg!(feature="scalar-draws") {
-            const RANGE:u32=1000;
-            const LIMIT:u32=RANGE<<RANGE.leading_zeros();
-            missing=0;
-            for _ in 0..N {
-                missing+=(rng.next_u32().wrapping_mul(RANGE)>=LIMIT) as usize;
-            }
-        }
-        for _ in 0..missing {rng.direction_sample();}
-        *self=rng;
-    }
     fn advance(&mut self) {
         self.position=self.position.wrapping_add(0x9e3779b97f4a7c15);
     }
@@ -1118,26 +1098,6 @@ mod reset_tests {
             assert_eq!(world.temperatures,resumed.temperatures);
             assert_eq!(world.weather_checkpoint(),resumed.weather_checkpoint());
         }
-    }
-
-    #[test]
-    fn discarded_directions_match_rejections_and_following_draws() {
-        use rand::RngCore;
-        let mut multiple=false;
-        for seed in 0..4096u64 {
-            let start=seed.wrapping_mul(0xd6e8feb86659fd93);
-            let mut reference=super::SimulationRandom::new(start);
-            let mut grouped=reference.clone();
-            for _ in 0..16 {reference.direction_sample();}
-            grouped.discard_directions::<16>();
-            assert_eq!(reference.position,grouped.position);
-            let step=0x9e3779b97f4a7c15u64;
-            multiple|=reference.position!=start.wrapping_add(step.wrapping_mul(16))
-                && reference.position!=start.wrapping_add(step.wrapping_mul(17));
-            assert_eq!(reference.next_u32(),grouped.next_u32());
-            assert_eq!(reference.next_u64(),grouped.next_u64());
-        }
-        assert!(multiple);
     }
 
     #[test]
