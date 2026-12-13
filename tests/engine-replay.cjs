@@ -1,14 +1,14 @@
 const nativeOnly=process.argv[2]==="--native";
-// Porous living cover, partial water and soil transmission, and dark
-// germination change the first ecological pass. Pin native and release
+// Grazing and paths through grass change occupancy at brush time.
+// Pin both resource costs and native and release
 // state at 32 ticks and at the end, and check every brush and undo cost.
 const previous={
-  93:{prefix:"c1820b6851249c4a8f0803120f5047d4f018959b201ea43b9652be034bf5d4fb",
-    ledger:"536ed77931a9f3405f61c71d661114e739074e4411c8ea37f7735c7e70e1f154"},
-  300:{prefix:"4fce1f17043cb61da6d629749d07ae6bb638b237962279ac32aa0bd71f07dc73",
-    ledger:"fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"},
-  450:{prefix:"6c6a13a413e1ba0bb606917b2dc4d44d0c6e23a7029350becdf328b808670057",
-    ledger:"d9142c7a5d150b0b0b94925e814a424ebb5d35138e4f8c53b47c8022cbba7a9c"}
+  93:{prefix:"c4f1f9afc16a74f9ccaaaa9b5533ad86bc34cedd812e9d4f7481ffe71d81b192",
+    ledger:"c882b2e231c81861592054fd1c7a2722c382fcb99ba2a9c6d7f571addadd4e04"},
+  300:{prefix:"e0bd7ce12f9615940bbf218189d0b826cd2f08230ac4137234e912aedd731f7d",
+    ledger:"a15c490b5e7ded36a8625c2e2928e19bd297ffde2cacfe905c111be70709c371"},
+  450:{prefix:"970057c5dd64c82f3cd29cc6598d09bcd653097ece83292e0f39337bb94931cb",
+    ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
 };
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
@@ -16,9 +16,9 @@ const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
 const cases=[
-  [93,79,0,512,"8a7e152f6f8fd8a70ae62103eca292be2c1eddf1100a405da3e0570a330a3355"],
-  [300,300,30,160,"2035bae40b2f0928f24f5f4e9081cab9e2f6376a3485c09c99c93b4468a54021"],
-  [450,450,12,160,"b64e680a33b4682db1fd53aab6994917ed15e68e10f49e564163e8b0f0d653a3"]
+  [93,79,0,512,"acf520516305476f9ddd9b19cb61e4ca6390067b031d9a03e2708532bc96ff10"],
+  [300,300,30,160,"29d750fac33f981a3418d39db96d60aaaa617f4f1b7f29b35e962f30333f7d1b"],
+  [450,450,12,160,"5e1b42952d2c2d7261afca0356b2e4a819ab1a5e91f77c389e9948cb906af51e"]
 ];
 if(nativeOnly){
   for(const [x,,,steps,expected] of cases){
@@ -55,7 +55,7 @@ function replay(width,height,day,steps) {
         assert(len>=27);
         const [water,minerals]=new Uint32Array(w.memory.buffer,ptr+25*4,2);
         const [initial,base,soilCost,added]={
-          93:[4316,3635,44,16],300:[13660,11708,44,21],450:[20432,17546,40,15]
+          93:[4316,3635,52,16],300:[13660,11708,48,21],450:[20432,17546,44,16]
         }[width];
         assert.equal(minerals,base+(step===72||step===80?soilCost:0));
         assert.equal(water,initial+(step>=88?added:0));
