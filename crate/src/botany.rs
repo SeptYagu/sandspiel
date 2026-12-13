@@ -186,6 +186,15 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
     }
 }
 
+// A grid unit is large. Stagger whole-unit water losses by leaf position
+// and simulation time. A window spans one reduced photosynthesis cycle,
+// then a successful vent replenishes enough energy to close it. Rotate
+// which leaves are exposed in daylight instead of locking them to night.
+fn transpiration_window(i:usize,phase:usize)->bool {
+    let offset=(i as u32).wrapping_mul(2654435761);
+    (phase+(offset>>12) as usize)%521<8
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
@@ -282,15 +291,17 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // Transpiration creates exactly one cool-vapor particle per unit.
             if suitable&&light>=LIGHT_MIN&&e<=76 {
                 if a>0 {
-                    let vent=around(x,y,w,h).iter().flatten().copied()
-                        .find(|&j|u.cells[j].species==Species::Empty)
-                        .or_else(||super::climate::outlet(u,i,y));
+                    let vent=if transpiration_window(i,phase) {
+                        around(x,y,w,h).iter().flatten().copied()
+                            .find(|&j|u.cells[j].species==Species::Empty)
+                            .or_else(||super::climate::outlet(u,i,y))
+                    } else {None};
                     if let Some(j)=vent {
                         a-=1;e=(e+24).min(100);
                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     } else {
-                        // Closed stomata: no vent for vapor, so no water is
+                        // Closed stomata or no vent: no water is
                         // spent and carbon gain is reduced rather than zero.
                         // This keeps a crowded clump from dying of an
                         // algorithmic lack of adjacent air.
@@ -846,6 +857,8 @@ mod tests {    use super::*;
     fn plant_transpires_grows_and_dies_without_losing_resources(){
         let mut u=Universe::new(3,4);
         let i=6;
+        let open=(0..521).find(|&phase|transpiration_window(i,phase)).unwrap();
+        u.restore_simulation_ticks((open*8) as u32);
         u.cells[i]=new_cell(Species::Plant,70,pack(2,3),0);
         u.cells[i+1]=new_cell(Species::Soil,4,4,0);
         let before=totals(&u);
@@ -862,7 +875,7 @@ mod tests {    use super::*;
             if u.cells.iter().filter(|c|c.species==Species::Plant).count()>1{break;}
         }
         assert!(u.cells.iter().filter(|c|c.species==Species::Plant).count()>1);
-        for _ in 0..120{u.generation=u.generation.wrapping_add(2);for x in 0..3{for y in 0..4{
+        for _ in 0..4200{u.simulation_ticks+=8;u.generation=u.generation.wrapping_add(2);for x in 0..3{for y in 0..4{
             if u.cells[x*4+y].species==Species::Plant{step_cell(&mut u,x,y,0);}
         }}}
         assert!(!u.cells.iter().any(|c|c.species==Species::Plant));

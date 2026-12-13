@@ -512,6 +512,41 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "full day release regression on a planted bed"]
+    fn lake_flux_in_grass() {
+        let mut u=Universe::new(64,64);
+        u.seed_initial_simulation(73);
+        u.confirm_calm_wind();
+        for x in 0..64 {
+            for y in 54..64 { u.paint(x,y,1,Species::Soil); }
+            for y in (50..54).rev() { u.paint(x,y,1,Species::Water); }
+            if x%4==0 {u.paint(x,49,1,Species::Seed);}
+        }
+        let ledger=u.ecology_stats()[25..=26].to_vec();
+        let (mut rain,mut wet,mut peak,mut previous)=(0,0,0,0);
+        let mut shower=false;
+        let window=super::super::weather::INTERVAL;
+        for tick in (8..=DAY_TICKS).step_by(8) {
+            for _ in 0..8 {u.tick();}
+            if tick%window==0 {previous=0;}
+            let drops=u.climate.precipitation-previous;
+            previous=u.climate.precipitation;
+            rain+=drops;
+            shower|=drops>0;
+            if tick%window==0 {
+                wet+=u32::from(shower);
+                shower=false;
+            }
+            let stats=u.ecology_stats();
+            peak=peak.max(stats[Species::Plant as usize]);
+            assert_eq!(stats[25..=26],ledger);
+        }
+        let grass=u.ecology_stats()[Species::Plant as usize];
+        println!("GRASS_FLUX rain={rain} wet={wet} peak={peak} grass={grass}");
+        assert!(rain>0 && rain<=512 && wet<65 && peak>=32 && grass>=16);
+    }
+
+    #[test]
     #[ignore = "full day release regression on short and full-sized maps"]
     fn lake_flux_over_a_day() {
         for (w,h) in [(32,40),(32,300),(32,450),(300,300),(450,450)] {
