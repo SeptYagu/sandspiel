@@ -5,7 +5,7 @@ import { startCloudSync } from "./cloud-save";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
 import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
-import { makeFrameStepper, makePresentationClock } from "./simulation-speed.mjs";
+import { makeFrameStepper, makePlaybackBatch, makePresentationClock } from "./simulation-speed.mjs";
 
 const SPEED_KEY="sandspiel-simulation-speed";
 function storedSpeed(){try{return Number(localStorage.getItem(SPEED_KEY)||"1");}catch{return 1;}}
@@ -167,37 +167,14 @@ async function initialize() {
   let drawnRevision = -1;
   let displayedLayer;
   const shouldPresent=makePresentationClock();
-  // A display frame grants a bounded batch. Yield between GPU requests
-  // instead of blocking or advancing several steps on stale wind bytes.
-  let pending=0, retry, deadline, batchSpeed;
-  // Cancel scheduled retries even when pause and resume both happen
-  // between two animation frames.
-  cancelBatch=()=>{
-    clearTimeout(retry);
-    pending=0;
-  };
-  function advance() {
-    if (window.paused || document.hidden || batchSpeed!==frameStepper.speed) {
-      pending=0;
-      return;
-    }
-    while (pending>0 && !window.paused) {
-      if (!fluid.ready(batchSpeed>=5)) {
-        if (performance.now()<deadline) retry=setTimeout(advance,0);
-        return;
-      }
-      pending--;
-      frameStepper.consume();
-      advanceSimulation();
-      if (performance.now()>=deadline) break;
-    }
-  }
+  const batch=makePlaybackBatch(frameStepper,{
+    running:()=>!window.paused && !document.hidden,
+    ready:fast=>fluid.ready(fast),
+    tick:advanceSimulation,
+  });
+  cancelBatch=batch.cancel;
   const renderLoop = (time=performance.now()) => {
-    clearTimeout(retry);
-    batchSpeed=frameStepper.speed;
-    pending=frameStepper.next(!window.paused && !document.hidden,performance.now());
-    deadline=performance.now()+14;
-    advance();
+    const batchSpeed=batch.start();
     if (manualSteps) runManualStep();
     const layer=window.UI?.state.dataLayer;
     const urgent=edited || window.paused || isBench || layer!==displayedLayer || window.UI?.spotPending;

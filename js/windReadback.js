@@ -5,6 +5,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
   let buffer = asynchronous ? gl.createBuffer() : null;
   let fence = null;
   let flushed = false;
+  let readyForCopy = false;
   let pending = null;
   let region = null;
   let seeded = false;
@@ -50,7 +51,9 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
   // velocity/pressure support available for this step's work bounds.
   function take(winds) {
     if ((!fence && !delayed) || gl.isContextLost()) return false;
-    if (fence) {
+    // A signalled fence stays signalled. A successful playback poll
+    // already covered this transfer, including the staged fast path.
+    if (fence && !readyForCopy) {
       const status = gl.clientWaitSync(fence, 0, 0);
       if (status === gl.TIMEOUT_EXPIRED) return false;
       if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
@@ -80,6 +83,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
       }
       gl.deleteSync(fence);
       fence = null;
+      readyForCopy = false;
       seeded = true;
     }
     if (deliver) deliver(winds, pending, region);
@@ -118,6 +122,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
   transfer.ready = () => {
     if (!fence || gl.isContextLost()) return true;
     const status = gl.clientWaitSync(fence, 0, 0);
+    readyForCopy = status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED;
     if (status !== gl.TIMEOUT_EXPIRED) {
       if (keepLag && status === gl.WAIT_FAILED) {
         useSynchronousRead();
@@ -137,7 +142,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
     if (fence) gl.deleteSync(fence);
     fence = null;
     pending = region = null;
-    seeded = delayed = false;
+    seeded = delayed = readyForCopy = false;
   };
   return transfer;
 }

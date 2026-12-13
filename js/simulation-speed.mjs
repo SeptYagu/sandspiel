@@ -51,6 +51,52 @@ export function makeFrameStepper(initial=1) {
   };
 }
 
+// A display frame grants a bounded batch. Wait for the actual GPU
+// result between steps and keep unspent credit in the simulation clock.
+export function makePlaybackBatch(stepper,{
+  running,ready,tick,now=()=>performance.now(),
+  schedule=setTimeout,cancelTimer=clearTimeout
+}){
+  let pending=0, retry, deadline, speed;
+  function cancel(){
+    cancelTimer(retry);
+    retry=undefined;
+    pending=0;
+  }
+  function advance(){
+    retry=undefined;
+    if(!running() || speed!==stepper.speed){
+      pending=0;
+      return;
+    }
+    // A late timer must not start another step after the frame's budget.
+    const fast=speed>=5;
+    while(pending>0 && now()<deadline){
+      if(!ready(fast)){
+        // Several immediate retries can run before a single GPU result
+        // arrives, then the browser delays the next timer by several ms.
+        const delay=fast ? 1 : 0;
+        if(now()+delay<deadline)retry=schedule(advance,delay);
+        return;
+      }
+      pending--;
+      stepper.consume();
+      tick();
+      if(!running())return;
+    }
+  }
+  function start(){
+    cancel();
+    speed=stepper.speed;
+    const startTime=now();
+    pending=stepper.next(running(),startTime);
+    deadline=startTime+14;
+    if(pending)advance();
+    return speed;
+  }
+  return {start,cancel};
+}
+
 // Merge only intermediate images while a fast batch still owes whole
 // simulation steps. Carry fractional display time across refresh rates.
 export function makePresentationClock(){

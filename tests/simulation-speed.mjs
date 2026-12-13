@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {makeFrameStepper,makePresentationClock,makeDisplayRate,SPEEDS,BASE_TPS} from "../js/simulation-speed.mjs";
+import {makeFrameStepper,makePlaybackBatch,makePresentationClock,makeDisplayRate,SPEEDS,BASE_TPS} from "../js/simulation-speed.mjs";
 
 function frame(p,time,budget=Infinity){
   const n=Math.min(p.next(true,time),budget);
@@ -66,4 +66,76 @@ fps.reset();
 assert.equal(fps.record(61000,true),null);
 assert.equal(fps.record(61100,false),null);
 assert.equal(fps.record(61500,true),2);
-console.log("Clock: 30-144 Hz, all speeds, pacing, submitted frames, budget, pause and reset passed");
+// Exercise the production retry loop with explicit elapsed time. A
+// pending timer is one future poll, never another grant of simulation time.
+function playback(speed){
+  const s={at:0,playing:true,available:false,checks:0,steps:0,cost:0};
+  const clock=makeFrameStepper(speed);
+  const batch=makePlaybackBatch(clock,{
+    now:()=>s.at,
+    running:()=>s.playing,
+    ready:fast=>{
+      assert.equal(fast,speed>=5);
+      s.checks++;
+      return s.available;
+    },
+    tick:()=>{s.steps++; s.at+=s.cost;},
+    schedule:(fn,delay)=>{
+      assert.equal(s.timer,undefined,"only one pending poll");
+      s.delay=delay;
+      return s.timer=fn;
+    },
+    cancelTimer:id=>{if(id===s.timer)s.timer=undefined;}
+  });
+  s.fire=at=>{
+    s.at=at;
+    const fn=s.timer;
+    s.timer=undefined;
+    fn();
+  };
+  s.batch=batch;
+  s.clock=clock;
+  batch.start();
+  s.at=20;
+  batch.start();
+  return s;
+}
+for(const speed of [1,2,5,10]){
+  const s=playback(speed);
+  assert.equal(s.delay,speed>=5 ? 1 : 0);
+  s.fire(21);
+  assert.equal(s.steps,0);
+  s.available=true;
+  s.fire(22);
+  assert.equal(s.steps,Math.floor(1.2*speed));
+  assert.equal(s.timer,undefined);
+  assert.equal(s.clock.behind,false);
+}
+const late=playback(5);
+late.available=true;
+late.fire(34);
+assert.deepEqual([late.checks,late.steps,late.clock.behind],[1,0,true]);
+late.batch.start();
+assert.equal(late.steps,10,"unspent credit survives late callback");
+const edge=playback(5);
+edge.fire(33);
+assert.equal(edge.timer,undefined,"no one-ms timer with one ms left");
+const slow=playback(10);
+slow.available=true;
+slow.cost=5;
+slow.fire(21);
+assert.deepEqual([slow.steps,slow.clock.behind],[3,true]);
+for(const cancel of ["pause","speed","reset"]){
+  const s=playback(10);
+  s.available=true;
+  if(cancel==="reset"){
+    s.batch.cancel();
+    assert.equal(s.timer,undefined);
+  } else {
+    if(cancel==="pause")s.playing=false;
+    else s.clock.set(1);
+    s.fire(21);
+  }
+  assert.deepEqual([s.steps,s.checks],[0,1]);
+}
+console.log("Clock: 30-144 Hz, all speeds, pacing, GPU retry budget, pause and reset passed");

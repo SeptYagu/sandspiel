@@ -30,6 +30,7 @@ function fixture(asynchronous = true, deliver, bindOutput) {
     flush: () => {gl.flushes=(gl.flushes||0)+1;},
     clientWaitSync: (f,flags,timeout) => {
       assert(fences.has(f));assert.equal(flags,0);assert.equal(timeout,0);
+      gl.polls=(gl.polls||0)+1;
       return gl.status;
     },
     getBufferSubData: (_,start,dest) => {
@@ -40,6 +41,25 @@ function fixture(asynchronous = true, deliver, bindOutput) {
     status: 7,
   };
   return {gl,calls,fences,read:create(gl,2,2,asynchronous,deliver,bindOutput)};
+}
+for(const signal of ["ALREADY_SIGNALED","CONDITION_SATISFIED"]){
+  const checked=fixture();
+  checked.gl.status=checked.gl[signal];
+  checked.read(winds);
+  assert(checked.read.ready());
+  assert(checked.read.take(winds));
+  assert.equal(checked.gl.polls,1,"do not recheck the same signalled fence before copying");
+  checked.read(winds);
+  checked.gl.status=checked.gl.TIMEOUT_EXPIRED;
+  assert(!checked.read.take(winds),"next fence must be checked independently");
+  checked.gl.status=checked.gl[signal];
+  assert(checked.read.ready());
+  checked.read.discard();
+  checked.read(winds);
+  checked.gl.status=checked.gl.TIMEOUT_EXPIRED;
+  assert(!checked.read.take(winds),"undo must discard the old signal");
+  assert.equal(checked.gl.polls,4);
+  checked.read.discard();
 }
 const early=fixture();
 early.read(winds);

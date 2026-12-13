@@ -19,6 +19,15 @@ async function trial(browser,url,size,reference,scene,serial=false){
         if(name==="uSource")advection.add(program);
         return uniform.call(this,program,name);
       };
+      const check=proto.clientWaitSync;
+      proto.clientWaitSync=function(...args){
+        const status=check.apply(this,args);
+        if(this.canvas.id==="fluid-canvas" && window.metrics){
+          metrics.polls++;
+          if(status===this.ALREADY_SIGNALED || status===this.CONDITION_SATISFIED)metrics.signals++;
+        }
+        return status;
+      };
       const read=proto.readPixels;
       window.readDensity=(gl,n)=>{
         if(!metrics.density)throw Error("missing density buffer");
@@ -107,7 +116,7 @@ async function trial(browser,url,size,reference,scene,serial=false){
       const m=window.metrics={
         clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
-        copied:0,pixelsRead:0,synchronous:0,overlap:new Set()
+        copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
       };
       const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
       if(scene==="recover" && !new URLSearchParams(location.search).has("wind")){
@@ -185,6 +194,7 @@ async function trial(browser,url,size,reference,scene,serial=false){
         active,steps,issued:m.issued,elapsed,clipped:m.clipped,
         pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,flushes:m.flushes,
         synchronous:m.synchronous,overlap:m.overlap.size,
+        polls:m.polls,signals:m.signals,copies:m.wait.length,
         readSaved:Math.round(100*(1-m.pixelsRead/(m.issued*count))),
         copySaved:Math.round(100*(1-m.copied/(m.wait.length*count*4))),
         uploadSaved:Math.round(100*(1-m.uploaded/(m.uploads*count))),
@@ -196,6 +206,7 @@ async function trial(browser,url,size,reference,scene,serial=false){
     assert.equal(result.issued,result.steps);
     assert.equal(result.pressureDraws,25*result.steps);
     assert(result.flushes<=result.issued);
+    assert.equal(result.signals,result.copies,"each completed transfer needs exactly one signal");
     assert(result.uploads>=result.steps);
     if(scene==="recover" && !reference){
       assert.equal(result.synchronous,result.steps-4,"failed fence must recover the previous result");
@@ -282,6 +293,6 @@ module.exports=async (browser,url)=>{
       "ms",original.elapsed,local.elapsed,"pressure pixel savings %",local.saved,
       "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
       "read/copy savings %",local.readSaved,local.copySaved,"recovered synchronous reads",local.synchronous,
-      "overlap",local.overlap,"early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
+      "overlap",local.overlap,"polls",local.polls,"signals",local.signals,"early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
   }
 };
