@@ -99,6 +99,10 @@ impl SimulationRandom {
     fn new(position: u64) -> Self {
         Self {inner: SplitMix64::from_seed(position.to_le_bytes()),position}
     }
+    #[inline]
+    fn direction_sample(&mut self) -> i32 {
+        self.gen_range(0..1000i32)
+    }
     fn advance(&mut self) {
         self.position=self.position.wrapping_add(0x9e3779b97f4a7c15);
     }
@@ -281,11 +285,10 @@ impl<'a> SandApi<'a> {
         self.rand_int(n) == 0
     }
     pub fn rand_dir(&mut self) -> i32 {
-        let i = self.rand_int(1000);
-        (i % 3) - 1
+        (self.universe.rng.direction_sample() % 3) - 1
     }
     pub fn rand_dir_2(&mut self) -> i32 {
-        let i = self.rand_int(1000);
+        let i = self.universe.rng.direction_sample();
         if (i % 2) == 0 {
             -1
         } else {
@@ -1020,11 +1023,6 @@ impl Universe {
             api.move_to(dx, dy, cell, false);
             return;
         }
-    }
-    fn update_cell(cell: Cell, api: SandApi) {
-        let u=&*api.universe;
-        if u.marks.skip(u.get_index(api.x,api.y),cell.clock,u.generation) {return;}
-        cell.update(api);
     }
 }
 

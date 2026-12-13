@@ -20,6 +20,7 @@ const release = load(process.argv[3]);
 const unfiltered = load(process.argv[4]);
 const scalarWind = load(process.argv[5]);
 const scalarThermal = load(process.argv[6]);
+const scalarSettled = load(process.argv[7]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
@@ -49,7 +50,16 @@ function world(w,n,scene) {
   for(let x=0;x<n;x++)for(let y=0;y<n;y++){
     const i=4*(x*n+y);
     let kind=0;
-    if(scene==="phase-edge"){
+    if(scene==="strata"){
+      // Stable bands at changing offsets, including short column tails.
+      kind=y===n-1 ? 1 : 2+(Math.floor((y+7)/64)%2);
+      if(y%64===56)kind=1;
+    } else if(scene==="seams"){
+      // A sand front sinks into water. Gaps and counters around word
+      // boundaries exercise both marked destinations and scalar fallback.
+      kind=y===n-1 ? 1 : y<n/3 ? 0 : y<n/2 ? 2 : 3;
+      if(x%17===1 && (y%64===63 || y%64===0) && y<n-1)kind=0;
+    } else if(scene==="phase-edge"){
       // Cold water, ice, ordinary and humid vapor, lava and a boiling
       // pocket on both sides of an eight- or sixteen-cell boundary.
       const row=y%32;
@@ -84,6 +94,15 @@ function world(w,n,scene) {
     grid[i+1]=kind===22 ? 8 : kind===7 ? 0 : kind>1 ? 110 : 0;
     grid[i+2]=kind===22 ? 4 : kind===7 ? 90 :
       scene==="phase-edge" && kind===20 && y%32===15 ? 128 : 0;
+  }
+  if(scene==="seams" || scene==="strata"){
+    for(let i=0;i<grid.length;i+=4){
+      if(grid[i]!==2 && grid[i]!==3)continue;
+      const pos=i/4;
+      grid[i+1]=100+pos%50;
+      if(scene==="seams" && grid[i]===3 && pos%97===0)grid[i+2]=pos%2?3:128;
+      grid[i+3]=pos%256;
+    }
   }
   if(scene==="fire")w.universe_initialize_temperatures(u);
   function digest(){
@@ -122,10 +141,14 @@ function world(w,n,scene) {
   };
 }
 
-for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed",...windCases]){
+for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed","strata","seams",...windCases]){
   const driven=windCases.includes(scene);
   compare(driven?unfiltered:scalar,n,scene,driven?"WIND_MOTION_WASM":"PARTICLE_WASM");
   if(driven)compare(scalarWind,n,scene,"WIND_SPANS_WASM");
+}
+
+for(const n of [300,450])for(const scene of ["water","sand","strata","seams","mixed"]){
+  compare(scalarSettled,n,scene,"SETTLED_WASM");
 }
 
 for(const n of [300,450])for(const scene of ["empty","water","mixed","fire","ground","phase-edge","gradient"]){

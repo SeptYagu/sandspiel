@@ -1,12 +1,34 @@
 //! Only writes in the current pass may suppress another visit. The old
 //! eight-bit clock remains in the cell for file / texture compatibility.
 //! Never persist this scratch space or trust a loaded clock on its own.
-use super::{SandApi, Species, Universe};
+use super::{Cell, SandApi, Species, Universe};
 
 // Keep the live scan order. Each group is inspected only when the cursor
 // reaches it, after all movement from earlier groups and neighbouring columns.
 // Zero selects the scalar reference in the differential tests.
 pub(super) const SPAN: usize = if cfg!(feature = "scalar-particles") { 0 } else { 16 };
+
+// A pair is read by value without requiring alignment, a particular host
+// byte order or any unsafe casts. Only the species byte (and optionally
+// the water motion / pore byte) participates in the comparison.
+#[inline(always)]
+fn uniform<const N: usize>(cells: &[Cell], kind: Species, still_water: bool) -> bool {
+    let cells = &cells[..N];
+    let mask = if still_water { 0x00ff00ff00ff00ff } else { 0x000000ff000000ff };
+    let expected = kind as u64 * 0x0000000100000001;
+    let mut diff = 0u64;
+    let mut pairs = cells.chunks_exact(2);
+    for pair in &mut pairs {
+        let a = pair[0];
+        let b = pair[1];
+        diff |= u64::from_le_bytes([
+            a.species as u8, a.ra, a.rb, a.clock,
+            b.species as u8, b.ra, b.rb, b.clock,
+        ]) ^ expected;
+    }
+    diff & mask == 0 && pairs.remainder().iter().all(|c|
+        c.species == kind && (!still_water || c.rb == 0))
+}
 
 impl Universe {
     pub(super) fn particles<const SKIP: bool, const FAST: bool, const N: usize>(&mut self, x: i32) {
@@ -37,7 +59,9 @@ impl Universe {
                     self.burns[i] = super::Wind { dx: 0, dy: 0, pressure: 0, density: 0 };
                 }
                 if !SKIP || !matches!(cell.species, Species::Empty | Species::Wall | Species::Mite | Species::Predator) {
-                    Self::update_cell(cell, SandApi { universe: self, x, y: y as i32 });
+                    if !self.marks.skip(i, cell.clock, self.generation) {
+                        cell.update(SandApi { universe: self, x, y: y as i32 });
+                    }
                 }
                 y += 1;
             }
@@ -71,12 +95,39 @@ impl Universe {
         // Include both lower diagonals and the two lateral neighbours.
         // Standing water can only take a two-cell step via an empty first
         // cell. Any momentum or pore counter requires the original update.
-        if cells[end].species != kind
-            || !group.iter().all(|c| c.species == kind && (kind != Water || c.rb == 0))
-            || !cells[start-h..=end-h].iter().all(|c| c.species == kind)
-            || !cells[start+h..=end+h].iter().all(|c| c.species == kind)
-        {
-            return false;
+        let scalar = cfg!(feature = "scalar-settled");
+        if cells[end].species != kind { return false; }
+        let left = &cells[start-h..=end-h];
+        let right = &cells[start+h..=end+h];
+        if scalar {
+            if !group.iter().all(|c| c.species == kind && (kind != Water || c.rb == 0))
+                || !left.iter().all(|c| c.species == kind)
+                || !right.iter().all(|c| c.species == kind)
+            {
+                return false;
+            }
+        } else {
+            // Reject a broken lower diagonal before loading three spans.
+            if left[N].species != kind || right[N].species != kind
+                || !uniform::<N>(group, kind, kind == Water)
+                || !uniform::<N>(left, kind, false)
+                || !uniform::<N>(right, kind, false)
+            {
+                return false;
+            }
+            if self.marks.unmarked(start, end) {
+                // Nothing in the span can move or observe another draw.
+                // Keep the original sampler (including every rejection),
+                // without interleaving clock writes or testing each mark.
+                let mut rng = self.rng.clone();
+                for _ in 0..N { rng.direction_sample(); }
+                self.rng = rng;
+                if kind == Sand {
+                    let clock = self.generation.wrapping_add(1);
+                    for cell in &mut self.cells[start..end] { cell.clock = clock; }
+                }
+                return true;
+            }
         }
         // Preserve the actual range sampler, including rejection draws,
         // and the clock written by a stationary sand grain. No marks are
@@ -115,6 +166,21 @@ impl Marks {
     }
     pub fn clear(&mut self) {
         for k in self.touched.drain(..) {self.bits[k]=0;}
+    }
+    // Conservative check for a nonempty, half-open range. Marks outside
+    // the span must not disable the fast path for an entire column.
+    #[inline]
+    fn unmarked(&self, start: usize, end: usize) -> bool {
+        #[cfg(test)]
+        if self.legacy { return false; }
+        if self.touched.is_empty() { return true; }
+        let first = start / 64;
+        let last = (end - 1) / 64;
+        let low = u64::MAX << (start % 64);
+        let high = u64::MAX >> (63 - (end - 1) % 64);
+        if first == last { return self.bits[first] & low & high == 0; }
+        self.bits[first] & low == 0 && self.bits[last] & high == 0
+            && self.bits[first+1..last].iter().all(|&word| word == 0)
     }
     #[inline]
     pub fn skip(&self,i:usize,clock:u8,generation:u8)->bool {
@@ -168,6 +234,75 @@ mod tests {
             grouped.particles::<true,true,16>(1);
             assert_eq!(old.cells, grouped.cells);
             assert_eq!(old.simulation_random_state(), grouped.simulation_random_state());
+        }
+    }
+
+    #[test]
+    fn mark_ranges_exclude_adjacent_bits_and_include_word_boundaries() {
+        let mut marks = Marks::new(256);
+        for bit in 0..256 {
+            marks.write(bit);
+            for len in [1, 16, 32, 64, 65, 144] {
+                for start in 0..=256-len {
+                    assert_eq!(marks.unmarked(start, start+len), !(start..start+len).contains(&bit));
+                }
+            }
+            marks.clear();
+            assert!(marks.unmarked(0, 256));
+        }
+    }
+
+    #[test]
+    fn dense_checks_distinguish_species_from_water_counters_and_clocks() {
+        for kind in [Species::Sand, Species::Water] {
+            let mut cells = [Cell { species: kind, ra: 255, rb: 0, clock: 255 }; 17];
+            for i in 0..17 {
+                cells[i].rb = 128;
+                assert!(super::uniform::<16>(&cells, kind, false));
+                assert_eq!(super::uniform::<16>(&cells, kind, true), i == 16);
+                assert!(!super::uniform::<17>(&cells, kind, true));
+                cells[i].rb = 0;
+                cells[i].species = if kind == Species::Sand { Species::Water } else { Species::Sand };
+                assert_eq!(super::uniform::<16>(&cells, kind, false), i == 16);
+                assert!(!super::uniform::<17>(&cells, kind, false));
+                cells[i].species = kind;
+            }
+        }
+    }
+
+    #[test]
+    fn dense_columns_match_after_rejections_marked_seams_and_clock_rollover() {
+        use rand::RngCore;
+        for kind in [Species::Sand, Species::Water] {
+            let mut base = Universe::new(3, 113);
+            let mut fast = Universe::new(3, 113);
+            let mut saw_rejection = false;
+            for seed in 0..64u32 {
+                for u in [&mut base, &mut fast] {
+                    u.restore_simulation_random_state(seed, 0, 0);
+                    // Enter mid-tick, after wind increments the even saved generation.
+                    u.generation = (seed as u8).wrapping_sub(1);
+                    u.marks.clear();
+                    u.cells.fill(Cell { species: kind, ra: seed as u8, rb: 0, clock: seed as u8 });
+                    if seed % 2 == 1 {
+                        // First span straddles a word. Some marks match the
+                        // current clock, some belong to overwritten cells.
+                        for i in [112, 127, 128, 191, 192, 226] { u.marks.write(i); }
+                        u.cells[128].clock = (seed as u8).wrapping_add(1);
+                    }
+                }
+                base.particles::<true,true,0>(1);
+                fast.particles::<true,true,16>(1);
+                assert_eq!(base.cells, fast.cells);
+                assert_eq!(base.simulation_random_state(), fast.simulation_random_state());
+                if seed % 2 == 0 {
+                    let minimum = (seed as u64).wrapping_add(113u64.wrapping_mul(0x9e3779b97f4a7c15));
+                    saw_rejection |= base.rng.position != minimum;
+                }
+                assert_eq!(base.rng.next_u32(), fast.rng.next_u32());
+                assert_eq!(base.rng.next_u64(), fast.rng.next_u64());
+            }
+            assert!(saw_rejection);
         }
     }
 

@@ -122,7 +122,8 @@ jobs:
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/unfiltered-pkg" -- --features unfiltered-wind
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-wind-pkg" -- --features scalar-wind
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-thermal-pkg" -- --features scalar-thermal
-          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-settled-pkg" -- --features scalar-settled
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-settled-pkg/*_bg.wasm
       - name: Browser smoke test
         shell: bash
         run: |
