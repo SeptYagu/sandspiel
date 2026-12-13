@@ -76,6 +76,17 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
 }
+// Reproduction is costly. Give each adult cohort one opportunity per
+// interval instead of rolling again on every eight-tick movement update.
+// Offset by the stored birth stamp, never position or render time. This
+// survives movement, save/restore and speed changes without another grid.
+fn brood_window(species:Species,birth:u16,tick:u32)->bool {
+    let period=if species==Species::Predator {super::climate::DAY_TICKS/4}
+        else {super::climate::DAY_TICKS/8};
+    let offset=(birth.saturating_sub(1) as u32*37*8)%period;
+    tick%period==offset
+}
+
 fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
     let share=if w>=2{1}else{0};
@@ -288,7 +299,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    if mature&&(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)&&a.ra>=(if generous{72}else{85})&&water(a.rb)>0&&nutrient(a.rb)>0&&u.rng.gen_range(0..if generous{u.brood_interval(3)}else{8})==0 {
+    let ready=mature && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
+        a.ra>=(if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
+    let scheduled=ready && brood_window(c.species,u.birth[i],u.simulation_ticks);
+    #[cfg(test)]
+    let scheduled=scheduled || (ready && u.habitat.unpaced);
+    if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(3)}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
@@ -469,6 +485,19 @@ mod tests {
         assert_eq!(u.cells[1].species,Species::Organic);
         assert_eq!(u.birth[1],0);
         assert_eq!(totals(&u),ledger);
+    }
+
+    #[test]
+    fn brood_windows_follow_age_stamps_across_days() {
+        use super::super::climate::DAY_TICKS;
+        for (species,n) in [(Species::Mite,8),(Species::Predator,4)] {
+            for birth in [1,17,191,65535] {
+                let times:Vec<_>=(0..2*DAY_TICKS).step_by(8)
+                    .filter(|&tick|brood_window(species,birth,tick)).collect();
+                assert_eq!(times.len(),n as usize*2);
+                assert!(times.windows(2).all(|pair|pair[1]-pair[0]==DAY_TICKS/n));
+            }
+        }
     }
 
     #[test]

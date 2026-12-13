@@ -48,6 +48,7 @@ def read_chain(root, sha, season, seed, arm):
             assert 0 <= owner < len(records)
             owners.setdefault(owner, pos)
     founders = Counter()
+    last_birth = {}
     for idx, (record, (mean, limit)) in enumerate(zip(records, limits)):
         parent, species = record["parent"], record["species"]
         assert mean * 6 == TARGET[species] * 5
@@ -56,6 +57,14 @@ def read_chain(root, sha, season, seed, arm):
             assert record["birth"] == run["start"]
         else:
             assert 0 <= parent < idx
+        interval = None
+        if parent is not None and species in ("Mite", "Predator"):
+            assert records[parent]["species"] == species
+            if parent in last_birth:
+                interval = record["birth"] - last_birth[parent]
+                period = DAY // (8 if species == "Mite" else 4)
+                assert interval >= period and interval % period == 0, (path, parent, interval)
+            last_birth[parent] = record["birth"]
         if record["finish"] is None:
             end, cause = state["ticks"], "Alive"
             pos = owners[idx]
@@ -68,7 +77,8 @@ def read_chain(root, sha, season, seed, arm):
         yield dict(sha=sha, world=path.name, season=SEASONS[season], seed=seed,
                    arm="no-expiry" if arm else "normal", species=species,
                    cohort="founders" if parent is None else "offspring",
-                   id=idx, parent=parent, birthTick=record["birth"], normalLimitTicks=limit,
+                   id=idx, parent=parent, birthTick=record["birth"], siblingIntervalTicks=interval,
+                   normalLimitTicks=limit,
                    designMeanTicks=mean, endTick=end, observed=end-record["birth"],
                    cause=cause, alive=int(cause == "Alive"), x=pos//26, y=pos%26,
                    role=cell["species"], energy=cell["ra"], water=cell["rb"] & 15,
@@ -83,6 +93,7 @@ def summarize(key, items):
     alive = sum(i["alive"] for i in items)
     total = sum(i["observed"] for i in items)
     causes = Counter(i["cause"] for i in items)
+    gaps = [i["siblingIntervalTicks"] for i in items if i["siblingIntervalTicks"] is not None]
     goal = TARGET[species]
     if not n or causes["Germinated"]:
         status = "invalid"
@@ -98,6 +109,7 @@ def summarize(key, items):
                 designDays=goal*5/6/DAY, targetDays=goal/DAY,
                 assignedDays=sum(i["normalLimitTicks"] for i in items)/n/DAY if n else None,
                 ratio=total*6/(n*goal*5) if n else None, status=status,
+                intervals=len(gaps), shortestTicks=min(gaps, default=None),
                 causes=json.dumps(causes, sort_keys=True))
 
 

@@ -498,6 +498,7 @@ pub(super) struct Habitat {
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
+    pub unpaced:bool,
     pub uptake:bool,
     pub absorbed:u32,
     pub part_grass:bool,
@@ -601,6 +602,9 @@ fn lifetime_intervention_screen() {
         ("reference",56,false,0,false,7,0,false),
         ("bite",56,true,0,false,7,0,false),
         ("maintenance",84,false,0,false,7,0,false),
+        ("unpaced",84,false,0,false,7,0,false),
+        ("paced-bites",84,true,0,false,7,0,false),
+        ("paced-bites-sight",84,true,0,false,9,48,false),
         ("growth",84,false,0,false,7,0,false),
         ("brood-fast",84,false,0,false,7,0,false),
         ("both-fast",84,false,0,false,7,0,false),
@@ -622,6 +626,7 @@ fn lifetime_intervention_screen() {
             s.u.test_animal_cost_stride=stride;
             s.u.test_partial_leaf_grazing=bite;
             s.u.test_predator_sight=sight;
+            s.u.habitat.unpaced=name=="unpaced";
             s.u.habitat.growth=matches!(name,"growth"|"both-fast");
             s.u.habitat.brood=matches!(name,"brood-fast"|"both-fast");
             s.u.habitat.budget=budget;
