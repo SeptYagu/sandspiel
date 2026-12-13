@@ -166,6 +166,40 @@ for(const id of [19,25])fixture(12,(cells,heat,step,u)=>{
   assert.deepEqual(ledger(),initial);
   console.log("WASM_WINTER",id,"warm germination then frost, ledger",initial);
 });
+// In a wide bed, water can move and grains may be displaced. Checking
+// only the seed cell misses saplings that never unfold their first leaf.
+for(const cover of ["earth","litter","mixed","water"])fixture(12,(cells,heat,step,u)=>{
+  const at=(x,y)=>(x*12+y)*4;
+  const put=(y,id,a=0,b=0)=>cells().set([id,a,b,0],at(5,y));
+  for(let x=2;x<9;x++)for(let y=0;y<11;y++){
+    cells().set(y<7?[0,0,0,0]:[22,8,6,0],at(x,y));
+  }
+  for(let y=3;y<=5;y++){
+    if(cover==="earth")put(y,22,7,5);
+    if(cover==="litter")put(y,23,0x43);
+    if(cover==="water")put(y,3,110);
+  }
+  if(cover==="mixed"){put(5,23,0x43);put(4,3,110);put(3,22,7,4);}
+  put(6,25,30);
+  heat.fill(20);
+  const stats=()=>vector(u,"ecology_stats");
+  const ledger=stats().slice(25,27);
+  let firstLeaf=0;
+  for(let tick=8;tick<=9600;tick+=8){
+    step(8);
+    if(tick>768&&tick%120!==0)continue;
+    const sample=stats();
+    assert.deepEqual(sample.slice(25,27),ledger);
+    const data=cells();
+    const leaves=sample[30];
+    if(!firstLeaf&&leaves)firstLeaf=tick;
+    if(tick===9600){
+      assert(firstLeaf>0&&leaves>0&&data[at(5,6)]===27&&data[at(5,7)]===26,
+        "rooted sapling lost its crown in "+cover+" first leaf at "+firstLeaf);
+      console.log("WASM_SAPLING",cover,"first leaf",firstLeaf,"day one leaves",leaves);
+    }
+  }
+});
 for(const fluid of [3,20])fixture(12,(cells,heat,step,u)=>{
   const col=4*12*4;
   const path=fluid===3?[3,11,27,26,23,28,0]:[0,11,27,26,23,28,20];

@@ -180,6 +180,22 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         // with the new roots can lower seed energy below the normal branch
         // threshold, yet it is still enough to start a small photosynthetic leaf.
         let have_leaf=d[1..3].iter().flatten().any(|&j|u.cells[j].species==Species::TreeLeaf);
+        // Emergence splits the original seed budget across several stem
+        // cells. An exposed juvenile tip can unfold a small first leaf
+        // before it has the energy for a normal branch. Pay its entire
+        // energy out of the tip; keep the central growing point intact.
+        if !have_leaf && matches!(stage,Stage::Young) && (12..35).contains(&e) &&
+            d[0].map_or(false,|j|u.cells[j].species==Species::TreeStem) &&
+            d[3].map_or(false,|j|matches!(u.cells[j].species,
+                Species::Empty|Species::Steam|Species::Cloud|Species::Gas)) {
+            if let Some(j)=d[1..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
+                let share=e/2;
+                u.cells[i].ra=e-share;
+                u.cells[i].rb=pack(a-1,n-1);
+                create_tissue(u,i,j,Species::TreeLeaf,share,pack(1,0));
+                return;
+            }
+        }
         let (minimum,cost)=if have_leaf {(50,28)}else{(35,20)};
         if e<minimum||u.rng.gen_range(0..if generous{u.growth_interval(5)}else{12})!=0 {
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
@@ -219,6 +235,40 @@ mod tests {
         }
         u
     }
+    #[test]
+    fn first_leaf_draws_only_from_an_exposed_young_tip() {
+        for (vigour,water,minerals,above,age,emerges) in [
+            (17,1,1,Species::Empty,0,true),
+            (12,1,1,Species::Steam,0,true),
+            (11,1,1,Species::Empty,0,false),
+            (17,0,1,Species::Empty,0,false),
+            (17,1,0,Species::Empty,0,false),
+            (17,1,1,Species::Wall,0,false),
+            (17,1,1,Species::Empty,6,false),
+        ] {
+            let mut u=Universe::new(3,3);
+            u.simulation_ticks=age*super::super::climate::DAY_TICKS+8;
+            u.cells[3]=cell(above,0,0,0);
+            u.cells[4]=cell(Species::TreeStem,vigour,pack(water,minerals),0);
+            u.cells[5]=cell(Species::TreeStem,20,0,0);
+            u.birth[4]=1;
+            let before=u.ecology_stats()[25..=26].to_vec();
+            step(&mut u,1,1,0);
+            assert_eq!(u.ecology_stats()[25..=26],before);
+            assert_eq!(u.cells[3].species,above);
+            assert_eq!(u.cells[1].species==Species::TreeLeaf,emerges);
+            if emerges {
+                assert_eq!(u.cells[1].ra,vigour/2);
+                assert_eq!(u.cells[1].ra+u.cells[4].ra,vigour);
+                assert_eq!(u.cells[4].rb,0);
+                assert_eq!(u.birth[1],u.birth[4]);
+            } else {
+                assert_eq!(u.cells[4].ra,vigour);
+                assert_eq!(u.cells[4].rb,pack(water,minerals));
+            }
+        }
+    }
+
     #[test]
     fn a_leaf_can_send_energy_back_while_receiving_sap() {
         let mut u=world();
