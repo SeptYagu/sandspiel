@@ -1,78 +1,110 @@
-//! Immutable, independently restorable checkpoints. Adjacent edits share
-//! equal runs of cells, temperatures and ages, never mutable world storage.
-use super::{Cell, Universe, SimulationRandom, weather::Climate, EMPTY_CELL};
-use std::{mem::size_of, rc::Rc};
+//! Immutable checkpoints share unchanged fields of each run independently.
+//! A change to temperature must not copy cell contents or birth stamps.
+use super::{weather::Climate, Cell, SimulationRandom, Universe};
+use std::{
+    mem::{size_of, size_of_val},
+    rc::Rc,
+};
 
-const RUN:usize=512;
+const RUN: usize = 512;
+
 struct Block {
-    cells:[Cell;RUN],
-    heat:[i16;RUN],
-    birth:[u16;RUN],
+    cells: Rc<[Cell]>,
+    heat: Rc<[i16]>,
+    birth: Rc<[u16]>,
 }
 
 pub(super) struct Snapshot {
-    blocks:Vec<Rc<Block>>,
-    pub id:u32,
-    pub thermal_tick:u8,
-    pub simulation_ticks:u32,
-    pub generation:u8,
-    pub rng:SimulationRandom,
-    pub climate:Climate,
+    blocks: Vec<Block>,
+    pub id: u32,
+    pub thermal_tick: u8,
+    pub simulation_ticks: u32,
+    pub generation: u8,
+    pub rng: SimulationRandom,
+    pub climate: Climate,
 }
 
-// Include both Rc counters and allow for allocator alignment. A final
-// partial block is charged in full. These are history bytes, not total WASM.
-const BLOCK_BYTES:usize=size_of::<Block>()+2*size_of::<usize>()+16;
-fn overhead(blocks:usize, climate:&Climate)->usize {
-    // humidity + cloud + two i16 winds + two u32 air counters.
-    size_of::<Snapshot>()+blocks*size_of::<Rc<Block>>()+14*climate.air.len()+7*16
+// Charge the vector, weather arrays, and two counters plus an allocation
+// allowance for each independent Rc. The last run is stored at actual length.
+const RC_BYTES: usize = 2 * size_of::<usize>() + 16;
+
+fn overhead(blocks: usize, climate: &Climate) -> usize {
+    size_of::<Snapshot>() + blocks * size_of::<Block>() + 14 * climate.air.len() + 7 * 16
+}
+
+fn capture_field<T: Copy + Eq>(
+    data: &[T],
+    previous: Option<&Rc<[T]>>,
+    bytes: &mut usize,
+) -> Rc<[T]> {
+    if let Some(prev) = previous {
+        if prev.as_ref() == data {
+            return Rc::clone(prev);
+        }
+    }
+    *bytes += RC_BYTES + size_of_val(data);
+    Rc::from(data)
+}
+
+fn released_field<T>(data: &Rc<[T]>) -> usize {
+    if Rc::strong_count(data) == 1 {
+        RC_BYTES + size_of_val(data.as_ref())
+    } else {
+        0
+    }
 }
 
 impl Snapshot {
-    pub fn full_cost(u:&Universe)->usize {
-        let n=u.cells.len().div_ceil(RUN);
-        overhead(n,&u.climate)+n*BLOCK_BYTES
+    pub fn full_cost(u: &Universe) -> usize {
+        let n = u.cells.len().div_ceil(RUN);
+        overhead(n, &u.climate)
+            + n * 3 * RC_BYTES
+            + size_of_val(u.cells.as_slice())
+            + size_of_val(u.temperatures.as_slice())
+            + size_of_val(u.birth.as_slice())
     }
 
-    pub fn capture(u:&Universe,id:u32)->(Self,usize) {
-        let mut blocks=Vec::with_capacity(u.cells.len().div_ceil(RUN));
-        let mut bytes=overhead(blocks.capacity(),&u.climate);
-        for (k,cells) in u.cells.chunks(RUN).enumerate() {
-            let n=cells.len();
-            let start=k*RUN;
-            let heat=&u.temperatures[start..start+n];
-            let birth=&u.birth[start..start+n];
-            if let Some(prev)=u.undo_stack.front() {
-                let b=&prev.blocks[k];
-                if &b.cells[..n]==cells && &b.heat[..n]==heat && &b.birth[..n]==birth {
-                    blocks.push(Rc::clone(b));
-                    continue;
-                }
-            }
-            let mut b=Block{cells:[EMPTY_CELL;RUN],heat:[0;RUN],birth:[0;RUN]};
-            b.cells[..n].copy_from_slice(cells);
-            b.heat[..n].copy_from_slice(heat);
-            b.birth[..n].copy_from_slice(birth);
-            blocks.push(Rc::new(b));
-            bytes+=BLOCK_BYTES;
+    pub fn capture(u: &Universe, id: u32) -> (Self, usize) {
+        let mut blocks = Vec::with_capacity(u.cells.len().div_ceil(RUN));
+        let mut bytes = overhead(blocks.capacity(), &u.climate);
+        let previous = u.undo_stack.front();
+        for (k, cells) in u.cells.chunks(RUN).enumerate() {
+            let start = k * RUN;
+            let end = start + cells.len();
+            let prev = previous.map(|state| &state.blocks[k]);
+            blocks.push(Block {
+                cells: capture_field(cells, prev.map(|b| &b.cells), &mut bytes),
+                heat: capture_field(&u.temperatures[start..end], prev.map(|b| &b.heat), &mut bytes),
+                birth: capture_field(&u.birth[start..end], prev.map(|b| &b.birth), &mut bytes),
+            });
         }
-        (Self{id,blocks,thermal_tick:u.thermal_tick,simulation_ticks:u.simulation_ticks,
-            generation:u.generation,rng:u.rng.clone(),climate:u.climate.clone()},bytes)
+        let state = Self {
+            id,
+            blocks,
+            thermal_tick: u.thermal_tick,
+            simulation_ticks: u.simulation_ticks,
+            generation: u.generation,
+            rng: u.rng.clone(),
+            climate: u.climate.clone(),
+        };
+        (state, bytes)
     }
 
-    pub fn released(&self)->usize {
-        overhead(self.blocks.capacity(),&self.climate)+
-            self.blocks.iter().filter(|b|Rc::strong_count(b)==1).count()*BLOCK_BYTES
+    pub fn released(&self) -> usize {
+        let mut bytes = overhead(self.blocks.capacity(), &self.climate);
+        for b in &self.blocks {
+            bytes += released_field(&b.cells) + released_field(&b.heat) + released_field(&b.birth);
+        }
+        bytes
     }
 
-    pub fn restore_arrays(&self,u:&mut Universe) {
-        for (k,b) in self.blocks.iter().enumerate() {
-            let start=k*RUN;
-            let end=(start+RUN).min(u.cells.len());
-            let n=end-start;
-            u.cells[start..end].copy_from_slice(&b.cells[..n]);
-            u.temperatures[start..end].copy_from_slice(&b.heat[..n]);
-            u.birth[start..end].copy_from_slice(&b.birth[..n]);
+    pub fn restore_arrays(&self, u: &mut Universe) {
+        for (k, b) in self.blocks.iter().enumerate() {
+            let start = k * RUN;
+            let end = start + b.cells.len();
+            u.cells[start..end].copy_from_slice(&b.cells);
+            u.temperatures[start..end].copy_from_slice(&b.heat);
+            u.birth[start..end].copy_from_slice(&b.birth);
         }
     }
 }
@@ -80,6 +112,86 @@ impl Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::super::EMPTY_CELL;
+
+    #[test]
+    fn unchanged_fields_share_storage_even_in_a_partial_run() {
+        let mut u = Universe::new(19, 27); // 512 cells plus one tail cell
+        let full = Snapshot::full_cost(&u);
+        u.push_undo();
+        assert_eq!(u.undo_history_bytes(), full);
+        let fixed = overhead(2, &u.climate);
+        u.temperatures[RUN] = -17;
+        u.push_undo();
+        assert_eq!(u.undo_history_bytes(), full + fixed + RC_BYTES + size_of::<i16>());
+        u.birth[RUN] = 54;
+        u.push_undo();
+        u.cells[RUN].species = super::super::Species::Water;
+        u.push_undo();
+        let h = &u.undo_stack;
+        for (i, state) in h.iter().enumerate().take(3) {
+            let a = &state.blocks[1];
+            let b = &h[i + 1].blocks[1];
+            assert_eq!(Rc::ptr_eq(&a.cells, &b.cells), i != 0);
+            assert_eq!(Rc::ptr_eq(&a.birth, &b.birth), i != 1);
+            assert_eq!(Rc::ptr_eq(&a.heat, &b.heat), i != 2);
+        }
+        u.reset();
+        for i in 0..4 {
+            assert!(u.pop_undo());
+            assert_eq!(u.cells[RUN].species == super::super::Species::Water, i == 0);
+            assert_eq!(u.birth[RUN], if i <= 1 { 54 } else { 0 });
+            assert_eq!(u.temperatures[RUN], if i <= 2 { -17 } else { 20 });
+        }
+        assert_eq!(u.undo_history_bytes(), 0);
+    }
+
+    #[test]
+    fn heat_only_edits_retain_history_under_the_smallest_budget() {
+        for size in [300, 450] {
+            let mut u = Universe::new(size, size);
+            u.set_undo_budget_mib(16);
+            for tick in 0..52 {
+                u.temperatures.fill(tick);
+                u.push_undo();
+                assert!(u.undo_history_bytes() <= 16 * 1024 * 1024);
+            }
+            let depth = u.undo_depth();
+            assert!(depth >= if size == 300 { 50 } else { 30 });
+            for tick in (52 - depth..52).rev() {
+                assert!(u.pop_undo());
+                assert!(u.temperatures.iter().all(|&v| v == tick as i16));
+            }
+            assert_eq!(u.undo_history_bytes(), 0);
+        }
+    }
+
+    #[test]
+    fn trimming_shared_history_releases_only_the_last_owner() {
+        let mut u = Universe::new(300, 300);
+        u.set_undo_budget_mib(64);
+        // Change ages and temperature everywhere but keep the same cells.
+        // Retaining 50 such records should take under 20 MiB.
+        for i in 1..=52 {
+            u.birth.fill(i);
+            u.temperatures.fill(i as i16);
+            u.push_undo();
+        }
+        assert_eq!(u.undo_depth(), 50);
+        assert!(u.undo_history_bytes() < 20 * 1024 * 1024);
+        assert!(u.undo_history_bytes() > 16 * 1024 * 1024);
+        u.set_undo_budget_mib(16);
+        assert!(u.undo_history_bytes() <= 16 * 1024 * 1024);
+        assert!((40..50).contains(&u.undo_depth()));
+        let mut i = 52;
+        while u.pop_undo() {
+            assert_eq!(u.birth[0], i);
+            assert_eq!(u.temperatures.last(), Some(&(i as i16)));
+            assert_eq!(u.cells.last(), Some(&EMPTY_CELL));
+            i -= 1;
+        }
+        assert_eq!(u.undo_history_bytes(), 0);
+    }
 
     #[test]
     fn dense_edits_evict_oldest_within_each_budget() {
@@ -87,6 +199,7 @@ mod tests {
             let mut u=Universe::new(450,450);
             u.set_undo_budget_mib(mib);
             for i in 1..=52 {
+                u.cells.fill(Cell { ra: i as u8, ..EMPTY_CELL });
                 u.birth.fill(i);
                 u.temperatures.fill(i as i16);
                 u.simulation_ticks=i as u32;
@@ -98,6 +211,7 @@ mod tests {
             let mut expected=52;
             while u.pop_undo() {
                 assert_eq!(u.simulation_ticks,expected as u32);
+                assert_eq!(u.cells[0].ra, expected as u8);
                 assert_eq!(u.birth.last(),Some(&expected));
                 assert_eq!(u.temperatures[0],expected as i16);
                 expected-=1;
