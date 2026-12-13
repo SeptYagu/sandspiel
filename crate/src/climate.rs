@@ -129,16 +129,7 @@ fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
         40.. => 96,
         25.. => 512,
         15.. if soil => 768,
-        15.. => {
-            #[cfg(test)]
-            {
-                static COOL:std::sync::OnceLock<i32>=std::sync::OnceLock::new();
-                *COOL.get_or_init(||std::env::var("COOL_INTERVAL").ok()
-                    .and_then(|v|v.parse().ok()).unwrap_or(1024))
-            }
-            #[cfg(not(test))]
-            {1024}
-        },
+        15.. => 640,
         _ => 2048,
     };
     let energy=if temp>=60 {100} else {6+94*i32::from(light)/100};
@@ -557,9 +548,9 @@ mod tests {
             // Only standing/falling water, vapor and cloud in this fixture.
             let evap=rain+air;
             println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak}");
-            assert!(rain>0 && evap<=4*w as u32 && peak<3*w as u32);
-            assert!(wet<120 && longest>=8);
-            if w==32 { assert!(wet<75); }
+            assert!(rain>0 && evap<=3*w as u32 && peak<2*w as u32);
+            assert!(wet<=90 && longest>=8);
+            if w==32 { assert!(wet<=50); }
         }
     }
 

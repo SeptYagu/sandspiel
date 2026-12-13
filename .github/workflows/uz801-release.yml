@@ -47,17 +47,6 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
-      - name: Measure cool water interval sensitivity including older seed and root profiles
-        run: |
-          for interval in 640 704 768 832 896 960 1088 1152 1216 1280 1408 1536; do
-            echo "COOL_TRIAL $interval"
-            COOL_INTERVAL=$interval cargo test --release --manifest-path crate/Cargo.toml --lib -- \
-              watered_grass_recovery_comparison drought_kills_the_meadow_without_losing_resources \
-              legacy_seed_cycle_still_runs_on_the_original_water_profile rainfed_bed_survives_three_days \
-              watered_bed_keeps_moisture_in_the_rooting_layer --include-ignored \
-              --nocapture --test-threads=3 > "$RUNNER_TEMP/cool-$interval.log" 2>&1 || grep -q 'test result: FAILED' "$RUNNER_TEMP/cool-$interval.log"
-            grep -E '^(WATER_RECOVERY|DROUGHT|test result:|    scenarios::tests::)' "$RUNNER_TEMP/cool-$interval.log"
-          done
       - name: Check one day of evaporation, rainfall, clear spells and water conservation
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_over_a_day -- --ignored --nocapture
       - name: Verify grass recovery uses real water rather than free energy
