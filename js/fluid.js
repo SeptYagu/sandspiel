@@ -165,8 +165,10 @@ function supportRenderTextureFormat(gl, internalFormat, format, type) {
 }
 
 function startFluid({ universe, context=createFluidContext() }) {
-  canvas.width = universe.width();
-  canvas.height = universe.height();
+  const width = universe.width();
+  const height = universe.height();
+  canvas.width = width;
+  canvas.height = height;
   let config = {
     TEXTURE_DOWNSAMPLE: 0,
     DENSITY_DISSIPATION: 0.98,
@@ -243,10 +245,11 @@ function startFluid({ universe, context=createFluidContext() }) {
   const clearProgram = new GLProgram(baseVertexShader, clearShader);
   const displayProgram = new GLProgram(baseVertexShader, displayShader);
   // Reference switch for same-browser differential replays.
-  const local = isWebGL2 && new URLSearchParams(location.search).get("wind")!=="reference"
+  const local = isWebGL2 && texWidth===width && texHeight===height &&
+    new URLSearchParams(location.search).get("wind")!=="reference"
     ? pressurePrograms(gl,GLProgram) : null;
   const domain = local && pressureDomain(texWidth,texHeight,config.PRESSURE_ITERATIONS);
-  const velocityOutProgram = local ? local.output : new GLProgram(baseVertexShader, velocityOutShader);
+  const fullVelocityOutProgram = new GLProgram(baseVertexShader, velocityOutShader);
   const splatProgram = new GLProgram(baseVertexShader, splatShader);
   const advectionProgram = new GLProgram(
     baseVertexShader,
@@ -257,7 +260,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   const divergenceProgram = new GLProgram(baseVertexShader, divergenceShader);
   const curlProgram = new GLProgram(baseVertexShader, curlShader);
   const vorticityProgram = new GLProgram(baseVertexShader, vorticityShader);
-  const pressureProgram = local ? local.pressure : new GLProgram(baseVertexShader, pressureShader);
+  const fullPressureProgram = new GLProgram(baseVertexShader, pressureShader);
   const gradientSubtractProgram = new GLProgram(
     baseVertexShader,
     gradientSubtractShader
@@ -403,9 +406,6 @@ function startFluid({ universe, context=createFluidContext() }) {
     };
   }
 
-  const width = universe.width();
-  const height = universe.height();
-
   const blit = (() => {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(
@@ -473,6 +473,21 @@ function startFluid({ universe, context=createFluidContext() }) {
 
   const readWind = createWindReadback(gl,width,height,isWebGL2 && !isIOS,domain && domain.receive);
 
+  function limitTo(box) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(box[0],box[1],box[2],box[3]);
+  }
+
+  function upload(texture,data,box) {
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    if (box) {
+      const [x,y,w,h]=box;
+      gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data,4*(y*width+x));
+    } else {
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    }
+  }
+
   function update(deferDisplay = false) {
     const dt = 1 / 60;
     // Never infer rest from a quiet frame: advection can still be carrying
@@ -491,9 +506,15 @@ function startFluid({ universe, context=createFluidContext() }) {
 
     const received=readWind.take(winds);
     const area=domain && domain.begin(sources ? burnsData : null,windGesture);
+    const clip=area && area.scissor;
+    const pressureProgram=clip ? local.pressure : fullPressureProgram;
+    const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
+    // RG16F has a constant sampled alpha. The RGBA fallback stores alpha
+    // in both velocity targets, so leave its advection at full extent.
+    const work=area && ext.formatRG.internalFormat===gl.RG16F && area.work;
 
     gl.viewport(0, 0, texWidth, texHeight);
-
+    if (work) limitTo(work);
 
     // ADVECTION
     // velocityRead ->
@@ -524,25 +545,19 @@ function startFluid({ universe, context=createFluidContext() }) {
     blit(velocity.write[1]);
     velocity.swap();
 
-    // Upload the falling edge once so old fire never injects again.
+    if (work) {
+      gl.disable(gl.SCISSOR_TEST);
+      // Use the WASM stride directly without allocating a cropped copy.
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width);
+    }
+    // The union includes old sources, even when they just went out.
+    // Only gradient subtraction reads cells. Smoke still runs everywhere.
     if (sources || uploadedSources) {
-      gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,burnsData);
+      upload(burns[0],burnsData,work);
       uploadedSources = sources;
     }
-
-    gl.bindTexture(gl.TEXTURE_2D, cells[0]);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      width,
-      height,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      cellsData
-    );
+    upload(cells[0],cellsData,work);
+    if (work) gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
 
     // ADVECTION
     // burns
@@ -581,6 +596,8 @@ function startFluid({ universe, context=createFluidContext() }) {
       splat(x, y, dx, dy, fluidColor);
       windGesture = null;
     }
+
+    if (work) limitTo(work);
 
     // CURL
     // velocityRead -> curl
@@ -689,7 +706,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
     // gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
 
-    if (!local) gl.uniform2f(
+    if (!clip) gl.uniform2f(
       pressureProgram.uniforms.texelSize,
       1.0 / texWidth,
       1.0 / texHeight
@@ -698,15 +715,9 @@ function startFluid({ universe, context=createFluidContext() }) {
     pressureTexId = pressure.read[2];
     gl.uniform1i(pressureProgram.uniforms.uPressure, pressureTexId);
     gl.activeTexture(gl.TEXTURE0 + pressureTexId);
-    // Both targets are zero outside these bounds. The previous solution
-    // is included, and CLEAR above rewrites the other target in full.
-    // Only the pressure passes are clipped. Smoke and all other fields
-    // continue to evolve on the complete grid.
-    const clip=area && area.scissor;
-    if (clip) {
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(clip[0],clip[1],clip[2],clip[3]);
-    }
+    // CLEAR covers old and new support. Both pressure targets are now
+    // zero outside the current solve. Keep all 25 iterations.
+    if (clip) limitTo(clip);
     for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
       gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
       blit(pressure.write[1]);
@@ -738,6 +749,8 @@ function startFluid({ universe, context=createFluidContext() }) {
       calmReady = true;
       readWind.discard();
     }
+
+    if (work) limitTo(work);
 
     // GRADIENT SUBTRACT
     // burns
@@ -775,6 +788,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.uniform1i(gradientSubtractProgram.uniforms.uVelocity, velocity.read[2]);
     blit(velocity.write[1]);
     velocity.swap();
+    if (work) gl.disable(gl.SCISSOR_TEST);
 
     needsDisplay = true;
     if (!deferDisplay) present();

@@ -12,6 +12,26 @@ async function trial(browser,url,size,reference,scene){
       localStorage.setItem("sandspiel-language","en");
       localStorage.setItem("sandspiel-simulation-speed","10");
       const proto=WebGL2RenderingContext.prototype;
+      const pressure=new WeakSet(), advection=new WeakSet();
+      const uniform=proto.getUniformLocation;
+      proto.getUniformLocation=function(program,name){
+        if(name==="uDivergence")pressure.add(program);
+        if(name==="uSource")advection.add(program);
+        return uniform.call(this,program,name);
+      };
+      const read=proto.readPixels;
+      window.readDensity=(gl,n)=>{
+        if(!metrics.density)throw Error("missing density buffer");
+        const framebuffer=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+        const pack=gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,metrics.density);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+        const data=new Float32Array(n*n*4);
+        read.call(gl,0,0,n,n,gl.RGBA,gl.FLOAT,data);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pack);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
+        return new Uint8Array(data.buffer);
+      };
       function wrap(name,record){
         const fn=proto[name];
         proto[name]=function(...args){
@@ -20,13 +40,27 @@ async function trial(browser,url,size,reference,scene){
           return result;
         };
       }
+      wrap("useProgram",program=>{
+        metrics.pressure=pressure.has(program);
+        metrics.advection=advection.has(program);
+      });
+      wrap("bindFramebuffer",(target,fbo)=>{
+        if(target===0x8d40 && metrics.advection)metrics.density=fbo;
+      });
+      wrap("texSubImage2D",(_target,_level,_x,_y,w,h)=>{
+        metrics.uploaded+=w*h;
+        metrics.uploads++;
+      });
       wrap("scissor",(x,y,w,h)=>{metrics.clip=w*h;});
       wrap("disable",cap=>{if(cap===0x0c11)metrics.clip=0;});
       wrap("drawElements",()=>{
-        if(metrics.clip){
-          metrics.clipped++;
-          metrics.pixels+=metrics.clip;
-        }
+        if(metrics.pressure){
+          metrics.pressureDraws++;
+          if(metrics.clip){
+            metrics.clipped++;
+            metrics.pixels+=metrics.clip;
+          }
+        } else if(metrics.clip)metrics.otherClips++;
       });
       wrap("readPixels",()=>{metrics.issued++;metrics.sent=performance.now();});
       wrap("getBufferSubData",(_target,_offset,dest)=>{
@@ -54,7 +88,10 @@ async function trial(browser,url,size,reference,scene){
         u.paint(2,n-2,7,s.Fire);
         u.paint(n-2,2,7,s.Fire);
       }
-      const m=window.metrics={clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null};
+      const m=window.metrics={
+        clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
+        pressureDraws:0,otherClips:0,uploaded:0,uploads:0
+      };
       function hash(bytes){
         let h=2166136261;
         for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619);
@@ -64,7 +101,7 @@ async function trial(browser,url,size,reference,scene){
       let active=0;
       const steps=scene==="broad"?10:24;
       const tick=u.tick.bind(u);
-      u.tick=()=>{
+      function sample(){
         if(m.last){
           const winds=m.last;
           if(winds.byteLength!==count*4)throw Error("lost readback view");
@@ -77,6 +114,9 @@ async function trial(browser,url,size,reference,scene){
             grid(u.birth_stamps(),2),grid(u.burns(),4),...u.simulation_random_state()]);
           m.last=null;
         }
+      }
+      u.tick=()=>{
+        sample();
         if(scene==="corner" && u.simulation_ticks()===12)u.paint(n-3,n-4,6,s.Fire);
         tick();
         if(u.simulation_ticks()===steps)UI.pause();
@@ -88,23 +128,33 @@ async function trial(browser,url,size,reference,scene){
         if(performance.now()-start>30000)throw Error("stalled GPU replay");
       }
       const elapsed=Math.round(performance.now()-start);
-      if (window.paused && m.last) {
-        // The final completed copy is available after UI.pause in the tick wrapper.
-        const a=m.last;
-        samples.push([u.simulation_ticks(),hash(a),hash(new Uint8Array(a.buffer,u.cells(),count*4))]);
-      }
+      u.tick=tick;
+      sample();
       const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
+      const density=hash(window.readDensity(gl,n));
+      if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("leaked upload stride");
       if(gl.getError()!==gl.NO_ERROR || gl.isEnabled(gl.SCISSOR_TEST))throw Error("GL error or scissor leak");
       m.wait.sort((a,b)=>a-b);
       return {
-        state:{samples,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
+        state:{samples,density,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
         active,steps,issued:m.issued,elapsed,clipped:m.clipped,
+        pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,
+        uploadSaved:Math.round(100*(1-m.uploaded/(m.uploads*count))),
         saved:Math.round((m.clipped-m.pixels/count)*100/(25*steps)),
         delivery:[0.5,0.95,1].map(q=>Math.round(m.wait[Math.ceil(m.wait.length*q)-1])),
       };
     },scene);
     assert.deepEqual(errors,[]);
     assert.equal(result.issued,result.steps);
+    assert.equal(result.pressureDraws,25*result.steps);
+    assert(result.uploads>=result.steps);
+    if(reference || scene==="broad"){
+      assert.equal(result.uploadSaved,0);
+      assert.equal(result.otherClips,0);
+    } else {
+      assert(result.uploadSaved>=10,"expected partial texture uploads");
+      assert(result.otherClips>0,"expected partial velocity work");
+    }
     assert.equal(result.state.samples.length,result.steps-1);
     assert(result.active>0,"no active wind feedback");
     if(scene==="center"&&!reference){
@@ -137,10 +187,13 @@ module.exports=async (browser,url)=>{
     const local=await trial(browser,url,size,false,scene);
     assert.equal(original.clipped,0);
     assert.equal(local.clipped%25,0);
+    assert.equal(local.uploads,original.uploads);
+    if(scene==="broad")assert.equal(local.clipped,0);
     if(scene!=="broad")assert(local.saved>=20,"expected bounded pressure work "+JSON.stringify(local));
     assert.deepEqual(local.state,original.state,"wind or world divergence "+size+" "+scene);
     console.log("WIND_PARITY",size,scene,local.steps,"steps, identical wind and world snapshots;",
       "ms",original.elapsed,local.elapsed,"pressure pixel savings %",local.saved,
+      "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
       "delivery ms p50/p95/max",original.delivery,local.delivery);
   }
 };
