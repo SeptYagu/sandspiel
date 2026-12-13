@@ -618,6 +618,8 @@ fn lifetime_intervention_screen() {
         ("brush9x24",84,false,0,false,9,24,true),
         ("brush9x48",84,false,0,false,9,48,true),
         ("brush+brood",84,true,DAY_TICKS/8,false,9,48,true),
+        ("paced-canopy",84,true,0,false,9,48,true),
+        ("paced-canopy-24",84,true,0,false,9,24,true),
     ] {
         let mut groups:[Cohort;4]=Default::default();
         let mut adults=[0;2];

@@ -6,6 +6,24 @@ use super::botany::{water,nutrient,pack,MAX_WATER,MAX_RESERVE};
 use rand::Rng;
 // The 84-step arm improved both species in the three paired basins.
 pub const MAINTENANCE_STRIDE:u32=84;
+pub const SIGHT:i32=9;
+pub const SEARCH_LIMIT:usize=48;
+
+// Keep native experiments on exactly the same defaults as gameplay.
+#[inline]
+fn sight(_u:&Universe)->i32 {
+    #[cfg(test)]
+    { _u.test_predator_sight }
+    #[cfg(not(test))]
+    { SIGHT }
+}
+#[inline]
+fn parts_grass(_u:&Universe)->bool {
+    #[cfg(test)]
+    { _u.habitat.part_grass }
+    #[cfg(not(test))]
+    { true }
+}
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
@@ -52,7 +70,10 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
         u.test_fauna_tally[metric]+=1;
     }
     #[cfg(test)]
-    if u.test_partial_leaf_grazing&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46 {
+    let grazes=u.test_partial_leaf_grazing;
+    #[cfg(not(test))]
+    let grazes=true;
+    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46 {
         // One tile is a patch of foliage. Take a finite bite from its
         // real reserves, preserving its structural mineral and its age.
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
@@ -102,9 +123,8 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     u.temperatures[j]=u.temperatures[i];
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
-    let displace=u.cells[j].species==Species::Fungus;
-    #[cfg(test)]
-    let displace=displace || (u.habitat.part_grass && u.cells[j].species==Species::Plant);
+    let displace=u.cells[j].species==Species::Fungus ||
+        (u.cells[i].species==Species::Predator && parts_grass(u) && u.cells[j].species==Species::Plant);
     debug_assert!(displace||u.cells[j].species==Species::Empty);
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
@@ -124,9 +144,7 @@ fn move_to(u:&mut Universe,i:usize,j:usize) {
 }
 fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
     let mut best=None;let mut d=99;
-    let radius=if s==Species::Predator&&!threat {7i32}else{4i32};
-    #[cfg(test)]
-    let radius=if s==Species::Predator&&!threat {u.test_predator_sight}else{radius};
+    let radius=if s==Species::Predator&&!threat {sight(u)}else{4i32};
     for dx in -radius..=radius {
         let span=radius.min(d-1)-dx.abs();
         for dy in -span..=span {
@@ -143,8 +161,7 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
 // one-cell motion and gravity/obstacle rules; targets behind a solid barrier
 // must not attract it to a permanently blocked edge.
 fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
-    #[cfg(test)]
-    if u.test_predator_sight==9 {return search::<9,19,181>(u,x,y,offset);}
+    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset);}
     search::<7,15,113>(u,x,y,offset)
 }
 
@@ -157,9 +174,12 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
     visited[R as usize][R as usize]=true;
     let mut head=0;
     let mut end=1;
+    #[cfg(test)]
+    let budget=u.habitat.budget;
+    #[cfg(not(test))]
+    let budget=SEARCH_LIMIT;
     while head<end {
-        #[cfg(test)]
-        if u.habitat.budget>0 && head>=u.habitat.budget {break;}
+        if budget>0 && head>=budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
         if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
             return Some(first);
@@ -174,8 +194,7 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
             if *seen {continue;}
             if dy<0&&!support(u,a,b)&&!support(u,cx,cy){continue;}
             let pass=safe(u,a,b);
-            #[cfg(test)]
-            let pass=pass || (u.habitat.part_grass && species(u,a,b)==Species::Plant
+            let pass=pass || (parts_grass(u) && species(u,a,b)==Species::Plant
                 && comfortable(u,a,b,u.get_index(a,b)));
             // Temperature and hazards do not depend on approach direction.
             *seen=true;
@@ -411,6 +430,8 @@ mod tests {
         u.cells[3]=cell(Species::Mite,65,0,0);
         u.birth[0]=5;u.birth[1]=1;
         let before=totals(&u);
+        assert_eq!(hunt_step(&u,0,0,0),Some(1));
+        u.habitat.part_grass=false;
         assert_eq!(hunt_step(&u,0,0,0),None);
         u.habitat.part_grass=true;
         u.habitat.budget=1;
@@ -444,9 +465,9 @@ mod tests {
     }
 
     #[test]
-    fn experimental_grazing_bite_leaves_living_foliage_and_conserves_reserves() {
+    fn grazing_bite_leaves_living_foliage_and_conserves_reserves() {
         let mut u=Universe::new(4,1);
-        u.test_partial_leaf_grazing=true;
+        assert!(u.test_partial_leaf_grazing);
         u.cells[1]=cell(Species::Plant,72,pack(3,4),0);
         u.cells[2]=cell(Species::Mite,30,pack(1,1),0);
         lifecycle::born(&mut u,1);
@@ -584,7 +605,7 @@ mod tests {
     #[test]
     fn grazing_predation_and_death_conserve_resources(){
         let mut u=Universe::new(3,1);
-        u.cells[0]=cell(Species::Plant,50,pack(2,3),0);
+        u.cells[0]=cell(Species::Plant,45,pack(2,3),0);
         u.cells[1]=cell(Species::Mite,30,pack(1,2),0);
         u.cells[2]=cell(Species::Predator,20,0,0);
         let total=totals(&u);
@@ -597,7 +618,7 @@ mod tests {
     fn full_reserves_leave_litter_and_reproduction_costs_resources(){
         let mut u=Universe::new(3,1);
         u.cells[0]=cell(Species::Mite,95,pack(4,14),0);
-        u.cells[1]=cell(Species::Plant,60,pack(3,14),0);
+        u.cells[1]=cell(Species::Plant,45,pack(3,14),0);
         let total=totals(&u);eat(&mut u,0,1);
         assert_eq!(u.cells[1].species,Species::Organic);assert_eq!(totals(&u),total);
         reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);

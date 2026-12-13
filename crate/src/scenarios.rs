@@ -295,6 +295,9 @@ mod tests {
                 s.u.test_animal_cost_stride=stride;
                 s.u.test_predator_sight=sight;
                 s.u.test_predator_route=route;
+                s.u.test_partial_leaf_grazing=false;
+                s.u.habitat.part_grass=false;
+                s.u.habitat.budget=0;
                 s.u.test_generous_ecology=false;
                 for x in 0..40{s.set(x,25,Species::Wall);}
                 s.soil(0,19,40,25,6,7);
@@ -744,6 +747,12 @@ mod tests {
                 for case in [&mut meadow,&mut floor,&mut grove,&mut animals,&mut shaded,&mut fasting] {
                     case.u.seed_initial_simulation(seed);
                     case.u.test_generous_ecology=generous;
+                    if !generous {
+                        case.u.test_partial_leaf_grazing=false;
+                        case.u.test_predator_sight=7;
+                        case.u.habitat.part_grass=false;
+                        case.u.habitat.budget=0;
+                    }
                 }
                 for case in [&mut grove,&mut shaded] {
                     case.soil(0,17,40,24,5,8);

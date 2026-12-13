@@ -754,19 +754,19 @@ impl Universe {
             #[cfg(test)]
             test_generous_ecology:true,
             #[cfg(test)]
-            test_partial_leaf_grazing:false,
+            test_partial_leaf_grazing:true,
             #[cfg(test)]
             test_plant_day_cost_stride:1,
             #[cfg(test)]
             test_root_contiguous_reach:true,
             #[cfg(test)]
-            test_predator_sight:7,
+            test_predator_sight:fauna::SIGHT,
             #[cfg(test)]
             test_predator_route:true,
             #[cfg(test)]
             test_fauna_tally:[0;6],
             #[cfg(test)]
-            habitat: Default::default(),
+            habitat: lifetime::Habitat {part_grass:true,budget:fauna::SEARCH_LIMIT,..Default::default()},
         }
     }
 }

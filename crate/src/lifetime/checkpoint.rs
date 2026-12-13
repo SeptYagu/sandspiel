@@ -23,6 +23,7 @@ struct State {
     calm_gpu:bool,
     events:[u32;6],
     routed:u32,
+    parted:u32,
     trial:Trial,
 }
 
@@ -34,16 +35,17 @@ impl State {
         // Only standard rules are resumable here. Never silently reset an
         // intervention arm to production rules half way through a trial.
         assert!(u.test_generous_ecology && u.test_root_contiguous_reach && u.test_predator_route);
-        assert!(!u.test_partial_leaf_grazing && u.test_animal_cost_stride==0 &&
-            u.test_plant_day_cost_stride==1 && u.test_predator_sight==7);
+        assert!(u.test_partial_leaf_grazing && u.test_animal_cost_stride==0 &&
+            u.test_plant_day_cost_stride==1 && u.test_predator_sight==super::fauna::SIGHT);
         assert!(!trial.rest && trial.cooldown==0);
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
-            !u.habitat.part_grass && u.habitat.budget==0);
+            u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);
         Self {
             ticks:u.simulation_ticks,rng:u.simulation_random_state(),weather:u.weather_checkpoint(),
             cells:u.cells.clone(),temperatures:u.temperatures.clone(),birth:u.birth.clone(),
             winds:u.winds.clone(),burns:u.burns.clone(),fluid_source:u.fluid_source,
-            calm_gpu:u.calm_gpu,events:u.test_fauna_tally,routed:u.habitat.routed,trial:trial.clone(),
+            calm_gpu:u.calm_gpu,events:u.test_fauna_tally,routed:u.habitat.routed,
+            parted:u.habitat.parted,trial:trial.clone(),
         }
     }
     fn restore(self)->Scenario {
@@ -66,6 +68,7 @@ impl State {
         u.calm_gpu=self.calm_gpu;
         u.test_fauna_tally=self.events;
         u.habitat.routed=self.routed;
+        u.habitat.parted=self.parted;
         u.life_trial=Some(self.trial);
         u.life_trial.as_ref().unwrap().audit(u);
         s
