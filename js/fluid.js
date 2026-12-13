@@ -20,32 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 "use strict";
-import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { compileShaders } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { pressureDomain } from "./pressure-domain.mjs";
-const memory = wasm.memory;
-const canvas = document.getElementById("fluid-canvas");
 
 let fluidColor = [1, 1, 0.8];
-function iOS() {
-  return (
-    [
-      "iPad Simulator",
-      "iPhone Simulator",
-      "iPod Simulator",
-      "iPad",
-      "iPhone",
-      "iPod",
-    ].includes(navigator.platform) ||
-    // iPad on iOS 13 detection
-    (navigator.userAgent.includes("Mac") && "ontouchend" in document)
-  );
-}
-
-const isIOS = iOS();
-export function createFluidContext() {
+export function createFluidContext(canvas) {
   const params = {
     alpha: false,
     depth: false,
@@ -164,9 +145,9 @@ function supportRenderTextureFormat(gl, internalFormat, format, type) {
   return status===gl.FRAMEBUFFER_COMPLETE;
 }
 
-function startFluid({ universe, context=createFluidContext() }) {
-  const width = universe.width();
-  const height = universe.height();
+function startFluid({ grids, context, asynchronous, mode }) {
+  const {width,height}=grids;
+  const canvas=context.gl.canvas;
   canvas.width = width;
   canvas.height = height;
   let config = {
@@ -245,7 +226,6 @@ function startFluid({ universe, context=createFluidContext() }) {
   const clearProgram = new GLProgram(baseVertexShader, clearShader);
   const displayProgram = new GLProgram(baseVertexShader, displayShader);
   // Reference switch for same-browser differential replays.
-  const mode = new URLSearchParams(location.search).get("wind");
   const local = isWebGL2 && texWidth===width && texHeight===height && mode!=="reference"
     ? pressurePrograms(gl,GLProgram) : null;
   const domain = local && pressureDomain(texWidth,texHeight,config.PRESSURE_ITERATIONS);
@@ -324,8 +304,8 @@ function startFluid({ universe, context=createFluidContext() }) {
     // Allocate once here, then update their contents without redefining storage.
     burns = createFBO(
       8,
-      universe.width(),
-      universe.height(),
+      width,
+      height,
       gl.RGBA,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
@@ -333,8 +313,8 @@ function startFluid({ universe, context=createFluidContext() }) {
     );
     cells = createFBO(
       10,
-      universe.width(),
-      universe.height(),
+      width,
+      height,
       gl.RGBA,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
@@ -433,23 +413,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   let uploadedSources = false;
 
 
-  let winds = new Uint8Array(
-    memory.buffer,
-    universe.winds(),
-    width * height * 4
-  );
-
-  let burnsData = new Uint8Array(
-    memory.buffer,
-    universe.burns(),
-    width * height * 4
-  );
-
-  let cellsData = new Uint8Array(
-    memory.buffer,
-    universe.cells(),
-    width * height * 4
-  );
+  let winds;
 
   // A freshly cleared solver stays exactly at rest until a source is
   // injected. Let the GPU encode still air once (including async readback)
@@ -458,7 +422,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   let calmReady = false;
   let staged = null;
   const partial = !!local && ext.formatRG.internalFormat===gl.RG16F;
-  const overlap = partial && mode!=="serial";
+  const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
     readWind.discard();
     staged = null;
@@ -475,7 +439,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     present();
   }
 
-  const readWind = createWindReadback(gl,width,height,isWebGL2 && !isIOS,
+  const readWind = createWindReadback(gl,width,height,asynchronous,
     domain && domain.receive,()=>gl.bindFramebuffer(gl.FRAMEBUFFER,velocityOut[1]));
 
   function limitTo(box) {
@@ -499,7 +463,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   function finishStaged() {
     if (!staged) return true;
     if (!readWind.ready()) return false;
-    winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
+    winds=grids.winds();
     if (!readWind.take(winds)) return false;
     const { source, gesture } = staged;
     staged = null;
@@ -516,21 +480,14 @@ function startFluid({ universe, context=createFluidContext() }) {
   function update(deferDisplay = false) {
     // Never infer rest from a quiet frame: advection can still be carrying
     // smoke or pressure from an earlier stroke. Reset/undo proves rest.
-    const sourcePtr=universe.fluid_source_bounds();
-    const sources=sourcePtr!==0;
+    const source=grids.source();
+    const sources=!!source;
     if (!active) {
       if (windGesture || sources) active = true;
       else if (calmReady) return;
     }
-    winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
-
-    if (burnsData.buffer !== memory.buffer) {
-      burnsData = new Uint8Array(memory.buffer, universe.burns(), width * height * 4);
-      cellsData = new Uint8Array(memory.buffer, universe.cells(), width * height * 4);
-    }
-
+    winds=grids.winds();
     const received=readWind.take(winds);
-    const source=domain && sources ? new Uint32Array(memory.buffer,sourcePtr,4) : null;
     const gesture=!!windGesture;
     const waiting=deferDisplay && overlap && active && readWind.pending();
     const area=!waiting && domain && domain.begin(source,gesture);
@@ -576,10 +533,10 @@ function startFluid({ universe, context=createFluidContext() }) {
     // The union includes old sources, even when they just went out.
     // Only gradient subtraction reads cells. Smoke still runs everywhere.
     if (sources || uploadedSources) {
-      upload(burns[0],burnsData,work);
+      upload(burns[0],grids.burns(),work);
       uploadedSources = sources;
     }
-    upload(cells[0],cellsData,work);
+    upload(cells[0],grids.cells(),work);
     if (work) gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
 
     // ADVECTION
@@ -615,8 +572,8 @@ function startFluid({ universe, context=createFluidContext() }) {
     // velocityRead -> velocityWrite
     // densityRead -> velocityWrite
     if (windGesture) {
-      const { x, y, dx, dy } = windGesture;
-      splat(x, y, dx, dy, fluidColor);
+      const { x, y, dx, dy, size } = windGesture;
+      splat(x, y, dx, dy, fluidColor, size);
       windGesture = null;
     }
 
@@ -788,7 +745,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
     if ((readWind(winds,area,work) || received) && !active) {
-      universe.confirm_calm_wind();
+      grids.calm();
       calmReady = true;
       readWind.discard();
     }
@@ -855,7 +812,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     blit(null);
   }
 
-  function splat(x, y, dx, dy, color) {
+  function splat(x, y, dx, dy, color, size) {
     splatProgram.bind();
 
     var texUnit = 0;
@@ -876,7 +833,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     gl.uniform3f(splatProgram.uniforms.color, dy, dx, 1.0);
     gl.uniform1f(
       splatProgram.uniforms.radius,
-      (window.UI.state.size + 1) / 600
+      (size + 1) / 600
     );
     blit(velocity.write[1]);
     velocity.swap();

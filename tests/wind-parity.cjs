@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false){
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -93,9 +93,67 @@ async function trial(browser,url,size,reference,scene,serial=false){
         metrics.last=dest;
       });
     });
-    await page.goto(url+"?size="+size+(reference?"&wind=reference":serial?"&wind=serial":""));
+    if(threaded)await page.addInitScript(()=>{
+      const copy=Uint8Array.prototype.set;
+      Uint8Array.prototype.set=function(src,...args){
+        const result=copy.call(this,src,...args);
+        const m=window.metrics;
+        if(m && this.length===m.bytes && src?.buffer?.byteLength===2*m.bytes &&
+            this.buffer.byteLength>2*m.bytes && this.byteOffset===u.winds()) {
+          m.last=this;
+        }
+        return result;
+      };
+      const Original=window.Worker;
+      window.Worker=class extends Original{
+        constructor(...args){
+          super(...args);
+          this.addEventListener("message",({data})=>{
+            if(data.type==="result" && window.metrics && data.generation===window.metrics.epoch)
+              window.metrics.issued++;
+          });
+        }
+        postMessage(msg,...rest){
+          if(msg.type==="step" && window.metrics)window.metrics.epoch=msg.generation;
+          super.postMessage(msg,...rest);
+        }
+      };
+    });
+    await page.goto(url+"?size="+size+(threaded?"&wind=worker":reference?"&wind=reference":serial?"&wind=serial":""));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
-    const result=await page.evaluate(async scene=>{
+    const worker=threaded && page.workers()[0];
+    if(threaded){
+      assert(worker && await page.locator("#fluid-canvas").getAttribute("data-wind")==="worker",
+        "worker path was not exercised");
+      await page.evaluate(()=>UI.pause());
+      await worker.evaluate(()=>{
+        const p=WebGL2RenderingContext.prototype;
+        const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
+        const programs=new Map();
+        let active;
+        self.probe={draws:0};
+        p.useProgram=function(program){
+          if(!programs.has(program))programs.set(program,{
+            advect:!!this.getUniformLocation(program,"uSource"),
+            pressure:!!this.getUniformLocation(program,"uDivergence")
+          });
+          active=programs.get(program);
+          return use.call(this,program);
+        };
+        p.bindFramebuffer=function(target,fbo){
+          if(active?.advect && target===this.FRAMEBUFFER){
+            probe.gl=this;
+            probe.density=fbo;
+          }
+          return bind.call(this,target,fbo);
+        };
+        p.drawElements=function(...args){
+          if(active?.pressure)probe.draws++;
+          return draw.apply(this,args);
+        };
+      });
+    }
+    const result=await page.evaluate(async ([scene,threaded])=>{
       window.stopboot=true;
       UI.pause();
       u.reset();
@@ -114,16 +172,16 @@ async function trial(browser,url,size,reference,scene,serial=false){
         u.paint(n-2,2,7,s.Fire);
       }
       const m=window.metrics={
-        clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
+        bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
         copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
       };
-      const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
+      const gl=!threaded && document.querySelector("#fluid-canvas").getContext("webgl2");
       if(scene==="recover" && !new URLSearchParams(location.search).has("wind")){
         const check=gl.clientWaitSync.bind(gl);
         gl.clientWaitSync=(...args)=>m.issued>=4 ? gl.WAIT_FAILED : check(...args);
       }
-      if(scene==="delayed"){
+      if(scene==="delayed" && !threaded){
         // Force both the playback poll and the post-CPU poll to miss.
         // Never signal early: the real fence must still report success.
         const check=gl.clientWaitSync.bind(gl);
@@ -184,6 +242,10 @@ async function trial(browser,url,size,reference,scene,serial=false){
       const elapsed=Math.round(performance.now()-start);
       u.tick=tick;
       sample();
+      if(threaded)return {
+        state:{samples,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
+        active,steps,issued:m.issued,elapsed
+      };
       const density=hash(window.readDensity(gl,n));
       if(gl.getParameter(gl.PACK_ROW_LENGTH)!==0)throw Error("leaked readback stride");
       if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("leaked upload stride");
@@ -201,7 +263,28 @@ async function trial(browser,url,size,reference,scene,serial=false){
         saved:Math.round((m.clipped-m.pixels/count)*100/(25*steps)),
         delivery:[0.5,0.95,1].map(q=>Math.round(m.wait[Math.ceil(m.wait.length*q)-1])),
       };
-    },scene);
+    },[scene,threaded]);
+    if(threaded){
+      const density=await worker.evaluate(n=>{
+        const {gl,density,draws}=probe;
+        const framebuffer=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,density);
+        const data=new Float32Array(n*n*4);
+        gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,data);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
+        let hash=2166136261;
+        for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
+        return {hash:hash>>>0,draws,error:gl.getError()};
+      },size);
+      assert.equal(density.error,0);
+      assert.equal(density.draws,25*result.steps);
+      result.state.density=density.hash;
+      assert.equal(result.state.samples.length,result.steps-1);
+      assert.equal(result.issued,result.steps);
+      assert(result.active>0);
+      assert.deepEqual(errors,[]);
+      return result;
+    }
     assert.deepEqual(errors,[]);
     assert.equal(result.issued,result.steps);
     assert.equal(result.pressureDraws,25*result.steps);
@@ -282,6 +365,12 @@ module.exports=async (browser,url)=>{
       assert.deepEqual(local.state,serial.state,"overlap changed wind or world snapshots");
       console.log("WIND_SCHEDULE",size,"serial/overlapped ms",serial.elapsed,local.elapsed,
         "overlapped steps",local.overlap,"of",local.steps,"uploaded pixels saved %",serial.uploadSaved,local.uploadSaved);
+    }
+    if(scene!=="recover"){
+      const concurrent=await trial(browser,url,size,false,scene,false,true);
+      assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      console.log("WIND_WORKER",size,scene,"main/worker ms",local.elapsed,concurrent.elapsed,
+        "matched",concurrent.state.samples.length,"wind and world checkpoints plus final smoke");
     }
     assert.equal(original.clipped,0);
     assert.equal(local.clipped%25,0);

@@ -51,7 +51,7 @@ import { startWebGL } from "./render";
 import { fps } from "./fps";
 import { installInput } from "./paint";
 import { mountApp } from "./app";
-import { createFluidContext, startFluid } from "./fluid";
+import { prepareFluid, connectFluid } from "./fluid-client";
 import { showRecovery } from "./recovery";
 import {} from "./layout";
 
@@ -125,7 +125,8 @@ function recoverGraphics(lost) {
   showRecovery(lost);
 }
 async function initialize() {
-  const context=isBench ? null : createFluidContext();
+  const context=isBench ? null : prepareFluid();
+  let batch;
   if(!isBench) {
     for(const layer of [canvas,document.getElementById("fluid-canvas")]){
       layer.addEventListener("webglcontextlost",e=>{
@@ -148,7 +149,8 @@ async function initialize() {
   canvas.width = width * Math.ceil(window.devicePixelRatio);
 
   if (!isBench) {
-    fluid = startFluid({ universe, context });
+    fluid = await connectFluid(universe,context,()=>batch?.wake(),()=>recoverGraphics(true));
+    if(recovering)return;
     drawSand = startWebGL({ canvas, universe });
   } else {
     fluid = window.f;
@@ -167,7 +169,8 @@ async function initialize() {
   let drawnRevision = -1;
   let displayedLayer;
   const shouldPresent=makePresentationClock();
-  const batch=makePlaybackBatch(frameStepper,{
+  batch=makePlaybackBatch(frameStepper,{
+    eventDriven:fluid.eventDriven,
     running:()=>!window.paused && !document.hidden,
     ready:fast=>fluid.ready(fast),
     tick:advanceSimulation,

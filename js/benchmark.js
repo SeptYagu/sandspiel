@@ -1,6 +1,6 @@
 import { Universe, Species } from "../crate/pkg";
 import { startWebGL } from "./render";
-import { startFluid } from "./fluid";
+import { startFluid } from "./fluid-client";
 
 const canvas = document.getElementById("sand-canvas");
 

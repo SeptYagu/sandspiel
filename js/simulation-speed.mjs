@@ -55,13 +55,14 @@ export function makeFrameStepper(initial=1) {
 // result between steps and keep unspent credit in the simulation clock.
 export function makePlaybackBatch(stepper,{
   running,ready,tick,now=()=>performance.now(),
-  schedule=setTimeout,cancelTimer=clearTimeout
+  schedule=setTimeout,cancelTimer=clearTimeout,eventDriven=false
 }){
-  let pending=0, retry, deadline, speed;
+  let pending=0, retry, deadline, speed, waiting=false;
   function cancel(){
     cancelTimer(retry);
     retry=undefined;
     pending=0;
+    waiting=false;
   }
   function advance(){
     retry=undefined;
@@ -73,6 +74,7 @@ export function makePlaybackBatch(stepper,{
     const fast=speed>=5;
     while(pending>0 && now()<deadline){
       if(!ready(fast)){
+        if(eventDriven){waiting=true;return;}
         // Several immediate retries can run before a single GPU result
         // arrives, then the browser delays the next timer by several ms.
         const delay=fast ? 1 : 0;
@@ -94,7 +96,13 @@ export function makePlaybackBatch(stepper,{
     if(pending)advance();
     return speed;
   }
-  return {start,cancel};
+  // A worker reply only spends the outstanding grant, never a new batch.
+  function wake(){
+    if(!waiting)return;
+    waiting=false;
+    advance();
+  }
+  return {start,cancel,wake};
 }
 
 // Merge only intermediate images while a fast batch still owes whole
