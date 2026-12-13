@@ -2,13 +2,15 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false,missRead=false){
   const scalar=threaded==="worker-scalar";
   const fullOnly=threaded==="worker-full";
   const rowsOnly=threaded==="worker-rows";
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
+    const retries=[];
+    page.on("console",m=>{if(m.text().startsWith("Retrying wind readback"))retries.push(m.text());});
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(m.text().includes("Using full-grid wind solver"))errors.push(m.text());});
     await page.addInitScript(()=>{
@@ -138,7 +140,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert(worker && await page.locator("#fluid-canvas").getAttribute("data-wind")==="worker",
         "worker path was not exercised");
       await page.evaluate(()=>UI.pause());
-      await worker.evaluate(()=>{
+      await worker.evaluate(inject=>{
         const p=WebGL2RenderingContext.prototype;
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
@@ -183,7 +185,20 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         };
         const read=p.readPixels;
         probe.pixels=0;
+        probe.retries=0;
+        let pending=null;
         p.readPixels=function(x,y,w,h,format,type,...rest){
+          if(inject && type===this.UNSIGNED_BYTE){
+            const args=[x,y,w,h,rest[0],rest[1],probe.current,probe.draws,probe.projections];
+            if(pending){
+              if(args.some((v,i)=>v!==pending[i]))throw Error("wind retry changed source or target");
+              pending=null;
+              probe.retries++;
+            }else if(probe.retries===0 || (probe.retries===1 && w<this.drawingBufferWidth)){
+              pending=args;
+              return;
+            }
+          }
           if(type===this.UNSIGNED_BYTE)probe.pixels+=w*h;
           return read.call(this,x,y,w,h,format,type,...rest);
         };
@@ -243,7 +258,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           }
           return draw.apply(this,args);
         };
-      });
+      },missRead);
     }
     const result=await page.evaluate(async ([scene,threaded])=>{
       window.stopboot=true;
@@ -453,12 +468,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("worker upload stride leaked");
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
-        return {ids,writes:probe.writes,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+        return {ids,retries:probe.retries,writes:probe.writes,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
+      assert.equal(density.retries,missRead?2:0);
+      if(missRead)assert.equal(retries.length,2);
       result.cellBytes=density.cellBytes;
       if(threaded==="worker-wide-cells")assert.equal(density.ids,null);
       else {
@@ -628,6 +645,13 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      if(scene==="center"){
+        const retry=await trial(browser,url,size,false,scene,false,true,true);
+        assert.deepEqual(retry.state,concurrent.state,"missed read changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps"])
+          assert.equal(retry[key],concurrent[key],"missed read changed "+key);
+        console.log("WIND_RETRY",size,scene,"two dropped reads recovered before reporting a step");
+      }
       const repeat=await trial(browser,url,size,false,scene,false,"worker-repeat-uniforms");
       assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])

@@ -37,6 +37,9 @@ self.onmessage=({data})=>{
       solver.setWind(data.gesture);
       solver.update(true);
       packet=null;
+      // A lost context or a skipped solve must never return input cells
+      // as wind. Only a completed readback sets the packet's row count.
+      if(!data.rows || context.gl.isContextLost())throw Error("Missing wind result");
       const {generation,step,buffer,y,rows,x,cols,source}=data;
       self.postMessage({type:"result",generation,step,buffer,y,rows,x,cols,source},[buffer]);
       break;

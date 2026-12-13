@@ -210,14 +210,47 @@ synchronous.read(winds);
 assert.deepEqual(synchronous.calls,[["read",winds]]);
 {
   const received=[], regions=[], calls=[];
-  const gl={isContextLost:()=>false,RGBA:1,UNSIGNED_BYTE:2,readPixels(...args){calls.push(args);}};
+  const gl={isContextLost:()=>false,RGBA:1,UNSIGNED_BYTE:2,readPixels(...args){
+    calls.push(args);
+    const [,,w,h,,,dest,start=0]=args;
+    dest.fill(0,start,start+4*w*h);
+  }};
   const read=create(gl,7,8,false,(...args)=>received.push(args),null,(...args)=>regions.push(args));
   const dest=new Uint8Array(7*8*4);
   read(dest,1,[2,3,3,4]);
   read(dest,2,[0,2,7,5]);
   read(dest,3,null);
   assert.deepEqual(calls,[[2,3,3,4,1,2,dest],[0,2,7,5,1,2,dest,56],[0,0,7,8,1,2,dest]]);
-  assert.deepEqual(regions,[[3,4,2,3],[2,5]]);
+  assert.deepEqual(regions,[[3,4,2,3],[2,5],[0,8]]);
   assert.deepEqual(received,[[dest,1,[2,3,3,4],true],[dest,2,[0,2,7,5]],[dest,3]]);
+}
+for(const box of [null,[2,3,3,4],[0,2,7,5],[3,1,1,1]]){
+  for(const fault of ["miss","middle","tail","permanent","lost"]){
+    const dest=new Uint8Array(7*8*4).fill(53),events=[],calls=[];
+    let lost=false;
+    const gl={isContextLost:()=>lost,RGBA:1,UNSIGNED_BYTE:2,
+      readPixels(x,y,w,h,format,type,out,start=0){
+        calls.push([x,y,w,h,start]);
+        if(fault==="lost"){lost=true;return;}
+        if(fault==="permanent" || (calls.length===1 && fault==="miss"))return;
+        const size=4*w*h;
+        const skip=fault==="middle"?4*Math.floor(w*h/2)+3:size-1;
+        for(let i=0;i<size;i++)if(calls.length>1 || i!==skip)out[start+i]=i%4===3?255:83;
+      }};
+    const read=create(gl,7,8,false,()=>events.push("deliver"),null,()=>events.push("rows"));
+    if(fault==="permanent" || fault==="lost"){
+      assert.throws(()=>read(dest,1,box),/Wind readback failed/);
+      assert.equal(calls.length,lost?1:2);
+      assert.deepEqual(events,[]);
+    }else{
+      assert(read(dest,1,box));
+      assert.deepEqual(events,["rows","deliver"]);
+      assert.equal(calls.length,2);
+      assert.deepEqual(calls[1],calls[0]);
+      const [,,w,h,start]=calls[0];
+      for(let i=0;i<dest.length;i++)assert.equal(dest[i],
+        i<start || i>=start+w*h*4?53:i%4===3?255:83);
+    }
+  }
 }
 console.log("Pass: one live fence over 500 transfers; no blocking on timeout; failed fence falls back; synchronous route unchanged.");

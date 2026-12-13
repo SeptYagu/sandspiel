@@ -91,6 +91,23 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
     pending = null;
     return true;
   }
+  // Worker input and output share storage. WebGL can leave the destination
+  // untouched on error. The output shaders only write 0/255 to alpha, so a
+  // marker at each end and in the middle detects a missed read without a
+  // second GPU synchronization on successful steps.
+  function readPacket(winds,x,y,w,h,offset=0) {
+    const first=offset+3, middle=first+4*Math.floor(w*h/2), last=offset+4*w*h-1;
+    for(let attempt=0;attempt<2;attempt++){
+      winds[first]=winds[middle]=winds[last]=127;
+      if(offset)gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,winds,offset);
+      else gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,winds);
+      if(gl.isContextLost())break;
+      if(winds[first]!==127 && winds[middle]!==127 && winds[last]!==127)return;
+      // Retry before any projection, swap or display can change the FBO.
+      if(!attempt)console.warn("Retrying wind readback",x,y,w,h);
+    }
+    throw Error("Wind readback failed before packet delivery");
+  }
   const transfer = (winds, source, box) => {
     if (gl.isContextLost()) return false;
     const copied=take(winds);
@@ -115,16 +132,19 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
     // for tightly packed pixels, leaving the burn buffer untouched.
     if(onRows && box && !rowsOnly && box[2]<width) {
       const [x,y,w,h]=box;
-      gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,winds);
+      readPacket(winds,x,y,w,h);
       onRows(y,h,x,w);
       if(deliver)deliver(winds,source,box,true);
     } else if(onRows && box) {
       const y=box[1], rows=box[3];
-      gl.readPixels(0,y,width,rows,gl.RGBA,gl.UNSIGNED_BYTE,winds,4*y*width);
+      readPacket(winds,0,y,width,rows,4*y*width);
       onRows(y,rows);
       if(deliver)deliver(winds,source,box);
     } else {
-      read(winds);
+      if(onRows){
+        readPacket(winds,0,0,width,height);
+        onRows(0,height);
+      } else read(winds);
       if (deliver) deliver(winds, source);
     }
     return true;

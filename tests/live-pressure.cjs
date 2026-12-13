@@ -80,6 +80,10 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
       };
       setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;p.drawElements=draw;p.uniform1f=write;},10000);
     });
+    const retries=[];
+    page.on("console",msg=>{
+      if(msg.text().startsWith("Retrying wind readback"))retries.push(msg.text());
+    });
     await page.evaluate(track=>{
       const tick=u.tick.bind(u),n=u.width();
       window.checks=[];
@@ -123,7 +127,7 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
       assert.equal(log.rng.length,await page.evaluate(()=>u.simulation_ticks()));
       assert(log.rng.length-log.wind.length<=2 && log.wind.length<=log.rng.length);
     }
-    return {report,checks,log};
+    return {report,checks,log,retries};
   } finally {await page.close();}
 }
 async function main(){
@@ -159,7 +163,7 @@ async function main(){
         for(const arm of arms){
           const mode=archives?"worker-aligned":arm;
           const version=archives?arm.sha:sha;
-          const {report:r,checks,log}=await trial(browser,size,batch?"worker-aligned":mode,version,mode==="wall",speed,archives && arm);
+          const {report:r,checks,log,retries}=await trial(browser,size,batch?"worker-aligned":mode,version,mode==="wall",speed,archives && arm);
           const mismatch={};
           for(const [key,values,ref] of [["checks",checks,baseline],...(
             log ? Object.keys(history).map(key=>[key,log[key],history[key]]) : [])]){
@@ -181,7 +185,7 @@ async function main(){
               for(let i=history[key].length;i<log[key].length;i++)history[key].push(log[key][i]);
           }
           console.log(JSON.stringify({size,round,mode,checkedThrough:checks.at(-1)[0],ticks:r.ticks,
-            version,mismatch,tps:r.tps,fps:r.submittedFps,gaps:r.submissionGaps,callbacks:r.callbacks,
+            version,mismatch,retries,tps:r.tps,fps:r.submittedFps,gaps:r.submissionGaps,callbacks:r.callbacks,
             wind:r.workerRoundTrip,peak:r.peak,lostMs:r.lostMs,dpr:r.scenes[1].dpr,scene:r.scenes.map(s=>[s.phase,s.ticks,s.counts[6]])}));
         }
       }
