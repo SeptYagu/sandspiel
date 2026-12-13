@@ -51,7 +51,11 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
     // Detect fallback without adding GL calls inside the timed interval.
     await worker.evaluate(()=>{
       const p=WebGL2RenderingContext.prototype,original=p.useProgram;
-      const upload=p.texSubImage2D,draw=p.drawElements;
+      const upload=p.texSubImage2D,draw=p.drawElements,write=p.uniform1f;
+      p.uniform1f=function(...args){
+        if(vorticity)algorithms.vorticityWrites++;
+        return write.apply(this,args);
+      };
       p.drawElements=function(...args){
         if(args[1]===3)algorithms.triangle=true;
         return draw.apply(this,args);
@@ -61,16 +65,20 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
         return upload.apply(this,args);
       };
       const seen=new Set();
-      self.algorithms={triangle:false,aligned:false,shifted:false,single:false};
+      const curl=new Set();
+      let vorticity=false;
+      self.algorithms={vorticityWrites:0,triangle:false,aligned:false,shifted:false,single:false};
       p.useProgram=function(program){
         if(program && !seen.has(program)){
           seen.add(program);
+          if(this.getUniformLocation(program,"uCurl"))curl.add(program);
           if(this.getUniformLocation(program,"uBlock"))algorithms.shifted=true;
           if(this.getUniformLocation(program,"uDivergence"))algorithms.aligned=true;
         }
+        vorticity=curl.has(program);
         return original.call(this,program);
       };
-      setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;p.drawElements=draw;},10000);
+      setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;p.drawElements=draw;p.uniform1f=write;},10000);
     });
     await page.evaluate(track=>{
       const tick=u.tick.bind(u),n=u.width();
@@ -96,6 +104,7 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
+    if(process.argv[3]==="uniforms")assert.equal(algorithms.vorticityWrites>2,mode==="worker-repeat-uniforms");
     if(process.argv[3]==="triangle")assert.equal(algorithms.triangle,mode==="worker-triangle");
     if(archive || process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
     assert.equal(algorithms.shifted,mode==="worker-staggered" || mode==="worker");
@@ -136,12 +145,13 @@ async function main(){
     assert(!/swiftshader|llvmpipe|software|basic render/i.test(gpu));
     await probe.close();
     let failures=0;
-    for(const size of (archives || process.argv[3]==="triangle")?[450]:[300,450]){
+    for(const size of (archives || ["uniforms","triangle"].includes(process.argv[3]))?[450]:[300,450]){
       const baseline=[];
       const history={wind:[],rng:[],input:[]};
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
-        const modes=process.argv[3]==="triangle"?["worker-aligned","worker-triangle"]:
+        const modes=process.argv[3]==="uniforms"?["worker-repeat-uniforms","worker-aligned"]:
+          process.argv[3]==="triangle"?["worker-aligned","worker-triangle"]:
           process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
           batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();

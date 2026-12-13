@@ -213,6 +213,14 @@ function startFluid({ grids, context, asynchronous, mode }) {
       }
     }
 
+    // Uniforms belong to the linked program. Reset/undo clears texture
+    // contents without relinking. Context recovery creates new programs.
+    needsSetup() {
+      if(this.configured)return false;
+      this.configured=mode!=="worker-repeat-uniforms";
+      return true;
+    }
+
     bind() {
       gl.useProgram(this.program);
     }
@@ -628,8 +636,10 @@ function startFluid({ grids, context, asynchronous, mode }) {
       curlProgram.bind();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
-      gl.uniform1i(curlProgram.uniforms.uVelocity,0);
-      gl.uniform2f(curlProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+      if(curlProgram.needsSetup()){
+        gl.uniform1i(curlProgram.uniforms.uVelocity,0);
+        gl.uniform2f(curlProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+      }
       blit(curl[1]);
     }
 
@@ -639,26 +649,17 @@ function startFluid({ grids, context, asynchronous, mode }) {
     // velocityWrite
 
     vorticityProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(vorticityProgram.uniforms.uVelocity, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, curl[0]);
-    gl.uniform1i(vorticityProgram.uniforms.uCurl, texUnit++);
-
-    gl.uniform2f(
-      vorticityProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-
-    // gl.uniform1i(vorticityProgram.uniforms.uVelocity, velocity.read[2]);
-    // gl.uniform1i(vorticityProgram.uniforms.uCurl, curl[2]);
-    gl.uniform1f(vorticityProgram.uniforms.curl, config.CURL);
-    gl.uniform1f(vorticityProgram.uniforms.dt, dt);
+    if(vorticityProgram.needsSetup()){
+      gl.uniform1i(vorticityProgram.uniforms.uVelocity,0);
+      gl.uniform1i(vorticityProgram.uniforms.uCurl,1);
+      gl.uniform2f(vorticityProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+      gl.uniform1f(vorticityProgram.uniforms.curl,config.CURL);
+      gl.uniform1f(vorticityProgram.uniforms.dt,dt);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,curl[0]);
     blit(velocity.write[1]);
     velocity.swap();
 
@@ -668,8 +669,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
     div.bind();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
-    gl.uniform1i(div.uniforms.uVelocity,0);
-    gl.uniform2f(div.uniforms.texelSize,1/texWidth,1/texHeight);
+    const setupDiv=div.needsSetup();
+    if(setupDiv){
+      gl.uniform1i(div.uniforms.uVelocity,0);
+      gl.uniform2f(div.uniforms.texelSize,1/texWidth,1/texHeight);
+    }
     if(!pressurePair){
       blit(divergence[1]);
       clearProgram.bind();
@@ -677,11 +681,13 @@ function startFluid({ grids, context, asynchronous, mode }) {
     const clear=pressurePair ? div : clearProgram;
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D,burns[0]);
-    gl.uniform1i(clear.uniforms.uWind,1);
+    if(pressurePair ? setupDiv : clear.needsSetup()){
+      gl.uniform1i(clear.uniforms.uWind,1);
+      gl.uniform1i(clear.uniforms.uTexture,2);
+      gl.uniform1f(clear.uniforms.value,config.PRESSURE_DISSIPATION);
+    }
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-    gl.uniform1i(clear.uniforms.uTexture,2);
-    gl.uniform1f(clear.uniforms.value,config.PRESSURE_DISSIPATION);
     blit(pressurePair ? pressurePair.targets.get(pressure.write[0]) : pressure.write[1]);
     pressure.swap();
 
@@ -715,10 +721,12 @@ function startFluid({ grids, context, asynchronous, mode }) {
       velocityOutProgram.bind();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
-      gl.uniform1i(velocityOutProgram.uniforms.uTexture,0);
+      if(velocityOutProgram.needsSetup()){
+        gl.uniform1i(velocityOutProgram.uniforms.uTexture,0);
+        gl.uniform1i(velocityOutProgram.uniforms.uPressure,1);
+      }
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-      gl.uniform1i(velocityOutProgram.uniforms.uPressure,1);
       blit(velocityOut[1]);
       deliverWind(area,work,received);
     }
@@ -728,17 +736,19 @@ function startFluid({ grids, context, asynchronous, mode }) {
     if(projection)gl.uniform1i(gradient.uniforms.uProbe,area.probe?1:0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,burns[0]);
-    gl.uniform1i(gradient.uniforms.uWind,0);
+    if(gradient.needsSetup()){
+      gl.uniform1i(gradient.uniforms.uWind,0);
+      gl.uniform1i(gradient.uniforms.uPressure,1);
+      gl.uniform1i(gradient.uniforms.uVelocity,2);
+      gl.uniform1i(gradient.uniforms.uCells,3);
+      gl.uniform2f(gradient.uniforms.texelSize,1/texWidth,1/texHeight);
+    }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-    gl.uniform1i(gradient.uniforms.uPressure,1);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
-    gl.uniform1i(gradient.uniforms.uVelocity,2);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D,cells[0]);
-    gl.uniform1i(gradient.uniforms.uCells,3);
-    gl.uniform2f(gradient.uniforms.texelSize,1/texWidth,1/texHeight);
     blit(projection ? projection.targets.get(velocity.write[0]) : velocity.write[1]);
     if(projection)deliverWind(area,work,received);
     velocity.swap();

@@ -144,6 +144,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const programs=new Map();
         let active;
         self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        probe.writes=0;
+        for(const method of ["uniform1i","uniform1f","uniform2f"]){
+          const original=p[method];
+          p[method]=function(...args){
+            probe.writes++;
+            return original.apply(this,args);
+          };
+        }
         const upload=p.texSubImage2D;
         probe.cellBytes=probe.burnPixels=probe.burnUploads=0;
         p.texSubImage2D=function(...args){
@@ -445,7 +453,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("worker upload stride leaked");
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
-        return {ids,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+        return {ids,writes:probe.writes,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
@@ -483,6 +491,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.readPixels=density.pixels;
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
+      result.writes=density.writes;
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
       const split=threaded==="worker-split";
@@ -619,6 +628,13 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const repeat=await trial(browser,url,size,false,scene,false,"worker-repeat-uniforms");
+      assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");
+      for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
+        assert.equal(repeat[key],concurrent[key],"uniform reuse changed "+key);
+      assert(repeat.writes-concurrent.writes>=15*(concurrent.steps-1));
+      console.log("WIND_UNIFORMS",size,scene,"repeat/once writes",repeat.writes,concurrent.writes,
+        "ms",repeat.elapsed,concurrent.elapsed);
       const triangle=await trial(browser,url,size,false,scene,false,"worker-triangle");
       assert.deepEqual(triangle.state,concurrent.state,"triangle changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
