@@ -77,4 +77,31 @@ const denseAgain=domain.begin(sources,null);
 assert.equal(denseAgain.probe,false);
 domain.reset();
 assert.equal(domain.begin(null,null).probe,true);
-console.log("Pressure bounds: source and gradient extents, stale mask, dense fallback, reprobe, reset passed");
+// Advection may start before the precise mask is known. Try shrinking,
+// expanding, moving edged regions and a distant new source, and ensure
+// the early upload covers every texel needed by the eventual projection.
+function encloses(early,exact) {
+  if(!early)return;
+  assert(exact);
+  for(let axis=0;axis<2;axis++){
+    assert(early[axis]<=exact[axis]);
+    assert(early[axis]+early[axis+2]>=exact[axis]+exact[axis+2]);
+  }
+}
+for(const [x,y] of [[0,0],[1,h-1],[w-1,1],[150,225],[w-1,h-1]]){
+  for(const next of [null,[18,10,20,14],[247,400,248,401],[x,y,x+1,y+1]]){
+    domain.reset();
+    assert.equal(domain.preview(next,false),null);
+    complete(domain.begin(null,null));
+    const last=domain.begin([x,y,x+1,y+1],false);
+    const early=domain.preview(next,false);
+    if(!next)assert(early);
+    assert.equal(domain.preview(next,true),null);
+    const [a,b,c,d]=last.scissor;
+    winds[at(a,b)+3]=255;
+    complete(last,a+c-1,b+d-1);
+    assert.equal(winds[at(a,b)+3],0);
+    encloses(early,domain.begin(next,false).work);
+  }
+}
+console.log("Pressure bounds: sources, preview coverage, stale mask, dense fallback, reprobe, reset passed");

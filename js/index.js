@@ -182,7 +182,7 @@ async function initialize() {
       return;
     }
     while (pending>0 && !window.paused) {
-      if (!fluid.ready()) {
+      if (!fluid.ready(batchSpeed>=5)) {
         if (performance.now()<deadline) retry=setTimeout(advance,0);
         return;
       }

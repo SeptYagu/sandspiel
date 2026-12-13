@@ -112,6 +112,7 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
     return true;
   };
   transfer.take=take;
+  transfer.pending=()=>!!fence || delayed;
   // Ignore the old transfer after a reset. Later transfers use the same
   // buffer in GL command order, without a blocking wait or a stale copy.
   transfer.ready = () => {

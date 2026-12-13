@@ -34,12 +34,13 @@ module.exports = async (browser,url)=>{
         };
       });
       async function run(n,label){
-        const report=await page.evaluate(async n=>{
+        const report=await page.evaluate(async ([n,active])=>{
+          const initial=work.reads;
           const m=window.profile={cpu:[],draws:[],frames:[]};
           const start=performance.now();
           window.stopAt=u.simulation_ticks()+n;
           UI.play();
-          while(!window.paused) {
+          while(!window.paused || (active && work.reads-initial<n)) {
             if(performance.now()-start>30000) throw Error("simulation stalled");
             await new Promise(requestAnimationFrame);
             m.frames.push(performance.now());
@@ -61,7 +62,7 @@ module.exports = async (browser,url)=>{
             over50ms:frames.filter(v=>v>50).length,intervals:frames.length,
             counter:document.getElementById("fps").textContent
           };
-        },n);
+        },[n,Boolean(label && label.startsWith("active-"))]);
         if(label){
           assert(report.draws>0 && report.draws<=n+1,"missing or duplicate sand uploads");
           if(label==="calm-1")assert.match(report.counter,/^FPS:\d+$/);

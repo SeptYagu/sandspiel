@@ -105,6 +105,7 @@ for(const failed of ["create","poll","copy"]){
   const fallback=fixture(true,(_bytes,step)=>log.push(step),()=>log.push("bound"));
   fallback.gl.rejectFence=failed==="create";
   assert(!fallback.read(winds,1));
+  assert(fallback.read.pending());
   fallback.gl.status=fallback.gl.WAIT_FAILED;
   if(failed==="poll"){
     assert(fallback.read.ready());
@@ -112,11 +113,13 @@ for(const failed of ["create","poll","copy"]){
   }
   assert.deepEqual(log,[]);
   assert(fallback.read.take(winds));
+  assert(!fallback.read.pending());
   assert.deepEqual(log,["bound",1]);
   assert(!fallback.read(winds,2));
   assert(fallback.read.take(winds));
   assert(!fallback.read(winds,3));
   fallback.read.discard();
+  assert(!fallback.read.pending());
   assert(!fallback.read.take(winds));
   assert.deepEqual(log,["bound",1,"bound",2]);
   assert.equal(fallback.fences.size,0);

@@ -245,8 +245,8 @@ function startFluid({ universe, context=createFluidContext() }) {
   const clearProgram = new GLProgram(baseVertexShader, clearShader);
   const displayProgram = new GLProgram(baseVertexShader, displayShader);
   // Reference switch for same-browser differential replays.
-  const local = isWebGL2 && texWidth===width && texHeight===height &&
-    new URLSearchParams(location.search).get("wind")!=="reference"
+  const mode = new URLSearchParams(location.search).get("wind");
+  const local = isWebGL2 && texWidth===width && texHeight===height && mode!=="reference"
     ? pressurePrograms(gl,GLProgram) : null;
   const domain = local && pressureDomain(texWidth,texHeight,config.PRESSURE_ITERATIONS);
   const fullVelocityOutProgram = new GLProgram(baseVertexShader, velocityOutShader);
@@ -456,8 +456,12 @@ function startFluid({ universe, context=createFluidContext() }) {
   // so weather sees precisely the same bytes as with continuous solving.
   let active = false;
   let calmReady = false;
+  let staged = null;
+  const partial = !!local && ext.formatRG.internalFormat===gl.RG16F;
+  const overlap = partial && mode!=="serial";
   function reset() {
     readWind.discard();
+    staged = null;
     if (domain) domain.reset();
     active = calmReady = uploadedSources = false;
     windGesture = null;
@@ -489,8 +493,27 @@ function startFluid({ universe, context=createFluidContext() }) {
     }
   }
 
+  // With asynchronous readback, CPU step k+1 consumes the result of GPU
+  // step k-1. It can therefore run while k is finishing. Never start k+2
+  // until k has been delivered and k+1 has issued its own readback.
+  function finishStaged() {
+    if (!staged) return true;
+    if (!readWind.ready()) return false;
+    winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
+    if (!readWind.take(winds)) return false;
+    const { source, gesture } = staged;
+    staged = null;
+    solve(domain.begin(source,gesture), true);
+    return true;
+  }
+
+  function ready(fast=false) {
+    if (!finishStaged()) return false;
+    return readWind.ready() || (fast && overlap && active);
+  }
+
+  const dt = 1 / 60;
   function update(deferDisplay = false) {
-    const dt = 1 / 60;
     // Never infer rest from a quiet frame: advection can still be carrying
     // smoke or pressure from an earlier stroke. Reset/undo proves rest.
     const sourcePtr=universe.fluid_source_bounds();
@@ -507,13 +530,11 @@ function startFluid({ universe, context=createFluidContext() }) {
     }
 
     const received=readWind.take(winds);
-    const area=domain && domain.begin(sources ? new Uint32Array(memory.buffer,sourcePtr,4) : null,windGesture);
-    const clip=area && area.scissor;
-    const pressureProgram=clip ? local.pressure : fullPressureProgram;
-    const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
-    // RG16F has a constant sampled alpha. The RGBA fallback stores alpha
-    // in both velocity targets, so leave its advection at full extent.
-    const work=area && ext.formatRG.internalFormat===gl.RG16F && area.work;
+    const source=domain && sources ? new Uint32Array(memory.buffer,sourcePtr,4) : null;
+    const gesture=!!windGesture;
+    const waiting=deferDisplay && overlap && active && readWind.pending();
+    const area=!waiting && domain && domain.begin(source,gesture);
+    const work=partial && (waiting ? domain.preview(source,gesture) : area.work);
 
     gl.viewport(0, 0, texWidth, texHeight);
     if (work) limitTo(work);
@@ -599,6 +620,23 @@ function startFluid({ universe, context=createFluidContext() }) {
       windGesture = null;
     }
 
+    // At this point both input textures and the brush have been consumed
+    // or uploaded. Later edits cannot affect a deferred pressure solve.
+    if (waiting) {
+      staged = { source:source && source.slice(), gesture };
+    } else {
+      solve(area,received);
+    }
+    needsDisplay = true;
+    if (!deferDisplay) present();
+  }
+
+  function solve(area,received) {
+    const clip=area && area.scissor;
+    const pressureProgram=clip ? local.pressure : fullPressureProgram;
+    const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
+    const work=partial && area.work;
+    gl.viewport(0,0,texWidth,texHeight);
     if (work) limitTo(work);
 
     // CURL
@@ -792,12 +830,12 @@ function startFluid({ universe, context=createFluidContext() }) {
     blit(velocity.write[1]);
     velocity.swap();
     if (work) gl.disable(gl.SCISSOR_TEST);
-
-    needsDisplay = true;
-    if (!deferDisplay) present();
   }
 
   function present() {
+    // A pause can cancel the playback batch after advection. Complete
+    // its wind feedback even if no new simulation step is requested.
+    finishStaged();
     if (!needsDisplay) return;
     needsDisplay = false;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -854,7 +892,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   }
 
   function setWind(gesture) { windGesture = gesture; }
-  return { update, reset, setWind, present, ready:readWind.ready };
+  return { update, reset, setWind, present, ready };
 }
 
 export { startFluid };

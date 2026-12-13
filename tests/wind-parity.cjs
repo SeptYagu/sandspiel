@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene){
+async function trial(browser,url,size,reference,scene,serial=false){
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -50,6 +50,7 @@ async function trial(browser,url,size,reference,scene){
       wrap("texSubImage2D",(_target,_level,_x,_y,w,h)=>{
         metrics.uploaded+=w*h;
         metrics.uploads++;
+        if(metrics.issued>metrics.wait.length && !metrics.synchronous)metrics.overlap.add(metrics.issued);
       });
       wrap("scissor",(x,y,w,h)=>{metrics.clip=w*h;});
       wrap("disable",cap=>{if(cap===0x0c11)metrics.clip=0;});
@@ -83,7 +84,7 @@ async function trial(browser,url,size,reference,scene){
         metrics.last=dest;
       });
     });
-    await page.goto(url+"?size="+size+(reference?"&wind=reference":""));
+    await page.goto(url+"?size="+size+(reference?"&wind=reference":serial?"&wind=serial":""));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const result=await page.evaluate(async scene=>{
       window.stopboot=true;
@@ -106,12 +107,24 @@ async function trial(browser,url,size,reference,scene){
       const m=window.metrics={
         clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
-        copied:0,pixelsRead:0,synchronous:0
+        copied:0,pixelsRead:0,synchronous:0,overlap:new Set()
       };
       const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
       if(scene==="recover" && !new URLSearchParams(location.search).has("wind")){
         const check=gl.clientWaitSync.bind(gl);
         gl.clientWaitSync=(...args)=>m.issued>=4 ? gl.WAIT_FAILED : check(...args);
+      }
+      if(scene==="delayed"){
+        // Force both the playback poll and the post-CPU poll to miss.
+        // Never signal early: the real fence must still report success.
+        const check=gl.clientWaitSync.bind(gl);
+        const candidate=!new URLSearchParams(location.search).has("wind");
+        let last=-1,misses=0;
+        gl.clientWaitSync=(...args)=>{
+          if(last!==m.issued){last=m.issued;misses=2;}
+          if((candidate && m.hold) || misses-- > 0)return gl.TIMEOUT_EXPIRED;
+          return check(...args);
+        };
       }
       function hash(bytes){
         let h=2166136261;
@@ -120,7 +133,7 @@ async function trial(browser,url,size,reference,scene){
       }
       const samples=[];
       let active=0;
-      const steps=scene==="broad"?10:scene==="recover"?12:24;
+      const steps=scene==="broad"?10:["recover","delayed"].includes(scene)?12:24;
       const tick=u.tick.bind(u);
       function sample(){
         if(m.last){
@@ -140,11 +153,22 @@ async function trial(browser,url,size,reference,scene){
         sample();
         if(scene==="corner" && u.simulation_ticks()===12)u.paint(n-3,n-4,6,s.Fire);
         tick();
+        if(scene==="delayed" && u.simulation_ticks()===6){
+          m.hold=true;
+          queueMicrotask(()=>{
+            // Edit between tasks, after both textures for step six were
+            // uploaded but before its delayed pressure solve can finish.
+            u.paint(offset,offset,4,s.Empty);
+            u.paint(offset,offset,4,s.Wall);
+            m.hold=false;
+          });
+        }
         if(u.simulation_ticks()===steps)UI.pause();
       };
       const start=performance.now();
       UI.play();
-      while(!window.paused){
+      // Pause may occur between advection and the final projection.
+      while(!window.paused || m.issued<steps){
         await new Promise(requestAnimationFrame);
         if(performance.now()-start>30000)throw Error("stalled GPU replay");
       }
@@ -160,7 +184,7 @@ async function trial(browser,url,size,reference,scene){
         state:{samples,density,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
         active,steps,issued:m.issued,elapsed,clipped:m.clipped,
         pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,flushes:m.flushes,
-        synchronous:m.synchronous,
+        synchronous:m.synchronous,overlap:m.overlap.size,
         readSaved:Math.round(100*(1-m.pixelsRead/(m.issued*count))),
         copySaved:Math.round(100*(1-m.copied/(m.wait.length*count*4))),
         uploadSaved:Math.round(100*(1-m.uploaded/(m.uploads*count))),
@@ -193,7 +217,28 @@ async function trial(browser,url,size,reference,scene){
     }
     assert.equal(result.state.samples.length,result.steps-1);
     assert(result.active>0,"no active wind feedback");
-    if(scene==="center"&&!reference){
+    if(reference || serial)assert.equal(result.overlap,0);
+    if(scene==="delayed" && !reference){
+      assert.equal(result.overlap,result.steps-1);
+      const rolledBack=await page.evaluate(async ()=>{
+        const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
+        const wait=gl.clientWaitSync;
+        const initial=u.simulation_ticks(),before=metrics.issued;
+        gl.clientWaitSync=()=>gl.TIMEOUT_EXPIRED;
+        u.push_undo();
+        UI.play();
+        for(let i=0;i<6;i++)await new Promise(requestAnimationFrame);
+        UI.pause();
+        const advanced=u.simulation_ticks()-initial;
+        document.querySelector('[aria-label="Undo"]').click();
+        gl.clientWaitSync=wait;
+        for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
+        return [advanced,u.simulation_ticks()-initial,metrics.issued-before];
+      });
+      assert.deepEqual(rolledBack,[1,0,0],"did not limit or discard a pending step");
+      console.log("WIND_DELAY one step in flight, edit preserved, pause drained and undo discarded pending solve");
+    }
+    if(scene==="center"&&!reference&&!serial){
       const after=await page.evaluate(async ()=>{
         const button=document.querySelector("#ecology-dock .ecology-step");
         const start=u.simulation_ticks(), before=metrics.issued;
@@ -218,9 +263,15 @@ async function trial(browser,url,size,reference,scene){
 }
 
 module.exports=async (browser,url)=>{
-  for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"],[300,"recover"]]){
+  for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"],[300,"recover"],[300,"delayed"]]){
     const original=await trial(browser,url,size,true,scene);
     const local=await trial(browser,url,size,false,scene);
+    if(scene==="center"){
+      const serial=await trial(browser,url,size,false,scene,true);
+      assert.deepEqual(local.state,serial.state,"overlap changed wind or world snapshots");
+      console.log("WIND_SCHEDULE",size,"serial/overlapped ms",serial.elapsed,local.elapsed,
+        "overlapped steps",local.overlap,"of",local.steps,"uploaded pixels saved %",serial.uploadSaved,local.uploadSaved);
+    }
     assert.equal(original.clipped,0);
     assert.equal(local.clipped%25,0);
     assert.equal(local.uploads,original.uploads);
@@ -231,6 +282,6 @@ module.exports=async (browser,url)=>{
       "ms",original.elapsed,local.elapsed,"pressure pixel savings %",local.saved,
       "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
       "read/copy savings %",local.readSaved,local.copySaved,"recovered synchronous reads",local.synchronous,
-      "early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
+      "overlap",local.overlap,"early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
   }
 };

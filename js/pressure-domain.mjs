@@ -63,6 +63,15 @@ export function pressureDomain(width, height, iterations) {
       const raw = support(winds,box);
       if (source===stamp) previous=expand(union(raw,source.burns),1);
     },
+    // While the last readback is travelling, the last solve rectangle
+    // already encloses every possible non-zero texel and source. Use that
+    // conservative bound only for advection and uploads. The final solve
+    // still uses the measured field once it arrives.
+    preview(burns, gesture) {
+      if (gesture || priorArea===full) return null;
+      const inputs=union(expand(priorArea,5),expand(burns,1));
+      return clip(expand(inputs,iterations+2));
+    },
     begin(burns, gesture) {
       if (cooldown>0) {
         cooldown--;
