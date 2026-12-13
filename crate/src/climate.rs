@@ -444,28 +444,33 @@ mod tests {
     }
 
     #[test]
-    fn adjacent_showers_join_established_banks_without_chaining() {
-        for source in [0,3] {
-            let mut u=Universe::new(450,300);
+    fn showers_cross_established_banks_but_stop_at_young_regions() {
+        for source in [0,4] {
+            let mut u=Universe::new(600,300);
             u.temperatures.fill(8);
             let mut add=|x:usize,y:usize,age:u8| {
                 u.cells[x*300+y]=Cell{species:Species::Cloud,ra:110,rb:MIST|age,clock:0};
             };
-            for r in 0..4 {
-                add(r*128,0,if r==source {SHOWER_AGE} else {SHOWER_AGE/2});
+            for r in 0usize..5 {
+                let age=match r.abs_diff(source) {
+                    0=>SHOWER_AGE,
+                    3=>SHOWER_AGE/2-1,
+                    _=>SHOWER_AGE/2,
+                };
+                add(r*128,0,age);
                 add(r*128+2,0,DRIZZLE_AGE-1);
                 add(r*128,128,SHOWER_AGE/2);
             }
             super::super::weather::step(&mut u);
             step(&mut u);
-            for r in 0usize..4 {
-                let expected=if r.abs_diff(source)<=1 {Species::Water} else {Species::Cloud};
+            for r in 0usize..5 {
+                let expected=if r.abs_diff(source)<=2 {Species::Water} else {Species::Cloud};
                 assert_eq!(u.cells[r*128*300].species,expected);
                 assert_eq!(u.cells[(r*128+2)*300].species,Species::Cloud);
                 assert_eq!(u.cells[r*128*300+128].species,Species::Cloud);
             }
-            assert_eq!(u.climate.precipitation,2);
-            assert_eq!(u.ecology_stats()[25],12);
+            assert_eq!(u.climate.precipitation,3);
+            assert_eq!(u.ecology_stats()[25],15);
         }
     }
 
@@ -773,7 +778,8 @@ mod tests {
                 assert!(wet<=90 && longest>=8);
                 if w==32 { assert!(wet<=50); }
                 total_visible+=visible;
-                if w>=300 {assert!(longest_visible<300);}
+                if w==300 {assert!(longest_visible<=136);}
+                if w==450 {assert!(longest_visible<=113);}
             }
             // Three-day baselines before neighbouring banks joined showers.
             if w==300 {assert!(total_visible<1179);}

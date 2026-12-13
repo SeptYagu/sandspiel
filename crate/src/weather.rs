@@ -227,14 +227,23 @@ pub fn step(u: &mut Universe) {
         }
         mean_temp[bx]+=surface.unwrap_or(20);
     }
-    // A nearby shower can draw in an established cloud bank. Read only
-    // the original ages so it cannot cascade across the map in one pass.
-    // Keep separate altitude bands and never wrap across a map edge.
+    // Group contiguous, established banks in the same altitude band.
+    // Propagate a real shower in both directions, stopping at clear or
+    // young regions. Never cross a row boundary or change stored ages.
+    if !mist.is_empty() && oldest.len()>rows {
+        for r in rows..oldest.len() {
+            if oldest[r]>=SHOWER_AGE/2 && oldest[r-rows]>=SHOWER_AGE {
+                oldest[r]=SHOWER_AGE;
+            }
+        }
+        for r in (rows..oldest.len()).rev() {
+            if oldest[r]>=SHOWER_AGE && oldest[r-rows]>=SHOWER_AGE/2 {
+                oldest[r-rows]=SHOWER_AGE;
+            }
+        }
+    }
     for &i in mist.iter() {
-        let r=region(i);
-        let nearby=(r>=rows && oldest[r-rows]>=SHOWER_AGE) ||
-            (r+rows<oldest.len() && oldest[r+rows]>=SHOWER_AGE);
-        if oldest[r]>=SHOWER_AGE || (oldest[r]>=SHOWER_AGE/2 && nearby) {
+        if oldest[region(i)]>=SHOWER_AGE {
             // The climate pass still requires an exposed cloud base.
             u.cells[i].rb &= !MIST;
         }
