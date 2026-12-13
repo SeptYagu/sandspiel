@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=true) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -15,8 +15,8 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
     return shader;
   }
-  function target(){
-    const surface=allocate(0,w,h,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,gl.NEAREST);
+  function target(pad=0){
+    const surface=allocate(0,w+pad,h+pad,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,gl.NEAREST);
     targets.push(surface);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
       throw Error("Packed pressure target unavailable");
@@ -44,7 +44,7 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
                     texelFetch(src,c+ivec2(0,1),0).x,
                     texelFetch(src,c+ivec2(1,1),0).x);
       }`;
-    const a=target(),b=target(),d=target();
+    const a=target(),b=target(stagger?1:0),d=target();
     // Keep the two single-attachment targets for the Jacobi loop.
     // The extra framebuffer shares their storage only during packing.
     let pack;
@@ -85,7 +85,7 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       uniform sampler2D uDivergence;
       void main(){
         ivec2 c=ivec2(gl_FragCoord.xy);
-        ivec2 last=textureSize(uPressure,0)-1;
+        ivec2 last=textureSize(uDivergence,0)-1;
         vec4 q=texelFetch(uPressure,c,0);
         // Clamp to the nearest cell, not the opposite side of the same tile.
         vec2 l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
@@ -99,6 +99,67 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         vec4 divergence=texelFetch(uDivergence,c,0);
         result=(L+R+B+T-divergence)*0.25;
       }`);
+    // On a full grid, shift the tile origin by (-1,-1) on odd passes.
+    // Each output stencil then spans four input tiles instead of five.
+    // Keep every intermediate write in RGBA16F and keep L+R+B+T order.
+    let offsetDiv,shift,align,prepare;
+    if(stagger){
+      offsetDiv=target(1);
+      prepare=program(`
+        uniform sampler2D uOriginalDiv;
+        void main(){
+          ivec2 c=ivec2(gl_FragCoord.xy)*2-1;
+          ivec2 hi=textureSize(uOriginalDiv,0)-1;
+          ivec2 lo=max(c,ivec2(0)), end=min(c+1,hi);
+          result=vec4(texelFetch(uOriginalDiv,lo,0).r,
+                      texelFetch(uOriginalDiv,ivec2(end.x,lo.y),0).r,
+                      texelFetch(uOriginalDiv,ivec2(lo.x,end.y),0).r,
+                      texelFetch(uOriginalDiv,end,0).r);
+        }`);
+      prepare.bind();
+      gl.uniform1i(prepare.uniforms.uOriginalDiv,1);
+      function stencil(offset){
+        const p=program(`
+          uniform sampler2D uDivergence;
+          uniform sampler2D uBlock;
+          void main(){
+            ivec2 c=ivec2(gl_FragCoord.xy);
+            ${offset ? `
+              ivec2 size=textureSize(uBlock,0);
+              ivec2 lo=max(c-1,ivec2(0)), hi=min(c,size-1);
+            ` : "ivec2 lo=c, hi=c+1;"}
+            vec4 a=texelFetch(uBlock,lo,0);
+            vec4 b=texelFetch(uBlock,ivec2(hi.x,lo.y),0);
+            vec4 d=texelFetch(uBlock,ivec2(lo.x,hi.y),0);
+            vec4 e=texelFetch(uBlock,hi,0);
+            vec4 L=vec4(a.zw,d.xy);
+            vec4 R=vec4(b.zw,e.xy);
+            vec4 B=vec4(a.y,b.x,a.w,b.z);
+            vec4 T=vec4(d.y,e.x,d.w,e.z);
+            ${offset ? `
+              // At physical edges, the missing neighbour is the cell itself.
+              if(c.x==0)L.yw=vec2(b.z,e.x);
+              if(c.x==size.x)R.xz=vec2(a.w,d.y);
+              if(c.y==0)B.zw=vec2(d.y,e.x);
+              if(c.y==size.y)T.xy=vec2(a.w,b.z);
+            ` : ""}
+            result=(L+R+B+T-texelFetch(uDivergence,c,0))*0.25;
+            ${offset ? `
+              // Duplicate the updated boundary for the next aligned pass.
+              if(c.x==0)result.xz=result.yw;
+              if(c.x==size.x)result.yw=result.xz;
+              if(c.y==0)result.xy=result.zw;
+              if(c.y==size.y)result.zw=result.xy;
+            ` : ""}
+          }`);
+        p.bind();
+        gl.uniform1i(p.uniforms.uDivergence,offset?2:0);
+        gl.uniform1i(p.uniforms.uBlock,1);
+        return p;
+      }
+      shift=stencil(true);
+      align=stencil(false);
+    }
     const unpack=program(`
       uniform sampler2D uTiles;
       void main(){
@@ -141,12 +202,32 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
       blit(pair || d[1]);
 
-      step.bind();
-      if(pair)gl.activeTexture(gl.TEXTURE0);
+      const pairs=stagger && !clip ? Math.floor(iterations/2) : 0;
+      if(pairs){
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
+        gl.viewport(0,0,w+1,h+1);
+        prepare.bind();
+        blit(offsetDiv[1]);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D,offsetDiv[0]);
+      }
+      if(pair || pairs)gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,d[0]);
       gl.activeTexture(gl.TEXTURE1);
+      for(let i=0;i<pairs;i++){
+        gl.viewport(0,0,w+1,h+1);
+        shift.bind();
+        gl.bindTexture(gl.TEXTURE_2D,a[0]);
+        blit(b[1]);
+        gl.viewport(0,0,w,h);
+        align.bind();
+        gl.bindTexture(gl.TEXTURE_2D,b[0]);
+        blit(a[1]);
+      }
+      step.bind();
       let read=a,write=b;
-      for(let i=0;i<iterations;i++){
+      for(let i=2*pairs;i<iterations;i++){
         gl.bindTexture(gl.TEXTURE_2D,read[0]);
         blit(write[1]);
         const tmp=read;read=write;write=tmp;
@@ -168,6 +249,10 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.deleteTexture(texture);
     }
     for(const p of programs)gl.deleteProgram(p.program);
+    if(stagger){
+      console.warn("Using aligned pressure tiles",error);
+      return packedPressure(gl,Program,allocate,blit,width,height,combine,false);
+    }
     console.warn("Using scalar pressure",error);
     return null;
   } finally {

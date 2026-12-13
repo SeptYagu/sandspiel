@@ -143,7 +143,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         const scissor=p.scissor, enable=p.enable, disable=p.disable;
         p.scissor=function(x,y,w,h){
           probe.rect=[x,y,w,h];
@@ -177,6 +177,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             pack:!!this.getUniformLocation(program,"uScalar"),
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
+            staggered:!!this.getUniformLocation(program,"uBlock"),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
           active=programs.get(program);
@@ -205,7 +206,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           if(active?.dual)probe.dual++;
           if(active?.pressure){
             probe.draws++;
-            probe.tiled=probe.width*2===this.drawingBufferWidth;
+            if(active.staggered)probe.staggered++;
+            probe.tiled=probe.width*2===this.drawingBufferWidth ||
+              (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
             if(probe.tiled)probe.packed++;
             if(probe.tiled && probe.clipped)probe.clips++;
             probe.pressure=probe.current;
@@ -405,7 +408,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
         let image=2166136261;
         for(const byte of rgba)image=Math.imul(image^byte,16777619);
-        return {smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+        return {staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -435,6 +438,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packDraws=density.packs;
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
+      result.staggered=density.staggered;
+      assert.equal(density.staggered,threaded==="worker-aligned"?0:
+        24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
       if(scalar)assert.equal(result.packedSteps,0);
       else {
         assert(result.packedSteps>0,"packed solve not exercised");
@@ -558,6 +564,13 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const aligned=await trial(browser,url,size,false,scene,false,"worker-aligned");
+      assert.deepEqual(aligned.state,concurrent.state,"shifted tiles changed world or smoke");
+      for(const key of ["velocity","pressure","image","readPixels"])
+        assert.equal(aligned[key],concurrent[key],"shifted tiles changed "+key);
+      if(scene==="broad")assert.equal(concurrent.staggered,24*concurrent.steps);
+      console.log("WIND_STAGGER",size,scene,"aligned/staggered ms",aligned.elapsed,concurrent.elapsed,
+        "four-tile passes",concurrent.staggered,"of",25*concurrent.steps);
       const scalar=await trial(browser,url,size,false,scene,false,"worker-scalar");
       assert.deepEqual(scalar.state,original.state,"scalar worker divergence "+size+" "+scene);
       assert.equal(concurrent.pressure,scalar.pressure,"pressure divergence "+size+" "+scene);
