@@ -2,10 +2,11 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
+  let pair=null;
   function compile(type,source){
     const shader=gl.createShader(type);
     shaders.push(shader);
@@ -30,20 +31,54 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
         precision highp float;
         precision highp int;
         precision highp sampler2D;
-        out vec4 result;
+        layout(location=0) out vec4 result;
         ${body}`);
       const p=new Program(vertex,fragment);
       programs.push(p);
       return p;
     }
-    const pack=program(`
+    const gather=`
+      vec4 gatherFour(sampler2D src,ivec2 c){
+        return vec4(texelFetch(src,c,0).x,
+                    texelFetch(src,c+ivec2(1,0),0).x,
+                    texelFetch(src,c+ivec2(0,1),0).x,
+                    texelFetch(src,c+ivec2(1,1),0).x);
+      }`;
+    const a=target(),b=target(),d=target();
+    // Keep the two single-attachment targets for the Jacobi loop.
+    // The extra framebuffer shares their storage only during packing.
+    let pack;
+    if(combine){
+      try {
+        pair=gl.createFramebuffer();
+        if(!pair)throw Error("Missing dual output framebuffer");
+        gl.bindFramebuffer(gl.FRAMEBUFFER,pair);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,a[0],0);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,d[0],0);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+          throw Error("Dual output framebuffer unavailable");
+        pack=program(`
+          uniform sampler2D uScalar;
+          uniform sampler2D uDivInput;
+          layout(location=1) out vec4 packedDiv;
+          ${gather}
+          void main(){
+            ivec2 c=ivec2(gl_FragCoord.xy)*2;
+            result=gatherFour(uScalar,c);
+            packedDiv=gatherFour(uDivInput,c);
+          }`);
+      } catch(error) {
+        if(pair)gl.deleteFramebuffer(pair);
+        pair=null;
+        console.warn("Packing pressure inputs separately",error);
+      }
+    }
+    if(!pair)pack=program(`
       uniform sampler2D uScalar;
+      ${gather}
       void main(){
-        ivec2 c=ivec2(gl_FragCoord.xy)*2;
-        result=vec4(texelFetch(uScalar,c,0).x,
-                    texelFetch(uScalar,c+ivec2(1,0),0).x,
-                    texelFetch(uScalar,c+ivec2(0,1),0).x,
-                    texelFetch(uScalar,c+ivec2(1,1),0).x);
+        result=gatherFour(uScalar,ivec2(gl_FragCoord.xy)*2);
       }`);
     const step=program(`
       uniform sampler2D uPressure;
@@ -71,7 +106,15 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
         vec4 q=texelFetch(uTiles,c/2,0);
         result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
       }`);
-    const a=target(),b=target(),d=target();
+    // All samplers retain fixed texture units for this program's life.
+    pack.bind();
+    gl.uniform1i(pack.uniforms.uScalar,0);
+    if(pair)gl.uniform1i(pack.uniforms.uDivInput,1);
+    step.bind();
+    gl.uniform1i(step.uniforms.uDivergence,0);
+    gl.uniform1i(step.uniforms.uPressure,1);
+    unpack.bind();
+    gl.uniform1i(unpack.uniforms.uTiles,1);
     return function solve(pressure,divergence,iterations,clip){
       if(clip){
         const [x,y,dx,dy]=clip;
@@ -92,17 +135,16 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
       gl.viewport(0,0,w,h);
       gl.activeTexture(gl.TEXTURE0);
       pack.bind();
-      gl.uniform1i(pack.uniforms.uScalar,0);
       gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-      blit(a[1]);
+      if(pair)gl.activeTexture(gl.TEXTURE1);
+      else blit(a[1]);
       gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
-      blit(d[1]);
+      blit(pair || d[1]);
 
       step.bind();
+      if(pair)gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,d[0]);
-      gl.uniform1i(step.uniforms.uDivergence,0);
       gl.activeTexture(gl.TEXTURE1);
-      gl.uniform1i(step.uniforms.uPressure,1);
       let read=a,write=b;
       for(let i=0;i<iterations;i++){
         gl.bindTexture(gl.TEXTURE_2D,read[0]);
@@ -116,11 +158,11 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
       if(clip)gl.scissor(clip[0],clip[1],clip[2],clip[3]);
       unpack.bind();
       gl.bindTexture(gl.TEXTURE_2D,read[0]);
-      gl.uniform1i(unpack.uniforms.uTiles,1);
       blit(pressure.write[1]);
       pressure.swap();
     };
   } catch(error) {
+    if(pair)gl.deleteFramebuffer(pair);
     for(const [texture,fbo] of targets){
       gl.deleteFramebuffer(fbo);
       gl.deleteTexture(texture);

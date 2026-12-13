@@ -2,7 +2,10 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false,fullOnly=false,rowsOnly=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false){
+  const scalar=threaded==="worker-scalar";
+  const fullOnly=threaded==="worker-full";
+  const rowsOnly=threaded==="worker-rows";
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -122,7 +125,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
       };
     });
-    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":fullOnly?"&wind=worker-full":rowsOnly?"&wind=worker-rows":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
+    const mode=threaded ? (threaded===true ? "" : threaded)
+      : reference ? "reference" : serial ? "serial" : "main";
+    await page.goto(url+"?size="+size+(mode?"&wind="+mode:""));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const worker=threaded && page.workers()[0];
     if(threaded){
@@ -134,7 +139,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={draws:0,packed:0,clips:0};
+        self.probe={draws:0,packed:0,clips:0,packs:0,dual:0};
         const scissor=p.scissor, enable=p.enable, disable=p.disable;
         p.scissor=function(x,y,w,h){
           probe.rect=[x,y,w,h];
@@ -162,6 +167,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.useProgram=function(program){
           if(!programs.has(program))programs.set(program,{
             advect:!!this.getUniformLocation(program,"uSource"),
+            pack:!!this.getUniformLocation(program,"uScalar"),
+            dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
@@ -177,6 +184,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return bind.call(this,target,fbo);
         };
         p.drawElements=function(...args){
+          if(active?.pack)probe.packs++;
+          if(active?.dual)probe.dual++;
           if(active?.pressure){
             probe.draws++;
             probe.tiled=probe.width*2===this.drawingBufferWidth;
@@ -341,7 +350,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
+        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.draws,25*result.steps);
@@ -351,6 +360,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
+      const split=threaded==="worker-split";
+      assert.equal(density.packs,result.packedSteps*(split?2:1));
+      assert.equal(density.dual,split?0:result.packedSteps);
+      result.packDraws=density.packs;
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
       if(scalar)assert.equal(result.packedSteps,0);
@@ -455,11 +468,11 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
-      const scalar=await trial(browser,url,size,false,scene,false,true,true);
+      const scalar=await trial(browser,url,size,false,scene,false,"worker-scalar");
       assert.deepEqual(scalar.state,original.state,"scalar worker divergence "+size+" "+scene);
       assert.equal(concurrent.pressure,scalar.pressure,"pressure divergence "+size+" "+scene);
       if(scene!=="broad"){
-        const before=await trial(browser,url,size,false,scene,false,true,false,true);
+        const before=await trial(browser,url,size,false,scene,false,"worker-full");
         assert.deepEqual(before.state,original.state,"full-only worker divergence");
         assert.equal(before.pressure,scalar.pressure);
         assert.equal(before.packedSteps+concurrent.packedClips,concurrent.steps);
@@ -467,12 +480,20 @@ module.exports=async (browser,url)=>{
           before.elapsed,concurrent.elapsed,"clipped steps",concurrent.packedClips,"of",concurrent.steps);
       }
       if(!["broad","delayed"].includes(scene)){
-        const rows=await trial(browser,url,size,false,scene,false,true,false,false,true);
+        const rows=await trial(browser,url,size,false,scene,false,"worker-rows");
         assert.deepEqual(rows.state,concurrent.state,"rectangle readback changed world");
         assert.equal(rows.pressure,concurrent.pressure);
         assert.equal(rows.readRows,concurrent.readRows);
         console.log("WIND_RECT",size,scene,"rows/rectangle pixels",rows.readPixels,concurrent.readPixels,
           "worker ms",rows.elapsed,concurrent.elapsed);
+      }
+      if(scene==="broad" || scene==="center"){
+        const split=await trial(browser,url,size,false,scene,false,"worker-split");
+        assert.deepEqual(split.state,concurrent.state,"dual output changed world");
+        assert.equal(split.pressure,concurrent.pressure);
+        assert.equal(split.readPixels,concurrent.readPixels);
+        console.log("WIND_DUAL",size,scene,"split/dual pack draws",split.packDraws,concurrent.packDraws,
+          "worker ms",split.elapsed,concurrent.elapsed);
       }
       console.log("PACKED_PRESSURE",size,scene,"scalar/packed worker ms",scalar.elapsed,concurrent.elapsed,
         "tiled steps",concurrent.packedSteps,"of",concurrent.steps,"pressure hash",concurrent.pressure);

@@ -427,7 +427,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   // for compatibility and same-device comparisons.
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
-    packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight);
+    packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split");
   const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
     readWind.discard();
