@@ -439,7 +439,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
       result.staggered=density.staggered;
-      assert.equal(density.staggered,threaded==="worker-aligned"?0:
+      assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
       if(scalar)assert.equal(result.packedSteps,0);
       else {
@@ -564,13 +564,13 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
-      const aligned=await trial(browser,url,size,false,scene,false,"worker-aligned");
-      assert.deepEqual(aligned.state,concurrent.state,"shifted tiles changed world or smoke");
+      const shifted=await trial(browser,url,size,false,scene,false,"worker-staggered");
+      assert.deepEqual(shifted.state,concurrent.state,"shifted tiles changed world or smoke");
       for(const key of ["velocity","pressure","image","readPixels"])
-        assert.equal(aligned[key],concurrent[key],"shifted tiles changed "+key);
-      if(scene==="broad")assert.equal(concurrent.staggered,24*concurrent.steps);
-      console.log("WIND_STAGGER",size,scene,"aligned/staggered ms",aligned.elapsed,concurrent.elapsed,
-        "four-tile passes",concurrent.staggered,"of",25*concurrent.steps);
+        assert.equal(shifted[key],concurrent[key],"shifted tiles changed "+key);
+      if(scene==="broad")assert.equal(shifted.staggered,24*shifted.steps);
+      console.log("WIND_STAGGER",size,scene,"aligned/staggered ms",concurrent.elapsed,shifted.elapsed,
+        "four-tile passes",shifted.staggered,"of",25*shifted.steps);
       const scalar=await trial(browser,url,size,false,scene,false,"worker-scalar");
       assert.deepEqual(scalar.state,original.state,"scalar worker divergence "+size+" "+scene);
       assert.equal(concurrent.pressure,scalar.pressure,"pressure divergence "+size+" "+scene);

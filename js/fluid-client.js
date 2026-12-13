@@ -10,7 +10,7 @@ const layer=()=>document.getElementById("fluid-canvas");
 // Check GPU support before opening a world or migrating any drafts. Only
 // replace the visible canvas after both the driver and solver are ready.
 export async function prepareFluid() {
-  const workerMode=!mode || ["worker","worker-scalar","worker-full","worker-rows","worker-split","worker-separate","worker-rgba","worker-unpaired","worker-aligned"].includes(mode);
+  const workerMode=!mode || ["worker","worker-scalar","worker-full","worker-rows","worker-split","worker-separate","worker-rgba","worker-unpaired","worker-aligned","worker-staggered"].includes(mode);
   if(workerMode && !ios && window.Worker &&
      window.WebGL2RenderingContext && layer().transferControlToOffscreen) {
     let worker;

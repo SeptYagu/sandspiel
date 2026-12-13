@@ -182,6 +182,7 @@ async function initialize() {
   const shouldPresent=makePresentationClock();
   batch=makePlaybackBatch(frameStepper,{
     eventDriven:fluid.eventDriven,
+    excludeWorkerWait:new URLSearchParams(location.search).get("batch")!=="wall",
     running:()=>!window.paused && !document.hidden,
     ready:fast=>fluid.ready(fast),
     tick:advanceSimulation,

@@ -55,9 +55,10 @@ export function makeFrameStepper(initial=1) {
 // result between steps and keep unspent credit in the simulation clock.
 export function makePlaybackBatch(stepper,{
   running,ready,tick,now=()=>performance.now(),
-  schedule=setTimeout,cancelTimer=clearTimeout,eventDriven=false
+  schedule=setTimeout,cancelTimer=clearTimeout,eventDriven=false,excludeWorkerWait=true
 }){
   let pending=0, retry, deadline, speed, waiting=false;
+  let waitStart,expires;
   function cancel(){
     cancelTimer(retry);
     retry=undefined;
@@ -74,7 +75,13 @@ export function makePlaybackBatch(stepper,{
     const fast=speed>=5;
     while(pending>0 && now()<deadline){
       if(!ready(fast)){
-        if(eventDriven){waiting=true;return;}
+        if(eventDriven){
+          // Measure only intervals in which control returned to the event
+          // loop. Synchronous tick, snapshot and send time stay charged.
+          waiting=true;
+          waitStart=now();
+          return;
+        }
         // Several immediate retries can run before a single GPU result
         // arrives, then the browser delays the next timer by several ms.
         const delay=fast ? 1 : 0;
@@ -93,6 +100,9 @@ export function makePlaybackBatch(stepper,{
     const startTime=now();
     pending=stepper.next(running(),startTime);
     deadline=startTime+14;
+    // No reply may revive a grant older than one 30 Hz frame. The next
+    // animation callback always cancels it first, even on faster displays.
+    expires=startTime+1000/30;
     if(pending)advance();
     return speed;
   }
@@ -100,6 +110,9 @@ export function makePlaybackBatch(stepper,{
   function wake(){
     if(!waiting)return;
     waiting=false;
+    if(excludeWorkerWait && speed>=5){
+      deadline=Math.min(expires,deadline+Math.max(0,now()-waitStart));
+    }
     advance();
   }
   return {start,cancel,wake};

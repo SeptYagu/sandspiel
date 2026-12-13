@@ -111,7 +111,7 @@ open=true;
 batch.wake();
 assert.equal(ticks,1);
 open=true;
-ms=34;
+ms=54;
 batch.wake();
 assert.equal(ticks,1,"late reply cannot spend expired grant");
 batch.start();
@@ -120,4 +120,53 @@ batch.cancel();
 open=true;
 batch.wake();
 assert.equal(ticks,2);
+// Simulate a slow worker delivering one result every 3 ms. Its wait is
+// excluded only at high speed, and never gives a second grant.
+function workerBatch(speed,cost=0,excludeWorkerWait=true){
+  const s={time:0,ticks:0,playing:true,ready:false};
+  const clock=makeFrameStepper(speed);
+  const batch=makePlaybackBatch(clock,{now:()=>s.time,eventDriven:true,excludeWorkerWait,
+    running:()=>s.playing,ready:()=>s.ready,
+    tick:()=>{s.ticks++;s.time+=cost;s.ready=false;},
+    schedule:()=>assert.fail("worker polled")});
+  batch.start();
+  s.time=20;
+  batch.start();
+  s.reply=delay=>{s.time+=delay;s.ready=true;batch.wake();};
+  return {s,clock,batch};
+}
+for(const speed of [1,2,5,10]){
+  const {s}=workerBatch(speed);
+  s.reply(14);
+  assert.equal(s.ticks,speed>=5?1:0,"only fast worker replies exclude wait");
+}
+{
+  const {s}=workerBatch(10,0,false);
+  s.reply(14);
+  assert.equal(s.ticks,0,"wall-time comparison path");
+}
+{
+  const {s}=workerBatch(10);
+  for(let i=0;i<12;i++)s.reply(3);
+  assert.equal(s.ticks,11,"absolute expiration still applies");
+}
+{
+  const {s}=workerBatch(10,5);
+  for(let i=0;i<5;i++)s.reply(1);
+  assert.equal(s.ticks,3,"never refund time spent in synchronous work");
+}
+{
+  const {s,clock}=workerBatch(5);
+  for(let i=0;i<12;i++)s.reply(1);
+  assert.equal(s.ticks,6,"cannot exceed the initial frame grant");
+  assert.equal(clock.behind,false);
+}
+for(const action of ["cancel","pause","speed"]){
+  const {s,batch,clock}=workerBatch(10);
+  if(action==="cancel")batch.cancel();
+  if(action==="pause")s.playing=false;
+  if(action==="speed")clock.set(5);
+  s.reply(18);
+  assert.equal(s.ticks,0);
+}
 console.log("Wind pipeline: early and late replies, reset, copied inputs, WASM growth, calm, deadline and cancellation passed.");
