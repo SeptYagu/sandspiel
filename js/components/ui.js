@@ -650,7 +650,7 @@ class Index extends React.Component {
     const t = (en, cn) => zh ? cn : en;
     const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
-    const {panMode,zoom}=this.state;
+    const {panMode,zoom,deviceProfile}=this.state;
     const group=groups.find(g=>g[2].includes(selectedName));
     const changeSize = (event) => {
       const next = Number(event.target.value);
@@ -775,6 +775,14 @@ class Index extends React.Component {
 
         </>}
         <div className="status-footer">
+          {deviceProfile && <button type="button" id="device-profile" data-phase={deviceProfile.phase}
+            disabled={paused && deviceProfile.phase!=="ready"} onClick={deviceProfile.click}>
+            {deviceProfile.phase==="ready" ? t("Save JSON","下载报告") :
+              deviceProfile.phase==="cancelled" ? t("Restart","重新采样") :
+              (deviceProfile.phase==="warmup" ? t("Warm up","预热") :
+               deviceProfile.phase==="sampling" ? t("Stop","停止") : t("Measure","采样"))
+                +" "+deviceProfile.remaining+t("s","秒")}
+          </button>}
           <footer id="build-version" title={document.getElementById("ui").dataset.buildCommit}>{document.getElementById("ui").dataset.buildVersion}</footer>
         </div>
         {this.state.currentSubmission && (

@@ -73,7 +73,10 @@ export async function connectFluid(universe,context,wake,lost) {
   const {worker,canvas}=context;
   try {
     const grids=views(universe);
-    const pipe=windPipeline(grids,(data,transfer=[])=>worker.postMessage(data,transfer),wake);
+    const pipe=windPipeline(grids,(data,transfer=[])=>{
+      if(data.type==="step")pipe.onPacket?.(data);
+      worker.postMessage(data,transfer);
+    },wake);
     await handshake(worker,{type:"init",width:grids.width,height:grids.height,mode});
     const fail=()=>{
       worker.terminate();
@@ -83,6 +86,7 @@ export async function connectFluid(universe,context,wake,lost) {
     worker.onmessageerror=fail;
     worker.onmessage=({data})=>{
       if(data.type!=="result")return fail();
+      pipe.onPacket?.(data);
       try {pipe.receive(data);} catch(error) {console.error(error);fail();}
     };
     canvas.dataset.wind="worker";

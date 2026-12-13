@@ -3,7 +3,7 @@ import { sizeMap } from "./components/ui";
 
 // A single owner handles navigation, inspection, wind and edits. Touch IDs
 // stay stable across reordering. Only the first real stroke takes an undo.
-export function installInput(canvas, universe, fluid, changed, checkpoint) {
+export function installInput(canvas, universe, fluid, changed, checkpoint, firstPaint) {
   const viewport = canvas.parentElement;
   const width = universe.width(), height = universe.height();
   const points = new Map();
@@ -64,7 +64,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint) {
     const {id,size}=brush;
     const thermal = id===-2 || id===-3;
     if (thermal && performance.now()-lastHeat<90) return;
-    if (!saved) { checkpoint(); saved=true; }
+    if (!saved) { firstPaint?.(brush.stamp); checkpoint(); saved=true; }
     const x=Math.floor(p.x), y=Math.floor(p.y);
     if (thermal) {
       lastHeat=performance.now();
@@ -81,7 +81,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint) {
     dab(prev);
     repeat=setInterval(()=>dab(prev),100);
   }
-  function down(id,e,touch) {
+  function down(id,e,touch,stamp=e.timeStamp) {
     if (points.has(id) || ui.state.worldMenuOpen) return;
     const p=local(e);
     points.set(id,p);
@@ -94,7 +94,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint) {
     start=p; base=view;
     if (ui.state.panMode) { mode="pan"; return; }
     if (ui.state.inspectMode) { mode="inspect"; return; }
-    brush={id:ui.state.selectedElement,size:sizeMap[ui.state.size]};
+    brush={stamp,id:ui.state.selectedElement,size:sizeMap[ui.state.size]};
     mode="pending"; saved=false; lastHeat=-Infinity;
     if (touch) hold=setTimeout(begin,70);
     else begin();
@@ -157,7 +157,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint) {
       canvas.addEventListener(type,e=>{
         if (e.cancelable) e.preventDefault();
         for (const t of Array.from(e.changedTouches)) {
-          if (type==="touchstart") down(t.identifier,t,true);
+          if (type==="touchstart") down(t.identifier,t,true,e.timeStamp);
           else if (type==="touchmove") move(t.identifier,t);
           else up(t.identifier,t,type==="touchcancel");
         }

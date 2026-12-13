@@ -14,7 +14,9 @@ function getSimulationSpeed(){return frameStepper.speed;}
 export function simulationRate(){return frameStepper.rate;}
 let cancelBatch=()=>{};
 let manualSteps=0;
+let profiler;
 export function resetPlaybackClock(){
+  profiler?.cancel();
   manualSteps=0;
   cancelBatch();
   frameStepper.reset();
@@ -22,6 +24,7 @@ export function resetPlaybackClock(){
 }
 document.addEventListener("visibilitychange",resetPlaybackClock);
 function setSimulationSpeed(value){
+  profiler?.cancel();
   cancelBatch();
   fps.reset();
   const speed=frameStepper.set(value);
@@ -161,7 +164,15 @@ async function initialize() {
   if (prepared && !isBench) startCloudSync();
   // Mount after the saved world is loaded so the controls reflect its state.
   mountApp();
-  if (!isBench) installInput(canvas,universe,fluid,markDataChanged,checkpoint);
+  if (!isBench) {
+    const seconds=Number(new URLSearchParams(location.search).get("profile"));
+    if(seconds===60 || seconds===900){
+      import("./device-profile").then(({installProfile})=>{
+        profiler=installProfile(seconds,universe,fluid,frameStepper);
+      }).catch(error=>console.warn("Device profile unavailable",error));
+    }
+    installInput(canvas,universe,fluid,markDataChanged,checkpoint,stamp=>profiler?.paint(stamp));
+  }
   document.getElementById("world-stage").addEventListener("touchmove", e => {
     if (e.cancelable) e.preventDefault();
   });
@@ -185,6 +196,7 @@ async function initialize() {
     const defer=dirty && !shouldPresent(time,batchSpeed,frameStepper.behind,urgent);
     if(!window.paused && !document.hidden)fps.render(time,dirty && !defer);
     if(defer){
+      profiler?.frame(false);
       window.animationId=requestAnimationFrame(renderLoop);
       return;
     }
@@ -203,6 +215,7 @@ async function initialize() {
       drawnRevision = dataRevision;
     }
     if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}));
+    profiler?.frame(dirty);
     window.animationId = requestAnimationFrame(renderLoop);
   };
   renderLoop();
