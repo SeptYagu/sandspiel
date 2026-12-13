@@ -30,7 +30,25 @@ fn uniform<const N: usize>(cells: &[Cell], kind: Species, still_water: bool) -> 
         c.species == kind && (!still_water || c.rb == 0))
 }
 
+// Only these nonporous neighbours rule out every downhill and lateral
+// move. In particular, never infer a blocked pore from a solid far exit.
+#[inline(always)]
+fn blocks_water(kind: Species) -> bool {
+    use super::Species::*;
+    matches!(kind, Wall | Sand | Water | Ice | Stone | Soil)
+}
+
 impl Universe {
+    #[inline]
+    fn enclosed_water(&self, x: i32, y: usize, i: usize) -> bool {
+        let h = self.height as usize;
+        if x == 0 || x+1 >= self.width || y+1 >= h { return false; }
+        let cells = &self.cells;
+        blocks_water(cells[i+1].species)
+            && blocks_water(cells[i-h].species) && blocks_water(cells[i+h].species)
+            && blocks_water(cells[i-h+1].species) && blocks_water(cells[i+h+1].species)
+    }
+
     pub(super) fn particles<const SKIP: bool, const FAST: bool, const N: usize>(&mut self, x: i32) {
         let h = self.height as usize;
         let column = x as usize * h;
@@ -60,7 +78,16 @@ impl Universe {
                 }
                 if !SKIP || !matches!(cell.species, Species::Empty | Species::Wall | Species::Mite | Species::Predator) {
                     if !self.marks.skip(i, cell.clock, self.generation) {
-                        cell.update(SandApi { universe: self, x, y: y as i32 });
+                        if SKIP && FAST && N != 0 && !cfg!(feature="scalar-enclosed")
+                            && cell.species == Species::Water && cell.rb == 0
+                            && self.enclosed_water(x, y, i)
+                        {
+                            // Even when the direction cannot matter, keep all
+                            // rejection draws. Still water does not self-write.
+                            self.rng.direction_sample();
+                        } else {
+                            cell.update(SandApi { universe: self, x, y: y as i32 });
+                        }
                     }
                 }
                 y += 1;
@@ -195,6 +222,66 @@ impl Marks {
 mod tests {
     use super::super::{Universe,Species,Cell,Wind};
     use super::Marks;
+    #[test]
+    fn water_enclosure_checks_live_edges_and_porous_neighbours() {
+        use super::super::Species::*;
+        let mut u = Universe::new(3, 7);
+        let center=10;
+        for kind in [Wall, Sand, Water, Ice, Stone, Soil] {
+            assert!(!super::super::porosity::porous(kind));
+            u.cells.fill(Cell { species: kind, ra: 110, rb: 0, clock: 0 });
+            u.cells[center].species=Water;
+            assert!(u.enclosed_water(1,3,center));
+            assert!(!u.enclosed_water(0,3,3));
+            assert!(!u.enclosed_water(2,3,17));
+            assert!(!u.enclosed_water(1,6,13));
+            for index in [3,4,11,17,18] {
+                for other in [Empty, Gas, Oil, Steam, Cloud, Fungus, Plant, Seed,
+                    TreeRoot, TreeLeaf, TreeSeed, TreeStem, Wood, Organic, Mite, Predator] {
+                    u.cells[index].species=other;
+                    assert!(!u.enclosed_water(1,3,center));
+                }
+                u.cells[index].species=kind;
+            }
+        }
+    }
+
+    #[test]
+    fn mixed_water_matches_scalar_after_opening_a_lateral_exit() {
+        let make=|| {
+            let mut u=Universe::new(5,35);
+            u.cells.fill(Cell {species:Species::Wall,ra:0,rb:0,clock:0});
+            for y in 0..35 {
+                u.cells[70+y]=Cell {species:Species::Water,ra:110,rb:0,clock:0};
+                u.cells[35+y].species=Species::Sand;
+                u.cells[105+y].species=Species::Stone;
+                u.temperatures[70+y]=y as i16;
+            }
+            for (i,rb) in [(71,3),(76,64),(83,128),(88,192)] {u.cells[i].rb=rb;}
+            u.generation=255;
+            u.marks.write(85);
+            u
+        };
+        let (mut base,mut fast)=(make(),make());
+        for step in 0..3 {
+            if step!=0 {
+                for u in [&mut base,&mut fast] {
+                    u.generation=u.generation.wrapping_add(2);
+                    u.marks.clear();
+                    u.cells[105+15+step].species=Species::Empty;
+                }
+            }
+            base.particles::<true,true,0>(2);
+            fast.particles::<true,true,16>(2);
+            assert_eq!(base.cells,fast.cells);
+            assert_eq!(base.birth,fast.birth);
+            assert_eq!(base.temperatures,fast.temperatures);
+            assert_eq!(base.simulation_random_state(),fast.simulation_random_state());
+            assert_eq!(base.marks.bits,fast.marks.bits);
+        }
+        assert_eq!(fast.cells[121].species,Species::Water);
+    }
+
     #[test]
     fn standing_water_needs_intact_neighbours_and_no_waiting_counter() {
         let mut u = Universe::new(3, 33);

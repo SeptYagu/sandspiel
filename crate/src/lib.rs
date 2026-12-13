@@ -209,13 +209,20 @@ impl<'a> SandApi<'a> {
             return;
         }
         let i = self.universe.get_index(nx, ny);
+        self.write_cell::<true>(i,dx!=0 || dy!=0,v);
+    }
+
+    // A move has checked both positions and carries its own temperatures.
+    // Keep replacement, lifetime and destination marks common to both paths.
+    #[inline]
+    fn write_cell<const INITIALIZE_HEAT: bool>(&mut self, i: usize, mark: bool, v: Cell) {
         // Self writes and vacancies cannot be processed twice in this scan.
-        if (dx!=0 || dy!=0) && v.species!=Species::Empty {
+        if mark && v.species!=Species::Empty {
             self.universe.marks.write(i);
         }
         if self.universe.cells[i].species != v.species {
             lifecycle::on_change(self.universe,i,v.species);
-            self.universe.temperatures[i] = thermal::initial(v.species);
+            if INITIALIZE_HEAT { self.universe.temperatures[i] = thermal::initial(v.species); }
         }
         self.universe.cells[i] = v;
         if v.species == Species::Soil && v.ra > soil::MAX_FERTILITY {
@@ -243,8 +250,15 @@ impl<'a> SandApi<'a> {
         }
         let birth_src=self.universe.birth[src];
         let birth_dst=self.universe.birth[dst];
-        self.set(0, 0, if swap { old } else { EMPTY_CELL });
-        self.set(dx, dy, cell);
+        let replacement=if swap { old } else { EMPTY_CELL };
+        if cfg!(feature="scalar-transfers") {
+            self.set(0, 0, replacement);
+            self.set(dx, dy, cell);
+        } else {
+            assert!((-2..=2).contains(&dx) && (-2..=2).contains(&dy), "oob set");
+            self.write_cell::<false>(src,false,replacement);
+            self.write_cell::<false>(dst,true,cell);
+        }
         #[cfg(test)]
         if let Some(trial)=&mut self.universe.life_trial {trial.moving=false;}
         self.universe.temperatures[src] = b;

@@ -12,6 +12,9 @@ default = ["console_error_panic_hook"]
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
 scalar-settled = []
+# Isolate the mixed-water visit and the particle transfer in CI.
+scalar-enclosed = []
+scalar-transfers = []
 # Isolate the wind movement prefilter from particle grouping in CI.
 unfiltered-wind = []
 # Retain velocity filtering but visit each sky cell individually in CI.
