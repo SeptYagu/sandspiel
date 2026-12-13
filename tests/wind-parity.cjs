@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false,fullOnly=false){
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -122,7 +122,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
       };
     });
-    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
+    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":fullOnly?"&wind=worker-full":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const worker=threaded && page.workers()[0];
     if(threaded){
@@ -134,7 +134,20 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={draws:0,packed:0};
+        self.probe={draws:0,packed:0,clips:0};
+        const scissor=p.scissor, enable=p.enable, disable=p.disable;
+        p.scissor=function(x,y,w,h){
+          probe.rect=[x,y,w,h];
+          return scissor.call(this,x,y,w,h);
+        };
+        p.enable=function(cap){
+          if(cap===this.SCISSOR_TEST)probe.clipped=true;
+          return enable.call(this,cap);
+        };
+        p.disable=function(cap){
+          if(cap===this.SCISSOR_TEST)probe.clipped=false;
+          return disable.call(this,cap);
+        };
         const viewport=p.viewport;
         p.viewport=function(x,y,w,h){
           probe.width=w;
@@ -143,6 +156,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.useProgram=function(program){
           if(!programs.has(program))programs.set(program,{
             advect:!!this.getUniformLocation(program,"uSource"),
+            unpack:!!this.getUniformLocation(program,"uTiles"),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
           active=programs.get(program);
@@ -161,7 +175,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             probe.draws++;
             probe.tiled=probe.width*2===this.drawingBufferWidth;
             if(probe.tiled)probe.packed++;
+            if(probe.tiled && probe.clipped)probe.clips++;
             probe.pressure=probe.current;
+          } else if(active?.unpack){
+            probe.output=probe.current;
+            probe.box=probe.clipped?probe.rect:null;
           }
           return draw.apply(this,args);
         };
@@ -297,23 +315,44 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           const i=probe.tiled ? 4*((y>>1)*w+(x>>1))+2*(y&1)+(x&1) : 4*(y*n+x);
           field[y*n+x]=raw[i];
         }
+        if(probe.tiled){
+          // The scratch tiles outside a local solve can hold any value.
+          // Verify every written lane, then compare the complete output
+          // (including untouched pixels) with the scalar worker below.
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER,probe.output);
+          const dataForOutput=new Float32Array(n*n*4);
+          gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,dataForOutput);
+          const [x0,y0,width,height]=probe.box || [0,0,n,n];
+          for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+            const i=y*n+x, value=dataForOutput[4*i];
+            if(x>=x0 && x<x0+width && y>=y0 && y<y0+height &&
+                !Object.is(value,field[i]))throw Error("pressure unpack mismatch "+[x,y]);
+            field[i]=value;
+          }
+        }
         let pressure=2166136261;
         for(const byte of new Uint8Array(field.buffer))pressure=Math.imul(pressure^byte,16777619);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,draws,error:gl.getError()};
+        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.draws,25*result.steps);
       result.pressure=density.pressure;
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
+      result.packedClips=density.clips/25;
+      assert(Number.isInteger(result.packedClips));
       if(scalar)assert.equal(result.packedSteps,0);
       else {
         assert(result.packedSteps>0,"packed solve not exercised");
         if(scene==="broad")assert.equal(result.packedSteps,result.steps);
-        else assert(result.packedSteps<result.steps,"missing switch back to scalar clips");
+        else if(fullOnly)assert(result.packedSteps<result.steps,"missing switch back to scalar clips");
+        else {
+          assert.equal(result.packedSteps,result.steps);
+          assert(result.packedClips>0 && result.packedClips<result.steps);
+        }
       }
       result.state.density=density.hash;
       assert.equal(result.state.samples.length,result.steps-1);
@@ -410,6 +449,14 @@ module.exports=async (browser,url)=>{
       const scalar=await trial(browser,url,size,false,scene,false,true,true);
       assert.deepEqual(scalar.state,original.state,"scalar worker divergence "+size+" "+scene);
       assert.equal(concurrent.pressure,scalar.pressure,"pressure divergence "+size+" "+scene);
+      if(scene!=="broad"){
+        const before=await trial(browser,url,size,false,scene,false,true,false,true);
+        assert.deepEqual(before.state,original.state,"full-only worker divergence");
+        assert.equal(before.pressure,scalar.pressure);
+        assert.equal(before.packedSteps+concurrent.packedClips,concurrent.steps);
+        console.log("CLIPPED_PRESSURE",size,scene,"full-only/local worker ms",
+          before.elapsed,concurrent.elapsed,"clipped steps",concurrent.packedClips,"of",concurrent.steps);
+      }
       console.log("PACKED_PRESSURE",size,scene,"scalar/packed worker ms",scalar.elapsed,concurrent.elapsed,
         "tiled steps",concurrent.packedSteps,"of",concurrent.steps,"pressure hash",concurrent.pressure);
       console.log("WIND_WORKER",size,scene,"main/worker ms",local.elapsed,concurrent.elapsed,

@@ -424,7 +424,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   let staged = null;
   const partial = !!local && ext.formatRG.internalFormat===gl.RG16F;
   // Enable only on the WebGL2 worker. Keep the full-size scalar solver
-  // for compatibility, clipped regions and same-device comparisons.
+  // for compatibility and same-device comparisons.
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight);
@@ -685,8 +685,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
     pressure.swap();
 
     // The unpacked result replaces exactly the same plane as 25 swaps.
-    if (packed && !clip) {
-      packed(pressure,divergence,config.PRESSURE_ITERATIONS);
+    if (packed && (!clip || mode!=="worker-full")) {
+      packed(pressure,divergence,config.PRESSURE_ITERATIONS,clip);
     } else {
       const program=clip ? local.pressure : fullPressureProgram;
       program.bind();

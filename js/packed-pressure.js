@@ -1,6 +1,7 @@
 // Each RGBA16F texel holds four independent pressures at (0,0), (1,0),
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
-// Pack full solves only. The clipped solver keeps its exact pixel edges.
+// Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
+// Rounding out to a whole tile therefore only adds zero-valued outputs.
 export function packedPressure(gl,Program,allocate,blit,width,height) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
@@ -71,7 +72,23 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
         result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
       }`);
     const a=target(),b=target(),d=target();
-    return function solve(pressure,divergence,iterations){
+    return function solve(pressure,divergence,iterations,clip){
+      if(clip){
+        const [x,y,dx,dy]=clip;
+        const left=x>>1, bottom=y>>1;
+        const right=(x+dx+1)>>1, top=(y+dy+1)>>1;
+        // The temporary textures also serve unrelated and full solves.
+        // Clear both ping-pong targets through a one-tile guard ring so
+        // a neighbour fetch can never sample a stale pressure. WebGL
+        // clips the clear to the FBO. Real world edges still self-clamp.
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(left-1,bottom-1,right-left+2,top-bottom+2);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,a[1]);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,b[1]);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.scissor(left,bottom,right-left,top-bottom);
+      }
       gl.viewport(0,0,w,h);
       gl.activeTexture(gl.TEXTURE0);
       pack.bind();
@@ -94,6 +111,9 @@ export function packedPressure(gl,Program,allocate,blit,width,height) {
       }
 
       gl.viewport(0,0,width,height);
+      // Only write the exact scalar footprint. The caller restores
+      // the larger velocity work area (or disables the scissor).
+      if(clip)gl.scissor(clip[0],clip[1],clip[2],clip[3]);
       unpack.bind();
       gl.bindTexture(gl.TEXTURE_2D,read[0]);
       gl.uniform1i(unpack.uniforms.uTiles,1);
