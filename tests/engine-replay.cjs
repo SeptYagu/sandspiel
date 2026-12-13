@@ -3,12 +3,12 @@ const nativeOnly=process.argv[2]==="--native";
 // germination change the first ecological pass. Pin native and release
 // state at 32 ticks and at the end, and check every brush and undo cost.
 const previous={
-  93:{prefix:"8f89d37a6732b5327655857290c26ade1f7739dcd6f2452ec51dc2bfc2b21932",
-    ledger:"c882b2e231c81861592054fd1c7a2722c382fcb99ba2a9c6d7f571addadd4e04"},
-  300:{prefix:"a3be50c14d6c7252d2feb70850bef6b9db7b13bc5c9f92d031f3a296499b2c32",
-    ledger:"8980f8fd70b42eeeb8c99851bc6e1e9c7d40728de07d05b5e4ce44de85adf5e0"},
-  450:{prefix:"85a464e5fb600de9ad05c50430d2e5955639a5d208ce147ff78d289560fe7f85",
-    ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
+  93:{prefix:"c1820b6851249c4a8f0803120f5047d4f018959b201ea43b9652be034bf5d4fb",
+    ledger:"536ed77931a9f3405f61c71d661114e739074e4411c8ea37f7735c7e70e1f154"},
+  300:{prefix:"4fce1f17043cb61da6d629749d07ae6bb638b237962279ac32aa0bd71f07dc73",
+    ledger:"fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"},
+  450:{prefix:"6c6a13a413e1ba0bb606917b2dc4d44d0c6e23a7029350becdf328b808670057",
+    ledger:"d9142c7a5d150b0b0b94925e814a424ebb5d35138e4f8c53b47c8022cbba7a9c"}
 };
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
@@ -16,9 +16,9 @@ const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
 const cases=[
-  [93,79,0,512,"264c26270dcfbb197abba7cb8415c332ab18ef51d04ce75626847cad5beae031"],
-  [300,300,30,160,"c4926545719f91020aa948784f1ba9491dafca16231925053eb7385f21adbbc0"],
-  [450,450,12,160,"4260cff4cd54591306f192667ae8410935e640ac962fa4938487e84ed98cf130"]
+  [93,79,0,512,"cc8fb1e394c7049101b720e3e6c5f803afc117e2a6a64b34ed85e9aeabd16ff1"],
+  [300,300,30,160,"2035bae40b2f0928f24f5f4e9081cab9e2f6376a3485c09c99c93b4468a54021"],
+  [450,450,12,160,"b64e680a33b4682db1fd53aab6994917ed15e68e10f49e564163e8b0f0d653a3"]
 ];
 if(nativeOnly){
   for(const [x,,,steps,expected] of cases){
@@ -55,7 +55,7 @@ function replay(width,height,day,steps) {
         assert(len>=27);
         const [water,minerals]=new Uint32Array(w.memory.buffer,ptr+25*4,2);
         const [initial,base,soilCost,added]={
-          93:[4316,3635,52,16],300:[13660,11708,44,20],450:[20432,17546,44,16]
+          93:[4316,3635,44,16],300:[13660,11708,44,21],450:[20432,17546,40,15]
         }[width];
         assert.equal(minerals,base+(step===72||step===80?soilCost:0));
         assert.equal(water,initial+(step>=88?added:0));
@@ -108,9 +108,62 @@ function fixture(n,run) {
     const heat=new Int16Array(w.memory.buffer,w.universe_temperatures(u),n*n);
     for(let i=0;i<n*n;i++)cells()[i*4]=1;
     const step=n=>{for(let i=0;i<n;i++)w.universe_tick(u);};
-    return run(cells,heat,step);
+    return run(cells,heat,step,u);
   } finally {w.__wbg_universe_free(u,0);}
 }
+
+function vector(u,name,...args) {
+  const [ptr,len]=w["universe_"+name](u,...args);
+  try { return Array.from(new Int32Array(w.memory.buffer,ptr,len)); }
+  finally { w.__wbindgen_free(ptr,len*4,4); }
+}
+for(const id of [19,25])for(const cover of ["dark","earth","litter","dry","deep"]){
+  fixture(12,(cells,heat,step,u)=>{
+    const col=5*12*4;
+    const put=(y,s,a=0,b=0)=>cells().set([s,a,b,0],col+4*y);
+    for(let i=0;i<6;i++)put(i,0);
+    if(cover==="dark"){put(5,1);w.universe_restore_simulation_ticks(u,4800);}
+    if(cover==="earth"||cover==="deep")for(let j=0;j<(cover==="deep"?4:3);j++)put(5-j,22,7,5);
+    if(cover==="litter")for(let k=3;k<=5;k++)put(k,23,0x43);
+    put(6,id,30);
+    for(let k=7;k<11;k++)put(k,22,8,cover==="dry"?0:6);
+    heat.fill(20);
+    const report=vector(u,"spot_report",5,6);
+    assert.equal(report[8],cover==="deep"?7:cover==="dry"?1:0);
+    if(cover==="dark")assert.equal(report[1],0);
+    const resources=()=>vector(u,"ecology_stats").slice(25,27);
+    const ledger=resources();
+    let sprouted=false,tip=false;
+    for(let t=0;t<16;t++){
+      step(8);
+      assert.deepEqual(resources(),ledger);
+      sprouted ||= cells()[col+24]===(id===19?11:27);
+      tip ||= cells()[col+12]===(id===19?11:28);
+    }
+    assert.equal(sprouted,cover!=="deep"&&cover!=="dry","sprout "+id+" "+cover);
+    if(cover==="earth"||cover==="litter")assert(tip,"no emerged tip "+id+" "+cover);
+  });
+}
+for(const fluid of [3,20])fixture(12,(cells,heat,step,u)=>{
+  const col=4*12*4;
+  const path=fluid===3?[3,11,27,26,23,28,0]:[0,11,27,26,23,28,20];
+  path.forEach((kind,y)=>cells().set([kind,60,kind===20?128:0,0],col+4*y));
+  const resources=()=>vector(u,"ecology_stats").slice(25,27);
+  const initial=resources();
+  if(fluid===3){
+    step(4);
+    assert.equal(cells()[col],3);
+    w.universe_push_undo(u);
+    step(1);
+    assert.equal(cells()[col+24],3);
+    assert(w.universe_pop_undo(u));
+    assert.equal(cells()[col],3);
+  }
+  step(1);
+  assert.equal(cells()[col+(fluid===3?24:0)],fluid);
+  assert.deepEqual(resources(),initial);
+});
+console.log("WASM_HABITAT dark and shallow emergence, mixed pore passage, undo and resources matched");
 
 const deaths=[-9,-2,2,3,42,43,47,56].map(t=>fixture(8,(cells,heat,step)=>{
   const i=(4*8+4)*4;

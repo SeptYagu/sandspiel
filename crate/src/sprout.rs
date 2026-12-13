@@ -28,6 +28,17 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
     let left=x.checked_sub(1).map(|_|j-h);
     let right=(x+1<u.width as usize).then(||j+h);
     let sides=if x%2==0 {[left,right]}else{[right,left]};
+    if u.cells[i].species==TreeStem {
+        // A passing drop on an open bud isn't burial. Rain must never
+        // restart emergence above the crown or bypass the trunk height.
+        if y+MAX_DEPTH<h && (1..=MAX_DEPTH).all(|d|u.cells[i+d].species==TreeStem) {
+            return false;
+        }
+        if c.species==Water && (y==1 || !cover(u.cells[j-1].species)) &&
+            sides.iter().flatten().any(|&k|matches!(u.cells[k].species,Empty|Steam|Cloud|Gas)) {
+            return false;
+        }
+    }
     let space=sides.iter().flatten().copied().find(|&k|u.cells[k].species==Empty);
     let (mut w,mut m)=if let Some(k)=space.filter(|_|*a>0 && *n>0) {
         u.cells[k]=c;
@@ -133,6 +144,18 @@ mod tests {
         assert_eq!(s.count(Soil),1);
         assert_eq!(s.u.ecology_stats()[25..=26],ledger);
     }
+    #[test]
+    fn rain_cannot_turn_a_leading_bud_into_an_unbounded_trunk() {
+        let mut s=Scenario::new(3,10);
+        for y in 1..=3 {s.set(1,y,Water);}
+        for y in 4..=7 {s.set(1,y,TreeStem);}
+        let (mut a,mut n,mut e)=(3,3,60);
+        let before=s.u.cells.clone();
+        assert!(!extend(&mut s.u,14,4,&mut a,&mut n,&mut e));
+        assert_eq!(s.u.cells,before);
+        assert_eq!((a,n,e),(3,3,60));
+    }
+
     #[test]
     fn frozen_dry_and_deep_seeds_wait() {
         for kind in [Seed,TreeSeed] {
