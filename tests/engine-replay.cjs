@@ -257,7 +257,12 @@ for(const t of [-3,0,1])fixture(16,(cells,heat,step)=>{
   assert.deepEqual([cells()[i+1],cells()[i+65]],t>0?[13,3]:[14,2]);
 });
 
-for(const start of [127,128,255,256]){
+// Cell 5 conserves water at 128 and 256, and vents at the sunlit
+// wrap at 17536. Start one tick earlier to exercise a second uptake.
+for(const [start,energy,water] of [
+  [127,63,2],[128,56,1],[255,63,2],[256,56,1],
+  [17535,77,1],[17536,78,0]
+]){
   const results=[0,17].map(clock=>{
     const u=w.universe_new(4,4);
     try {
@@ -273,7 +278,7 @@ for(const start of [127,128,255,256]){
     } finally {w.__wbg_universe_free(u,0);}
   });
   assert.deepEqual(results[0],results[1],"stale ecological clock at "+start);
-  assert.equal(results[0][1],start%128?77:78);
+  assert.deepEqual(results[0].slice(0,3),[11,energy,water],"grass exchange at "+start);
 }
 const drift=[];
 for(const [x,y,d,t,expected] of cases) {

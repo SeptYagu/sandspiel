@@ -199,16 +199,7 @@ pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
 // At the last unit of tissue water, reduced gas exchange can cover
 // maintenance but cannot keep refilling the entire growth reserve.
 const DRY_CEILING:u8=56;
-fn dry_stride()->usize {
-    #[cfg(test)]
-    {
-        static STRIDE:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
-        *STRIDE.get_or_init(||std::env::var("DRY_STRIDE").ok()
-            .and_then(|v|v.parse().ok()).unwrap_or(8))
-    }
-    #[cfg(not(test))]
-    {8}
-}
+const DRY_MAINTENANCE_STRIDE:usize=8;
 
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
@@ -292,7 +283,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // Young/adult shoots can wait for rain without growing for free.
             // Dormant grass still consumes reserve and extreme heat kills it.
             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
-                &&!matches!(stage,Stage::Old) {if (phase+i)%dry_stride()==0{1}else{0}}
+                &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
                 else{maintenance};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
@@ -891,7 +882,9 @@ mod tests {    use super::*;
             if u.cells.iter().filter(|c|c.species==Species::Plant).count()>1{break;}
         }
         assert!(u.cells.iter().filter(|c|c.species==Species::Plant).count()>1);
-        for _ in 0..4200{u.simulation_ticks+=8;u.generation=u.generation.wrapping_add(2);for x in 0..3{for y in 0..4{
+        // Advance through real dark maintenance phases (one cost per
+        // 40 ecology steps), instead of replaying the same phase at noon.
+        for _ in 0..(100*40+40){u.simulation_ticks+=8;u.generation=u.generation.wrapping_add(2);for x in 0..3{for y in 0..4{
             if u.cells[x*4+y].species==Species::Plant{step_cell(&mut u,x,y,0);}
         }}}
         assert!(!u.cells.iter().any(|c|c.species==Species::Plant));

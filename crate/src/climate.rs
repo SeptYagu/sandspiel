@@ -543,7 +543,7 @@ mod tests {
         }
         let grass=u.ecology_stats()[Species::Plant as usize];
         println!("GRASS_FLUX rain={rain} wet={wet} peak={peak} grass={grass}");
-        assert!(rain>0 && rain<=512 && wet<65 && peak>=32 && grass>=16);
+        assert!(rain>0 && rain<=256 && wet<=55 && peak>=32 && grass>=16);
     }
 
     #[test]
