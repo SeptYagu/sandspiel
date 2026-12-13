@@ -30,6 +30,26 @@ fn uniform<const N: usize>(cells: &[Cell], kind: Species, still_water: bool) -> 
         c.species == kind && (!still_water || c.rb == 0))
 }
 
+// The texture cache belongs to the previous submission, not necessarily
+// the last particle pass. Prove both spans uniform before skipping either.
+#[inline(always)]
+pub(super) fn unchanged_wind_span(cells: &[Cell], cache: &[u8]) -> bool {
+    let kind = cells[0].species;
+    let id = kind as u8;
+    if cells[31].species != kind || cache[0] != id || cache[31] != id {
+        return false;
+    }
+    let expected = u64::from_le_bytes([id; 8]);
+    let mut diff = 0;
+    for block in cache[..32].chunks_exact(8) {
+        diff |= u64::from_le_bytes([
+            block[0], block[1], block[2], block[3],
+            block[4], block[5], block[6], block[7],
+        ]) ^ expected;
+    }
+    diff == 0 && uniform::<32>(cells, kind, false)
+}
+
 // Only these nonporous neighbours rule out every downhill and lateral
 // move. In particular, never infer a blocked pore from a solid far exit.
 #[inline(always)]

@@ -643,9 +643,16 @@ impl Universe {
             let mut first = stride;
             let mut last = 0;
             let end = row.len() / 8 * 8;
-            for (k, (group, old)) in row[..end].chunks_exact(8)
-                .zip(cache[..end].chunks_exact_mut(8)).enumerate()
-            {
+            let mut start = 0;
+            while start < end {
+                if !cfg!(feature = "scalar-wind") && start % 32 == 0 && end - start >= 32
+                    && dispatch::unchanged_wind_span(&row[start..], &cache[start..])
+                {
+                    start += 32;
+                    continue;
+                }
+                let group = &row[start..start + 8];
+                let old = &mut cache[start..start + 8];
                 let ids = [
                     group[0].species as u8, group[1].species as u8,
                     group[2].species as u8, group[3].species as u8,
@@ -654,9 +661,10 @@ impl Universe {
                 ];
                 if *old != ids[..] {
                     old.copy_from_slice(&ids);
-                    first = first.min(k * 8);
-                    last = k * 8 + 8;
+                    first = first.min(start);
+                    last = start + 8;
                 }
+                start += 8;
             }
             for x in end..row.len() {
                 let id = row[x].species as u8;
@@ -1114,7 +1122,7 @@ mod reset_tests {
     use super::*;
     #[test]
     fn wind_species_uploads_cover_live_edits_and_restore() {
-        for stride in [1, 7, 8, 17, 300, 450] {
+        for stride in [1, 7, 8, 17, 31, 32, 33, 63, 64, 65, 300, 450] {
             let mut u=Universe::new(9,stride);
             let mut texture=vec![0u8;u.cells.len()];
             let mut apply=|u:&mut Universe| {
@@ -1132,6 +1140,16 @@ mod reset_tests {
                 assert!(u.wind_species_rect().is_null());
             };
             apply(&mut u);
+            for c in &mut u.cells { c.species = Species::Water; }
+            apply(&mut u);
+            for x in 0..32.min(stride as usize) {
+                u.cells[x].species = Species::Gas;
+                apply(&mut u);
+                u.cells[x].species = Species::Water;
+                apply(&mut u);
+                u.cells[x].clock = 17;
+                u.cells[x].rb = 121;
+            }
             u.cells[0].ra=191;
             u.pack_wind_species();
             assert!(u.wind_species_rect().is_null());

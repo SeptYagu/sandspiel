@@ -30,6 +30,54 @@ const scalarBanks = load(process.argv[13]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
+// Isolate texture packing from simulation and GL. Exercise writes that
+// bypass the particle pass, including erased interior cells and row tails.
+function packProbe(w,n,scene){
+  const u=w.universe_new(n,n);
+  const pack=()=>w.universe_pack_wind_species(u);
+  pack(); // allocate before taking any views
+  const grid=new Uint8Array(w.memory.buffer,w.universe_cells(u),4*n*n);
+  for(let i=0;i<n*n;i++){
+    grid[4*i]=scene==="mixed" ? i%4 : scene==="water" ? 3 : 0;
+    grid[4*i+1]=i;
+    grid[4*i+2]=i>>4;
+    grid[4*i+3]=i>>8;
+  }
+  const samples=[];
+  return {
+    edit(i){
+      const pos=i%3===0 ? n*n-1 : n*Math.floor(n/2)+(i%32);
+      grid[pos*4]=grid[pos*4]===6 ? 0 : 6;
+      const ids=new Uint8Array(w.memory.buffer,pack(),n*n);
+      const ptr=w.universe_wind_species_rect(u);
+      assert(ptr);
+      const rect=Array.from(new Uint32Array(w.memory.buffer,ptr,4));
+      for(let j=0;j<ids.length;j++)if(ids[j]!==grid[4*j])assert.fail("species at "+j);
+      pack();
+      assert.equal(w.universe_wind_species_rect(u),0);
+      return rect;
+    },
+    batch(i){
+      const t=performance.now();
+      for(let j=0;j<64;j++)pack();
+      if(i>=0)samples.push((performance.now()-t)*1000/64);
+    },
+    median(){return +samples.sort((a,b)=>a-b)[4].toFixed(2);},
+    close(){w.__wbg_universe_free(u,0);}
+  };
+}
+for(const n of [300,450])for(const scene of ["air","water","mixed"]){
+  const a=packProbe(scalarWind,n,scene),b=packProbe(release,n,scene);
+  try{
+    for(let i=0;i<64;i++)assert.deepEqual(b.edit(i),a.edit(i));
+    for(let i=-3;i<9;i++){
+      if(i%2){a.batch(i);b.batch(i);}
+      else {b.batch(i);a.batch(i);}
+    }
+    console.log("WIND_PACK_WASM",n,scene,"scalar/release us per pack",a.median(),b.median());
+  } finally {a.close();b.close();}
+}
+
 function world(w,n,scene) {
   const u=w.universe_new(n,n);
   w.universe_reset(u);
