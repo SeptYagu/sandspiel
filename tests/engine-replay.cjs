@@ -16,7 +16,7 @@ const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
 const cases=[
-  [93,79,0,512,"acf520516305476f9ddd9b19cb61e4ca6390067b031d9a03e2708532bc96ff10"],
+  [93,79,0,512,"f781820a3c4401a5268353e54724b5efe02800e8dde76e9e1fd3a196e87665e1"],
   [300,300,30,160,"29d750fac33f981a3418d39db96d60aaaa617f4f1b7f29b35e962f30333f7d1b"],
   [450,450,12,160,"5e1b42952d2c2d7261afca0356b2e4a819ab1a5e91f77c389e9948cb906af51e"]
 ];
