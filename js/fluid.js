@@ -23,6 +23,8 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { compileShaders } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
+import { pressurePrograms } from "./pressure-programs";
+import { pressureDomain } from "./pressure-domain.mjs";
 const memory = wasm.memory;
 const canvas = document.getElementById("fluid-canvas");
 
@@ -202,8 +204,11 @@ function startFluid({ universe, context=createFluidContext() }) {
       gl.attachShader(this.program, fragmentShader);
       gl.linkProgram(this.program);
 
-      if (!gl.getProgramParameter(this.program, gl.LINK_STATUS))
-        throw gl.getProgramInfoLog(this.program);
+      if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
+        const info=gl.getProgramInfoLog(this.program);
+        gl.deleteProgram(this.program);
+        throw Error(info);
+      }
 
       const uniformCount = gl.getProgramParameter(
         this.program,
@@ -237,7 +242,11 @@ function startFluid({ universe, context=createFluidContext() }) {
 
   const clearProgram = new GLProgram(baseVertexShader, clearShader);
   const displayProgram = new GLProgram(baseVertexShader, displayShader);
-  const velocityOutProgram = new GLProgram(baseVertexShader, velocityOutShader);
+  // Reference switch for same-browser differential replays.
+  const local = isWebGL2 && new URLSearchParams(location.search).get("wind")!=="reference"
+    ? pressurePrograms(gl,GLProgram) : null;
+  const domain = local && pressureDomain(texWidth,texHeight,config.PRESSURE_ITERATIONS);
+  const velocityOutProgram = local ? local.output : new GLProgram(baseVertexShader, velocityOutShader);
   const splatProgram = new GLProgram(baseVertexShader, splatShader);
   const advectionProgram = new GLProgram(
     baseVertexShader,
@@ -248,7 +257,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   const divergenceProgram = new GLProgram(baseVertexShader, divergenceShader);
   const curlProgram = new GLProgram(baseVertexShader, curlShader);
   const vorticityProgram = new GLProgram(baseVertexShader, vorticityShader);
-  const pressureProgram = new GLProgram(baseVertexShader, pressureShader);
+  const pressureProgram = local ? local.pressure : new GLProgram(baseVertexShader, pressureShader);
   const gradientSubtractProgram = new GLProgram(
     baseVertexShader,
     gradientSubtractShader
@@ -449,6 +458,7 @@ function startFluid({ universe, context=createFluidContext() }) {
   let calmReady = false;
   function reset() {
     readWind.discard();
+    if (domain) domain.reset();
     active = calmReady = uploadedSources = false;
     windGesture = null;
     // The write targets are overwritten in full before use. Clear burns
@@ -461,7 +471,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     present();
   }
 
-  const readWind = createWindReadback(gl, width, height, isWebGL2 && !isIOS);
+  const readWind = createWindReadback(gl,width,height,isWebGL2 && !isIOS,domain && domain.receive);
 
   function update(deferDisplay = false) {
     const dt = 1 / 60;
@@ -479,7 +489,8 @@ function startFluid({ universe, context=createFluidContext() }) {
       cellsData = new Uint8Array(memory.buffer, universe.cells(), width * height * 4);
     }
 
-    // resizeCanvas();
+    const received=readWind.take(winds);
+    const area=domain && domain.begin(sources ? burnsData : null,windGesture);
 
     gl.viewport(0, 0, texWidth, texHeight);
 
@@ -678,7 +689,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
     // gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
 
-    gl.uniform2f(
+    if (!local) gl.uniform2f(
       pressureProgram.uniforms.texelSize,
       1.0 / texWidth,
       1.0 / texHeight
@@ -687,11 +698,22 @@ function startFluid({ universe, context=createFluidContext() }) {
     pressureTexId = pressure.read[2];
     gl.uniform1i(pressureProgram.uniforms.uPressure, pressureTexId);
     gl.activeTexture(gl.TEXTURE0 + pressureTexId);
+    // Both targets are zero outside these bounds. The previous solution
+    // is included, and CLEAR above rewrites the other target in full.
+    // Only the pressure passes are clipped. Smoke and all other fields
+    // continue to evolve on the complete grid.
+    const clip=area && area.scissor;
+    if (clip) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(clip[0],clip[1],clip[2],clip[3]);
+    }
     for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
       gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
       blit(pressure.write[1]);
       pressure.swap();
     }
+
+    if (clip) gl.disable(gl.SCISSOR_TEST);
 
     // VELOCITY OUT
     // velocityRead
@@ -711,7 +733,7 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uTexture, velocity.read[2]);
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
-    if (readWind(winds) && !active) {
+    if ((readWind(winds,area) || received) && !active) {
       universe.confirm_calm_wind();
       calmReady = true;
       readWind.discard();

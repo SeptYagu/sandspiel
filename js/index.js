@@ -13,7 +13,9 @@ const frameStepper=makeFrameStepper(storedSpeed());
 function getSimulationSpeed(){return frameStepper.speed;}
 export function simulationRate(){return frameStepper.rate;}
 let cancelBatch=()=>{};
+let manualSteps=0;
 export function resetPlaybackClock(){
+  manualSteps=0;
   cancelBatch();
   frameStepper.reset();
 }
@@ -177,7 +179,7 @@ async function initialize() {
       }
       pending--;
       frameStepper.consume();
-      stepSimulation();
+      advanceSimulation();
       if (performance.now()>=deadline) break;
     }
   }
@@ -188,6 +190,7 @@ async function initialize() {
     deadline=performance.now()+14;
     if(!window.paused)fps.render();
     advance();
+    if (manualSteps) runManualStep();
     fluid.present();
     if (window.UI?.spotPoint && !window.UI.state.panMode &&
         (window.UI.spotRevision !== dataRevision || window.UI.spotPending) &&
@@ -211,7 +214,22 @@ initialize().catch(error => {
   recoverGraphics(false);
 });
 
+// Rapid clicks on a paused world must respect the same GPU dependency as
+// playback. Consume at most one waiting click per render and never carry a
+// request across reset, undo, resume, visibility change or context loss.
 function stepSimulation() {
+  if(!window.paused || document.hidden || recovering)return;
+  manualSteps++;
+  runManualStep();
+}
+
+function runManualStep() {
+  if (!fluid.ready()) return;
+  manualSteps--;
+  advanceSimulation();
+}
+
+function advanceSimulation() {
   universe.tick();
   markDataChanged();
   fluid.update(true);

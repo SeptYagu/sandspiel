@@ -4,7 +4,7 @@ const path = require("node:path");
 const source = readFileSync(path.join(__dirname,"../js/windReadback.js"),"utf8");
 const create = new Function(source.replace(/^export /m, "") + "\nreturn createWindReadback;")();
 const winds = new Uint8Array(16);
-function fixture(asynchronous = true) {
+function fixture(asynchronous = true, deliver) {
   const fences = new Set();
   const calls = [];
   const gl = {
@@ -38,8 +38,26 @@ function fixture(asynchronous = true) {
     deleteSync: f => {assert(fences.delete(f));calls.push(["deleteSync"]);},
     status: 7,
   };
-  return {gl,calls,fences,read:create(gl,2,2,asynchronous)};
+  return {gl,calls,fences,read:create(gl,2,2,asynchronous,deliver)};
 }
+const events=[];
+const split=fixture(true,(bytes,tag)=>events.push([bytes[0],tag]));
+split.read(winds,1);
+split.gl.status=split.gl.TIMEOUT_EXPIRED;
+assert.equal(split.read.take(winds),false);
+assert.deepEqual(events,[]);
+split.gl.status=split.gl.ALREADY_SIGNALED;
+assert.equal(split.read.take(winds),true);
+assert.equal(split.read.take(winds),false);
+split.read(winds,2);
+split.read.discard();
+split.read(winds,3);
+split.gl.status=split.gl.WAIT_FAILED;
+assert.equal(split.read.take(winds),false);
+split.read(winds,4);
+assert.deepEqual(events,[[19,1],[17,4]]);
+assert.equal(split.fences.size,0);
+
 const reset = fixture();
 assert.equal(reset.read(winds),false);
 reset.read.discard();
