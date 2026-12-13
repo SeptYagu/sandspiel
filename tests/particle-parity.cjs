@@ -1,4 +1,4 @@
-// Run only in release CI. The scalar module stays in the runner's temporary
+// Run only in release CI. Comparison modules stay in the runner's temporary
 // directory. Time just the simulation and hash full state outside each batch.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,6 +17,7 @@ function load(file) {
 
 const scalar = load(process.argv[2]);
 const release = load(process.argv[3]);
+const unfiltered = load(process.argv[4]);
 
 function world(w,n,scene) {
   const u=w.universe_new(n,n);
@@ -24,12 +25,25 @@ function world(w,n,scene) {
   w.universe_restore_simulation_ticks(u,112);
   w.universe_restore_simulation_random_state(u,16,0,224);
   w.universe_confirm_calm_wind(u);
+  const driven=scene==="gust" || scene==="storm";
+  function drive(){
+    // Invalidate the calm shortcut. Keep the same input on both paths.
+    const wind=new Uint8Array(w.memory.buffer,w.universe_winds(u),4*n*n);
+    for(let x=0;x<n;x++)for(let y=0;y<n;y++){
+      const i=4*(x*n+y);
+      const inside=scene==="storm" || (Math.abs(x-n/2)<12 && Math.abs(y-n/2)<12);
+      wind[i]=inside?48:128;
+      wind[i+1]=inside?183:126;
+      wind[i+2]=(x+y)%256;
+    }
+  }
+  if(driven)drive();
   const grid=new Uint8Array(w.memory.buffer,w.universe_cells(u),4*n*n);
   for(let x=0;x<n;x++)for(let y=0;y<n;y++){
     const i=4*(x*n+y);
     let kind=0;
     if(y===n-1)kind=1;
-    else if(scene==="water" && y>=n/2)kind=3;
+    else if((scene==="water" || driven) && y>=n/2)kind=3;
     else if(scene==="sand" && y>=n/2)kind=2;
     else if(scene==="ground" && y>=n/2)kind=y>=n*0.75 ? 13 : 22;
     else if(scene==="mixed" && y>=n/4)kind=[0,1,2,3,13,22][(x+5*y)%6];
@@ -59,7 +73,10 @@ function world(w,n,scene) {
         w.universe_push_undo(u);
         w.universe_paint(u,Math.floor(n/2),32*Math.floor(n/40),5,0);
       }
-      if(index===4)assert(w.universe_pop_undo(u));
+      if(index===4){
+        assert(w.universe_pop_undo(u));
+        if(driven)drive(); // Undo clears winds independently of particle state.
+      }
       const start=performance.now();
       for(let t=0;t<16;t++)w.universe_tick(u);
       if(index>=0)samples.push((performance.now()-start)*1000/16);
@@ -70,8 +87,9 @@ function world(w,n,scene) {
   };
 }
 
-for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed"]){
-  const a=world(scalar,n,scene), b=world(release,n,scene);
+for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed","gust","storm"]){
+  const driven=scene==="gust" || scene==="storm";
+  const a=world(driven?unfiltered:scalar,n,scene), b=world(release,n,scene);
   try {
     assert.equal(a.digest(),b.digest());
     for(let i=-2;i<9;i++){
@@ -79,7 +97,8 @@ for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mi
       else {a.batch(i);b.batch(i);}
       assert.equal(a.digest(),b.digest(),"particle divergence "+[n,scene,i]);
     }
-    console.log("PARTICLE_WASM",n,scene,"scalar/release us per tick",a.median(),b.median(),
+    console.log(driven?"WIND_MOTION_WASM":"PARTICLE_WASM",n,scene,
+      driven?"unfiltered/release us per tick":"scalar/release us per tick",a.median(),b.median(),
       "12 matching snapshots including edits and undo");
   } finally {a.close();b.close();}
 }

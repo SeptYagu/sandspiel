@@ -10,6 +10,8 @@ crate-type = ["cdylib", "rlib"]
 default = ["console_error_panic_hook"]
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
+# Isolate the wind movement prefilter from particle grouping in CI.
+unfiltered-wind = []
 
 [dependencies]
 cfg-if = "0.1.7"

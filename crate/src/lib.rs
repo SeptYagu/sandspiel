@@ -53,6 +53,16 @@ pub struct Wind {
     density: u8,
 }
 
+impl Wind {
+    // Gas and fire have the lowest threshold and need strictly more
+    // than five units on at least one axis. Pressure is read separately
+    // by the particle rules, even when this movement pass does nothing.
+    #[inline]
+    fn below_motion_threshold(self) -> bool {
+        (121..=131).contains(&self.dx) && (121..=131).contains(&self.dy)
+    }
+}
+
 #[wasm_bindgen]
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -607,8 +617,7 @@ impl Universe {
     pub fn confirm_calm_wind(&mut self) {
         // Even the lightest particle needs >5 units. Use the actual GPU
         // bytes, since RGBA8 quantization of still air can vary.
-        self.calm_gpu=self.winds.iter().all(|v|
-            v.dx.abs_diff(126)<=5 && v.dy.abs_diff(126)<=5);
+        self.calm_gpu = self.winds.iter().all(|wind| wind.below_motion_threshold());
     }
 
     // CPU weather affects particles directly. Only set_fluid injects
@@ -818,7 +827,7 @@ impl Universe {
         if LOCAL && self.calm_gpu {
             // Climate wind is added only to these three airborne materials.
             // Keep live reads and the original scan order for moving cells.
-            if self.climate.wind_x.iter().chain(&self.climate.wind_y).any(|&v|v!=0) {
+            if self.has_weather_wind() {
                 for x in 0..self.width {
                     for y in 0..self.height {
                         let cell=self.get_cell(x,y);
@@ -829,8 +838,10 @@ impl Universe {
                     }
                 }
             }
+        } else if LOCAL && SKIP && !cfg!(feature = "unfiltered-wind") {
+            self.apply_wind::<true, true>();
         } else {
-            self.apply_wind::<SKIP>();
+            self.apply_wind::<SKIP, false>();
         }
         self.generation = self.generation.wrapping_add(1);
         self.marks.clear();
@@ -860,15 +871,29 @@ impl Universe {
         }
     }
 
-    fn apply_wind<const SKIP:bool>(&mut self) {
+    fn has_weather_wind(&self) -> bool {
+        self.climate.wind_x.iter().chain(&self.climate.wind_y).any(|&v| v != 0)
+    }
+
+    fn apply_wind<const SKIP: bool, const FILTER: bool>(&mut self) {
+        let weather = FILTER && self.has_weather_wind();
         for x in 0..self.width {
             for y in 0..self.height {
-                let cell=self.get_cell(x,y);
-                if SKIP && matches!(cell.species,Species::Empty|Species::Wall|Species::Cloner|Species::Plant) {
+                let i = self.get_index(x, y);
+                if FILTER && self.winds[i].below_motion_threshold() {
+                    // Weather adds to the real (not necessarily 126) bytes.
+                    // Inspect the current cell: an earlier move can change it.
+                    if !weather || !matches!(self.cells[i].species,
+                        Species::Steam | Species::Cloud | Species::Gas) {
+                        continue;
+                    }
+                }
+                let cell = self.cells[i];
+                if SKIP && matches!(cell.species,
+                    Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
                     continue;
                 }
-                let wind=self.get_wind(x,y);
-                Universe::blow_wind(cell,wind,SandApi{universe:self,x,y});
+                Self::blow_wind(cell, self.winds[i], SandApi { universe: self, x, y });
             }
         }
     }

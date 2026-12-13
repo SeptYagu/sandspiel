@@ -231,11 +231,49 @@ mod tests {
     }
 
     #[test]
+    fn wind_filter_preserves_thresholds_and_weather_bias() {
+        use super::super::Species::*;
+        for dx in 0..=255u8 {
+            for dy in 0..=255u8 {
+                let wind = Wind { dx, dy, pressure: 255, density: 0 };
+                assert_eq!(wind.below_motion_threshold(),
+                    dx.abs_diff(126) <= 5 && dy.abs_diff(126) <= 5);
+            }
+        }
+        for kind in [Fire, Gas, Steam, Cloud, Water, Sand, Stone, Dust, Mite, Seed] {
+            for (cx, cy) in [(0, 0), (-7, 4), (6, -14), (22, 8)] {
+                for velocity in [0, 55, 95, 120, 121, 126, 128, 131, 132, 157, 197, 255] {
+                    let make = || {
+                        let mut u = Universe::new(7, 5);
+                        u.climate.wind_x.fill(cx);
+                        u.climate.wind_y.fill(cy);
+                        u.cells[17] = Cell { species: kind, ra: 110, rb: 0, clock: 0 };
+                        u.winds[17] = Wind { dx: 128, dy: velocity, pressure: 244, density: 0 };
+                        u
+                    };
+                    let (mut a, mut b) = (make(), make());
+                    a.apply_wind::<true, false>();
+                    b.apply_wind::<true, true>();
+                    assert_eq!(a.cells, b.cells, "{kind:?} at {velocity}, climate {cx},{cy}");
+                    assert_eq!(a.temperatures, b.temperatures);
+                    assert_eq!(a.birth, b.birth);
+                    if kind == Fire && cy == 0 {
+                        assert_eq!(b.cells[17].species == Fire, (121..=131).contains(&velocity));
+                    }
+                    if kind == Gas && cx == 6 && velocity == 126 {
+                        assert_eq!(b.cells[21].species, Gas);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn wind_moves_a_stale_particle_once_per_pass() {
         let mut u=Universe::new(8,1);
         u.winds.fill(Wind{dx:126,dy:246,pressure:0,density:0});
         u.cells[0]=Cell{species:Species::Sand,ra:110,rb:0,clock:1};
-        u.apply_wind::<true>();
+        u.apply_wind::<true, true>();
         assert_eq!(u.cells[1].species,Species::Sand);
         assert_eq!(u.cells.iter().filter(|c|c.species==Species::Sand).count(),1);
     }

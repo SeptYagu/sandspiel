@@ -114,7 +114,8 @@ jobs:
       - name: Check release WASM against scalar particle dispatch
         run: |
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-pkg" -- --features scalar-particles
-          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/unfiltered-pkg" -- --features unfiltered-wind
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm
       - name: Browser smoke test
         shell: bash
         run: |
