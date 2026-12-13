@@ -1,11 +1,15 @@
 import { createFluidContext, startFluid } from "./fluid";
 
-let solver, packet;
-function initialize(canvas) {
-  const {width,height}=canvas;
-  const context=createFluidContext(canvas);
+let context,solver,packet;
+function probe(canvas) {
+  context=createFluidContext(canvas);
   if(!context.isWebGL2)throw Error("Worker requires WebGL2");
   canvas.addEventListener("webglcontextlost",()=>self.postMessage({type:"lost"}));
+  self.postMessage({type:"ready"});
+}
+
+function initialize({width,height}) {
+  if(context.gl.isContextLost())throw Error("Worker lost WebGL2");
   const bytes=width*height*4;
   // Reuse the input grid for output only after texSubImage2D has consumed
   // it. Gradient subtraction reads the texture, never the input array.
@@ -14,6 +18,7 @@ function initialize(canvas) {
     width,height,cells,winds:cells,
     burns:()=>new Uint8Array(packet.buffer,bytes),
     source:()=>packet.source,
+    onRows(y,rows){packet.y=y;packet.rows=rows;},
     calm(){}
   };
   solver=startFluid({context,grids,asynchronous:false});
@@ -22,7 +27,8 @@ function initialize(canvas) {
 
 self.onmessage=({data})=>{
   switch(data.type) {
-    case "init": initialize(data.canvas);break;
+    case "probe": probe(data.canvas);break;
+    case "init": initialize(data);break;
     case "present": solver.present();break;
     case "reset": solver.reset();break;
     case "step": {
@@ -30,8 +36,8 @@ self.onmessage=({data})=>{
       solver.setWind(data.gesture);
       solver.update(true);
       packet=null;
-      const {generation,step,buffer}=data;
-      self.postMessage({type:"result",generation,step,buffer},[buffer]);
+      const {generation,step,buffer,y,rows,source}=data;
+      self.postMessage({type:"result",generation,step,buffer,y,rows,source},[buffer]);
       break;
     }
   }

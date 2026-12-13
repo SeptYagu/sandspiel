@@ -125,7 +125,7 @@ function recoverGraphics(lost) {
   showRecovery(lost);
 }
 async function initialize() {
-  const context=isBench ? null : prepareFluid();
+  const context=isBench ? null : await prepareFluid();
   let batch;
   if(!isBench) {
     for(const layer of [canvas,document.getElementById("fluid-canvas")]){

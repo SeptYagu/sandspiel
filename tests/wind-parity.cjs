@@ -110,7 +110,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           super(...args);
           this.addEventListener("message",({data})=>{
             if(data.type==="result" && window.metrics && data.generation===window.metrics.epoch)
-              window.metrics.issued++;
+              {
+                window.metrics.issued++;
+                window.metrics.readRows+=data.rows??u.height();
+              }
           });
         }
         postMessage(msg,...rest){
@@ -119,7 +122,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
       };
     });
-    await page.goto(url+"?size="+size+(threaded?"&wind=worker":reference?"&wind=reference":serial?"&wind=serial":""));
+    await page.goto(url+"?size="+size+(threaded?"":reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const worker=threaded && page.workers()[0];
     if(threaded){
@@ -172,12 +175,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         u.paint(n-2,2,7,s.Fire);
       }
       const m=window.metrics={
-        bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
+        readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
         copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
       };
       const gl=!threaded && document.querySelector("#fluid-canvas").getContext("webgl2");
-      if(scene==="recover" && !new URLSearchParams(location.search).has("wind")){
+      if(scene==="recover" && new URLSearchParams(location.search).get("wind")==="main"){
         const check=gl.clientWaitSync.bind(gl);
         gl.clientWaitSync=(...args)=>m.issued>=4 ? gl.WAIT_FAILED : check(...args);
       }
@@ -185,7 +188,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         // Force both the playback poll and the post-CPU poll to miss.
         // Never signal early: the real fence must still report success.
         const check=gl.clientWaitSync.bind(gl);
-        const candidate=!new URLSearchParams(location.search).has("wind");
+        const candidate=new URLSearchParams(location.search).get("wind")==="main";
         let last=-1,misses=0;
         gl.clientWaitSync=(...args)=>{
           if(last!==m.issued){last=m.issued;misses=2;}
@@ -244,7 +247,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       sample();
       if(threaded)return {
         state:{samples,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
-        active,steps,issued:m.issued,elapsed
+        active,steps,issued:m.issued,elapsed,readRows:m.readRows
       };
       const density=hash(window.readDensity(gl,n));
       if(gl.getParameter(gl.PACK_ROW_LENGTH)!==0)throw Error("leaked readback stride");
@@ -282,6 +285,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert.equal(result.state.samples.length,result.steps-1);
       assert.equal(result.issued,result.steps);
       assert(result.active>0);
+      if(scene!=="broad")assert(result.readRows<size*result.steps,"worker never read a partial field");
       assert.deepEqual(errors,[]);
       return result;
     }
@@ -370,7 +374,8 @@ module.exports=async (browser,url)=>{
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
       console.log("WIND_WORKER",size,scene,"main/worker ms",local.elapsed,concurrent.elapsed,
-        "matched",concurrent.state.samples.length,"wind and world checkpoints plus final smoke");
+        "matched",concurrent.state.samples.length,"wind and world checkpoints plus final smoke",
+        "rows read",concurrent.readRows,"of",size*concurrent.steps);
     }
     assert.equal(original.clipped,0);
     assert.equal(local.clipped%25,0);

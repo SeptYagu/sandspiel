@@ -7,9 +7,39 @@ const ios=/^(iPad|iPhone|iPod)( Simulator)?$/.test(navigator.platform) ||
   (navigator.userAgent.includes("Mac") && "ontouchend" in document);
 const layer=()=>document.getElementById("fluid-canvas");
 
-export function prepareFluid() {
-  if(mode==="worker" && !ios && window.Worker && layer().transferControlToOffscreen)return null;
+// Check GPU support before opening a world or migrating any drafts. Only
+// replace the visible canvas after both the driver and solver are ready.
+export async function prepareFluid() {
+  if((!mode || mode==="worker") && !ios && window.Worker &&
+     window.WebGL2RenderingContext && layer().transferControlToOffscreen) {
+    let worker;
+    try {
+      const canvas=layer().cloneNode(false);
+      const target=canvas.transferControlToOffscreen();
+      worker=new Worker(new URL("./wind.worker.js",import.meta.url));
+      await handshake(worker,{type:"probe",canvas:target},[target]);
+      return {worker,canvas};
+    } catch(error) {
+      worker?.terminate();
+      console.warn("Falling back to main-thread wind",error);
+    }
+  }
   return createFluidContext(layer());
+}
+
+function handshake(worker,data,transfer=[]) {
+  return new Promise((resolve,reject)=>{
+    const fail=()=>{clearTimeout(timer);reject(Error("Wind worker unavailable"));};
+    const timer=setTimeout(fail,6000);
+    worker.onerror=event=>{event.preventDefault();fail();};
+    worker.onmessageerror=fail;
+    worker.onmessage=event=>{
+      if(event.data.type!=="ready")return fail();
+      clearTimeout(timer);
+      resolve();
+    };
+    worker.postMessage(data,transfer);
+  });
 }
 
 function views(u) {
@@ -37,48 +67,30 @@ export function startFluid({universe,context=createFluidContext(layer())}) {
     asynchronous:context.isWebGL2 && !ios}));
 }
 
-// Transfer a detached canvas. A failed worker initialization cannot leave
-// the visible canvas unusable for the conventional WebGL fallback.
 export async function connectFluid(universe,context,wake,lost) {
-  if(context)return startFluid({universe,context});
-  let worker, timer, connected=false;
+  if(!context.worker)return startFluid({universe,context});
+  const {worker,canvas}=context;
   try {
     const grids=views(universe);
-    const canvas=layer().cloneNode(false);
-    canvas.width=grids.width;
-    canvas.height=grids.height;
-    const target=canvas.transferControlToOffscreen();
-    worker=new Worker(new URL("./wind.worker.js",import.meta.url));
     const pipe=windPipeline(grids,(data,transfer=[])=>worker.postMessage(data,transfer),wake);
-    await new Promise((resolve,reject)=>{
-      const fail=()=>{
-        if(!connected)reject(Error("Wind worker unavailable"));
-        else {
-          worker.terminate();
-          lost();
-        }
-      };
-      timer=setTimeout(fail,6000);
-      worker.onerror=event=>{event.preventDefault();fail();};
-      worker.onmessageerror=fail;
-      worker.onmessage=({data})=>{
-        if(data.type==="ready")resolve();
-        else if(data.type==="result") {
-          try {pipe.receive(data);} catch(error) {console.error(error);fail();}
-        } else fail();
-      };
-      worker.postMessage({type:"init",canvas:target},[target]);
-    });
+    await handshake(worker,{type:"init",width:grids.width,height:grids.height});
+    const fail=()=>{
+      worker.terminate();
+      lost();
+    };
+    worker.onerror=event=>{event.preventDefault();fail();};
+    worker.onmessageerror=fail;
+    worker.onmessage=({data})=>{
+      if(data.type!=="result")return fail();
+      try {pipe.receive(data);} catch(error) {console.error(error);fail();}
+    };
     canvas.dataset.wind="worker";
     layer().replaceWith(canvas);
-    connected=true;
     pipe.eventDriven=true;
     return withBrush(pipe);
   } catch(error) {
-    worker?.terminate();
+    worker.terminate();
     console.warn("Falling back to main-thread wind",error);
     return startFluid({universe});
-  } finally {
-    clearTimeout(timer);
   }
 }

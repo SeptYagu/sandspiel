@@ -3,25 +3,30 @@
 // arrive early wait here, never in WASM. No world memory leaves this thread.
 export function windPipeline(grids, send, wake) {
   const bytes=grids.width*grids.height*4;
-  const pool=[new ArrayBuffer(2*bytes),new ArrayBuffer(2*bytes)];
+  const stride=grids.width*4;
+  const pool=Array.from({length:2},()=>({buffer:new ArrayBuffer(2*bytes)}));
   let epoch=0, issued=0, applied=0;
   let held=null, gesture=null, active=false, calm=false, dirty=false;
 
-  function apply(buffer) {
+  function apply(packet) {
     // WASM can grow while the worker runs or while a result is held.
-    grids.winds().set(new Uint8Array(buffer,0,bytes));
-    pool.push(buffer);
+    const {buffer,y=0,rows=grids.height}=packet;
+    if(!Number.isInteger(y) || !Number.isInteger(rows) || y<0 || rows<1 || y+rows>grids.height)
+      throw Error("Invalid wind rows");
+    grids.winds().set(new Uint8Array(buffer,y*stride,rows*stride),y*stride);
+    pool.push(packet);
     applied++;
   }
 
-  function receive({generation,step,buffer}) {
+  function receive(packet) {
+    const {generation,step,buffer}=packet;
     if(generation!==epoch) {
-      pool.push(buffer);
+      pool.push(packet);
     } else {
       if(step!==applied+1 || step>issued || held || buffer.byteLength!==2*bytes)
         throw Error("Unexpected wind result");
-      if(step===issued)held=buffer;
-      else apply(buffer);
+      if(step===issued)held=packet;
+      else apply(packet);
     }
     wake();
   }
@@ -47,14 +52,18 @@ export function windPipeline(grids, send, wake) {
     }
     if(!active && calm)return;
     if(!pool.length || issued-applied>=2)throw Error("Wind queue full");
-    const buffer=pool.pop();
+    const {buffer,source:prior}=pool.pop();
     const cells=new Uint8Array(buffer,0,bytes);
     const burns=new Uint8Array(buffer,bytes);
     cells.set(grids.cells());
-    // A dense upload can follow a partial solve. Keep all unmodified
-    // burn bytes zero even when the worker reuses a different packet.
-    if(source)burns.set(grids.burns());
-    else burns.fill(0);
+    // Each of the two packets owns a different previous burn footprint.
+    // Replace the union of its old and new rows with current WASM data.
+    if(source || prior) {
+      const top=Math.min(source?.[1]??grids.height,prior?.[1]??grids.height);
+      const end=Math.max(source?.[3]??0,prior?.[3]??0);
+      if(source)burns.set(grids.burns().subarray(top*stride,end*stride),top*stride);
+      else burns.fill(0,top*stride,end*stride);
+    }
     send({type:"step",generation:epoch,step:++issued,buffer,
       source:source && Array.from(source),gesture},[buffer]);
     gesture=null;

@@ -66,6 +66,24 @@ answer(128);
 pipe.update();
 assert.equal(winds[0],128,"held reply discarded on undo");
 
+// Poison rows outside a partial result. They still contain an input
+// snapshot and must never overwrite the previously confirmed wind.
+source=[0,1,2,2];
+burns.fill(0);
+burns.fill(4,8);
+pipe.update();
+const sparse=sent.shift();
+assert.deepEqual([...new Uint8Array(sparse.buffer,16)],[...burns]);
+new Uint8Array(sparse.buffer,0,8).fill(255);
+new Uint8Array(sparse.buffer,8,8).fill(31);
+pipe.receive({...sparse,y:1,rows:1});
+source=[0,0,2,1];
+burns.fill(0);
+burns.fill(5,0,8);
+pipe.update();
+assert.deepEqual([...winds],[...Array(8).fill(128),...Array(8).fill(31)]);
+assert.deepEqual([...new Uint8Array(sent[0].buffer,16)],[...burns]);
+
 let ms=0, open=false, ticks=0, run=true;
 const stepper=makeFrameStepper(10);
 const batch=makePlaybackBatch(stepper,{now:()=>ms,running:()=>run,eventDriven:true,

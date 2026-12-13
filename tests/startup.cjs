@@ -28,11 +28,14 @@ module.exports=async function checkStartup(browser,url){
     await page.addInitScript(()=>{
       const get=HTMLCanvasElement.prototype.getContext;
       const mode=sessionStorage.getItem("graphics");
+      if(mode!=="worker")window.Worker=class {
+        constructor(){throw Error("Test: workers unavailable");}
+      };
       window.gpuCanvases=new Set();
       HTMLCanvasElement.prototype.getContext=function(name,...args){
         if(name.includes("webgl")){
           gpuCanvases.add(this);
-          if(mode==="off" || (mode && name==="webgl2"))return null;
+          if(mode==="off" || (mode && mode!=="worker" && name==="webgl2"))return null;
         }
         return get.call(this,name,...args);
       };
@@ -65,6 +68,25 @@ module.exports=async function checkStartup(browser,url){
     await page.locator(".ecology-button").click();
     await page.locator(".ecology-step").click();
     assert.equal(await page.evaluate(()=>u.simulation_ticks()),2);
+    await mode("worker");
+    await ready();
+    assert.equal(await page.locator("#fluid-canvas").getAttribute("data-wind"),"worker");
+    await page.locator(".ecology-button").click();
+    await page.locator(".ecology-step").click();
+    const ticks=await page.evaluate(()=>u.simulation_ticks());
+    // Trigger actual WebGL loss inside the dedicated worker.
+    await page.workers()[0].evaluate(()=>{
+      const original=WebGL2RenderingContext.prototype.drawElements;
+      WebGL2RenderingContext.prototype.drawElements=function(...args) {
+        WebGL2RenderingContext.prototype.drawElements=original;
+        this.getExtension("WEBGL_lose_context").loseContext();
+      };
+    });
+    await page.evaluate(()=>{
+      u.push_undo();
+      document.querySelector('[aria-label="Undo"]').click();
+    });
+    assert.equal((await backup()).ticks,ticks);
     assert.deepEqual(external,[]);
     console.log("STARTUP isolated hosting, two canvases, context loss, read-only exports and WebGL1 passed");
   } finally {await page.close();}

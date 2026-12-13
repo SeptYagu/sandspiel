@@ -1,11 +1,23 @@
 const assert = require("node:assert/strict");
 
 module.exports = async (browser,url)=>{
-  for (const size of [300,450]) {
+  for (const threaded of [false,true]) for (const size of [300,450]) {
     const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
     try {
       await page.addInitScript(()=>{
         window.work={draws:0,uploads:0,reads:0};
+        if(window.Worker)window.Worker=class extends Worker{
+          constructor(...args){
+            super(...args);
+            this.addEventListener("message",({data})=>{
+              if(data.type==="result" && data.generation===work.epoch)work.reads++;
+            });
+          }
+          postMessage(msg,...others){
+            if(msg.type==="step")work.epoch=msg.generation;
+            super.postMessage(msg,...others);
+          }
+        };
         for(const type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]) {
           if(!type) continue;
           for(const [method,key] of [["drawElements","draws"],["texSubImage2D","uploads"],["readPixels","reads"]]) {
@@ -20,8 +32,26 @@ module.exports = async (browser,url)=>{
           }
         }
       });
-      await page.goto(url+"?size="+size);
+      await page.goto(url+"?size="+size+(threaded?"":"&wind=main"));
       await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
+      const worker=threaded && page.workers()[0];
+      assert.equal(await page.locator("#fluid-canvas").getAttribute("data-wind"),threaded?"worker":null);
+      if(threaded)await worker.evaluate(()=>{
+        self.stats={draws:0,uploads:0};
+        const proto=WebGL2RenderingContext.prototype;
+        for(const [name,key] of [["drawElements","draws"],["texSubImage2D","uploads"]]){
+          const original=proto[name];
+          proto[name]=function(...args){
+            stats[key]++;
+            return original.apply(this,args);
+          };
+        }
+      });
+      async function counts(){
+        const main=await page.evaluate(()=>({...work}));
+        if(threaded)Object.assign(main,await worker.evaluate(()=>self.stats));
+        return main;
+      }
       const speed=page.locator(".ecology-speed");
       await page.evaluate(()=>{
         UI.pause();
@@ -66,7 +96,7 @@ module.exports = async (browser,url)=>{
         if(label){
           assert(report.draws>0 && report.draws<=n+1,"missing or duplicate sand uploads");
           if(label==="calm-1")assert.match(report.counter,/^FPS:\d+$/);
-          console.log("FRAME_TIMING",size,label,JSON.stringify(report));
+          console.log("FRAME_TIMING",size,label,threaded?"worker":"main",JSON.stringify(report));
         }
         return report.ms;
       }
@@ -82,7 +112,7 @@ module.exports = async (browser,url)=>{
             weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()};
         });
       await run(8);
-      const warm=await page.evaluate(()=>({...work}));
+      const warm=await counts();
       assert(warm.draws>0 && warm.uploads>0 && warm.reads>0);
       let reference;
       for(const rate of [1,5,10]){
@@ -100,7 +130,7 @@ module.exports = async (browser,url)=>{
         assert(result.stats[25]>0);
         if(reference) assert.deepEqual(result,reference);
         else reference=result;
-        assert.deepEqual(await page.evaluate(()=>window.work),warm,"calm solver did GPU work");
+        assert.deepEqual(await counts(),warm,"calm solver did GPU work");
         console.log("FAST_FORWARD",size,rate,ms,"ms for 128 ticks; matching world, no idle GPU calls");
       }
       await page.locator(".ecology-step").click();
@@ -124,13 +154,13 @@ module.exports = async (browser,url)=>{
         else driven=state;
         console.log("FAST_ACTIVE",size,rate,ms,"ms for 16 ticks; matching world");
       }
-      const fire=await page.evaluate(()=>({...work}));
+      const fire=await counts();
       assert(fire.reads>warm.reads && fire.uploads>warm.uploads && fire.draws>warm.draws);
       await page.locator('[aria-label="Undo"]').click();
       await run(8);
-      const calm=await page.evaluate(()=>({...work}));
+      const calm=await counts();
       await run(10);
-      assert.deepEqual(await page.evaluate(()=>window.work),calm);
+      assert.deepEqual(await counts(),calm);
       await page.locator('[data-species="Wind"]').click();
       const box=await page.locator("#sand-canvas").boundingBox();
       await page.evaluate(()=>{ window.stopAt=Infinity; UI.play(); });
