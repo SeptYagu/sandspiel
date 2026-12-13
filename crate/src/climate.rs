@@ -129,7 +129,16 @@ fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
         40.. => 96,
         25.. => 512,
         15.. if soil => 768,
-        15.. => 1024,
+        15.. => {
+            #[cfg(test)]
+            {
+                static COOL:std::sync::OnceLock<i32>=std::sync::OnceLock::new();
+                *COOL.get_or_init(||std::env::var("COOL_INTERVAL").ok()
+                    .and_then(|v|v.parse().ok()).unwrap_or(1024))
+            }
+            #[cfg(not(test))]
+            {1024}
+        },
         _ => 2048,
     };
     let energy=if temp>=60 {100} else {6+94*i32::from(light)/100};
