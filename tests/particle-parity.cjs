@@ -19,13 +19,15 @@ const scalar = load(process.argv[2]);
 const release = load(process.argv[3]);
 const unfiltered = load(process.argv[4]);
 const scalarWind = load(process.argv[5]);
+const scalarThermal = load(process.argv[6]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
 function world(w,n,scene) {
   const u=w.universe_new(n,n);
   w.universe_reset(u);
-  w.universe_restore_simulation_ticks(u,112);
+  // Cross the winter boundary during the phase-change replay.
+  w.universe_restore_simulation_ticks(u,scene==="phase-edge" ? 30*9600-4800-96 : 112);
   w.universe_restore_simulation_random_state(u,16,0,224);
   w.universe_confirm_calm_wind(u);
   const driven=windCases.includes(scene);
@@ -43,10 +45,24 @@ function world(w,n,scene) {
   }
   if(driven)drive();
   const grid=new Uint8Array(w.memory.buffer,w.universe_cells(u),4*n*n);
+  const temps=new Int16Array(w.memory.buffer,w.universe_temperatures(u),n*n);
   for(let x=0;x<n;x++)for(let y=0;y<n;y++){
     const i=4*(x*n+y);
     let kind=0;
-    if(scene==="fire"){
+    if(scene==="phase-edge"){
+      // Cold water, ice, ordinary and humid vapor, lava and a boiling
+      // pocket on both sides of an eight- or sixteen-cell boundary.
+      const row=y%32;
+      if(x%13===0 && [0,7,8,15,16,31].includes(row)){
+        const k=[0,7,8,15,16,31].indexOf(row);
+        kind=[3,9,20,20,8,3][k];
+        temps[i/4]=[-2,2,85,85,700,100][k];
+      } else if(y>n-8)kind=13;
+    } else if(scene==="gradient"){
+      // Vary nearly every bond. A failed shortcut must remain cheap.
+      kind=13;
+      temps[i/4]=((127*x+559*y+3*x*y)%1501)-100;
+    } else if(scene==="fire"){
       // The native fire benchmark has roughly seven eighths empty sky.
       const surface=n-Math.floor(n/8)-1;
       if(y>surface)kind=7;
@@ -66,7 +82,8 @@ function world(w,n,scene) {
     else if(scene==="mixed" && y>=n/4)kind=[0,1,2,3,13,22][(x+5*y)%6];
     grid[i]=kind;
     grid[i+1]=kind===22 ? 8 : kind===7 ? 0 : kind>1 ? 110 : 0;
-    grid[i+2]=kind===22 ? 4 : kind===7 ? 90 : 0;
+    grid[i+2]=kind===22 ? 4 : kind===7 ? 90 :
+      scene==="phase-edge" && kind===20 && y%32===15 ? 128 : 0;
   }
   if(scene==="fire")w.universe_initialize_temperatures(u);
   function digest(){
@@ -109,6 +126,10 @@ for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mi
   const driven=windCases.includes(scene);
   compare(driven?unfiltered:scalar,n,scene,driven?"WIND_MOTION_WASM":"PARTICLE_WASM");
   if(driven)compare(scalarWind,n,scene,"WIND_SPANS_WASM");
+}
+
+for(const n of [300,450])for(const scene of ["empty","water","mixed","fire","ground","phase-edge","gradient"]){
+  compare(scalarThermal,n,scene,"THERMAL_WASM");
 }
 
 function compare(reference,n,scene,label){

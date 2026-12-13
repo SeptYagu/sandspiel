@@ -116,12 +116,13 @@ jobs:
           find dist -type f -name '*.map' -delete
           # Retire old service workers instead of caching stale HTML.
           printf '%s\n' "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim().then(()=>self.registration.unregister())));" > dist/service-worker.js
-      - name: Check release WASM against scalar particle dispatch
+      - name: Check release WASM against scalar particles, wind and heat
         run: |
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-pkg" -- --features scalar-particles
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/unfiltered-pkg" -- --features unfiltered-wind
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-wind-pkg" -- --features scalar-wind
-          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-thermal-pkg" -- --features scalar-thermal
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm
       - name: Browser smoke test
         shell: bash
         run: |

@@ -14,6 +14,8 @@ scalar-particles = []
 unfiltered-wind = []
 # Retain velocity filtering but visit each sky cell individually in CI.
 scalar-wind = []
+# Retain column traversal but disable thermal grouping for exact replay.
+scalar-thermal = []
 
 [dependencies]
 cfg-if = "0.1.7"
