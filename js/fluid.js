@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 "use strict";
-import { compileShaders, windProjection } from "./fluidShaders";
+import { compileShaders, windProjection, smokeCurl, pressureInputs } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
@@ -435,6 +435,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split");
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
+  const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
+  const smokePair=pairPasses && smokeCurl(gl,GLProgram,density,curl,ext.supportLinearFiltering);
+  const pressurePair=pairPasses && pressureInputs(gl,GLProgram,pressure,divergence);
   const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
     readWind.discard();
@@ -557,28 +560,28 @@ function startFluid({ grids, context, asynchronous, mode }) {
     // velocityRead
     // densityRead ->
     // densityWrite
+    // A brush changes velocity after smoke advection. A local solve also
+    // uses a different scissor for curl. Only pair identical footprints.
+    const withCurl=!!smokePair && !gesture && !work;
+    const smokeProgram=withCurl ? smokePair.program : advectionProgram;
+    if(withCurl){
+      smokeProgram.bind();
+      gl.uniform2f(smokeProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+      gl.uniform1f(smokeProgram.uniforms.dt,dt);
+    }
 
     var texUnit = 0;
     gl.activeTexture(gl.TEXTURE0 + texUnit);
     gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(advectionProgram.uniforms.uWind, texUnit++);
-
+    gl.uniform1i(smokeProgram.uniforms.uWind, texUnit++);
     gl.activeTexture(gl.TEXTURE0 + texUnit);
     gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(advectionProgram.uniforms.uVelocity, texUnit++);
-
+    gl.uniform1i(smokeProgram.uniforms.uVelocity, texUnit++);
     gl.activeTexture(gl.TEXTURE0 + texUnit);
     gl.bindTexture(gl.TEXTURE_2D, density.read[0]);
-    gl.uniform1i(advectionProgram.uniforms.uSource, texUnit++);
-
-    // gl.uniform1i(advectionProgram.uniforms.uWind, burns[2]);
-    // gl.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read[2]);
-    // gl.uniform1i(advectionProgram.uniforms.uSource, density.read[2]);
-    gl.uniform1f(
-      advectionProgram.uniforms.dissipation,
-      config.DENSITY_DISSIPATION
-    );
-    blit(density.write[1]);
+    gl.uniform1i(smokeProgram.uniforms.uSource, texUnit++);
+    gl.uniform1f(smokeProgram.uniforms.dissipation,config.DENSITY_DISSIPATION);
+    blit(withCurl ? smokePair.targets.get(density.write[0]) : density.write[1]);
     density.swap();
 
     // Splat
@@ -595,35 +598,27 @@ function startFluid({ grids, context, asynchronous, mode }) {
     if (waiting) {
       staged = { source:source && source.slice(), gesture };
     } else {
-      solve(area,received);
+      solve(area,received,withCurl);
     }
     needsDisplay = true;
     if (!deferDisplay) present();
   }
 
-  function solve(area,received) {
+  function solve(area,received,withCurl=false) {
     const clip=area && area.scissor;
     const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
     const work=partial && area.work;
     gl.viewport(0,0,texWidth,texHeight);
     if (work) limitTo(work);
 
-    // CURL
-    // velocityRead -> curl
-    curlProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(curlProgram.uniforms.uVelocity, texUnit++);
-
-    gl.uniform2f(
-      curlProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-    // gl.uniform1i(curlProgram.uniforms.uVelocity, velocity.read[2]);
-    blit(curl[1]);
+    if(!withCurl){
+      curlProgram.bind();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+      gl.uniform1i(curlProgram.uniforms.uVelocity,0);
+      gl.uniform2f(curlProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+      blit(curl[1]);
+    }
 
     // VORTICITY
     // velocityRead
@@ -654,41 +649,27 @@ function startFluid({ grids, context, asynchronous, mode }) {
     blit(velocity.write[1]);
     velocity.swap();
 
-    // DIVERGENCE
-    // velocityRead ->
-    // divergence
-    divergenceProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(divergenceProgram.uniforms.uVelocity, texUnit++);
-
-    gl.uniform2f(
-      divergenceProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-    // gl.uniform1i(divergenceProgram.uniforms.uVelocity, velocity.read[2]);
-    blit(divergence[1]);
-
-    // CLEAR
-    // burns
-    // pressureRead->
-    // pressureWrite
-    clearProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(clearProgram.uniforms.uWind, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-    gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
-
-    gl.uniform1f(clearProgram.uniforms.value, config.PRESSURE_DISSIPATION);
-    blit(pressure.write[1]);
+    // Divergence and decayed pressure read independent textures over
+    // the same work area. Keep both R16F writes before Jacobi packing.
+    const div=pressurePair ? pressurePair.program : divergenceProgram;
+    div.bind();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+    gl.uniform1i(div.uniforms.uVelocity,0);
+    gl.uniform2f(div.uniforms.texelSize,1/texWidth,1/texHeight);
+    if(!pressurePair){
+      blit(divergence[1]);
+      clearProgram.bind();
+    }
+    const clear=pressurePair ? div : clearProgram;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,burns[0]);
+    gl.uniform1i(clear.uniforms.uWind,1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+    gl.uniform1i(clear.uniforms.uTexture,2);
+    gl.uniform1f(clear.uniforms.value,config.PRESSURE_DISSIPATION);
+    blit(pressurePair ? pressurePair.targets.get(pressure.write[0]) : pressure.write[1]);
     pressure.swap();
 
     // The unpacked result replaces exactly the same plane as 25 swaps.

@@ -143,7 +143,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         const scissor=p.scissor, enable=p.enable, disable=p.disable;
         p.scissor=function(x,y,w,h){
           probe.rect=[x,y,w,h];
@@ -170,6 +170,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         };
         p.useProgram=function(program){
           if(!programs.has(program))programs.set(program,{
+            paired:this.getFragDataLocation(program,"pairedResult")===1,
             advect:!!this.getUniformLocation(program,"uSource"),
             projection:!!this.getUniformLocation(program,"uCells"),
             combined:!!this.getUniformLocation(program,"uProbe"),
@@ -195,6 +196,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             probe.projections++;
             probe.finalVelocity=probe.current;
             if(active.combined)probe.combined++;
+          }
+          if(active?.paired){
+            if(active.advect)probe.smokePairs++;
+            else probe.inputPairs++;
           }
           if(active?.pack)probe.packs++;
           if(active?.dual)probe.dual++;
@@ -400,13 +405,20 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
         let image=2166136261;
         for(const byte of rgba)image=Math.imul(image^byte,16777619);
-        return {compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
+        return {smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.compact,threaded!=="worker-rgba");
       if(scene==="brush")assert(density.tinted,"missing colored wind stroke");
       result.image=density.image;
+      const unpaired=threaded==="worker-unpaired";
+      assert.equal(density.inputPairs,unpaired?0:result.steps,"pressure input pair count");
+      if(unpaired)assert.equal(density.smokePairs,0);
+      else if(scene==="broad")assert.equal(density.smokePairs,result.steps);
+      else if(scene==="brush")assert(density.smokePairs>0 && density.smokePairs<result.steps);
+      result.savedPasses=density.smokePairs+density.inputPairs;
       assert.equal(density.draws,25*result.steps);
       assert.equal(density.projections,result.steps);
       assert.equal(density.combined,threaded==="worker-separate"?0:result.steps);
@@ -512,6 +524,15 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
   } finally {await page.close();}
 }
 
+async function checkPairs(browser,url,size,scene,paired){
+  const base=await trial(browser,url,size,false,scene,false,"worker-unpaired");
+  assert.deepEqual(base.state,paired.state,"paired wind passes changed simulation");
+  for(const key of ["pressure","velocity","image","readPixels"])
+    assert.equal(base[key],paired[key],"paired wind mismatch "+key);
+  console.log("WIND_PAIRS",size,scene,"separate/paired ms",base.elapsed,paired.elapsed,
+    "draws saved",paired.savedPasses,"steps",paired.steps);
+}
+
 function checkSmoke(size,scene,rgba,compact){
   assert.deepEqual(compact.state,rgba.state,"smoke or world changed");
   assert.equal(compact.velocity,rgba.velocity);
@@ -523,6 +544,7 @@ function checkSmoke(size,scene,rgba,compact){
 
 module.exports=async (browser,url)=>{
   const brush=await trial(browser,url,300,false,"brush",false,true);
+  await checkPairs(browser,url,300,"brush",brush);
   checkSmoke(300,"brush",await trial(browser,url,300,false,"brush",false,"worker-rgba"),brush);
   for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"],[300,"recover"],[300,"delayed"]]){
     const original=await trial(browser,url,size,true,scene);
@@ -565,6 +587,7 @@ module.exports=async (browser,url)=>{
       }
       const rgba=await trial(browser,url,size,false,scene,false,"worker-rgba");
       checkSmoke(size,scene,rgba,concurrent);
+      await checkPairs(browser,url,size,scene,concurrent);
       const separate=await trial(browser,url,size,false,scene,false,"worker-separate");
       assert.deepEqual(separate.state,concurrent.state,"combined wind output changed world");
       assert.equal(separate.pressure,concurrent.pressure);

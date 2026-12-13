@@ -76,9 +76,9 @@ function compileShaders(gl,compactSmoke=false) {
 
 export { compileShaders };
 
-// Use exactly the legacy gradient math and varying coordinates. Convert
-// just the WebGL1 interface to GLSL ES 3, leaving the fallback untouched.
-export function windProjection(gl,Program,velocity,output){
+// Share the existing textures. A failed program or either incomplete
+// orientation disables this pair without affecting the other passes.
+function pairedTargets(gl,Program,swap,output,source,swapFirst=false){
   const shaders=[],targets=new Map();
   function compile(type,body){
     const shader=gl.createShader(type);
@@ -90,23 +90,61 @@ export function windProjection(gl,Program,velocity,output){
   }
   try{
     // Both ping-pong orientations must work, including after a brush splat.
-    for(const [texture] of [velocity.read,velocity.write]){
+    for(const [texture] of [swap.read,swap.write]){
       const fbo=gl.createFramebuffer();
-      if(!fbo)throw Error("No projection target");
+      if(!fbo)throw Error("No paired target");
       targets.set(texture,fbo);
       gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,output[0],0);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,texture,0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,swapFirst?texture:output[0],0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,swapFirst?output[0]:texture,0);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
       if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
         throw Error("Mixed wind outputs unavailable");
     }
     const vertex=compile(gl.VERTEX_SHADER,baseVertex
       .replace(/\battribute\b/g,"layout(location=0) in").replace(/\bvarying\b/g,"out"));
+    const fragment=compile(gl.FRAGMENT_SHADER,source);
+    return {program:new Program(vertex,fragment),targets};
+  }catch(error){
+    for(const fbo of targets.values())gl.deleteFramebuffer(fbo);
+    console.warn("Using separate wind passes",error);
+    return null;
+  }finally{
+    for(const shader of shaders)gl.deleteShader(shader);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+}
+
+// Use the same expressions and interpolated coordinates as the individual
+// programs. Only remove declarations shared between both fragment stages.
+function pairedSource(first,second){
+  const stage=(src,name)=>src.replace(/\bvarying\b/g,"in").replace(/\btexture2D\b/g,"texture")
+    .replace(/\bgl_FragColor\b/g,name+"Result").replace(/\bmain\b/g,name+"Pass");
+  const extra=second.replace(/varying\s+vec2\s+vUv\s*;/g,"")
+    .replace(/uniform\s+sampler2D\s+uVelocity\s*;/g,"");
+  return `
+    layout(location=0) out highp vec4 firstResult;
+    layout(location=1) out highp vec4 pairedResult;
+    ${stage(first,"first")}
+    ${stage(extra,"paired")}
+    void main(){firstPass();pairedPass();}`;
+}
+
+export function smokeCurl(gl,Program,density,curl,linear){
+  const smoke=linear?advectionShaderString:advectionManualFilteringShaderString;
+  return pairedTargets(gl,Program,density,curl,pairedSource(smoke,curlShaderString),true);
+}
+
+export function pressureInputs(gl,Program,pressure,divergence){
+  return pairedTargets(gl,Program,pressure,divergence,
+    pairedSource(divergenceShaderString,clearShaderString));
+}
+
+export function windProjection(gl,Program,velocity,output){
     const gradient=gradientSubtractShaderString
       .replace(/\bvarying\b/g,"in").replace(/\btexture2D\b/g,"texture")
       .replace(/\bgl_FragColor\b/g,"nextVelocity").replace(/\bmain\b/g,"projectVelocity");
-    const fragment=compile(gl.FRAGMENT_SHADER,`
+    const pair=pairedTargets(gl,Program,velocity,output,`
       layout(location=0) out highp vec4 windBytes;
       layout(location=1) out highp vec4 nextVelocity;
       uniform bool uProbe;
@@ -132,17 +170,10 @@ export function windProjection(gl,Program,velocity,output){
         }
         projectVelocity();
       }`);
-    const program=new Program(vertex,fragment);
+    if(!pair)return null;
+    const {program}=pair;
     program.bind();
     gl.uniform1i(program.uniforms.uRawPressure,1);
     gl.uniform1i(program.uniforms.uRawVelocity,2);
-    return {program,targets};
-  }catch(error){
-    for(const fbo of targets.values())gl.deleteFramebuffer(fbo);
-    console.warn("Using separate wind output and projection",error);
-    return null;
-  }finally{
-    for(const shader of shaders)gl.deleteShader(shader);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-  }
+    return pair;
 }
