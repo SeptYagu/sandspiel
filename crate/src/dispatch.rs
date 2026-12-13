@@ -38,6 +38,14 @@ fn blocks_water(kind: Species) -> bool {
     matches!(kind, Wall | Sand | Water | Ice | Stone | Soil)
 }
 
+// Below and both banks must block every move. Each bank may be a
+// different solid material. Reject gaps and mixed spans conservatively.
+#[inline]
+fn enclosed_span<const N:usize>(bank:&[Cell])->bool {
+    let kind=bank[0].species;
+    blocks_water(kind) && blocks_water(bank[N].species) && uniform::<N>(bank,kind,false)
+}
+
 impl Universe {
     #[inline]
     fn enclosed_water(&self, x: i32, y: usize, i: usize) -> bool {
@@ -214,7 +222,10 @@ impl Universe {
         // Standing water can only take a two-cell step via an empty first
         // cell. Any momentum or pore counter requires the original update.
         let scalar = cfg!(feature = "scalar-settled");
-        if cells[end].species != kind { return false; }
+        let banks=kind==Water && !scalar && !cfg!(feature="scalar-banks");
+        if banks {
+            if !blocks_water(cells[end].species) {return false;}
+        } else if cells[end].species != kind { return false; }
         let left = &cells[start-h..=end-h];
         let right = &cells[start+h..=end+h];
         if scalar {
@@ -226,7 +237,12 @@ impl Universe {
             }
         } else {
             // Reject a broken lower diagonal before loading three spans.
-            if left[N].species != kind || right[N].species != kind
+            if banks {
+                if !uniform::<N>(group,Water,true)
+                    || !enclosed_span::<N>(left) || !enclosed_span::<N>(right) {
+                    return false;
+                }
+            } else if left[N].species != kind || right[N].species != kind
                 || !uniform::<N>(group, kind, kind == Water)
                 || !uniform::<N>(left, kind, false)
                 || !uniform::<N>(right, kind, false)
@@ -235,11 +251,8 @@ impl Universe {
             }
             if self.marks.unmarked(start, end) {
                 // Nothing in the span can move or observe another draw.
-                // Keep the original sampler (including every rejection),
-                // without interleaving clock writes or testing each mark.
-                let mut rng = self.rng.clone();
-                for _ in 0..N { rng.direction_sample(); }
-                self.rng = rng;
+                // No direction is observed. Preserve every rejection.
+                self.rng.discard_directions::<N>();
                 if kind == Sand {
                     let clock = self.generation.wrapping_add(1);
                     for cell in &mut self.cells[start..end] { cell.clock = clock; }
@@ -447,6 +460,40 @@ mod tests {
             assert_eq!(base.marks.bits,fast.marks.bits);
         }
         assert_eq!(fast.cells[121].species,Species::Water);
+    }
+
+    #[test]
+    fn water_banks_preserve_marks_and_reject_each_hole() {
+        use super::super::Species::*;
+        for bank in [Wall,Stone,Ice,Sand,Soil,Water] {
+            let make=|| {
+                let mut u=Universe::new(3,17);
+                u.cells.fill(Cell{species:bank,ra:3,rb:4,clock:0});
+                for i in 17..33 {u.cells[i]=Cell{species:Water,ra:91,rb:0,clock:0};}
+                for i in 34..51 {u.cells[i].species=Wall;}
+                u.generation=255;
+                u.marks.write(21);
+                u
+            };
+            let (mut slow,mut fast)=(make(),make());
+            slow.particles::<true,true,0>(1);
+            fast.particles::<true,true,16>(1);
+            assert_eq!(slow.cells,fast.cells);
+            assert_eq!(slow.simulation_random_state(),fast.simulation_random_state());
+            assert_eq!(slow.marks.bits,fast.marks.bits);
+            let mut u=make();
+            if !cfg!(any(feature="scalar-banks",feature="scalar-settled")) {
+                assert!(u.settled::<16>(1,0,17));
+            }
+            for i in (0..17).chain(33..51) {
+                let before=u.cells[i];
+                for kind in [Empty,Fungus,Organic,Steam,Oil] {
+                    u.cells[i].species=kind;
+                    assert!(!u.settled::<16>(1,0,17));
+                }
+                u.cells[i]=before;
+            }
+        }
     }
 
     #[test]

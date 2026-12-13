@@ -19,6 +19,8 @@ scalar-transfers = []
 scalar-fall = []
 # Keep the vertical fall shortcut but use generic mineral contacts in CI.
 scalar-minerals = []
+scalar-draws = []
+scalar-banks = []
 # Isolate the wind movement prefilter from particle grouping in CI.
 unfiltered-wind = []
 # Retain velocity filtering but visit each sky cell individually in CI.
@@ -30,7 +32,8 @@ scalar-thermal = []
 cfg-if = "0.1.7"
 wasm-bindgen = "0.2"
 js-sys = "0.3.19"
-rand = "0.8.3"
+# The grouped discarded-direction sampler mirrors this release.
+rand = "=0.8.8"
 rand_xoshiro = "0.6.0"
 
 # The `console_error_panic_hook` crate provides better debugging of panics by

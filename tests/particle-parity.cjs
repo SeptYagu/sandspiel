@@ -25,6 +25,8 @@ const scalarEnclosed = load(process.argv[8]);
 const scalarTransfers = load(process.argv[9]);
 const scalarFall = load(process.argv[10]);
 const scalarMinerals = load(process.argv[11]);
+const scalarDraws = load(process.argv[12]);
+const scalarBanks = load(process.argv[13]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
@@ -54,7 +56,9 @@ function world(w,n,scene) {
   for(let x=0;x<n;x++)for(let y=0;y<n;y++){
     const i=4*(x*n+y);
     let kind=0;
-    if(scene==="channels"){
+    if(scene==="shallow"){
+      kind=y===n-1 ? 1 : y>=n-10 ? 3 : 0;
+    } else if(scene==="channels"){
       // Water trapped between walls and alternating stone banks. Remove
       // part of the bank during the normal edit and undo replay.
       kind=y===n-1 ? 1 : x%4===0 ? 1 : x%4===2 ? 13 : 3;
@@ -165,6 +169,11 @@ for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mi
 for(const n of [300,450])for(const scene of ["falling","shower","mixed","seams","ground","water","sand"]){
   compare(scalarFall,n,scene,"FALL_WASM");
   compare(scalarMinerals,n,scene,"MINERAL_WASM");
+}
+
+for(const n of [300,450])for(const scene of ["water","channels","shallow","strata","sand","mixed","falling","seams"]){
+  compare(scalarDraws,n,scene,"DRAWS_WASM");
+  compare(scalarBanks,n,scene,"BANKS_WASM");
 }
 
 for(const n of [300,450])for(const scene of ["water","channels","falling","seams","mixed"]){
