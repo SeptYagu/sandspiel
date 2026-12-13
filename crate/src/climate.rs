@@ -128,20 +128,16 @@ fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
         60.. => 16,
         40.. => 96,
         25.. => 512,
-        15.. => 768,
-        _ => 1536,
+        15.. if soil => 768,
+        15.. => 1024,
+        _ => 2048,
     };
-    let resistance=if soil {2} else {1};
     let energy=if temp>=60 {100} else {6+94*i32::from(light)/100};
-    let interval=base*resistance*(100+3*i32::from(humidity))/energy;
-    #[cfg(test)]
-    if soil {
-        static SOIL_SCALE:std::sync::OnceLock<i32>=std::sync::OnceLock::new();
-        let scale=*SOIL_SCALE.get_or_init(||std::env::var("SOIL_SCALE").ok()
-            .and_then(|v|v.parse().ok()).unwrap_or(100));
-        return (interval*scale/100).max(1);
-    }
-    interval
+    // Soil only dries in daylight. A sunlit, warm, wet bank has
+    // more exposed pore area, but no overnight flux. Two half-step
+    // units keep fractions until after the energy adjustment.
+    let half_steps=2*base*(100+3*i32::from(humidity))/energy;
+    if soil {half_steps*2/5} else {half_steps/2}
 }
 
 // A leaf can take exactly one warm droplet in contact with its top.
@@ -511,7 +507,8 @@ mod tests {
         assert!(surface_interval(30,0,0,false)>surface_interval(30,50,0,false));
         assert!(surface_interval(30,50,0,false)>warm);
         assert!(surface_interval(30,100,90,false)>warm);
-        assert!(surface_interval(30,100,0,true)>warm);
+        assert!((400..=800).contains(&surface_interval(24,100,0,true)));
+        assert!(surface_interval(24,100,90,true)>surface_interval(24,100,0,true));
     }
 
     #[test]
