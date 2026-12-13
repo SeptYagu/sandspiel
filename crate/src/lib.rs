@@ -825,14 +825,22 @@ impl Universe {
     }
 
     fn tick_engine<const SKIP:bool,const FAST:bool,const LOCAL:bool,const SPAN:usize>(&mut self) {
-        // Only set_fluid writes the injection field. Clear the contiguous
-        // span between the first and last possible writes before reusing it.
+        // Only set_fluid writes the injection field. For thin sources far
+        // apart, avoid clearing the untouched gaps between successive rows.
         if let Some([left, top, right, bottom]) = self.fluid_source.take() {
             if FAST {
                 let stride = self.height as usize;
                 let begin = top as usize * stride + left as usize;
                 let end = (bottom as usize - 1) * stride + right as usize;
-                self.burns[begin..end].fill(Wind{dx:0,dy:0,pressure:0,density:0});
+                let zero = Wind { dx:0, dy:0, pressure:0, density:0 };
+                let cols = (right - left) as usize;
+                if bottom - top >= 4 && cols <= stride / 4 {
+                    for row in self.burns[begin..end].chunks_mut(stride) {
+                        row[..cols].fill(zero);
+                    }
+                } else {
+                    self.burns[begin..end].fill(zero);
+                }
             }
         }
         self.marks.clear();
@@ -1061,6 +1069,13 @@ mod reset_tests {
         u.tick();
         assert!(u.burns.iter().all(|&b| b == zero));
         assert!(!u.has_fluid_source());
+        // Narrow bounds at the last column with a short final slice.
+        for x in [0, 7, 20, 30] {
+            write(&mut u, x, 15);
+            write(&mut u, x, 16);
+        }
+        u.tick();
+        assert!(u.burns.iter().all(|&b| b == zero));
         write(&mut u, 30, 16);
         u.tick();
         assert_eq!(u.burns.last(), Some(&zero));

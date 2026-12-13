@@ -4,13 +4,13 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
 const origin="https://sandspiel.yagu1.us.ci/";
-async function trial(browser,size,mode,sha,wall){
+async function trial(browser,size,mode,sha,wall,speed){
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
   try{
-    await page.addInitScript(()=>{
-      localStorage.setItem("sandspiel-simulation-speed","10");
+    await page.addInitScript(rate=>{
+      localStorage.setItem("sandspiel-simulation-speed",String(rate));
       localStorage.setItem("sandspiel-language","en");
-    });
+    },speed);
     await page.goto(origin+"?size="+size+"&profile=60&wind="+mode+(wall?"&batch=wall":""));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && UI.state.deviceProfile &&
       window.u.width()===n,size);
@@ -63,12 +63,12 @@ async function trial(browser,size,mode,sha,wall){
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
-    assert.equal(algorithms.shifted,mode!=="worker-aligned");
+    assert.equal(algorithms.shifted,mode==="worker-staggered" || mode==="worker");
     const event=page.waitForEvent("download");
     await btn.click();
     const report=JSON.parse(fs.readFileSync(await (await event).path(),"utf8"));
     assert.equal(report.buildCommit,sha);
-    assert.equal(report.speed,10);
+    assert.equal(report.speed,speed);
     assert(report.workerRoundTrip.count>0 && report.elapsedMs>=60000);
     const checks=await page.evaluate(()=>window.checks);
     assert(checks.length);
@@ -77,7 +77,9 @@ async function trial(browser,size,mode,sha,wall){
 }
 async function main(){
   const sha=process.argv[2];
-  const batch=process.argv[3]==="batch";
+  const batch=process.argv[3]==="batch",burns=process.argv[3]==="burns";
+  const speed=Number(process.argv[4]??10);
+  assert([5,10].includes(speed));
   assert.match(sha,/^[a-f0-9]{40}$/);
   const browser=await chromium.launch({channel:"msedge",headless:true});
   try{
@@ -86,17 +88,17 @@ async function main(){
       const gl=document.createElement("canvas").getContext("webgl2");
       return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
     });
-    console.log(JSON.stringify({sha,gpu,version:browser.version()}));
+    console.log(JSON.stringify({sha,gpu,version:browser.version(),speed}));
     assert(!/swiftshader|llvmpipe|software|basic render/i.test(gpu));
     await probe.close();
     for(const size of [300,450]){
       const baseline=[];
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
-        const modes=batch?["wall","wait"]:["worker-aligned",shifted];
+        const modes=batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();
         for(const mode of modes){
-          const {report:r,checks}=await trial(browser,size,batch?"worker-aligned":mode,sha,mode==="wall");
+          const {report:r,checks}=await trial(browser,size,batch?"worker-aligned":mode,sha,mode==="wall",speed);
           checks.forEach((check,i)=>{
             if(baseline[i])assert.deepEqual(check,baseline[i]);
             else baseline.push(check);

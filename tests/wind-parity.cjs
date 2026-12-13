@@ -144,6 +144,17 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const programs=new Map();
         let active;
         self.probe={staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        const upload=p.texSubImage2D;
+        probe.burnPixels=probe.burnUploads=0;
+        p.texSubImage2D=function(...args){
+          const [, , , ,w,h, , ,data]=args;
+          if(data?.byteOffset===this.drawingBufferWidth*this.drawingBufferHeight*4){
+            probe.burnPixels+=w*h;
+            probe.burnUploads++;
+            if(!probe.burnTexture)probe.burnTexture=this.getParameter(this.TEXTURE_BINDING_2D);
+          }
+          return upload.apply(this,args);
+        };
         const scissor=p.scissor, enable=p.enable, disable=p.disable;
         p.scissor=function(x,y,w,h){
           probe.rect=[x,y,w,h];
@@ -408,7 +419,18 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
         let image=2166136261;
         for(const byte of rgba)image=Math.imul(image^byte,16777619);
-        return {staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+        // Read the actual texture once after timing, including pixels
+        // outside the last upload where stale injection could survive.
+        const burnFbo=gl.createFramebuffer();
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,burnFbo);
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,probe.burnTexture,0);
+        gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+        let burnHash=2166136261;
+        for(const byte of rgba)burnHash=Math.imul(burnHash^byte,16777619);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
+        gl.deleteFramebuffer(burnFbo);
+        return {burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -416,6 +438,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert.equal(density.compact,threaded!=="worker-rgba");
       if(scene==="brush")assert(density.tinted,"missing colored wind stroke");
       result.image=density.image;
+      assert(density.burnUploads>0);
+      result.burnHash=density.burnHash;
+      result.burnPixels=density.burnPixels;
+      result.burnUploads=density.burnUploads;
       const unpaired=threaded==="worker-unpaired";
       assert.equal(density.inputPairs,unpaired?0:result.steps,"pressure input pair count");
       if(unpaired)assert.equal(density.smokePairs,0);
@@ -564,6 +590,15 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const wide=await trial(browser,url,size,false,scene,false,"worker-wide-burns");
+      assert.deepEqual(wide.state,concurrent.state,"source bounds changed world or smoke");
+      for(const key of ["velocity","pressure","image","burnHash","burnUploads"])
+        assert.equal(wide[key],concurrent[key],"source bounds changed "+key);
+      // Opposite corners can require every pixel of the source texture.
+      assert(concurrent.burnPixels<=wide.burnPixels);
+      if(scene!=="broad")assert(concurrent.burnPixels<wide.burnPixels,"no reduction in source uploads");
+      console.log("WIND_BURNS",size,scene,"wide/narrow pixels",wide.burnPixels,concurrent.burnPixels,
+        "ms",wide.elapsed,concurrent.elapsed,"uploads",concurrent.burnUploads);
       const shifted=await trial(browser,url,size,false,scene,false,"worker-staggered");
       assert.deepEqual(shifted.state,concurrent.state,"shifted tiles changed world or smoke");
       for(const key of ["velocity","pressure","image","readPixels"])

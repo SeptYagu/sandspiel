@@ -24,6 +24,7 @@ import { compileShaders, windProjection, smokeCurl, pressureInputs } from "./flu
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
+import { sourceBox } from "./wind-pipeline.mjs";
 import { pressureDomain } from "./pressure-domain.mjs";
 
 let fluidColor = [1, 1, 0.8];
@@ -416,7 +417,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
   })();
 
   let needsDisplay = false;
-  let uploadedSources = false;
+  let uploadedSources = null;
+  const cropBurns=isWebGL2 && grids.onRows && mode!=="worker-wide-burns";
 
 
   let winds;
@@ -443,7 +445,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
     readWind.discard();
     staged = null;
     if (domain) domain.reset();
-    active = calmReady = uploadedSources = false;
+    active = calmReady = false;
+    uploadedSources = null;
     windGesture = null;
     // The write targets are overwritten in full before use. Clear burns
     // too, since advection can sample the previous injection texture.
@@ -541,19 +544,17 @@ function startFluid({ grids, context, asynchronous, mode }) {
     blit(velocity.write[1]);
     velocity.swap();
 
-    if (work) {
-      gl.disable(gl.SCISSOR_TEST);
-      // Use the WASM stride directly without allocating a cropped copy.
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width);
-    }
-    // The union includes old sources, even when they just went out.
-    // Only gradient subtraction reads cells. Smoke still runs everywhere.
+    if (work) gl.disable(gl.SCISSOR_TEST);
+    // Worker packets own immutable bounds. The GPU saw the previous step,
+    // not necessarily the previous contents of this particular CPU buffer.
+    const burnBox=cropBurns ? sourceBox(source,uploadedSources) : work;
+    if(work || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width);
     if (sources || uploadedSources) {
-      upload(burns[0],grids.burns(),work);
-      uploadedSources = sources;
+      upload(burns[0],grids.burns(),burnBox);
+      uploadedSources = cropBurns ? source : sources;
     }
     upload(cells[0],grids.cells(),work);
-    if (work) gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+    if(work || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
 
     // ADVECTION
     // burns

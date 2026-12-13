@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
-import {windPipeline} from "../js/wind-pipeline.mjs";
+import {windPipeline,sourceBox,copySources} from "../js/wind-pipeline.mjs";
 import {makeFrameStepper,makePlaybackBatch} from "../js/simulation-speed.mjs";
+
+// Alternate reusable packets, moving, shrinking and extinguishing a
+// thin source. Check every byte, including the row gaps and the last cell.
+assert.equal(sourceBox(null,null),null);
+assert.deepEqual(sourceBox([14,4,16,12],[13,2,15,7]),[13,2,3,10]);
+for(const narrow of [true,false])for(const offset of [0,1,8]){
+  const width=32,height=19,bytes=width*height*4;
+  const input=new Uint8Array(new ArrayBuffer(bytes+offset),offset);
+  const slots=[0,1].map(()=>({target:new Uint8Array(bytes),prior:null}));
+  for(let i=0;i<200;i++){
+    const slot=slots[i%2];
+    const x=i%11===0?0:28+i%3;
+    const source=i%7===0?null:[x,i%5,x+2,height];
+    input.fill(0);
+    if(source)for(let row=source[1];row<height;row++){
+      input.fill(i+1,4*(row*width+x),4*(row*width+x+2));
+    }
+    const box=sourceBox(source,slot.prior);
+    if(box)copySources(slot.target,source && input,width,box,narrow);
+    assert.deepEqual(slot.target,input);
+    slot.prior=source;
+  }
+}
 
 const sent=[];
 let winds=new Uint8Array(16), source=[0,0,2,2], calm=0;

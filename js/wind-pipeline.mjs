@@ -1,7 +1,35 @@
+// World y runs along texture x. Inputs use exclusive upper bounds.
+// A reused target needs both its previous footprint and the new one.
+export function sourceBox(current,previous) {
+  if(!current && !previous)return null;
+  const a=current || previous,b=previous || current;
+  const x=Math.min(a[0],b[0]), y=Math.min(a[1],b[1]);
+  return [x,y,Math.max(a[2],b[2])-x,Math.max(a[3],b[3])-y];
+}
+
+// Use 32-bit copies for thin strips without allocating a view per row.
+// Keep native bulk copies for broad sources and short runs.
+export function copySources(target,source,width,box,narrow) {
+  const [x,y,cols,rows]=box;
+  const start=y*width+(narrow?x:0);
+  const end=narrow ? start+(rows-1)*width+cols : (y+rows)*width;
+  if(narrow && rows>=4 && cols<=width/8 && !(target.byteOffset%4) && (!source || !(source.byteOffset%4))){
+    const out=new Uint32Array(target.buffer,target.byteOffset,target.byteLength/4);
+    const input=source && new Uint32Array(source.buffer,source.byteOffset,source.byteLength/4);
+    for(let left=start;left<end;left+=width){
+      const right=left+cols;
+      if(input){
+        for(let i=left;i<right;i++)out[i]=input[i];
+      } else out.fill(0,left,right);
+    }
+  } else if(source)target.set(source.subarray(4*start,4*end),4*start);
+  else target.fill(0,4*start,4*end);
+}
+
 // Only the worker waits for readPixels. CPU step k+1 uses the wind from
 // solve k-1, exactly as in the WebGL2 pixel pack buffer path. Results that
 // arrive early wait here, never in WASM. No world memory leaves this thread.
-export function windPipeline(grids, send, wake) {
+export function windPipeline(grids, send, wake, narrow=true) {
   const bytes=grids.width*grids.height*4;
   const stride=grids.width*4;
   const pool=Array.from({length:2},()=>({buffer:new ArrayBuffer(2*bytes)}));
@@ -69,12 +97,9 @@ export function windPipeline(grids, send, wake) {
     const burns=new Uint8Array(buffer,bytes);
     cells.set(grids.cells());
     // Each of the two packets owns a different previous burn footprint.
-    // Replace the union of its old and new rows with current WASM data.
+    // Replace the union of its old and new bounds with current WASM data.
     if(source || prior) {
-      const top=Math.min(source?.[1]??grids.height,prior?.[1]??grids.height);
-      const end=Math.max(source?.[3]??0,prior?.[3]??0);
-      if(source)burns.set(grids.burns().subarray(top*stride,end*stride),top*stride);
-      else burns.fill(0,top*stride,end*stride);
+      copySources(burns,source && grids.burns(),grids.width,sourceBox(source,prior),narrow);
     }
     send({type:"step",generation:epoch,step:++issued,buffer,
       source:source && Array.from(source),gesture},[buffer]);
