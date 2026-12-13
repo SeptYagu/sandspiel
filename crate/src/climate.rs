@@ -5,6 +5,11 @@ use rand::Rng;
 
 // Distinguish cool evaporated moisture from the existing hot steam.
 pub const HUMID_VAPOR: u8 = 128;
+// Cloud rb stores age in climate steps. The high bit distinguishes fine
+// condensate from a ready-made brush cloud or a low, trapped droplet.
+pub(super) const MIST:u8=128;
+pub(super) const DRIZZLE_AGE:u8=20;
+pub(super) const SHOWER_AGE:u8=112;
 pub const DAY_TICKS:u32=9600;
 pub const DAYS_PER_SEASON:u32=10;
 pub const SEASONS_PER_YEAR:u32=4;
@@ -198,14 +203,22 @@ pub fn step(u: &mut Universe) {
                         Species::Wall | Species::Stone | Species::Soil |
                         Species::Sand | Species::Ice);
                     if *t <= dew && (y < h/3 || trapped) {
+                        // Only delay warm condensate with more than one
+                        // weather interval of open descent. Check once at
+                        // condensation, not on every subsequent cloud step.
+                        let fall=super::weather::INTERVAL as usize;
+                        let high=*t>0 && !trapped && h-y>fall &&
+                            u.cells[i+1..=i+fall].iter().all(|c| matches!(c.species,
+                                Species::Empty|Species::Gas|Species::Steam|Species::Cloud));
                         u.cells[i].species = Species::Cloud;
-                        u.cells[i].rb = 0;
+                        u.cells[i].rb = if high {MIST} else {0};
                     }
                 },
                 Species::Steam => {},
                 Species::Cloud => {
-                    let age = u.cells[i].rb.saturating_add(1);
-                    u.cells[i].rb = age;
+                    let mist=u.cells[i].rb&MIST!=0 && u.temperatures[i]>0;
+                    let age=((u.cells[i].rb & !MIST)+1).min(MIST-1);
+                    u.cells[i].rb = if mist {MIST|age} else {age};
                     // A big cloud rains sooner than a lone wisp: droplets grow
                     // by collecting neighbours, so density is the trigger.
                     let mut packed = 0u16;
@@ -218,7 +231,10 @@ pub fn step(u: &mut Universe) {
                     // A cloud releases existing water, never creates it. The
                     // same droplet becomes snow when the cloud is at or below
                     // freezing; ice still counts as the same conserved unit.
-                    if age >= threshold && (y+1 == h || u.cells[i+1].species != Species::Cloud) {
+                    // Thick clouds coalesce directly. Sparse high droplets
+                    // wait for the regional weather pass to start a shower.
+                    if (!mist || packed>=2) && age >= threshold &&
+                        (y+1 == h || u.cells[i+1].species != Species::Cloud) {
                         let freezing=u.temperatures[i]<=0;
                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
                         u.cells[i].rb = 0;
@@ -391,6 +407,45 @@ mod tests {
         assert!(ambient_at_time(99,100,winter)<ambient_at_time(99,100,spring));
         assert!(water_target(99,100,winter)<=0,"winter water was kept above freezing");
         assert!(water_target(99,100,summer)>water_target(99,100,winter)+10);
+    }
+
+    #[test]
+    fn thin_high_cloud_waits_and_releases_only_mature_local_drops() {
+        let mut u=Universe::new(256,180);
+        u.temperatures.fill(8);
+        for x in [1,3,5,200] {
+            let i=x*180;
+            u.cells[i]=Cell{species:Species::Steam,ra:110,rb:HUMID_VAPOR,clock:0};
+        }
+        step(&mut u);
+        assert_eq!(u.cells[180].rb,MIST);
+        for _ in 0..DRIZZLE_AGE {step(&mut u);}
+        assert_eq!(count(&u,Species::Cloud),4);
+        u.cells[180].rb=MIST|SHOWER_AGE;
+        u.cells[5*180].rb=MIST|1;
+        super::super::weather::step(&mut u);
+        step(&mut u);
+        for x in [1,3] {assert_eq!(u.cells[x*180].species,Species::Water);}
+        for x in [5,200] {assert_eq!(u.cells[x*180].species,Species::Cloud);}
+        assert_eq!(u.climate.precipitation,2);
+        assert_eq!(u.ecology_stats()[25],4);
+    }
+
+    #[test]
+    fn fine_cloud_freezes_and_low_condensation_keeps_its_old_timing() {
+        let mut u=Universe::new(2,180);
+        u.temperatures.fill(8);
+        u.cells[0]=Cell{species:Species::Cloud,ra:110,rb:MIST|DRIZZLE_AGE,clock:0};
+        u.temperatures[0]=-1;
+        u.cells[180]=Cell{species:Species::Steam,ra:110,rb:HUMID_VAPOR,clock:0};
+        u.cells[214]=cell(Species::Stone);
+        step(&mut u);
+        assert_eq!(u.cells[0].species,Species::Ice);
+        assert_eq!(u.cells[180].species,Species::Cloud);
+        assert_eq!(u.cells[180].rb,0);
+        for _ in 0..DRIZZLE_AGE {step(&mut u);}
+        assert_eq!(u.cells[180].species,Species::Water);
+        assert_eq!(u.ecology_stats()[25],2);
     }
 
     #[test]
@@ -586,6 +641,7 @@ mod tests {
             let mut air=0;
             let mut shower=false;
             let (mut visible,mut streak,mut longest_visible,mut peak_drops)=(0,0,0,0);
+            let (mut dry,mut longest_dry)=(0,0);
             let window=super::super::weather::INTERVAL;
             for tick in (8..=DAY_TICKS).step_by(8) {
                 for _ in 0..8 { u.tick(); }
@@ -604,7 +660,8 @@ mod tests {
                     column[..h as usize-16].iter().filter(|c| c.species==Species::Water).count()
                 ).sum::<usize>();
                 peak_drops=peak_drops.max(aloft);
-                if aloft>0 {visible+=1;streak+=1;} else {streak=0;}
+                if aloft>0 {visible+=1;streak+=1;dry=0;} else {streak=0;dry+=1;}
+                longest_dry=longest_dry.max(dry);
                 longest_visible=longest_visible.max(streak);
                 air=stats[20]+stats[21];
                 peak=peak.max(air);
@@ -616,9 +673,10 @@ mod tests {
             }
             // Only standing/falling water, vapor and cloud in this fixture.
             let evap=rain+air;
-            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak} visible={visible} streak={longest_visible} peak_drops={peak_drops}");
+            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak} visible={visible} streak={longest_visible} peak_drops={peak_drops} dry={longest_dry} end_air={air}");
             if w>=300 {
-                assert!(evap<w as u32 && visible>0 && visible<750 && longest_visible<335);
+                assert!(evap<w as u32 && visible>0 && visible<600 && longest_visible<300);
+                assert!(rain>=evap/3 && longest_dry>=120 && wet<40);
             }
             assert!(rain>0 && evap<=3*w as u32 && peak<2*w as u32);
             assert!(wet<=90 && longest>=8);

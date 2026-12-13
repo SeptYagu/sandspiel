@@ -156,6 +156,8 @@ pub(super) struct Scratch {
     cloud:Vec<u32>,
     mean_temp:Vec<i32>,
     air_heat:Vec<i32>,
+    mist:Vec<usize>,
+    showers:Vec<bool>,
 }
 
 /// Recompute the coarse field. One pass over the grid every `INTERVAL` ticks.
@@ -166,7 +168,16 @@ pub fn step(u: &mut Universe) {
     let (bw, bh) = (u.climate.blocks_w, u.climate.blocks_h);
     if bw == 0 || bh == 0 { return; }
 
-    let Scratch{vapor,cloud,mean_temp,air_heat}=&mut u.weather_work;
+    use super::climate::{MIST,DRIZZLE_AGE,SHOWER_AGE};
+    // A shower spans eight weather blocks per axis. Rebuild from cell
+    // ages each pass so restoring a world needs no extra transient state.
+    const REGION:usize=8*BLOCK;
+    let rows=h.div_ceil(REGION);
+    let region=|i:usize| (i/h/REGION)*rows+(i%h)/REGION;
+    let Scratch{vapor,cloud,mean_temp,air_heat,mist,showers}=&mut u.weather_work;
+    mist.clear();
+    showers.resize(w.div_ceil(REGION)*rows,false);
+    showers.fill(false);
     air_heat.resize(bw*bh,0);
     air_heat.fill(0);
     vapor.resize(bw*bh,0);
@@ -197,7 +208,14 @@ pub fn step(u: &mut Universe) {
             }
             match c.species {
                 Species::Steam if c.rb == super::climate::HUMID_VAPOR => { vapor[b] += 1; air[b] += 1; }
-                Species::Cloud => { cloud[b] += 1; air[b] += 1; }
+                Species::Cloud => {
+                    cloud[b] += 1;
+                    air[b] += 1;
+                    if c.rb>=MIST+DRIZZLE_AGE && u.temperatures[i]>0 {
+                        mist.push(i);
+                        if c.rb>=MIST+SHOWER_AGE {showers[region(i)]=true;}
+                    }
+                }
                 Species::Empty | Species::Gas => { air[b] += 1; }
                 _ => {}
             }
@@ -207,6 +225,11 @@ pub fn step(u: &mut Universe) {
             }
         }
         mean_temp[bx]+=surface.unwrap_or(20);
+    }
+    // Clear just the fine-droplet flag. The climate pass checks the
+    // cloud base and converts each released unit exactly once.
+    for &i in mist.iter() {
+        if showers[region(i)] {u.cells[i].rb &= !MIST;}
     }
     // Horizontal land/sea contrast stays separate from vertical air heat.
     for (bx,t) in mean_temp.iter_mut().enumerate() {
