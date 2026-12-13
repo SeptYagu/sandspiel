@@ -278,7 +278,7 @@ mod tests {
                 if tick==40 {u.reset();}
                 if tick==48 {assert!(u.pop_undo());u.confirm_calm_wind();}
             }
-            a.tick_engine::<true,true,false>();
+            a.tick_engine::<true,true,false,0>();
             b.tick();
             assert_eq!(a.cells,b.cells,"cell drift at {tick}");
             assert_eq!(a.temperatures,b.temperatures);
@@ -286,6 +286,52 @@ mod tests {
             assert_eq!(a.weather_checkpoint(),b.weather_checkpoint());
             assert_eq!(a.simulation_random_state(),b.simulation_random_state());
             assert_eq!(a.burns,b.burns);
+        }
+    }
+
+    #[test]
+    fn live_groups_match_scalar_after_crossings_freeze_undo_and_clock_wrap() {
+        for kind in [Species::Sand, Species::Water, Species::Soil, Species::Stone] {
+            let world = || {
+                let mut u = Universe::new(13, 99);
+                u.cells.fill(Cell { species: kind, ra: 110,
+                    rb: if kind == Species::Soil { 2 } else { 0 }, clock: 0 });
+                u.winds.fill(Wind { dx: 128, dy: 128, pressure: 0, density: 0 });
+                u.confirm_calm_wind();
+                u.restore_simulation_ticks(127);
+                u.restore_simulation_random_state(16, 0, 254);
+                u
+            };
+            let (mut reference, mut short, mut long) = (world(), world(), world());
+            for t in 0..136 {
+                for u in [&mut reference, &mut short, &mut long] {
+                    match t {
+                        1 => {
+                            u.push_undo();
+                            for y in [15, 32, 63, 96] { u.paint(6, y, 1, Species::Empty); }
+                            u.paint(3, 48, 1, Species::Fungus);
+                            u.paint(3, 47, 1, Species::Water);
+                            u.temperatures[3*99+47] = -20;
+                        }
+                        19 => { u.winds(); prime_comparison(u); }
+                        36 => { assert!(u.pop_undo()); }
+                        48 => { u.paint(6, 16, 3, Species::Fire); }
+                        80 => { u.paint(5, 31, 3, Species::Water); }
+                        _ => {}
+                    }
+                }
+                reference.tick_engine::<true,true,true,0>();
+                short.tick_engine::<true,true,true,16>();
+                long.tick_engine::<true,true,true,32>();
+                for u in [&short, &long] {
+                    assert_eq!(reference.cells,u.cells,"{kind:?} at step {t}");
+                    assert_eq!(reference.temperatures,u.temperatures);
+                    assert_eq!(reference.simulation_random_state(),u.simulation_random_state());
+                    assert_eq!(reference.birth,u.birth);
+                    assert_eq!(reference.burns,u.burns);
+                    assert_eq!(reference.weather_checkpoint(),u.weather_checkpoint());
+                }
+            }
         }
     }
 
@@ -319,27 +365,34 @@ mod tests {
     #[test]
     #[ignore]
     fn perf_inert_dispatch_comparison() {
-        compare::<false,true,true>("PERF03");
-        compare::<true,false,true>("HEAT_AND_SOURCES");
-        compare::<true,true,false>("ECO_WORK");
+        compare::<false,true,true,0>("PERF03");
+        compare::<true,false,true,0>("HEAT_AND_SOURCES");
+        compare::<true,true,false,0>("ECO_WORK");
+        compare::<true,true,true,16>("SPAN16");
+        compare::<true,true,true,32>("SPAN32");
     }
 
-    fn compare<const SKIP:bool,const FAST:bool,const LOCAL:bool>(label:&str) {
+    // Isolate each change against its own reference. SPAN=0 keeps both
+    // sides of the earlier benchmarks on scalar particle dispatch.
+    fn compare<const SKIP:bool,const FAST:bool,const LOCAL:bool,const SPAN:usize>(label:&str) {
         let (mut baseline_sum,mut candidate_sum)=(0.0,0.0);
         for size in [300,450] {
             for (a,b) in bench_worlds(size).into_iter().zip(bench_worlds(size)) {
                 let (mut previous,mut candidate)=(a.universe,b.universe);
-                if !LOCAL && a.name!="fire" {
+                if (!LOCAL || SPAN!=0) && a.name!="fire" {
                     previous.confirm_calm_wind();
                     candidate.confirm_calm_wind();
                 }
-                for _ in 0..48 {previous.tick_engine::<SKIP,FAST,LOCAL>();candidate.tick_dispatch::<true>();}
+                for _ in 0..48 {
+                    previous.tick_engine::<SKIP,FAST,LOCAL,0>();
+                    candidate.tick_engine::<true,true,true,SPAN>();
+                }
                 check_load(a.name, &previous);
                 check_load(b.name, &candidate);
                 let (mut base,mut next)=(Vec::new(),Vec::new());
                 for i in 0..100 {
-                    let mut old=||{let start=Instant::now();previous.tick_engine::<SKIP,FAST,LOCAL>();base.push(start.elapsed())};
-                    let mut new=||{let start=Instant::now();candidate.tick_dispatch::<true>();next.push(start.elapsed())};
+                    let mut old=||{let start=Instant::now();previous.tick_engine::<SKIP,FAST,LOCAL,0>();base.push(start.elapsed())};
+                    let mut new=||{let start=Instant::now();candidate.tick_engine::<true,true,true,SPAN>();next.push(start.elapsed())};
                     if i%2==0 {old();new();} else {new();old();}
                 }
                 check_load(a.name, &previous);

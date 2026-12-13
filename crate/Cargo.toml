@@ -8,6 +8,8 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = ["console_error_panic_hook"]
+# Build a separate comparison module for the cloud-only WASM replay.
+scalar-particles = []
 
 [dependencies]
 cfg-if = "0.1.7"

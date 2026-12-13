@@ -111,6 +111,10 @@ jobs:
           find dist -type f -name '*.map' -delete
           # Retire old service workers instead of caching stale HTML.
           printf '%s\n' "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim().then(()=>self.registration.unregister())));" > dist/service-worker.js
+      - name: Check release WASM against scalar particle dispatch
+        run: |
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-pkg" -- --features scalar-particles
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm
       - name: Browser smoke test
         shell: bash
         run: |

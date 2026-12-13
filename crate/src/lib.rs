@@ -788,10 +788,10 @@ impl Universe {
     }
 
     fn tick_dispatch<const SKIP: bool>(&mut self) {
-        self.tick_engine::<SKIP,true,true>();
+        self.tick_engine::<SKIP,true,true,{dispatch::SPAN}>();
     }
 
-    fn tick_engine<const SKIP:bool,const FAST:bool,const LOCAL:bool>(&mut self) {
+    fn tick_engine<const SKIP:bool,const FAST:bool,const LOCAL:bool,const SPAN:usize>(&mut self) {
         // A nonempty source grid is consumed only by the GPU. No particle
         // reads it, so clear it in one pass, and only when written last tick.
         if FAST && self.fluid_source {
@@ -825,27 +825,7 @@ impl Universe {
                 x
             };
 
-            for y in 0..self.height {
-                let cell = self.get_cell(scanx, y);
-                if !FAST {
-                    let idx = self.get_index(scanx, y);
-                    self.burns[idx]=Wind{dx:0,dy:0,pressure:0,density:0};
-                }
-                // Animals still take their separate ecology pass. The other
-                // skips have no per-particle behavior. Burn data is cleared
-                // even for skipped cells so the flame texture cannot linger.
-                if SKIP && matches!(cell.species, Species::Empty | Species::Wall | Species::Mite | Species::Predator) {
-                    continue;
-                }
-                Universe::update_cell(
-                    cell,
-                    SandApi {
-                        universe: self,
-                        x: scanx,
-                        y,
-                    },
-                );
-            }
+            self.particles::<SKIP, FAST, SPAN>(scanx);
         }
 
         self.generation = self.generation.wrapping_add(1);

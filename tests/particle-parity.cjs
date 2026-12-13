@@ -1,0 +1,85 @@
+// Run only in release CI. The scalar module stays in the runner's temporary
+// directory. Time just the simulation and hash full state outside each batch.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { createHash } = require("node:crypto");
+const { performance } = require("node:perf_hooks");
+
+function load(file) {
+  const module = new WebAssembly.Module(fs.readFileSync(file));
+  const imports = {};
+  for (const { module: ns, name, kind } of WebAssembly.Module.imports(module)) {
+    assert.equal(kind,"function");
+    (imports[ns] ??= {})[name] = () => { throw Error("unexpected host call "+name); };
+  }
+  return new WebAssembly.Instance(module,imports).exports;
+}
+
+const scalar = load(process.argv[2]);
+const release = load(process.argv[3]);
+
+function world(w,n,scene) {
+  const u=w.universe_new(n,n);
+  w.universe_reset(u);
+  w.universe_restore_simulation_ticks(u,112);
+  w.universe_restore_simulation_random_state(u,16,0,224);
+  w.universe_confirm_calm_wind(u);
+  const grid=new Uint8Array(w.memory.buffer,w.universe_cells(u),4*n*n);
+  for(let x=0;x<n;x++)for(let y=0;y<n;y++){
+    const i=4*(x*n+y);
+    let kind=0;
+    if(y===n-1)kind=1;
+    else if(scene==="water" && y>=n/2)kind=3;
+    else if(scene==="sand" && y>=n/2)kind=2;
+    else if(scene==="ground" && y>=n/2)kind=y>=n*0.75 ? 13 : 22;
+    else if(scene==="mixed" && y>=n/4)kind=[0,1,2,3,13,22][(x+5*y)%6];
+    grid[i]=kind;
+    grid[i+1]=kind===22 ? 8 : kind>1 ? 110 : 0;
+    grid[i+2]=kind===22 ? 4 : 0;
+  }
+  function digest(){
+    const hash=createHash("sha256");
+    function add(ptr,length){hash.update(new Uint8Array(w.memory.buffer,ptr,length));}
+    for(const [key,bytes] of [["cells",4],["temperatures",2],["birth_stamps",2],["burns",4]]){
+      add(w["universe_"+key](u),bytes*n*n);
+    }
+    for(const key of ["ecology_stats","simulation_random_state","weather_checkpoint"]){
+      const [ptr,len]=w["universe_"+key](u);
+      add(ptr,len*4);
+      w.__wbindgen_free(ptr,len*4,4);
+    }
+    hash.update(String(w.universe_simulation_ticks(u)));
+    return hash.digest("hex");
+  }
+  const samples=[];
+  return {
+    batch(index){
+      // Open a cross-group gap after warmup, then restore and remeasure.
+      if(index===3){
+        w.universe_push_undo(u);
+        w.universe_paint(u,Math.floor(n/2),32*Math.floor(n/40),5,0);
+      }
+      if(index===4)assert(w.universe_pop_undo(u));
+      const start=performance.now();
+      for(let t=0;t<16;t++)w.universe_tick(u);
+      if(index>=0)samples.push((performance.now()-start)*1000/16);
+    },
+    digest,
+    median(){return Math.round(samples.sort((a,b)=>a-b)[samples.length>>1]);},
+    close(){w.__wbg_universe_free(u,0);}
+  };
+}
+
+for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed"]){
+  const a=world(scalar,n,scene), b=world(release,n,scene);
+  try {
+    assert.equal(a.digest(),b.digest());
+    for(let i=-2;i<9;i++){
+      if(i%2){b.batch(i);a.batch(i);}
+      else {a.batch(i);b.batch(i);}
+      assert.equal(a.digest(),b.digest(),"particle divergence "+[n,scene,i]);
+    }
+    console.log("PARTICLE_WASM",n,scene,"scalar/release us per tick",a.median(),b.median(),
+      "12 matching snapshots including edits and undo");
+  } finally {a.close();b.close();}
+}
