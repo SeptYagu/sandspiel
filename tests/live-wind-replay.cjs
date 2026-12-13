@@ -3,7 +3,11 @@ const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const sha=process.argv[2],steps=Number(process.argv[3]||12000);
 const isolate=process.argv.includes("--isolate");
-const rates=isolate || process.argv.includes("--rates");
+const fields=process.argv.find(a=>a.startsWith("--fields="));
+const linear=process.argv.includes("--linear");
+const period=fields && Number(fields.slice(9));
+if(fields)assert(Number.isSafeInteger(period) && period>0);
+const rates=isolate || !!fields || linear || process.argv.includes("--rates");
 async function replay(browser,mode,size,speed,presentation){
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
   try{
@@ -20,6 +24,7 @@ async function replay(browser,mode,size,speed,presentation){
     assert.equal(await page.locator("#fluid-canvas").getAttribute("data-wind"),"worker");
     assert.equal(await page.evaluate(()=>UI.state.simulationSpeed),speed);
     const worker=page.workers()[0];
+    if(fields)await worker.evaluate(require("./live-wind-fields.cjs"),{size,period,limit:steps,linear});
     await worker.evaluate(()=>{
       const p=WebGL2RenderingContext.prototype,upload=p.texSubImage2D;
       self.layout=null;
@@ -81,8 +86,17 @@ async function replay(browser,mode,size,speed,presentation){
     },[steps,rates,presentation]);
     await page.waitForFunction(limit=>window.trace.wind.length>=limit,steps,
       {timeout:Math.max(300000,Math.ceil(steps*2000/(60*speed)))});
-    assert.equal(await worker.evaluate(()=>self.layout),mode==="worker-aligned"?"R8":"RGBA");
+    assert.equal(await worker.evaluate(()=>self.layout),mode==="worker-wide-cells"?"RGBA":"R8");
     const result=await page.evaluate(()=>window.trace);
+    if(fields){
+      result.fields=await worker.evaluate(()=>self.fieldSamples);
+      const ticks=Array.from({length:steps},(_,i)=>i+1).filter(k=>k===1 || k===steps || k%period===0);
+      assert.deepEqual(result.fields.map(v=>v.k),ticks);
+      for(const {k,burns,ids} of result.fields){
+        const [step,cells,fire]=result.input[k-1].split(",").map(Number);
+        assert.deepEqual([k,ids,burns],[step,cells,fire],"GPU input mismatch at "+k);
+      }
+    }
     assert.equal(result.rng.length,steps);
     assert.equal(result.wind.length,steps);
     assert.equal(result.stats.length,Math.floor(steps/3000));
@@ -101,7 +115,7 @@ async function replay(browser,mode,size,speed,presentation){
 async function main(){
   assert.match(sha,/^[a-f0-9]{40}$/);
   assert(Number.isInteger(steps) && steps>0);
-  const args=process.argv.slice(4).filter(a=>a!=="--rates" && a!=="--isolate");
+  const args=process.argv.slice(4).filter(a=>a!=="--rates" && a!=="--isolate" && a!=="--linear" && a!==fields);
   const sizes=args.length?args.map(Number):[300,450];
   assert(sizes.every(n=>n===300 || n===450));
   const browser=await chromium.launch({channel:"msedge",headless:true});
@@ -112,7 +126,7 @@ async function main(){
       const gl=document.createElement("canvas").getContext("webgl2");
       return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
     });
-    console.log(JSON.stringify({sha,gpu,version:browser.version()}));
+    console.log(JSON.stringify({sha,gpu,version:browser.version(),linear}));
     assert(!/swiftshader|llvmpipe|software|basic render/i.test(gpu));
     await probe.close();
     for(const size of sizes){
@@ -121,10 +135,18 @@ async function main(){
         .map(([speed,display])=>["worker-aligned",speed,display]):
         rates?[1,5,10].map(speed=>["worker-aligned",speed]):
         ["worker-wide-cells","worker-aligned","worker-wide-cells","worker-aligned"].map(mode=>[mode,10]);
-      for(const [mode,speed,presentation="normal"] of runs){
+      for(const [path,speed,presentation="normal"] of runs){
+        const mode=linear?"worker-linear":path;
         const result=await replay(browser,mode,size,speed,presentation);
         first??=result;
         const mismatches={};
+        if(fields)for(const key of ["velocity","pressure","projected"]){
+          const i=result.fields.findIndex((v,j)=>v[key]!==first.fields[j][key]);
+          if(i>=0){
+            failed=true;
+            mismatches[key]=[result.fields[i].k,first.fields[i][key],result.fields[i][key]];
+          }
+        }
         for(const key of rates?["input","wind","rng","stats","grid"]:["rng","wind","stats"]){
           const i=result[key].findIndex((v,j)=>v!==first[key][j]);
           if(i>=0){
@@ -135,6 +157,7 @@ async function main(){
         }
         const summary={size,mode,speed,presentation,presents:result.presents,steps,mismatches,retries:result.retries,final:result.rng.at(-1)};
         if(rates){
+          if(fields)summary.fields={period,count:result.fields.length,last:result.fields.at(-1)};
           summary.grid=result.grid;
           summary.maxMs=result.elapsed.reduce((a,b)=>Math.max(a,b),0);
           if(Object.keys(mismatches).length){

@@ -208,6 +208,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return viewport.call(this,x,y,w,h);
         };
         p.useProgram=function(program){
+          if(program && !programs.has(program) && this.getUniformLocation(program,"uSource")){
+            const shaders=this.getAttachedShaders(program);
+            if(!shaders.some(s=>this.getShaderSource(s).includes("bilerp")))
+              throw Error("expected explicit bilinear advection");
+            probe.manual=true;
+          }
           if(!programs.has(program))programs.set(program,{
             paired:this.getFragDataLocation(program,"pairedResult")===1,
             advect:!!this.getUniformLocation(program,"uSource"),
@@ -233,6 +239,17 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.drawElements=function(...args){
           if(probe.current===null)probe.display=this.getParameter(this.CURRENT_PROGRAM);
           if(active?.projection){
+            if(!probe.projections){
+              const unit=this.getParameter(this.ACTIVE_TEXTURE);
+              for(let i=0;i<4;i++){
+                this.activeTexture(this.TEXTURE0+i);
+                for(const key of [this.TEXTURE_MIN_FILTER,this.TEXTURE_MAG_FILTER]){
+                  if(this.getTexParameter(this.TEXTURE_2D,key)!==this.NEAREST)
+                    throw Error("filtered projection input "+i);
+                }
+              }
+              this.activeTexture(unit);
+            }
             probe.projections++;
             probe.finalVelocity=probe.current;
             if(active.combined)probe.combined++;
@@ -376,6 +393,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
     if(threaded){
       const density=await worker.evaluate(n=>{
         const {gl,density,draws}=probe;
+        if(!probe.manual)throw Error("did not observe manual advection");
         const framebuffer=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,density);
         const data=new Float32Array(n*n*4);

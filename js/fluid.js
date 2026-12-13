@@ -165,6 +165,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
   let windGesture = null;
 
   const { gl, ext, isWebGL2 } = context;
+  // Keep the interpolation math identical across playback rates. The
+  // manual advection shader fetches four texel centres and blends them
+  // in grid coordinates. Do not filter the individual taps again.
+  const linear=mode==="worker-linear" && grids.onRows && ext.supportLinearFiltering;
+  const filter=linear ? gl.LINEAR : gl.NEAREST;
   // Burns add the same scalar to every channel, and the brush has R=G.
   // Keep R and B at full resolution and precision. Alpha is never sampled
   // by the display or feedback. Leave the main thread as the reference.
@@ -248,7 +253,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   const splatProgram = new GLProgram(baseVertexShader, splatShader);
   const advectionProgram = new GLProgram(
     baseVertexShader,
-    ext.supportLinearFiltering
+    linear
       ? advectionShader
       : advectionManualFilteringShader
   );
@@ -277,7 +282,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
       rg.internalFormat,
       rg.format,
       texType,
-      ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
+      filter
     );
     density = createDoubleFBO(
       2,
@@ -286,7 +291,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
       smoke.internalFormat,
       smoke.format,
       texType,
-      ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
+      filter
     );
     divergence = createFBO(
       4,
@@ -326,7 +331,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
       gl.RGBA,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
+      filter
     );
     cells = createFBO(
       10,
@@ -335,7 +340,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
       grids.speciesBox ? gl.R8 : gl.RGBA,
       grids.speciesBox ? gl.RED : gl.RGBA,
       gl.UNSIGNED_BYTE,
-      ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
+      filter
     );
     velocityOut = createFBO(
       9,
@@ -344,7 +349,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
       gl.RGBA,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
+      filter
     );
   }
 
@@ -449,7 +454,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
-  const smokePair=pairPasses && smokeCurl(gl,GLProgram,density,curl,ext.supportLinearFiltering);
+  const smokePair=pairPasses && smokeCurl(gl,GLProgram,density,curl,linear);
   const pressurePair=pairPasses && pressureInputs(gl,GLProgram,pressure,divergence);
   const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
