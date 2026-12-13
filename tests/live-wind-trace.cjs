@@ -6,6 +6,7 @@ module.exports=function traceWind(){
       this.addEventListener("message",({data:d})=>{
         const t=window.trace;
         if(!t || d.type!=="result" || d.generation!==t.generation)return;
+        if(t.elapsed)t.elapsed.push(performance.now()-t.sent[d.step-1]);
         const n=u.width(),x=d.x??0,y=d.y??0,w=d.cols??n,h=d.rows??n;
         const wind=new Uint32Array(d.buffer,d.cols===undefined?4*n*y:0,w*h);
         let hash=0;
@@ -15,6 +16,10 @@ module.exports=function traceWind(){
     }
     postMessage(msg,...rest){
       const t=window.trace;
+      if(t?.presentation && msg.type==="present"){
+        t.presents++;
+        if(t.presentation==="hidden")return;
+      }
       if(t && msg.type==="step"){
         t.generation=msg.generation;
         if(t.input){
@@ -30,6 +35,7 @@ module.exports=function traceWind(){
           for(let i=0;i<count;i++)fire=Math.imul(fire^burns[i],16777619);
           t.input.push([msg.step,ids,fire,msg.source].join(","));
         }
+        if(t.sent)t.sent.push(performance.now());
       }
       super.postMessage(msg,...rest);
     }
