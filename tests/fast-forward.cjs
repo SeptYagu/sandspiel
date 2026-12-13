@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const {instrumentWorker,summarize}=require("./wind-timing.cjs");
 
 module.exports = async (browser,url)=>{
   for (const threaded of [false,true]) for (const size of [300,450]) {
@@ -26,8 +27,9 @@ module.exports = async (browser,url)=>{
               if(data.step!==++p.received)p.badOrder=true;
               const now=performance.now();
               p.delays.push(now-p.issued[data.step]);
+              p.events.push([data.generation,performance.timeOrigin+p.issued[data.step],performance.timeOrigin+now]);
               if(data.step===120)p.warmEnd=now;
-              if(data.step===600)p.lastReply=now;
+              if(data.step===p.steps)p.lastReply=now;
               if(checkpoints.has(data.step)){
                 // Full rows keep their grid offset. Narrow rectangles are
                 // compact at zero. Unused bytes still contain cell data.
@@ -84,6 +86,7 @@ module.exports = async (browser,url)=>{
           };
         }
       });
+      if(threaded)await worker.evaluate(instrumentWorker);
       async function counts(){
         const main=await page.evaluate(()=>({...work}));
         if(threaded)Object.assign(main,await worker.evaluate(()=>self.stats));
@@ -103,7 +106,7 @@ module.exports = async (browser,url)=>{
       async function run(n,label){
         const report=await page.evaluate(async ([n,active])=>{
           const initial=work.reads;
-          const m=window.profile={cpu:[],draws:[],frames:[],long:active && n===600,
+          const m=window.profile={cpu:[],draws:[],frames:[],long:active && n>=128,steps:n,events:[],
             sent:0,received:0,world:[],wind:[],delays:[],issued:[]};
           const start=performance.now();
           window.stopAt=u.simulation_ticks()+n;
@@ -130,6 +133,7 @@ module.exports = async (browser,url)=>{
             draws:m.draws.length,submittedFps:Math.round(1000*m.draws.length/elapsed),
             cpuMs:summary(m.cpu),frameMs:summary(frames),displayMs:summary(gaps(m.draws)),
             over50ms:frames.filter(v=>v>50).length,intervals:frames.length,
+            events:m.events,
             trace:m.long?{world:m.world,wind:m.wind}:null,
             steadyTps:m.long?Math.round((n-120)*1000/(m.lastReply-m.warmEnd)):null,
             replyMs:summary(m.delays),
@@ -137,7 +141,11 @@ module.exports = async (browser,url)=>{
             counter:document.getElementById("fps").textContent
           };
         },[n,Boolean(label && label.startsWith("active-"))]);
-        const {trace,...timing}=report;
+        const {trace,events,...timing}=report;
+        if(trace){
+          const records=await worker.evaluate(()=>self.timeline);
+          summarize(size,label,events,records,n===256);
+        }
         if(label){
           assert(report.draws>0 && report.draws<=n+1,"missing or duplicate sand uploads");
           if(label==="calm-1")assert.match(report.counter,/^FPS:\d+$/);
@@ -200,8 +208,7 @@ module.exports = async (browser,url)=>{
         console.log("FAST_ACTIVE",size,rate,ms,"ms for 16 ticks; matching world");
       }
       if(threaded){
-        let baseline;
-        for(const rate of [1,5,10]){
+        async function prepareActive(rate){
           await undo.click();
           await speed.selectOption(String(rate));
           await page.evaluate(()=>{
@@ -209,6 +216,10 @@ module.exports = async (browser,url)=>{
             u.paint(55,35,6,species.Fire);
             u.paint(55,41,4,species.Gas);
           });
+        }
+        let baseline;
+        for(const rate of [1,5,10]){
+          await prepareActive(rate);
           const trace=await run(600,"active-long-"+rate);
           const state=await capture();
           assert.equal(state.ticks,729);
@@ -218,6 +229,15 @@ module.exports = async (browser,url)=>{
           if(baseline)assert.deepEqual({trace,state},baseline,"long replay "+size+" at "+rate+"x");
           else baseline={trace,state};
           console.log("LONG_ACTIVE",size,rate,"600 ordered worker results, 8 checkpoints, tick",state.ticks);
+        }
+        // Extra barriers alter pipelining. Run separately from the six
+        // throughput trials and verify the same world and wind prefix.
+        await prepareActive(10);
+        await worker.evaluate(()=>{self.measurePressure=true;});
+        const probe=await run(256,"active-pressure-10");
+        await worker.evaluate(()=>{self.measurePressure=false;});
+        for(const key of ["world","wind"]){
+          assert.deepEqual(probe[key],baseline.trace[key].slice(0,5),"pressure timing changed "+key);
         }
       }
       const fire=await counts();
