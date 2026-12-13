@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 "use strict";
-import { compileShaders } from "./fluidShaders";
+import { compileShaders, windProjection } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
@@ -428,6 +428,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split");
+  const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
+    ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
     readWind.discard();
@@ -710,67 +712,46 @@ function startFluid({ grids, context, asynchronous, mode }) {
     if (work) limitTo(work);
     else if (clip) gl.disable(gl.SCISSOR_TEST);
 
-    // VELOCITY OUT
-    // velocityRead
-    // pressureRead ->
-    // velocityOut
-    velocityOutProgram.bind();
+    if(!projection){
+      velocityOutProgram.bind();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+      gl.uniform1i(velocityOutProgram.uniforms.uTexture,0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+      gl.uniform1i(velocityOutProgram.uniforms.uPressure,1);
+      blit(velocityOut[1]);
+      deliverWind(area,work,received);
+    }
 
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(velocityOutProgram.uniforms.uTexture, texUnit++);
+    const gradient=projection ? projection.program : gradientSubtractProgram;
+    gradient.bind();
+    if(projection)gl.uniform1i(gradient.uniforms.uProbe,area.probe?1:0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,burns[0]);
+    gl.uniform1i(gradient.uniforms.uWind,0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+    gl.uniform1i(gradient.uniforms.uPressure,1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+    gl.uniform1i(gradient.uniforms.uVelocity,2);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D,cells[0]);
+    gl.uniform1i(gradient.uniforms.uCells,3);
+    gl.uniform2f(gradient.uniforms.texelSize,1/texWidth,1/texHeight);
+    blit(projection ? projection.targets.get(velocity.write[0]) : velocity.write[1]);
+    if(projection)deliverWind(area,work,received);
+    velocity.swap();
+    if (work) gl.disable(gl.SCISSOR_TEST);
+  }
 
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-    gl.uniform1i(velocityOutProgram.uniforms.uPressure, texUnit++);
-
-    // gl.uniform1i(velocityOutProgram.uniforms.uTexture, velocity.read[2]);
-    // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
-    blit(velocityOut[1]);
+  function deliverWind(area,work,received){
     if ((readWind(winds,area,work) || received) && !active) {
       grids.calm();
       calmReady = true;
       readWind.discard();
     }
-
-    // GRADIENT SUBTRACT
-    // burns
-    // pressureRead
-    // velocityRead
-    // sands ->
-    // velocityWrite
-    gradientSubtractProgram.bind();
-
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, burns[0]);
-    gl.uniform1i(gradientSubtractProgram.uniforms.uWind, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-    gl.uniform1i(gradientSubtractProgram.uniforms.uPressure, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
-    gl.uniform1i(gradientSubtractProgram.uniforms.uVelocity, texUnit++);
-
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, cells[0]);
-    gl.uniform1i(gradientSubtractProgram.uniforms.uCells, texUnit++);
-
-    gl.uniform2f(
-      gradientSubtractProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-
-    // gl.uniform1i(gradientSubtractProgram.uniforms.uWind, burns[2]);
-    // gl.uniform1i(gradientSubtractProgram.uniforms.uPressure, pressure.read[2]);
-    // gl.uniform1i(gradientSubtractProgram.uniforms.uVelocity, velocity.read[2]);
-    blit(velocity.write[1]);
-    velocity.swap();
-    if (work) gl.disable(gl.SCISSOR_TEST);
   }
 
   function present() {

@@ -139,7 +139,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={draws:0,packed:0,clips:0,packs:0,dual:0};
+        self.probe={draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         const scissor=p.scissor, enable=p.enable, disable=p.disable;
         p.scissor=function(x,y,w,h){
           probe.rect=[x,y,w,h];
@@ -167,6 +167,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.useProgram=function(program){
           if(!programs.has(program))programs.set(program,{
             advect:!!this.getUniformLocation(program,"uSource"),
+            projection:!!this.getUniformLocation(program,"uCells"),
+            combined:!!this.getUniformLocation(program,"uProbe"),
             pack:!!this.getUniformLocation(program,"uScalar"),
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
@@ -184,6 +186,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return bind.call(this,target,fbo);
         };
         p.drawElements=function(...args){
+          if(active?.projection){
+            probe.projections++;
+            probe.finalVelocity=probe.current;
+            if(active.combined)probe.combined++;
+          }
           if(active?.pack)probe.packs++;
           if(active?.dual)probe.dual++;
           if(active?.pressure){
@@ -347,13 +354,26 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
         let pressure=2166136261;
         for(const byte of new Uint8Array(field.buffer))pressure=Math.imul(pressure^byte,16777619);
+        // Compare the projected half-float velocity as well as the
+        // unprojected bytes already checked at each CPU step.
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,probe.finalVelocity);
+        if(probe.combined)gl.readBuffer(gl.COLOR_ATTACHMENT1);
+        const flow=new Float32Array(n*n*4);
+        gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,flow);
+        if(probe.combined)gl.readBuffer(gl.COLOR_ATTACHMENT0);
+        let velocity=2166136261;
+        for(const byte of new Uint8Array(flow.buffer))velocity=Math.imul(velocity^byte,16777619);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
+        return {velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
+          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels:probe.pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.draws,25*result.steps);
+      assert.equal(density.projections,result.steps);
+      assert.equal(density.combined,threaded==="worker-separate"?0:result.steps);
+      result.velocity=density.velocity;
       result.pressure=density.pressure;
       result.readPixels=density.pixels;
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
@@ -495,6 +515,13 @@ module.exports=async (browser,url)=>{
         console.log("WIND_DUAL",size,scene,"split/dual pack draws",split.packDraws,concurrent.packDraws,
           "worker ms",split.elapsed,concurrent.elapsed);
       }
+      const separate=await trial(browser,url,size,false,scene,false,"worker-separate");
+      assert.deepEqual(separate.state,concurrent.state,"combined wind output changed world");
+      assert.equal(separate.pressure,concurrent.pressure);
+      assert.equal(separate.velocity,concurrent.velocity,"projected velocity diverged");
+      assert.equal(separate.readPixels,concurrent.readPixels);
+      console.log("WIND_PROJECTION",size,scene,"separate/combined ms",separate.elapsed,concurrent.elapsed,
+        "matched projected velocity",concurrent.velocity,"steps",concurrent.steps);
       console.log("PACKED_PRESSURE",size,scene,"scalar/packed worker ms",scalar.elapsed,concurrent.elapsed,
         "tiled steps",concurrent.packedSteps,"of",concurrent.steps,"pressure hash",concurrent.pressure);
       console.log("WIND_WORKER",size,scene,"main/worker ms",local.elapsed,concurrent.elapsed,
