@@ -261,8 +261,8 @@ mod tests {
                         u
                     };
                     let (mut a, mut b) = (make(), make());
-                    a.apply_wind::<true, false>();
-                    b.apply_wind::<true, true>();
+                    a.apply_wind::<true, false, false>();
+                    b.apply_wind::<true, true, false>();
                     assert_eq!(a.cells, b.cells, "{kind:?} at {velocity}, climate {cx},{cy}");
                     assert_eq!(a.temperatures, b.temperatures);
                     assert_eq!(a.birth, b.birth);
@@ -278,11 +278,65 @@ mod tests {
     }
 
     #[test]
+    fn wind_spans_follow_live_destinations_weather_and_short_tails() {
+        use super::super::Species::*;
+        for h in [15, 16, 17, 31, 32, 33, 65, 81] {
+            for calm in [false, true] {
+                let make = || {
+                    let mut u = Universe::new(9, h);
+                    u.generation = 255;
+                    u.climate.wind_x.fill(17);
+                    u.climate.wind_y.fill(-21);
+                    u.winds.fill(Wind { dx: 128, dy: 126, pressure: 255, density: 0 });
+                    for x in 0..9 {
+                        for y in 0..h {
+                            let i = u.get_index(x, y);
+                            if !calm && (x + y) % 3 != 0 {
+                                u.winds[i].dx = if x % 2 == 0 { 236 } else { 16 };
+                                u.winds[i].dy = 223;
+                            }
+                            let kind = match (x, y) {
+                                (0, 15) => Water,
+                                (1, 16) => Gas,
+                                (2, 31) => Steam,
+                                (3, 32) => Cloud,
+                                (4, _) if y % 3 == 0 => Wall,
+                                (6, _) if y < 51 => Sand,
+                                (7, _) if y == h - 1 => Gas,
+                                (_, 0) => Fire,
+                                _ => Empty,
+                            };
+                            u.cells[i] = Cell { species: kind, ra: 91, rb: 0, clock: 0 };
+                            u.temperatures[i] = (x * 9 + y) as i16;
+                            u.birth[i] = i as u16;
+                        }
+                    }
+                    u
+                };
+                let (mut a, mut b) = (make(), make());
+                for _ in 0..4 {
+                    a.apply_wind::<true, false, false>();
+                    if calm { b.apply_wind::<true, true, true>(); }
+                    else { b.apply_wind::<true, true, false>(); }
+                    assert_eq!(a.cells, b.cells, "height {h}, calm {calm}");
+                    assert_eq!(a.birth, b.birth);
+                    assert_eq!(a.temperatures, b.temperatures);
+                    assert_eq!(a.simulation_random_state(), b.simulation_random_state());
+                    for u in [&mut a, &mut b] {
+                        u.generation = u.generation.wrapping_add(1);
+                        u.marks.clear();
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn wind_moves_a_stale_particle_once_per_pass() {
         let mut u=Universe::new(8,1);
         u.winds.fill(Wind{dx:126,dy:246,pressure:0,density:0});
         u.cells[0]=Cell{species:Species::Sand,ra:110,rb:0,clock:1};
-        u.apply_wind::<true, true>();
+        u.apply_wind::<true, true, false>();
         assert_eq!(u.cells[1].species,Species::Sand);
         assert_eq!(u.cells.iter().filter(|c|c.species==Species::Sand).count(),1);
     }

@@ -18,8 +18,9 @@ function load(file) {
 const scalar = load(process.argv[2]);
 const release = load(process.argv[3]);
 const unfiltered = load(process.argv[4]);
+const scalarWind = load(process.argv[5]);
 
-const windCases=["gust","storm","fire"];
+const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
 function world(w,n,scene) {
   const u=w.universe_new(n,n);
@@ -33,7 +34,7 @@ function world(w,n,scene) {
     const wind=new Uint8Array(w.memory.buffer,w.universe_winds(u),4*n*n);
     for(let x=0;x<n;x++)for(let y=0;y<n;y++){
       const i=4*(x*n+y);
-      const inside=scene==="storm" ||
+      const inside=scene==="storm" || scene==="sky" ||
         (scene==="gust" && Math.abs(x-n/2)<12 && Math.abs(y-n/2)<12);
       wind[i]=inside?48:128;
       wind[i+1]=inside?183:126;
@@ -50,7 +51,15 @@ function world(w,n,scene) {
       const surface=n-Math.floor(n/8)-1;
       if(y>surface)kind=7;
       else if(y===surface && x%5<2)kind=6;
-    } else if(y===n-1)kind=1;
+    } else if(scene==="sky"){
+      // Includes long empty stretches with walls and sparse airborne cells
+      // straddling consecutive spans. Strong wind can move them across edges.
+      if(y===n-1 || (x%11===0 && y%7===0))kind=1;
+      else if(x%23===1 && y%64===15)kind=4;
+      else if(x%31===2 && y%32===16)kind=21;
+    } else if(scene==="mixed-wind")kind=[0,1,2,3,13,22][(x+5*y)%6];
+    else if(scene==="dense-wind")kind=13;
+    else if(y===n-1)kind=1;
     else if((scene==="water" || driven) && y>=n/2)kind=3;
     else if(scene==="sand" && y>=n/2)kind=2;
     else if(scene==="ground" && y>=n/2)kind=y>=n*0.75 ? 13 : 22;
@@ -98,7 +107,12 @@ function world(w,n,scene) {
 
 for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mixed",...windCases]){
   const driven=windCases.includes(scene);
-  const a=world(driven?unfiltered:scalar,n,scene), b=world(release,n,scene);
+  compare(driven?unfiltered:scalar,n,scene,driven?"WIND_MOTION_WASM":"PARTICLE_WASM");
+  if(driven)compare(scalarWind,n,scene,"WIND_SPANS_WASM");
+}
+
+function compare(reference,n,scene,label){
+  const a=world(reference,n,scene), b=world(release,n,scene);
   try {
     assert.equal(a.digest(),b.digest());
     for(let i=-2;i<9;i++){
@@ -106,8 +120,8 @@ for(const n of [300,450])for(const scene of ["empty","water","sand","ground","mi
       else {a.batch(i);b.batch(i);}
       assert.equal(a.digest(),b.digest(),"particle divergence "+[n,scene,i]);
     }
-    console.log(driven?"WIND_MOTION_WASM":"PARTICLE_WASM",n,scene,
-      driven?"unfiltered/release us per tick":"scalar/release us per tick",a.median(),b.median(),
+    console.log(label,n,scene,
+      reference===unfiltered?"unfiltered/release us per tick":"scalar/release us per tick",a.median(),b.median(),
       "12 matching snapshots including edits and undo");
   } finally {a.close();b.close();}
 }

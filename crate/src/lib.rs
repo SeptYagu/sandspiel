@@ -803,6 +803,7 @@ impl Universe {
         return self.cells[i];
     }
 
+    #[cfg(test)]
     fn get_wind(&self, x: i32, y: i32) -> Wind {
         let i = self.get_index(x, y);
         return self.winds[i];
@@ -828,20 +829,12 @@ impl Universe {
             // Climate wind is added only to these three airborne materials.
             // Keep live reads and the original scan order for moving cells.
             if self.has_weather_wind() {
-                for x in 0..self.width {
-                    for y in 0..self.height {
-                        let cell=self.get_cell(x,y);
-                        if matches!(cell.species,Species::Steam|Species::Cloud|Species::Gas) {
-                            let wind=self.get_wind(x,y);
-                            Universe::blow_wind(cell,wind,SandApi{universe:self,x,y});
-                        }
-                    }
-                }
+                self.apply_wind::<true, true, true>();
             }
         } else if LOCAL && SKIP && !cfg!(feature = "unfiltered-wind") {
-            self.apply_wind::<true, true>();
+            self.apply_wind::<true, true, false>();
         } else {
-            self.apply_wind::<SKIP, false>();
+            self.apply_wind::<SKIP, false, false>();
         }
         self.generation = self.generation.wrapping_add(1);
         self.marks.clear();
@@ -875,27 +868,53 @@ impl Universe {
         self.climate.wind_x.iter().chain(&self.climate.wind_y).any(|&v| v != 0)
     }
 
-    fn apply_wind<const SKIP: bool, const FILTER: bool>(&mut self) {
-        let weather = FILTER && self.has_weather_wind();
+    fn apply_wind<const SKIP: bool, const FILTER: bool, const CALM: bool>(&mut self) {
+        let weather = CALM || (FILTER && self.has_weather_wind());
+        const N: usize = 16;
+        let h = self.height as usize;
         for x in 0..self.width {
-            for y in 0..self.height {
-                let i = self.get_index(x, y);
-                // Test the live cell first. Most of a sparse scene is
-                // empty sky, where no velocity bytes need to be fetched.
-                let cell = self.cells[i];
-                if SKIP && matches!(cell.species,
-                    Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
-                    continue;
+            let start = x as usize * h;
+            let mut y = 0;
+            let mut misses = 0;
+            while y < h {
+                let mut end = h;
+                if FILTER && !cfg!(feature = "scalar-wind") && y + N <= h {
+                    // Only inspect live cells as the cursor reaches them.
+                    // Empty (0) and Wall (1) cannot move even with weather
+                    // wind. Never carry this decision across passes or ticks.
+                    let group = &self.cells[start+y..start+y+N];
+                    if group[0].species as u8 <= 1
+                        && group.iter().fold(0u8, |a, c| a | c.species as u8) <= 1
+                    {
+                        y += N;
+                        misses = 0;
+                        continue;
+                    }
+                    // Dense columns stay scalar after three mixed spans.
+                    misses += 1;
+                    if misses < 3 { end = y + N; }
                 }
-                let wind = self.winds[i];
-                // The three airborne materials still receive the actual
-                // biased bytes when the weather field can add momentum.
-                if FILTER && wind.below_motion_threshold()
-                    && !(weather && matches!(cell.species, Species::Steam | Species::Cloud | Species::Gas))
-                {
-                    continue;
+                while y < end {
+                    let i = start + y;
+                    let row = y as i32;
+                    y += 1;
+                    let cell = self.cells[i];
+                    if CALM {
+                        if !matches!(cell.species, Species::Steam | Species::Cloud | Species::Gas) {
+                            continue;
+                        }
+                    } else if SKIP && matches!(cell.species,
+                        Species::Empty | Species::Wall | Species::Cloner | Species::Plant) {
+                        continue;
+                    }
+                    let wind = self.winds[i];
+                    if FILTER && !CALM && wind.below_motion_threshold()
+                        && !(weather && matches!(cell.species, Species::Steam | Species::Cloud | Species::Gas))
+                    {
+                        continue;
+                    }
+                    Self::blow_wind(cell, wind, SandApi { universe: self, x, y: row });
                 }
-                Self::blow_wind(cell, wind, SandApi { universe: self, x, y });
             }
         }
     }
