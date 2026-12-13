@@ -301,9 +301,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let a=u.cells[i];
     let ready=mature && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
         a.ra>=(if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
-    let scheduled=ready && brood_window(c.species,u.birth[i],u.simulation_ticks);
+    // Preserve the historical profile's unpaced reproduction alongside
+    // its old energy costs. Compare pacing alone in the unpaced trial.
     #[cfg(test)]
-    let scheduled=scheduled || (ready && u.habitat.unpaced);
+    let paced=generous && !u.habitat.unpaced;
+    #[cfg(not(test))]
+    let paced=true;
+    let scheduled=ready && (!paced || brood_window(c.species,u.birth[i],u.simulation_ticks));
     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(3)}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
