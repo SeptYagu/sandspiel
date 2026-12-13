@@ -10,7 +10,7 @@ const layer=()=>document.getElementById("fluid-canvas");
 // Check GPU support before opening a world or migrating any drafts. Only
 // replace the visible canvas after both the driver and solver are ready.
 export async function prepareFluid() {
-  if((!mode || mode==="worker") && !ios && window.Worker &&
+  if((!mode || mode==="worker" || mode==="worker-scalar") && !ios && window.Worker &&
      window.WebGL2RenderingContext && layer().transferControlToOffscreen) {
     let worker;
     try {
@@ -73,7 +73,7 @@ export async function connectFluid(universe,context,wake,lost) {
   try {
     const grids=views(universe);
     const pipe=windPipeline(grids,(data,transfer=[])=>worker.postMessage(data,transfer),wake);
-    await handshake(worker,{type:"init",width:grids.width,height:grids.height});
+    await handshake(worker,{type:"init",width:grids.width,height:grids.height,mode});
     const fail=()=>{
       worker.terminate();
       lost();

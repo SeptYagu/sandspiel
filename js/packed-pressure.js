@@ -1,0 +1,116 @@
+// Each RGBA16F texel holds four independent pressures at (0,0), (1,0),
+// (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
+// Pack full solves only. The clipped solver keeps its exact pixel edges.
+export function packedPressure(gl,Program,allocate,blit,width,height) {
+  if(width%2 || height%2)return null;
+  const shaders=[],programs=[],targets=[];
+  const w=width/2,h=height/2;
+  function compile(type,source){
+    const shader=gl.createShader(type);
+    shaders.push(shader);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+  function target(){
+    const surface=allocate(0,w,h,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,gl.NEAREST);
+    targets.push(surface);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+      throw Error("Packed pressure target unavailable");
+    return surface;
+  }
+  try {
+    const vertex=compile(gl.VERTEX_SHADER,`#version 300 es
+      layout(location=0) in vec2 aPosition;
+      void main(){gl_Position=vec4(aPosition,0.0,1.0);}`);
+    function program(body){
+      const fragment=compile(gl.FRAGMENT_SHADER,`#version 300 es
+        precision highp float;
+        precision highp int;
+        precision highp sampler2D;
+        out vec4 result;
+        ${body}`);
+      const p=new Program(vertex,fragment);
+      programs.push(p);
+      return p;
+    }
+    const pack=program(`
+      uniform sampler2D uScalar;
+      void main(){
+        ivec2 c=ivec2(gl_FragCoord.xy)*2;
+        result=vec4(texelFetch(uScalar,c,0).x,
+                    texelFetch(uScalar,c+ivec2(1,0),0).x,
+                    texelFetch(uScalar,c+ivec2(0,1),0).x,
+                    texelFetch(uScalar,c+ivec2(1,1),0).x);
+      }`);
+    const step=program(`
+      uniform sampler2D uPressure;
+      uniform sampler2D uDivergence;
+      void main(){
+        ivec2 c=ivec2(gl_FragCoord.xy);
+        ivec2 last=textureSize(uPressure,0)-1;
+        vec4 q=texelFetch(uPressure,c,0);
+        // Clamp to the nearest cell, not the opposite side of the same tile.
+        vec2 l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
+        vec2 r=c.x==last.x ? q.yw : texelFetch(uPressure,c+ivec2(1,0),0).xz;
+        vec2 b=c.y==0 ? q.xy : texelFetch(uPressure,c-ivec2(0,1),0).zw;
+        vec2 t=c.y==last.y ? q.zw : texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        vec4 L=vec4(l.x,q.x,l.y,q.z);
+        vec4 R=vec4(q.y,r.x,q.w,r.y);
+        vec4 B=vec4(b,q.xy);
+        vec4 T=vec4(q.zw,t);
+        vec4 divergence=texelFetch(uDivergence,c,0);
+        result=(L+R+B+T-divergence)*0.25;
+      }`);
+    const unpack=program(`
+      uniform sampler2D uTiles;
+      void main(){
+        ivec2 c=ivec2(gl_FragCoord.xy);
+        vec4 q=texelFetch(uTiles,c/2,0);
+        result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
+      }`);
+    const a=target(),b=target(),d=target();
+    return function solve(pressure,divergence,iterations){
+      gl.viewport(0,0,w,h);
+      gl.activeTexture(gl.TEXTURE0);
+      pack.bind();
+      gl.uniform1i(pack.uniforms.uScalar,0);
+      gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+      blit(a[1]);
+      gl.bindTexture(gl.TEXTURE_2D,divergence[0]);
+      blit(d[1]);
+
+      step.bind();
+      gl.bindTexture(gl.TEXTURE_2D,d[0]);
+      gl.uniform1i(step.uniforms.uDivergence,0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.uniform1i(step.uniforms.uPressure,1);
+      let read=a,write=b;
+      for(let i=0;i<iterations;i++){
+        gl.bindTexture(gl.TEXTURE_2D,read[0]);
+        blit(write[1]);
+        const tmp=read;read=write;write=tmp;
+      }
+
+      gl.viewport(0,0,width,height);
+      unpack.bind();
+      gl.bindTexture(gl.TEXTURE_2D,read[0]);
+      gl.uniform1i(unpack.uniforms.uTiles,1);
+      blit(pressure.write[1]);
+      pressure.swap();
+    };
+  } catch(error) {
+    for(const [texture,fbo] of targets){
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(texture);
+    }
+    for(const p of programs)gl.deleteProgram(p.program);
+    console.warn("Using scalar pressure",error);
+    return null;
+  } finally {
+    for(const shader of shaders)gl.deleteShader(shader);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,width,height);
+  }
+}

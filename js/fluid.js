@@ -23,6 +23,7 @@
 import { compileShaders } from "./fluidShaders";
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
+import { packedPressure } from "./packed-pressure";
 import { pressureDomain } from "./pressure-domain.mjs";
 
 let fluidColor = [1, 1, 0.8];
@@ -422,6 +423,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
   let calmReady = false;
   let staged = null;
   const partial = !!local && ext.formatRG.internalFormat===gl.RG16F;
+  // Enable only on the WebGL2 worker. Keep the full-size scalar solver
+  // for compatibility, clipped regions and same-device comparisons.
+  const packed=local && grids.onRows && mode!=="worker-scalar" &&
+    ext.formatR.internalFormat===gl.R16F &&
+    packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight);
   const overlap = asynchronous && partial && mode!=="serial";
   function reset() {
     readWind.discard();
@@ -590,7 +596,6 @@ function startFluid({ grids, context, asynchronous, mode }) {
 
   function solve(area,received) {
     const clip=area && area.scissor;
-    const pressureProgram=clip ? local.pressure : fullPressureProgram;
     const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
     const work=partial && area.work;
     gl.viewport(0,0,texWidth,texHeight);
@@ -675,50 +680,29 @@ function startFluid({ grids, context, asynchronous, mode }) {
     gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
     gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
 
-    let pressureTexId = texUnit - 1;
-
-    // let pressureTexId = pressure.read[2];
-    // gl.activeTexture(gl.TEXTURE0 + pressureTexId);
-    // gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-
-    // gl.uniform1i(clearProgram.uniforms.uWind, burns[2]);
-    // gl.uniform1i(clearProgram.uniforms.uTexture, pressureTexId);
     gl.uniform1f(clearProgram.uniforms.value, config.PRESSURE_DISSIPATION);
-
     blit(pressure.write[1]);
     pressure.swap();
 
-    // PRESSURE
-    // divergence
-    // pressureRead->
-    // pressureWrite
-    pressureProgram.bind();
-    //TODO
-    var texUnit = 0;
-    gl.activeTexture(gl.TEXTURE0 + texUnit);
-    gl.bindTexture(gl.TEXTURE_2D, divergence[0]);
-    gl.uniform1i(pressureProgram.uniforms.uDivergence, texUnit++);
-
-    // gl.activeTexture(gl.TEXTURE0 + texUnit);
-    // gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-    // gl.uniform1i(clearProgram.uniforms.uTexture, texUnit++);
-
-    if (!clip) gl.uniform2f(
-      pressureProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-    // gl.uniform1i(pressureProgram.uniforms.uDivergence, divergence[2]);
-    pressureTexId = pressure.read[2];
-    gl.uniform1i(pressureProgram.uniforms.uPressure, pressureTexId);
-    gl.activeTexture(gl.TEXTURE0 + pressureTexId);
-    // CLEAR covers old and new support. Both pressure targets are now
-    // zero outside the current solve. Keep all 25 iterations.
-    if (clip) limitTo(clip);
-    for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
-      gl.bindTexture(gl.TEXTURE_2D, pressure.read[0]);
-      blit(pressure.write[1]);
-      pressure.swap();
+    // The unpacked result replaces exactly the same plane as 25 swaps.
+    if (packed && !clip) {
+      packed(pressure,divergence,config.PRESSURE_ITERATIONS);
+    } else {
+      const program=clip ? local.pressure : fullPressureProgram;
+      program.bind();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, divergence[0]);
+      gl.uniform1i(program.uniforms.uDivergence,0);
+      if (!clip) gl.uniform2f(program.uniforms.texelSize,1/texWidth,1/texHeight);
+      const pressureTexId=pressure.read[2];
+      gl.uniform1i(program.uniforms.uPressure,pressureTexId);
+      gl.activeTexture(gl.TEXTURE0+pressureTexId);
+      if (clip) limitTo(clip);
+      for (let i=0;i<config.PRESSURE_ITERATIONS;i++) {
+        gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+        blit(pressure.write[1]);
+        pressure.swap();
+      }
     }
 
     // Repaint the old footprint too. Outside the union the prior

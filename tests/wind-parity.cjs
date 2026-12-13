@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false,scalar=false){
   const page=await browser.newPage({locale:"en-US",viewport:{width:1280,height:800}});
   try {
     const errors=[];
@@ -122,7 +122,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         }
       };
     });
-    await page.goto(url+"?size="+size+(threaded?"":reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
+    await page.goto(url+"?size="+size+(threaded?(scalar?"&wind=worker-scalar":""):reference?"&wind=reference":serial?"&wind=serial":"&wind=main"));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
     const worker=threaded && page.workers()[0];
     if(threaded){
@@ -134,7 +134,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={draws:0};
+        self.probe={draws:0,packed:0};
+        const viewport=p.viewport;
+        p.viewport=function(x,y,w,h){
+          probe.width=w;
+          return viewport.call(this,x,y,w,h);
+        };
         p.useProgram=function(program){
           if(!programs.has(program))programs.set(program,{
             advect:!!this.getUniformLocation(program,"uSource"),
@@ -144,6 +149,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return use.call(this,program);
         };
         p.bindFramebuffer=function(target,fbo){
+          if(target===this.FRAMEBUFFER)probe.current=fbo;
           if(active?.advect && target===this.FRAMEBUFFER){
             probe.gl=this;
             probe.density=fbo;
@@ -151,7 +157,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return bind.call(this,target,fbo);
         };
         p.drawElements=function(...args){
-          if(active?.pressure)probe.draws++;
+          if(active?.pressure){
+            probe.draws++;
+            probe.tiled=probe.width*2===this.drawingBufferWidth;
+            if(probe.tiled)probe.packed++;
+            probe.pressure=probe.current;
+          }
           return draw.apply(this,args);
         };
       });
@@ -274,13 +285,36 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,density);
         const data=new Float32Array(n*n*4);
         gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,data);
+        // Compare the last completed Jacobi field before RGBA8 quantization.
+        // Read outside the timed interval. Scalar pressure is in R, packed
+        // tiles are (bottom-left, bottom-right, top-left, top-right).
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,probe.pressure);
+        const w=probe.tiled?n/2:n;
+        const raw=new Float32Array(w*w*4);
+        gl.readPixels(0,0,w,w,gl.RGBA,gl.FLOAT,raw);
+        const field=new Float32Array(n*n);
+        for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+          const i=probe.tiled ? 4*((y>>1)*w+(x>>1))+2*(y&1)+(x&1) : 4*(y*n+x);
+          field[y*n+x]=raw[i];
+        }
+        let pressure=2166136261;
+        for(const byte of new Uint8Array(field.buffer))pressure=Math.imul(pressure^byte,16777619);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         let hash=2166136261;
         for(const byte of new Uint8Array(data.buffer))hash=Math.imul(hash^byte,16777619);
-        return {hash:hash>>>0,draws,error:gl.getError()};
+        return {hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.draws,25*result.steps);
+      result.pressure=density.pressure;
+      result.packedSteps=density.packed/25;
+      assert(Number.isInteger(result.packedSteps));
+      if(scalar)assert.equal(result.packedSteps,0);
+      else {
+        assert(result.packedSteps>0,"packed solve not exercised");
+        if(scene==="broad")assert.equal(result.packedSteps,result.steps);
+        else assert(result.packedSteps<result.steps,"missing switch back to scalar clips");
+      }
       result.state.density=density.hash;
       assert.equal(result.state.samples.length,result.steps-1);
       assert.equal(result.issued,result.steps);
@@ -373,6 +407,11 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const scalar=await trial(browser,url,size,false,scene,false,true,true);
+      assert.deepEqual(scalar.state,original.state,"scalar worker divergence "+size+" "+scene);
+      assert.equal(concurrent.pressure,scalar.pressure,"pressure divergence "+size+" "+scene);
+      console.log("PACKED_PRESSURE",size,scene,"scalar/packed worker ms",scalar.elapsed,concurrent.elapsed,
+        "tiled steps",concurrent.packedSteps,"of",concurrent.steps,"pressure hash",concurrent.pressure);
       console.log("WIND_WORKER",size,scene,"main/worker ms",local.elapsed,concurrent.elapsed,
         "matched",concurrent.state.samples.length,"wind and world checkpoints plus final smoke",
         "rows read",concurrent.readRows,"of",size*concurrent.steps);

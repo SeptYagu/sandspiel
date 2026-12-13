@@ -8,7 +8,7 @@ function probe(canvas) {
   self.postMessage({type:"ready"});
 }
 
-function initialize({width,height}) {
+function initialize({width,height,mode}) {
   if(context.gl.isContextLost())throw Error("Worker lost WebGL2");
   const bytes=width*height*4;
   // Reuse the input grid for output only after texSubImage2D has consumed
@@ -21,7 +21,7 @@ function initialize({width,height}) {
     onRows(y,rows){packet.y=y;packet.rows=rows;},
     calm(){}
   };
-  solver=startFluid({context,grids,asynchronous:false});
+  solver=startFluid({context,grids,asynchronous:false,mode});
   self.postMessage({type:"ready"});
 }
 
