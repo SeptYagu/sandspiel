@@ -1,11 +1,15 @@
 // The solver produces RGBA8 wind bytes in the currently bound framebuffer.
 // Keep at most one outstanding GPU transfer, without blocking the normal path.
-export function createWindReadback(gl, width, height, asynchronous, deliver) {
+export function createWindReadback(gl, width, height, asynchronous, deliver, bindOutput) {
   const pack = gl.PIXEL_PACK_BUFFER;
   let buffer = asynchronous ? gl.createBuffer() : null;
   let fence = null;
   let flushed = false;
   let pending = null;
+  let region = null;
+  let seeded = false;
+  let delayed = false;
+  const keepLag = !!buffer && !!bindOutput;
   if (buffer) {
     gl.bindBuffer(pack, buffer);
     gl.bufferData(pack, width * height * 4, gl.STREAM_READ);
@@ -14,39 +18,81 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
   const read = destination =>
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, destination);
 
+  // The first capture always initializes the entire PBO. Subsequent
+  // boxes include both the old and current support, so untouched gaps
+  // retain the GPU's actual neutral bytes, including driver rounding.
+  function capture(box) {
+    region = seeded && box ? box : null;
+    if (!region) {
+      read(0);
+      return;
+    }
+    const [x,y,w,h] = region;
+    gl.pixelStorei(gl.PACK_ROW_LENGTH,width);
+    try {
+      gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,4*(y*width+x));
+    } finally {
+      gl.pixelStorei(gl.PACK_ROW_LENGTH,0);
+    }
+  }
+
   const useSynchronousRead = () => {
     if (fence) gl.deleteSync(fence);
     fence = null;
     gl.bindBuffer(pack, null);
     gl.deleteBuffer(buffer);
     buffer = null;
-    pending = null;
+    region = null;
   };
 
   // Playback calls take after the CPU step, just before the next solve.
   // This preserves the original lag while making the last complete
   // velocity/pressure support available for this step's work bounds.
   function take(winds) {
-    if (!fence || gl.isContextLost()) return false;
-    const status = gl.clientWaitSync(fence, 0, 0);
-    if (status === gl.TIMEOUT_EXPIRED) return false;
-    if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
-      useSynchronousRead();
-      return false;
+    if ((!fence && !delayed) || gl.isContextLost()) return false;
+    if (fence) {
+      const status = gl.clientWaitSync(fence, 0, 0);
+      if (status === gl.TIMEOUT_EXPIRED) return false;
+      if (status !== gl.ALREADY_SIGNALED && status !== gl.CONDITION_SATISFIED) {
+        useSynchronousRead();
+        if (!keepLag) {
+          pending = null;
+          return false;
+        }
+        delayed = true;
+      }
     }
-    gl.getBufferSubData(pack, 0, winds);
-    gl.deleteSync(fence);
-    fence = null;
-    if (deliver) deliver(winds, pending);
+    if (delayed) {
+      // On a failed fence the old output is still intact until the next
+      // solve. Read it here, preserving the existing one-transfer lag.
+      bindOutput();
+      read(winds);
+      delayed = false;
+    } else {
+      if (region) {
+        const [x,y,w,h] = region;
+        const offset = 4*(y*width+x);
+        // A single contiguous transfer includes any already-neutral
+        // padding between rows. Address the current WASM view after growth.
+        gl.getBufferSubData(pack,offset,winds,offset,4*((h-1)*width+w));
+      } else {
+        gl.getBufferSubData(pack,0,winds);
+      }
+      gl.deleteSync(fence);
+      fence = null;
+      seeded = true;
+    }
+    if (deliver) deliver(winds, pending, region);
+    region = null;
     pending = null;
     return true;
   }
-  const transfer = (winds, source) => {
+  const transfer = (winds, source, box) => {
     if (gl.isContextLost()) return false;
     const copied=take(winds);
     if (fence) return false;
     if (buffer) {
-      read(0);
+      capture(box);
       fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (fence) {
         flushed = false;
@@ -56,6 +102,11 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
       useSynchronousRead();
     }
     if (gl.isContextLost()) return false;
+    if (keepLag) {
+      pending = source;
+      delayed = true;
+      return copied;
+    }
     read(winds);
     if (deliver) deliver(winds, source);
     return true;
@@ -65,7 +116,14 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
   // buffer in GL command order, without a blocking wait or a stale copy.
   transfer.ready = () => {
     if (!fence || gl.isContextLost()) return true;
-    if (gl.clientWaitSync(fence, 0, 0) !== gl.TIMEOUT_EXPIRED) return true;
+    const status = gl.clientWaitSync(fence, 0, 0);
+    if (status !== gl.TIMEOUT_EXPIRED) {
+      if (keepLag && status === gl.WAIT_FAILED) {
+        useSynchronousRead();
+        delayed = true;
+      }
+      return true;
+    }
     // A second step can be due before the browser's end-of-frame submit.
     // Send outstanding commands once. Never wait here or flush every poll.
     if (!flushed) {
@@ -77,7 +135,8 @@ export function createWindReadback(gl, width, height, asynchronous, deliver) {
   transfer.discard = () => {
     if (fence) gl.deleteSync(fence);
     fence = null;
-    pending = null;
+    pending = region = null;
+    seeded = delayed = false;
   };
   return transfer;
 }

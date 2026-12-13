@@ -62,8 +62,13 @@ async function trial(browser,url,size,reference,scene){
           }
         } else if(metrics.clip)metrics.otherClips++;
       });
-      wrap("readPixels",()=>{
+      wrap("readPixels",(_x,_y,w,h,_format,_type,out)=>{
         metrics.issued++;
+        metrics.pixelsRead+=w*h;
+        if(ArrayBuffer.isView(out)){
+          metrics.synchronous++;
+          metrics.last=out;
+        }
         metrics.sent=performance.now();
         metrics.submitted=false;
       });
@@ -72,7 +77,8 @@ async function trial(browser,url,size,reference,scene){
         metrics.submitted=true;
         metrics.flushes++;
       });
-      wrap("getBufferSubData",(_target,_offset,dest)=>{
+      wrap("getBufferSubData",(_target,_offset,dest,_start,count)=>{
+        metrics.copied+=count ?? dest.length;
         metrics.wait.push(performance.now()-metrics.sent);
         metrics.last=dest;
       });
@@ -99,8 +105,14 @@ async function trial(browser,url,size,reference,scene){
       }
       const m=window.metrics={
         clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
-        pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0
+        pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
+        copied:0,pixelsRead:0,synchronous:0
       };
+      const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
+      if(scene==="recover" && !new URLSearchParams(location.search).has("wind")){
+        const check=gl.clientWaitSync.bind(gl);
+        gl.clientWaitSync=(...args)=>m.issued>=4 ? gl.WAIT_FAILED : check(...args);
+      }
       function hash(bytes){
         let h=2166136261;
         for(let i=0;i<bytes.length;i++)h=Math.imul(h^bytes[i],16777619);
@@ -108,7 +120,7 @@ async function trial(browser,url,size,reference,scene){
       }
       const samples=[];
       let active=0;
-      const steps=scene==="broad"?10:24;
+      const steps=scene==="broad"?10:scene==="recover"?12:24;
       const tick=u.tick.bind(u);
       function sample(){
         if(m.last){
@@ -139,8 +151,8 @@ async function trial(browser,url,size,reference,scene){
       const elapsed=Math.round(performance.now()-start);
       u.tick=tick;
       sample();
-      const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
       const density=hash(window.readDensity(gl,n));
+      if(gl.getParameter(gl.PACK_ROW_LENGTH)!==0)throw Error("leaked readback stride");
       if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("leaked upload stride");
       if(gl.getError()!==gl.NO_ERROR || gl.isEnabled(gl.SCISSOR_TEST))throw Error("GL error or scissor leak");
       m.wait.sort((a,b)=>a-b);
@@ -148,6 +160,9 @@ async function trial(browser,url,size,reference,scene){
         state:{samples,density,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
         active,steps,issued:m.issued,elapsed,clipped:m.clipped,
         pressureDraws:m.pressureDraws,otherClips:m.otherClips,uploads:m.uploads,flushes:m.flushes,
+        synchronous:m.synchronous,
+        readSaved:Math.round(100*(1-m.pixelsRead/(m.issued*count))),
+        copySaved:Math.round(100*(1-m.copied/(m.wait.length*count*4))),
         uploadSaved:Math.round(100*(1-m.uploaded/(m.uploads*count))),
         saved:Math.round((m.clipped-m.pixels/count)*100/(25*steps)),
         delivery:[0.5,0.95,1].map(q=>Math.round(m.wait[Math.ceil(m.wait.length*q)-1])),
@@ -158,11 +173,22 @@ async function trial(browser,url,size,reference,scene){
     assert.equal(result.pressureDraws,25*result.steps);
     assert(result.flushes<=result.issued);
     assert(result.uploads>=result.steps);
+    if(scene==="recover" && !reference){
+      assert.equal(result.synchronous,result.steps-4,"failed fence must recover the previous result");
+    } else {
+      assert.equal(result.synchronous,0);
+    }
     if(reference || scene==="broad"){
+      assert.equal(result.readSaved,0);
+      assert.equal(result.copySaved,0);
       assert.equal(result.uploadSaved,0);
       assert.equal(result.otherClips,0);
     } else {
       assert(result.uploadSaved>=10,"expected partial texture uploads");
+      if(scene!=="recover"){
+        assert(result.readSaved>=10,"expected partial GPU readback");
+        assert(result.copySaved>=10,"expected partial transfer to WASM");
+      }
       assert(result.otherClips>0,"expected partial velocity work");
     }
     assert.equal(result.state.samples.length,result.steps-1);
@@ -192,7 +218,7 @@ async function trial(browser,url,size,reference,scene){
 }
 
 module.exports=async (browser,url)=>{
-  for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"]]){
+  for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"],[300,"recover"]]){
     const original=await trial(browser,url,size,true,scene);
     const local=await trial(browser,url,size,false,scene);
     assert.equal(original.clipped,0);
@@ -204,6 +230,7 @@ module.exports=async (browser,url)=>{
     console.log("WIND_PARITY",size,scene,local.steps,"steps, identical wind and world snapshots;",
       "ms",original.elapsed,local.elapsed,"pressure pixel savings %",local.saved,
       "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
+      "read/copy savings %",local.readSaved,local.copySaved,"recovered synchronous reads",local.synchronous,
       "early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
   }
 };

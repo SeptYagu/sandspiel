@@ -471,7 +471,8 @@ function startFluid({ universe, context=createFluidContext() }) {
     present();
   }
 
-  const readWind = createWindReadback(gl,width,height,isWebGL2 && !isIOS,domain && domain.receive);
+  const readWind = createWindReadback(gl,width,height,isWebGL2 && !isIOS,
+    domain && domain.receive,()=>gl.bindFramebuffer(gl.FRAMEBUFFER,velocityOut[1]));
 
   function limitTo(box) {
     gl.enable(gl.SCISSOR_TEST);
@@ -492,20 +493,21 @@ function startFluid({ universe, context=createFluidContext() }) {
     const dt = 1 / 60;
     // Never infer rest from a quiet frame: advection can still be carrying
     // smoke or pressure from an earlier stroke. Reset/undo proves rest.
+    const sourcePtr=universe.fluid_source_bounds();
+    const sources=sourcePtr!==0;
     if (!active) {
-      if (windGesture || universe.has_fluid_source()) active = true;
+      if (windGesture || sources) active = true;
       else if (calmReady) return;
     }
     winds = new Uint8Array(memory.buffer, universe.winds(), width * height * 4);
 
-    const sources = universe.has_fluid_source();
     if (burnsData.buffer !== memory.buffer) {
       burnsData = new Uint8Array(memory.buffer, universe.burns(), width * height * 4);
       cellsData = new Uint8Array(memory.buffer, universe.cells(), width * height * 4);
     }
 
     const received=readWind.take(winds);
-    const area=domain && domain.begin(sources ? burnsData : null,windGesture);
+    const area=domain && domain.begin(sources ? new Uint32Array(memory.buffer,sourcePtr,4) : null,windGesture);
     const clip=area && area.scissor;
     const pressureProgram=clip ? local.pressure : fullPressureProgram;
     const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
@@ -724,7 +726,10 @@ function startFluid({ universe, context=createFluidContext() }) {
       pressure.swap();
     }
 
-    if (clip) gl.disable(gl.SCISSOR_TEST);
+    // Repaint the old footprint too. Outside the union the prior
+    // framebuffer already contains the driver's exact neutral encoding.
+    if (work) limitTo(work);
+    else if (clip) gl.disable(gl.SCISSOR_TEST);
 
     // VELOCITY OUT
     // velocityRead
@@ -744,13 +749,11 @@ function startFluid({ universe, context=createFluidContext() }) {
     // gl.uniform1i(velocityOutProgram.uniforms.uTexture, velocity.read[2]);
     // gl.uniform1i(velocityOutProgram.uniforms.uPressure, pressure.read[2]);
     blit(velocityOut[1]);
-    if ((readWind(winds,area) || received) && !active) {
+    if ((readWind(winds,area,work) || received) && !active) {
       universe.confirm_calm_wind();
       calmReady = true;
       readWind.discard();
     }
-
-    if (work) limitTo(work);
 
     // GRADIENT SUBTRACT
     // burns

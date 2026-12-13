@@ -25,17 +25,17 @@ export function pressureDomain(width, height, iterations) {
     const w=rect[2]-rect[0], h=rect[3]-rect[1];
     return w*h < width*height*0.75 ? [rect[0],rect[1],w,h] : null;
   }
-  function bounds(data, mask) {
-    if (!data) return null;
-    // RGBA8. The velocity output reserves A for the raw support flag.
-    // Return the original zero alpha to WASM before any particle reads it.
-    const words = mask ? null : new Uint32Array(data.buffer, data.byteOffset, width*height);
+  function support(data, box) {
+    // Only rows copied by the PBO can carry new support flags. Strip
+    // their A bytes before exposing the original wind encoding to WASM.
+    const start=box ? box[1] : 0;
+    const stop=box ? start+box[3] : height;
     let left=width, right=-1, top=height, bottom=-1;
-    for (let y=0, i=0; y<height; y++) {
+    for (let y=start, i=start*width; y<stop; y++) {
       let first=width, last=-1;
       for (let x=0; x<width; x++, i++) {
-        if (mask ? data[4*i+3] : words[i]) {
-          if (mask) data[4*i+3]=0;
+        if (data[4*i+3]) {
+          data[4*i+3]=0;
           if (x<first) first=x;
           last=x;
         }
@@ -58,9 +58,9 @@ export function pressureDomain(width, height, iterations) {
     // The readback occurs before projection. A pressure difference can
     // affect a neighbouring velocity. Include the actual injection too,
     // even when its pressure was zero, allowing for linear sampling.
-    receive(winds, source) {
+    receive(winds, source, box) {
       if (!source || !source.probe) return;
-      const raw = bounds(winds,true);
+      const raw = support(winds,box);
       if (source===stamp) previous=expand(union(raw,source.burns),1);
     },
     begin(burns, gesture) {
@@ -68,7 +68,9 @@ export function pressureDomain(width, height, iterations) {
         cooldown--;
         return stamp={probe:false,scissor:null,work:null};
       }
-      const injection=bounds(burns,false);
+      // The source producer knows the bounds at write time. Snapshot the
+      // four words now, before the next simulation step reuses that memory.
+      const injection=burns ? [burns[0],burns[1],burns[2],burns[3]] : null;
       // Outside existing velocity, zero velocity samples the same cell.
       // Allow one texel for linear filtering, then curl, vorticity and
       // divergence each reach one neighbour. Each Jacobi pass reaches

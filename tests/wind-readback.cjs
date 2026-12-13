@@ -4,7 +4,7 @@ const path = require("node:path");
 const source = readFileSync(path.join(__dirname,"../js/windReadback.js"),"utf8");
 const create = new Function(source.replace(/^export /m, "") + "\nreturn createWindReadback;")();
 const winds = new Uint8Array(16);
-function fixture(asynchronous = true, deliver) {
+function fixture(asynchronous = true, deliver, bindOutput) {
   const fences = new Set();
   const calls = [];
   const gl = {
@@ -39,7 +39,7 @@ function fixture(asynchronous = true, deliver) {
     deleteSync: f => {assert(fences.delete(f));calls.push(["deleteSync"]);},
     status: 7,
   };
-  return {gl,calls,fences,read:create(gl,2,2,asynchronous,deliver)};
+  return {gl,calls,fences,read:create(gl,2,2,asynchronous,deliver,bindOutput)};
 }
 const early=fixture();
 early.read(winds);
@@ -56,6 +56,71 @@ assert.equal(early.gl.flushes,2);
 early.gl.lost=true;
 assert.equal(early.read.ready(),true);
 assert.equal(early.gl.flushes,2);
+// A cropped PBO preserves neutral rows with the driver's real quantization.
+// A different destination view models a growing WASM memory between ticks.
+const rows=fixture();
+const disk=new Uint8Array(4*5*4), storage=new Uint8Array(disk.length);
+const copies=[];
+let stride=0;
+Object.assign(rows.gl,{
+  PACK_ROW_LENGTH:10,
+  bufferData:(_,bytes)=>assert.equal(bytes,disk.length),
+  pixelStorei:(cap,w)=>{assert.equal(cap,10);stride=w;},
+  readPixels:(x,y,w,h,_fmt,_type,offset)=>{
+    const pitch=stride||w;
+    assert.equal(offset,4*(y*4+x));
+    for(let k=0;k<h;k++){
+      const pos=4*((y+k)*4+x);
+      storage.set(disk.subarray(pos,pos+4*w),offset+4*k*pitch);
+    }
+  },
+  getBufferSubData:(_,src,out,dst=0,bytes=out.length)=>{
+    copies.push([src,dst,bytes]);
+    out.set(storage.subarray(src,src+bytes),dst);
+  }
+});
+const cropped=create(rows.gl,4,5,true);
+const rectangle=[1,2,2,3];
+for(let i=0;i<disk.length;i++)disk[i]=i;
+let view=new Uint8Array(disk.length);
+cropped(view,null,rectangle);
+assert(cropped.take(view));
+assert.deepEqual(view,disk);
+disk.fill(200,36,44);
+disk.fill(220,68,76);
+cropped(view,null,rectangle);
+assert.equal(stride,0);
+view=view.slice();
+assert(cropped.take(view));
+assert.deepEqual(view,disk);
+cropped(view,null,rectangle);
+cropped.discard();
+disk.fill(126);
+cropped(view,null,rectangle);
+assert(cropped.take(view));
+assert.deepEqual(view,disk);
+assert.deepEqual(copies,[[0,0,80],[36,36,40],[0,0,80]]);
+for(const failed of ["create","poll","copy"]){
+  const log=[];
+  const fallback=fixture(true,(_bytes,step)=>log.push(step),()=>log.push("bound"));
+  fallback.gl.rejectFence=failed==="create";
+  assert(!fallback.read(winds,1));
+  fallback.gl.status=fallback.gl.WAIT_FAILED;
+  if(failed==="poll"){
+    assert(fallback.read.ready());
+    fallback.gl.status=fallback.gl.TIMEOUT_EXPIRED;
+  }
+  assert.deepEqual(log,[]);
+  assert(fallback.read.take(winds));
+  assert.deepEqual(log,["bound",1]);
+  assert(!fallback.read(winds,2));
+  assert(fallback.read.take(winds));
+  assert(!fallback.read(winds,3));
+  fallback.read.discard();
+  assert(!fallback.read.take(winds));
+  assert.deepEqual(log,["bound",1,"bound",2]);
+  assert.equal(fallback.fences.size,0);
+}
 const events=[];
 const split=fixture(true,(bytes,tag)=>events.push([bytes[0],tag]));
 split.read(winds,1);

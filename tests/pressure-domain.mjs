@@ -3,7 +3,7 @@ import {pressureDomain} from "../js/pressure-domain.mjs";
 
 const w=300, h=450;
 const domain=pressureDomain(w,h,25);
-const sources=new Uint8Array(w*h*4);
+const sources=new Uint32Array([40,200,41,201]);
 const winds=new Uint8Array(w*h*4);
 const at=(x,y)=>4*(y*w+x);
 function complete(request,x,y){
@@ -22,8 +22,8 @@ const cold=domain.begin(null,null);
 assert.equal(cold.scissor,null);
 assert.equal(cold.probe,true);
 complete(cold);
-sources[at(40,200)+2]=1;
 const fire=domain.begin(sources,null);
+sources.fill(0); // the next WASM tick reuses the box before delivery
 assert.deepEqual(fire.scissor,[14,174,53,53]);
 assert.equal(fire.work,null); // overwrite both full-sized targets once
 complete(fire,43,198);
@@ -53,9 +53,7 @@ complete(late,12,14);
 assert.equal(domain.begin(null,null).scissor,null);
 const clean=domain.begin(null,null);
 complete(clean);
-sources.fill(0);
-sources[at(0,0)]=1;
-sources[at(w-1,h-1)+3]=1;
+sources.set([0,0,w,h]);
 const dense=domain.begin(sources,null);
 assert.equal(dense.scissor,null);
 assert.equal(dense.probe,false);

@@ -126,7 +126,9 @@ pub struct Universe {
     next_undo_id: u32,
     winds: Vec<Wind>,
     burns: Vec<Wind>,
-    fluid_source: bool,
+    // Exact bounding box of this tick's source writes, in GL texels.
+    // World columns form texture rows. Upper coordinates are exclusive.
+    fluid_source: Option<[u32; 4]>,
     calm_gpu: bool,
     generation: u8,
     rng: SimulationRandom,
@@ -245,7 +247,12 @@ impl<'a> SandApi<'a> {
         let idx = self.universe.get_index(self.x, self.y);
 
         self.universe.burns[idx] = v;
-        self.universe.fluid_source = true;
+        let (s, t) = (self.y as u32, self.x as u32);
+        let bounds = self.universe.fluid_source.get_or_insert([s, t, s+1, t+1]);
+        bounds[0] = bounds[0].min(s);
+        bounds[1] = bounds[1].min(t);
+        bounds[2] = bounds[2].max(s+1);
+        bounds[3] = bounds[3].max(t+1);
     }
 
     pub fn fresh_cell(&mut self, species: Species) -> Cell {
@@ -309,7 +316,7 @@ impl<'a> SandApi<'a> {
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
-        self.fluid_source=false;
+        self.fluid_source=None;
         for x in 0..self.width {
             for y in 0..self.height {
                 let idx = self.get_index(x, y);
@@ -606,7 +613,12 @@ impl Universe {
 
     // CPU weather affects particles directly. Only set_fluid injects
     // momentum, pressure or smoke into the separate WebGL solver.
-    pub fn has_fluid_source(&self)->bool { self.fluid_source }
+    pub fn has_fluid_source(&self)->bool { self.fluid_source.is_some() }
+
+    // The JS solver snapshots these four words before the next tick.
+    pub fn fluid_source_bounds(&self) -> *const u32 {
+        self.fluid_source.as_ref().map_or(std::ptr::null(), |r| r.as_ptr())
+    }
 
     pub fn burns(&self) -> *const Wind {
         self.burns.as_ptr()
@@ -677,7 +689,7 @@ impl Universe {
         self.rng = state.rng;
         self.climate = state.climate;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
-        self.fluid_source=false;
+        self.fluid_source=None;
         self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
         state.id
     }
@@ -735,7 +747,7 @@ impl Universe {
             undo_budget:16*1024*1024,
             next_undo_id: 0,
             burns,
-            fluid_source:false,
+            fluid_source:None,
             calm_gpu:false,
             winds,
             generation: 0,
@@ -792,12 +804,16 @@ impl Universe {
     }
 
     fn tick_engine<const SKIP:bool,const FAST:bool,const LOCAL:bool,const SPAN:usize>(&mut self) {
-        // A nonempty source grid is consumed only by the GPU. No particle
-        // reads it, so clear it in one pass, and only when written last tick.
-        if FAST && self.fluid_source {
-            self.burns.fill(Wind{dx:0,dy:0,pressure:0,density:0});
+        // Only set_fluid writes the injection field. Clear the contiguous
+        // span between the first and last possible writes before reusing it.
+        if let Some([left, top, right, bottom]) = self.fluid_source.take() {
+            if FAST {
+                let stride = self.height as usize;
+                let begin = top as usize * stride + left as usize;
+                let end = (bottom as usize - 1) * stride + right as usize;
+                self.burns[begin..end].fill(Wind{dx:0,dy:0,pressure:0,density:0});
+            }
         }
-        self.fluid_source=false;
         self.marks.clear();
         if LOCAL && self.calm_gpu {
             // Climate wind is added only to these three airborne materials.
@@ -967,6 +983,37 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    #[test]
+    fn source_bounds_cover_writes_and_expire_on_tick_reset_and_undo() {
+        let mut u = Universe::new(31, 17);
+        let zero = Wind { dx:0, dy:0, pressure:0, density:0 };
+        let source = Wind { pressure:170, ..zero };
+        assert!(u.fluid_source_bounds().is_null());
+        u.push_undo();
+        let write = |u: &mut Universe, x, y| {
+            SandApi { x, y, universe:u }.set_fluid(source);
+        };
+        write(&mut u, 29, 1);
+        assert_eq!(u.fluid_source, Some([1,29,2,30]));
+        write(&mut u, 4, 16);
+        write(&mut u, 13, 8);
+        assert_eq!(u.fluid_source, Some([1,4,17,30]));
+        u.tick();
+        assert!(u.burns.iter().all(|&b| b == zero));
+        assert!(!u.has_fluid_source());
+        write(&mut u, 30, 16);
+        u.tick();
+        assert_eq!(u.burns.last(), Some(&zero));
+        write(&mut u, 0, 0);
+        assert!(u.pop_undo());
+        assert!(u.fluid_source_bounds().is_null());
+        assert!(u.burns.iter().all(|&b| b == zero));
+        write(&mut u, 8, 3);
+        u.reset();
+        assert!(!u.has_fluid_source());
+        assert!(u.burns.iter().all(|&b| b == zero));
+    }
+
     #[test]
     fn coarse_weather_checkpoint_continues_matches_and_rejects_bad_restore_atomically() {
         let mut world=Universe::new(24,24);

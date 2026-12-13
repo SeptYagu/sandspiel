@@ -43,7 +43,7 @@ impl State {
         Self {
             ticks:u.simulation_ticks,rng:u.simulation_random_state(),weather:u.weather_checkpoint(),
             cells:u.cells.clone(),temperatures:u.temperatures.clone(),birth:u.birth.clone(),
-            winds:u.winds.clone(),burns:u.burns.clone(),fluid_source:u.fluid_source,
+            winds:u.winds.clone(),burns:u.burns.clone(),fluid_source:u.has_fluid_source(),
             calm_gpu:u.calm_gpu,events:u.test_fauna_tally,routed:u.habitat.routed,
             parted:u.habitat.parted,trial:trial.clone(),
         }
@@ -64,7 +64,9 @@ impl State {
         u.temperatures=self.temperatures;
         u.winds=self.winds;
         u.burns=self.burns;
-        u.fluid_source=self.fluid_source;
+        // Legacy trial checkpoints store only presence. Conservatively
+        // clear the whole restored field once, without changing the file.
+        u.fluid_source=self.fluid_source.then_some([0,0,u.height as u32,u.width as u32]);
         u.calm_gpu=self.calm_gpu;
         u.test_fauna_tally=self.events;
         u.habitat.routed=self.routed;
