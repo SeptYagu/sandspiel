@@ -120,8 +120,18 @@ pub(super) fn outlet(u:&Universe,i:usize,y:usize)->Option<usize> {
     None
 }
 
-// One draw per exposed cell every 8 ticks (1,200 draws/day). A warm pond
-// in dry spring weather loses about one layer/day. Residual heat still
+// A sunlit pool shares the incoming energy with its mixed surface layer.
+// Use only contiguous liquid below the outlet. The upper two cells warm
+// like a puddle. Six more add up to two extra units of thermal inertia.
+// Externally heated water (40 C and up) keeps its heat-driven rate.
+fn pool_interval(u:&Universe,i:usize,remaining:usize,temp:i16,interval:i32)->i32 {
+    if temp>=40 || remaining<=2 {return interval;}
+    let depth=u.cells[i+1..i+remaining.min(8)].iter()
+        .take_while(|c| c.species==Species::Water).count()+1;
+    interval*(3+depth.saturating_sub(2) as i32)/3
+}
+
+// One draw per exposed cell every 8 ticks (1,200 draws/day). Residual heat still
 // drives weak evaporation at night. Use the air above the porous cover.
 fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
     let base=match temp {
@@ -244,7 +254,8 @@ pub fn step(u: &mut Universe) {
                                     else if light>=35 {32} else {80};
                                 chance*h.div_ceil(super::weather::INTERVAL as usize) as i32
                             } else {
-                                surface_interval(temp,light,u.climate.humidity_at(x,j-x*h),false)
+                                let interval=surface_interval(temp,light,u.climate.humidity_at(x,j-x*h),false);
+                                pool_interval(u,i,h-y,temp,interval)
                             };
                             if u.rng.gen_range(0..interval)==0 {
                                 u.cells[i].species=Species::Steam;
@@ -499,6 +510,20 @@ mod tests {
     }
 
     #[test]
+    fn pool_inertia_stops_at_gaps_column_edges_and_external_heat() {
+        let mut u=Universe::new(2,10);
+        u.cells.fill(cell(Species::Water));
+        for (i,expected) in [(0,1800),(2,1800),(5,1200),(8,600),(9,600)] {
+            assert_eq!(pool_interval(&u,i,10-i,25,600),expected);
+        }
+        assert_eq!(pool_interval(&u,0,10,40,96),96);
+        for s in [Species::Empty,Species::Soil,Species::Fungus,Species::Ice] {
+            u.cells[2]=cell(s);
+            assert_eq!(pool_interval(&u,0,10,25,600),600);
+        }
+    }
+
+    #[test]
     fn evaporation_responds_to_surface_heat_light_and_humidity() {
         let warm=surface_interval(30,100,0,false);
         assert!(warm>=400 && warm<=800);
@@ -560,6 +585,7 @@ mod tests {
             let mut previous=0;
             let mut air=0;
             let mut shower=false;
+            let (mut visible,mut streak,mut longest_visible,mut peak_drops)=(0,0,0,0);
             let window=super::super::weather::INTERVAL;
             for tick in (8..=DAY_TICKS).step_by(8) {
                 for _ in 0..8 { u.tick(); }
@@ -572,6 +598,14 @@ mod tests {
                 shower|=drops>0;
                 let stats=u.ecology_stats();
                 assert_eq!(stats[25],(w*10) as u32);
+                // Count actual falling water at least seven cells above the
+                // initial surface, including drops released in earlier windows.
+                let aloft=u.cells.chunks_exact(h as usize).map(|column|
+                    column[..h as usize-16].iter().filter(|c| c.species==Species::Water).count()
+                ).sum::<usize>();
+                peak_drops=peak_drops.max(aloft);
+                if aloft>0 {visible+=1;streak+=1;} else {streak=0;}
+                longest_visible=longest_visible.max(streak);
                 air=stats[20]+stats[21];
                 peak=peak.max(air);
                 if tick%window==0 {
@@ -582,7 +616,10 @@ mod tests {
             }
             // Only standing/falling water, vapor and cloud in this fixture.
             let evap=rain+air;
-            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak}");
+            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak} visible={visible} streak={longest_visible} peak_drops={peak_drops}");
+            if w>=300 {
+                assert!(evap<w as u32 && visible>0 && visible<750 && longest_visible<335);
+            }
             assert!(rain>0 && evap<=3*w as u32 && peak<2*w as u32);
             assert!(wet<=90 && longest>=8);
             if w==32 { assert!(wet<=50); }
