@@ -198,15 +198,16 @@ pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
 
 // At the last unit of tissue water, reduced gas exchange can cover
 // maintenance but cannot keep refilling the entire growth reserve.
-fn hydration_ceiling()->u8 {
+const DRY_CEILING:u8=56;
+fn dry_stride()->usize {
     #[cfg(test)]
     {
-        static CAP:std::sync::OnceLock<u8>=std::sync::OnceLock::new();
-        *CAP.get_or_init(||std::env::var("DRY_CAP").ok()
-            .and_then(|v|v.parse().ok()).unwrap_or(56))
+        static STRIDE:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
+        *STRIDE.get_or_init(||std::env::var("DRY_STRIDE").ok()
+            .and_then(|v|v.parse().ok()).unwrap_or(8))
     }
     #[cfg(not(test))]
-    {56}
+    {8}
 }
 
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
@@ -291,7 +292,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // Young/adult shoots can wait for rain without growing for free.
             // Dormant grass still consumes reserve and extreme heat kills it.
             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
-                &&!matches!(stage,Stage::Old) {if (phase+i)%12==0{1}else{0}}
+                &&!matches!(stage,Stage::Old) {if (phase+i)%dry_stride()==0{1}else{0}}
                 else{maintenance};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             // Autumn leaf fall is cued by short days and mature tissue, not by
@@ -319,7 +320,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // spent and carbon gain is reduced rather than zero.
                         // This keeps a crowded clump from dying of an
                         // algorithmic lack of adjacent air.
-                        let ceiling=if a==1 {hydration_ceiling()}else{100};
+                        let ceiling=if a==1 {DRY_CEILING}else{100};
                         if e<ceiling { e=(e+8).min(ceiling); }
                     }
                 }

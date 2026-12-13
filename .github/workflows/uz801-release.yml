@@ -47,15 +47,14 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
-      - name: Compare grass reserve caps at the last unit of tissue moisture
+      - name: Compare dry tissue maintenance after water reserves run out
         run: |
-          for interval in 12 20 28 36 44 52 56 60 64 68 72; do
+          for interval in 3 4 5 6 7 8 9 10 11; do
             echo "VENT_TRIAL $interval"
-            DRY_CAP=$interval cargo test --release --manifest-path crate/Cargo.toml --lib -- \
+            DRY_STRIDE=$interval cargo test --release --manifest-path crate/Cargo.toml --lib -- \
               lake_flux_in_grass watered_grass_recovery_comparison drought_kills_the_meadow_without_losing_resources \
               legacy_seed_cycle_still_runs_on_the_original_water_profile rainfed_bed_survives_three_days \
-              watered_bed_keeps_moisture_in_the_rooting_layer generous_ecology_paired_samples \
-              predator_encounter_calibration --include-ignored --nocapture --test-threads=3 \
+              watered_bed_keeps_moisture_in_the_rooting_layer --include-ignored --nocapture --test-threads=3 \
               > "$RUNNER_TEMP/vent-$interval.log" 2>&1 || grep -q 'test result: FAILED' "$RUNNER_TEMP/vent-$interval.log"
             grep -E '^(GRASS_FLUX|DROUGHT|CAPTURE|test result:|    scenarios::tests::|day-three|no third-day|assertion .*failed)' "$RUNNER_TEMP/vent-$interval.log"
           done
