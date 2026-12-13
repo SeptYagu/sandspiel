@@ -2,11 +2,33 @@
 // context for each arm keeps the player's worlds and preferences untouched.
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
+const {isDeepStrictEqual}=require("node:util");
+const {execFileSync}=require("node:child_process");
 const {chromium}=require("playwright");
 const origin="https://sandspiel.yagu1.us.ci/";
-async function trial(browser,size,mode,sha,wall,speed){
+const tracing=process.argv.includes("--trace");
+// Use a complete, published dist tree per arm, never mix loaders and WASM.
+function published(ref){
+  const read=path=>execFileSync("git",["show",ref+":"+path],{maxBuffer:8*1024*1024});
+  const sha=read("build-commit.txt").toString().trim();
+  assert.match(sha,/^[a-f0-9]{40}$/);
+  const files=new Set(execFileSync("git",["ls-tree","-r","--name-only",ref],{encoding:"utf8"}).trim().split(/\r?\n/));
+  const types={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",wasm:"application/wasm",
+    json:"application/json",png:"image/png",svg:"image/svg+xml",woff2:"font/woff2",ico:"image/x-icon"};
+  const cache=new Map();
+  return {sha,serve:async route=>{
+    const url=new URL(route.request().url());
+    const file=url.pathname.slice(1)||"index.html";
+    if(url.origin+"/"!==origin || !files.has(file))return route.abort();
+    if(!cache.has(file))cache.set(file,read(file));
+    await route.fulfill({body:cache.get(file),contentType:types[file.split(".").at(-1)]||"application/octet-stream"});
+  }};
+}
+async function trial(browser,size,mode,sha,wall,speed,archive){
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
   try{
+    if(archive)await page.route("**/*",archive.serve);
+    if(tracing)await page.addInitScript(require("./live-wind-trace.cjs"));
     await page.addInitScript(rate=>{
       localStorage.setItem("sandspiel-simulation-speed",String(rate));
       localStorage.setItem("sandspiel-language","en");
@@ -46,9 +68,10 @@ async function trial(browser,size,mode,sha,wall,speed){
       };
       setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;},10000);
     });
-    await page.evaluate(()=>{
+    await page.evaluate(track=>{
       const tick=u.tick.bind(u),n=u.width();
       window.checks=[];
+      if(track)window.trace={wind:[],rng:[],input:[]};
       u.tick=()=>{
         const t=u.simulation_ticks();
         if(t%120===0){
@@ -58,17 +81,18 @@ async function trial(browser,size,mode,sha,wall,speed){
           }
         }
         tick();
+        if(track)trace.rng.push(String(u.simulation_random_state()));
         if((t+1)%3000===0)checks.push([t+1,...u.ecology_stats(),...u.simulation_random_state(),...u.weather_checkpoint()]);
       };
       UI.play();
       UI.state.deviceProfile.click();
-    });
+    },tracing);
     const btn=page.locator('#device-profile[data-phase="ready"]');
     await btn.waitFor({timeout:115000});
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
-    if(process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
+    if(archive || process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
     assert.equal(algorithms.shifted,mode==="worker-staggered" || mode==="worker");
     const event=page.waitForEvent("download");
     await btn.click();
@@ -78,7 +102,14 @@ async function trial(browser,size,mode,sha,wall,speed){
     assert(report.workerRoundTrip.count>0 && report.elapsedMs>=60000);
     const checks=await page.evaluate(()=>window.checks);
     assert(checks.length);
-    return {report,checks};
+    const log=tracing && await page.evaluate(()=>window.trace);
+    if(log){
+      assert(log.wind.length>0 && log.wind.every((r,i)=>r.startsWith((i+1)+",")));
+      assert.equal(log.input.length,log.rng.length);
+      assert.equal(log.rng.length,await page.evaluate(()=>u.simulation_ticks()));
+      assert(log.rng.length-log.wind.length<=2 && log.wind.length<=log.rng.length);
+    }
+    return {report,checks,log};
   } finally {await page.close();}
 }
 async function main(){
@@ -87,6 +118,8 @@ async function main(){
   const speed=Number(process.argv[4]??10);
   assert([5,10].includes(speed));
   assert.match(sha,/^[a-f0-9]{40}$/);
+  const archives=process.argv[3]==="spans"?["9f9816a","76c85d8","41efa2b"].map(published):null;
+  if(archives)assert.equal(archives[2].sha,sha);
   const browser=await chromium.launch({channel:"msedge",headless:true});
   try{
     const probe=await browser.newPage();
@@ -94,28 +127,50 @@ async function main(){
       const gl=document.createElement("canvas").getContext("webgl2");
       return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
     });
-    console.log(JSON.stringify({sha,gpu,version:browser.version(),speed}));
+    console.log(JSON.stringify({sha,gpu,version:browser.version(),speed,tracing}));
     assert(!/swiftshader|llvmpipe|software|basic render/i.test(gpu));
     await probe.close();
-    for(const size of [300,450]){
+    let failures=0;
+    for(const size of archives?[450]:[300,450]){
       const baseline=[];
+      const history={wind:[],rng:[],input:[]};
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
         const modes=process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
           batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();
-        for(const mode of modes){
-          const {report:r,checks}=await trial(browser,size,batch?"worker-aligned":mode,sha,mode==="wall",speed);
-          checks.forEach((check,i)=>{
-            if(baseline[i])assert.deepEqual(check,baseline[i]);
-            else baseline.push(check);
-          });
+        const arms=archives?[0,1,2].map(i=>archives[(i+round-1)%3]):modes;
+        for(const arm of arms){
+          const mode=archives?"worker-aligned":arm;
+          const version=archives?arm.sha:sha;
+          const {report:r,checks,log}=await trial(browser,size,batch?"worker-aligned":mode,version,mode==="wall",speed,archives && arm);
+          const mismatch={};
+          for(const [key,values,ref] of [["checks",checks,baseline],...(
+            log ? Object.keys(history).map(key=>[key,log[key],history[key]]) : [])]){
+            for(let i=0;i<Math.min(values.length,ref.length);i++){
+              const actual=values[i],expected=ref[i];
+              if(key==="checks" ? !isDeepStrictEqual(actual,expected) : actual!==expected){
+                const field=key==="checks"?actual.findIndex((v,j)=>v!==expected[j]):null;
+                mismatch[key]={tick:key==="checks"?actual[0]:i+1,field,
+                  expected:field===null?expected:expected[field],actual:field===null?actual:actual[field]};
+                break;
+              }
+            }
+          }
+          // Never extend the reference with results from a divergent run.
+          if(Object.keys(mismatch).length)failures++;
+          else {
+            for(let i=baseline.length;i<checks.length;i++)baseline.push(checks[i]);
+            if(log)for(const key of Object.keys(history))
+              for(let i=history[key].length;i<log[key].length;i++)history[key].push(log[key][i]);
+          }
           console.log(JSON.stringify({size,round,mode,checkedThrough:checks.at(-1)[0],ticks:r.ticks,
-            tps:r.tps,fps:r.submittedFps,gaps:r.submissionGaps,callbacks:r.callbacks,
+            version,mismatch,tps:r.tps,fps:r.submittedFps,gaps:r.submissionGaps,callbacks:r.callbacks,
             wind:r.workerRoundTrip,peak:r.peak,lostMs:r.lostMs,dpr:r.scenes[1].dpr,scene:r.scenes.map(s=>[s.phase,s.ticks,s.counts[6]])}));
         }
       }
     }
+    assert.equal(failures,0,"divergent timed trials");
   } finally {await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

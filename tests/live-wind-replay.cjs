@@ -5,27 +5,10 @@ const sha=process.argv[2],steps=Number(process.argv[3]||12000);
 async function replay(browser,mode,size){
   const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
   try{
+    await page.addInitScript(require("./live-wind-trace.cjs"));
     await page.addInitScript(()=>{
       localStorage.setItem("sandspiel-simulation-speed","10");
       localStorage.setItem("sandspiel-language","en");
-      window.Worker=class extends Worker{
-        constructor(...args){
-          super(...args);
-          this.addEventListener("message",({data:d})=>{
-            const t=window.trace;
-            if(!t || d.type!=="result" || d.generation!==t.generation)return;
-            const n=u.width(),x=d.x??0,y=d.y??0,w=d.cols??n,h=d.rows??n;
-            const wind=new Uint32Array(d.buffer,d.cols===undefined?4*n*y:0,w*h);
-            let hash=0;
-            for(let i=0;i<wind.length;i++)hash=Math.imul(hash^wind[i],16777619);
-            t.wind.push([d.step,x,y,w,h,hash].join(","));
-          });
-        }
-        postMessage(msg,...rest){
-          if(window.trace && msg.type==="step")trace.generation=msg.generation;
-          super.postMessage(msg,...rest);
-        }
-      };
     });
     await page.goto("https://sandspiel.yagu1.us.ci/?size="+size+"&wind="+mode);
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
