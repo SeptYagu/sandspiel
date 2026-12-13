@@ -7,8 +7,17 @@ module.exports = async (browser,url)=>{
     try {
       await page.addInitScript(()=>{
         window.work={draws:0,uploads:0,reads:0};
-        // Read only the live packet before transfer. Do not request the
-        // WASM wind pointer here: that would invalidate its calm flag.
+        // The packet now contains species only. Retain the source WASM
+        // buffer in the test to keep hashing all four bytes per cell.
+        // Never request the wind pointer: that invalidates the calm flag.
+        let worldBuffer;
+        const copy=Uint8Array.prototype.set;
+        Uint8Array.prototype.set=function(src,...args){
+          if(window.profile?.long && this.byteOffset===0 && this.buffer.byteLength===2*this.length &&
+              src?.length===this.length/4 && src.buffer.byteLength>this.buffer.byteLength)
+            worldBuffer=src.buffer;
+          return copy.call(this,src,...args);
+        };
         const checkpoints=new Set([16,64,120,128,256,384,512,600]);
         function hash(buffer,start,length){
           let h=2166136261;
@@ -47,7 +56,12 @@ module.exports = async (browser,url)=>{
                 if(msg.step!==++p.sent)p.badOrder=true;
                 if(checkpoints.has(msg.step)){
                   const bytes=4*u.width()*u.height();
-                  p.world.push([msg.step,u.simulation_ticks(),hash(msg.buffer,0,bytes),
+                  const world=new Uint8Array(worldBuffer,u.cells(),bytes);
+                  const ids=new Uint8Array(msg.buffer,0,bytes/4);
+                  for(let i=0;i<ids.length;i++){
+                    if(ids[i]!==world[4*i])throw Error("wind species snapshot mismatch "+i);
+                  }
+                  p.world.push([msg.step,u.simulation_ticks(),hash(worldBuffer,world.byteOffset,bytes),
                     hash(msg.buffer,bytes,bytes),...u.simulation_random_state(),
                     ...u.weather_checkpoint()]);
                 }

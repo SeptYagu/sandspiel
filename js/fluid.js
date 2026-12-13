@@ -307,7 +307,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
       texType,
       gl.NEAREST
     );
-    // CPU input grids are byte RGBA and stay at the simulation size.
+    // Projection reads only the red channel. Worker R8 rows can have an
+    // odd number of bytes or a stride of 450, so do not pad them to four.
+    if(grids.speciesBox)gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
     // Allocate once here, then update their contents without redefining storage.
     burns = createFBO(
       8,
@@ -322,8 +324,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
       10,
       width,
       height,
-      gl.RGBA,
-      gl.RGBA,
+      grids.speciesBox ? gl.R8 : gl.RGBA,
+      grids.speciesBox ? gl.RED : gl.RGBA,
       gl.UNSIGNED_BYTE,
       ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST
     );
@@ -548,13 +550,22 @@ function startFluid({ grids, context, asynchronous, mode }) {
     // Worker packets own immutable bounds. The GPU saw the previous step,
     // not necessarily the previous contents of this particular CPU buffer.
     const burnBox=cropBurns ? sourceBox(source,uploadedSources) : work;
-    if(work || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width);
+    // A changed obstacle must reach the texture even outside this solve's
+    // active area. A later wind can hit it without any further cell edit.
+    const cellBox=grids.speciesBox ? grids.speciesBox() : work;
+    if(cellBox || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width);
     if (sources || uploadedSources) {
       upload(burns[0],grids.burns(),burnBox);
       uploadedSources = cropBurns ? source : sources;
     }
-    upload(cells[0],grids.cells(),work);
-    if(work || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+    if(grids.speciesBox){
+      if(cellBox){
+        const [x,y,w,h]=cellBox;
+        gl.bindTexture(gl.TEXTURE_2D,cells[0]);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RED,gl.UNSIGNED_BYTE,grids.cells(),y*width+x);
+      }
+    } else upload(cells[0],grids.cells(),work);
+    if(cellBox || burnBox)gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
 
     // ADVECTION
     // burns

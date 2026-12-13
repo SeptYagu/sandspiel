@@ -25,6 +25,33 @@ for(const narrow of [true,false])for(const offset of [0,1,8]){
   }
 }
 
+// A newly allocated species cache may grow WASM on the first snapshot.
+// Reacquire views, retain the captured source and fully refresh after undo.
+{
+  let bounds=new Uint32Array([0,0,1,1]);
+  const packets=[];
+  const pipeline=windPipeline({
+    width:2,height:2,source:()=>bounds,burns:()=>new Uint8Array(16).fill(7),
+    winds:()=>new Uint8Array(16),cells:()=>assert.fail("unexpected RGBA copy"),
+    packSpecies(target,first){
+      structuredClone(bounds,{transfer:[bounds.buffer]});
+      bounds=new Uint32Array([0,0,1,1]);
+      target.set([4,3,2,1]);
+      return first?[0,0,2,2]:null;
+    }
+  },(msg,transfer)=>packets.push(structuredClone(msg,{transfer})),()=>{});
+  for(const reset of [false,false,true]){
+    if(reset){pipeline.reset();assert.equal(packets.shift().type,"reset");}
+    pipeline.update();
+    const p=packets.shift();
+    assert.deepEqual(p.source,[0,0,1,1]);
+    assert.deepEqual(p.cellBox,p.step===1?[0,0,2,2]:null);
+    assert.deepEqual([...new Uint8Array(p.buffer,0,4)],[4,3,2,1]);
+    assert.equal(new Uint8Array(p.buffer)[16],7);
+    pipeline.receive(p);
+  }
+}
+
 const sent=[];
 let winds=new Uint8Array(16), source=[0,0,2,2], calm=0;
 const cells=new Uint8Array(16).fill(3), burns=new Uint8Array(16).fill(9);

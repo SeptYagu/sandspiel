@@ -143,6 +143,9 @@ pub struct Universe {
     // Exact bounding box of this tick's source writes, in GL texels.
     // World columns form texture rows. Upper coordinates are exclusive.
     fluid_source: Option<[u32; 4]>,
+    // Last worker submission only. Never part of saves or undo history.
+    wind_species: Vec<u8>,
+    wind_dirty: Option<[u32; 4]>,
     calm_gpu: bool,
     generation: u8,
     rng: SimulationRandom,
@@ -625,6 +628,62 @@ impl Universe {
         self.cells.as_ptr()
     }
 
+    /// The wind shader samples only Cell.species. Compare at submission
+    /// time so direct restores, brush edits and all simulation writes count.
+    pub fn pack_wind_species(&mut self) -> *const u8 {
+        let stride = self.height as usize;
+        self.wind_species.resize(self.cells.len(), 0);
+        let mut left = stride;
+        let mut right = 0;
+        let mut top = self.width as usize;
+        let mut bottom = 0;
+        for (y, (row, cache)) in self.cells.chunks(stride.max(1))
+            .zip(self.wind_species.chunks_mut(stride.max(1))).enumerate()
+        {
+            let mut first = stride;
+            let mut last = 0;
+            let end = row.len() / 8 * 8;
+            for (k, (group, old)) in row[..end].chunks_exact(8)
+                .zip(cache[..end].chunks_exact_mut(8)).enumerate()
+            {
+                let ids = [
+                    group[0].species as u8, group[1].species as u8,
+                    group[2].species as u8, group[3].species as u8,
+                    group[4].species as u8, group[5].species as u8,
+                    group[6].species as u8, group[7].species as u8,
+                ];
+                if *old != ids[..] {
+                    old.copy_from_slice(&ids);
+                    first = first.min(k * 8);
+                    last = k * 8 + 8;
+                }
+            }
+            for x in end..row.len() {
+                let id = row[x].species as u8;
+                if cache[x] != id {
+                    cache[x] = id;
+                    first = first.min(x);
+                    last = x + 1;
+                }
+            }
+            if last > 0 {
+                left = left.min(first);
+                right = right.max(last);
+                top = top.min(y);
+                bottom = y + 1;
+            }
+        }
+        // GL offset and dimensions, not exclusive endpoints.
+        self.wind_dirty = if right == 0 { None } else {
+            Some([left as u32, top as u32, (right-left) as u32, (bottom-top) as u32])
+        };
+        self.wind_species.as_ptr()
+    }
+
+    pub fn wind_species_rect(&self) -> *const u32 {
+        self.wind_dirty.as_ref().map_or(std::ptr::null(), |r| r.as_ptr())
+    }
+
     pub fn winds(&mut self) -> *const Wind {
         // The JS solver asks for this view before every GPU write.
         self.calm_gpu=false;
@@ -774,6 +833,8 @@ impl Universe {
             next_undo_id: 0,
             burns,
             fluid_source:None,
+            wind_species:Vec::new(),
+            wind_dirty:None,
             calm_gpu:false,
             winds,
             generation: 0,
@@ -1051,6 +1112,44 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    #[test]
+    fn wind_species_uploads_cover_live_edits_and_restore() {
+        for stride in [1, 7, 8, 17, 300, 450] {
+            let mut u=Universe::new(9,stride);
+            let mut texture=vec![0u8;u.cells.len()];
+            let mut apply=|u:&mut Universe| {
+                u.pack_wind_species();
+                if let Some([x,y,w,h])=u.wind_dirty {
+                    assert!(w>0 && h>0 && x+w<=stride as u32 && y+h<=9);
+                    for row in y..y+h {
+                        let start=(row*stride as u32+x) as usize;
+                        let range=start..start+w as usize;
+                        texture[range.clone()].copy_from_slice(&u.wind_species[range]);
+                    }
+                }
+                assert!(u.cells.iter().zip(&texture).all(|(c,id)|c.species as u8==*id));
+                u.pack_wind_species();
+                assert!(u.wind_species_rect().is_null());
+            };
+            apply(&mut u);
+            u.cells[0].ra=191;
+            u.pack_wind_species();
+            assert!(u.wind_species_rect().is_null());
+            u.push_undo();
+            u.cells.last_mut().unwrap().species=Species::Wall;
+            apply(&mut u);
+            u.cells[0].species=Species::Fire;
+            u.cells[stride as usize*3].species=Species::Sand;
+            apply(&mut u);
+            assert!(u.pop_undo());
+            apply(&mut u);
+            u.paint(4,0,3,Species::Water);
+            apply(&mut u);
+            u.reset();
+            apply(&mut u);
+        }
+    }
+
     #[test]
     fn source_bounds_cover_writes_and_expire_on_tick_reset_and_undo() {
         let mut u = Universe::new(31, 17);

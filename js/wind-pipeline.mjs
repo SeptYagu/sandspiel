@@ -95,14 +95,18 @@ export function windPipeline(grids, send, wake, narrow=true) {
     const {buffer,source:prior}=pool.pop();
     const cells=new Uint8Array(buffer,0,bytes);
     const burns=new Uint8Array(buffer,bytes);
-    cells.set(grids.cells());
+    // Copy the bounds before a lazy WASM allocation can detach them.
+    const bounds=source && Array.from(source);
+    let cellBox;
+    if(grids.packSpecies)cellBox=grids.packSpecies(cells,issued===0);
+    else cells.set(grids.cells());
     // Each of the two packets owns a different previous burn footprint.
     // Replace the union of its old and new bounds with current WASM data.
-    if(source || prior) {
-      copySources(burns,source && grids.burns(),grids.width,sourceBox(source,prior),narrow);
+    if(bounds || prior) {
+      copySources(burns,bounds && grids.burns(),grids.width,sourceBox(bounds,prior),narrow);
     }
     send({type:"step",generation:epoch,step:++issued,buffer,
-      source:source && Array.from(source),gesture},[buffer]);
+      source:bounds,cellBox,gesture},[buffer]);
     gesture=null;
     dirty=true;
   }

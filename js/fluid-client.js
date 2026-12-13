@@ -10,7 +10,7 @@ const layer=()=>document.getElementById("fluid-canvas");
 // Check GPU support before opening a world or migrating any drafts. Only
 // replace the visible canvas after both the driver and solver are ready.
 export async function prepareFluid() {
-  const workerMode=!mode || ["worker","worker-scalar","worker-full","worker-rows","worker-split","worker-separate","worker-rgba","worker-unpaired","worker-aligned","worker-staggered","worker-wide-burns"].includes(mode);
+  const workerMode=!mode || ["worker","worker-scalar","worker-full","worker-rows","worker-split","worker-separate","worker-rgba","worker-unpaired","worker-aligned","worker-staggered","worker-wide-burns","worker-wide-cells"].includes(mode);
   if(workerMode && !ios && window.Worker &&
      window.WebGL2RenderingContext && layer().transferControlToOffscreen) {
     let worker;
@@ -73,6 +73,17 @@ export async function connectFluid(universe,context,wake,lost) {
   const {worker,canvas}=context;
   try {
     const grids=views(universe);
+    if(mode!=="worker-wide-cells"){
+      grids.packSpecies=(target,first)=>{
+        // Packing can grow WASM memory. Acquire both views only afterwards.
+        const ptr=universe.pack_wind_species();
+        const rect=universe.wind_species_rect();
+        const buffer=wasm.memory.buffer;
+        target.set(new Uint8Array(buffer,ptr,grids.width*grids.height));
+        if(first)return [0,0,grids.width,grids.height];
+        return rect ? Array.from(new Uint32Array(buffer,rect,4)) : null;
+      };
+    }
     const pipe=windPipeline(grids,(data,transfer=[])=>{
       if(data.type==="step")pipe.onPacket?.(data);
       worker.postMessage(data,transfer);

@@ -29,8 +29,13 @@ async function trial(browser,size,mode,sha,wall,speed){
     // Detect fallback without adding GL calls inside the timed interval.
     await worker.evaluate(()=>{
       const p=WebGL2RenderingContext.prototype,original=p.useProgram;
+      const upload=p.texSubImage2D;
+      p.texSubImage2D=function(...args){
+        if(args[6]===this.RED)algorithms.single=true;
+        return upload.apply(this,args);
+      };
       const seen=new Set();
-      self.algorithms={aligned:false,shifted:false};
+      self.algorithms={aligned:false,shifted:false,single:false};
       p.useProgram=function(program){
         if(program && !seen.has(program)){
           seen.add(program);
@@ -39,7 +44,7 @@ async function trial(browser,size,mode,sha,wall,speed){
         }
         return original.call(this,program);
       };
-      setTimeout(()=>{p.useProgram=original;},10000);
+      setTimeout(()=>{p.useProgram=original;p.texSubImage2D=upload;},10000);
     });
     await page.evaluate(()=>{
       const tick=u.tick.bind(u),n=u.width();
@@ -63,6 +68,7 @@ async function trial(browser,size,mode,sha,wall,speed){
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
+    if(process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
     assert.equal(algorithms.shifted,mode==="worker-staggered" || mode==="worker");
     const event=page.waitForEvent("download");
     await btn.click();
@@ -95,7 +101,8 @@ async function main(){
       const baseline=[];
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
-        const modes=batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
+        const modes=process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
+          batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();
         for(const mode of modes){
           const {report:r,checks}=await trial(browser,size,batch?"worker-aligned":mode,sha,mode==="wall",speed);

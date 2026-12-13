@@ -16,6 +16,7 @@ function initialize({width,height,mode}) {
   const cells=()=>new Uint8Array(packet.buffer,0,bytes);
   const grids={
     width,height,cells,winds:cells,
+    speciesBox:mode==="worker-wide-cells" ? null : ()=>packet.cellBox,
     burns:()=>new Uint8Array(packet.buffer,bytes),
     source:()=>packet.source,
     onRows(y,rows,x,cols){Object.assign(packet,{y,rows,x,cols});},

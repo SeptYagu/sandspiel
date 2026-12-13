@@ -145,9 +145,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         let active;
         self.probe={staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         const upload=p.texSubImage2D;
-        probe.burnPixels=probe.burnUploads=0;
+        probe.cellBytes=probe.burnPixels=probe.burnUploads=0;
         p.texSubImage2D=function(...args){
-          const [, , , ,w,h, , ,data]=args;
+          const [, , , ,w,h,format, ,data]=args;
+          if(data?.byteOffset===0){
+            probe.cellBytes+=w*h*(format===this.RED?1:4);
+            if(format===this.RED && !probe.speciesTexture)
+              probe.speciesTexture=this.getParameter(this.TEXTURE_BINDING_2D);
+          }
           if(data?.byteOffset===this.drawingBufferWidth*this.drawingBufferHeight*4){
             probe.burnPixels+=w*h;
             probe.burnUploads++;
@@ -322,7 +327,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       sample();
       if(threaded)return {
         state:{samples,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
-        active,steps,issued:m.issued,elapsed,readRows:m.readRows
+        active,steps,issued:m.issued,elapsed,readRows:m.readRows,
+        expectedIds:Array.from({length:n},(_,x)=>String.fromCharCode(
+          ...Array.from({length:n},(_,y)=>u.species_at(x,y)))).join("")
       };
       const density=hash(window.readDensity(gl,n));
       if(gl.getParameter(gl.PACK_ROW_LENGTH)!==0)throw Error("leaked readback stride");
@@ -427,14 +434,33 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
         let burnHash=2166136261;
         for(const byte of rgba)burnHash=Math.imul(burnHash^byte,16777619);
+        let ids=null;
+        if(probe.speciesTexture){
+          gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,probe.speciesTexture,0);
+          gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+          ids=Array.from({length:n},(_,x)=>String.fromCharCode(
+            ...Array.from({length:n},(_,y)=>rgba[4*(x*n+y)]))).join("");
+        }
+        if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("worker upload stride leaked");
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
-        return {burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+        return {ids,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
+      result.cellBytes=density.cellBytes;
+      if(threaded==="worker-wide-cells")assert.equal(density.ids,null);
+      else {
+        assert.equal(density.ids?.length,size*size);
+        if(density.ids!==result.expectedIds){
+          let i=0;
+          while(i<density.ids.length && density.ids[i]===result.expectedIds[i])i++;
+          throw Error("worker species mismatch at "+i);
+        }
+      }
+      delete result.expectedIds;
       assert.equal(density.compact,threaded!=="worker-rgba");
       if(scene==="brush")assert(density.tinted,"missing colored wind stroke");
       result.image=density.image;
@@ -590,6 +616,13 @@ module.exports=async (browser,url)=>{
     if(scene!=="recover"){
       const concurrent=await trial(browser,url,size,false,scene,false,true);
       assert.deepEqual(concurrent.state,original.state,"worker divergence "+size+" "+scene);
+      const rgbaCells=await trial(browser,url,size,false,scene,false,"worker-wide-cells");
+      assert.deepEqual(rgbaCells.state,concurrent.state,"species input changed world or smoke");
+      for(const key of ["velocity","pressure","image","burnHash"])
+        assert.equal(rgbaCells[key],concurrent[key],"species input changed "+key);
+      assert(concurrent.cellBytes>0 && concurrent.cellBytes<rgbaCells.cellBytes);
+      console.log("WIND_CELLS",size,scene,"RGBA/R8 bytes",rgbaCells.cellBytes,concurrent.cellBytes,
+        "ms",rgbaCells.elapsed,concurrent.elapsed);
       const wide=await trial(browser,url,size,false,scene,false,"worker-wide-burns");
       assert.deepEqual(wide.state,concurrent.state,"source bounds changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash","burnUploads"])
