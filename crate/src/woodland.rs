@@ -141,8 +141,15 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
         return;
     }
     let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
-    let mut e=c.ra.min(100).saturating_sub(if phase%(if generous{24}else{16})==0 {1}else{0});
+    // Below the stem growth threshold, stop investing in new roots,
+    // shoots or fruit. Seedlings still have the normal upkeep burden.
+    let dormant=t<2;
+    let cost=if dormant && !matches!(stage,Stage::Young) {
+        lifecycle::dormant_cost(&stage,phase)
+    } else {u8::from(phase%(if generous{24}else{16})==0)};
+    let mut e=c.ra.min(100).saturating_sub(cost);
     if e==0{dead(u,i,Outcome::Exhausted);return;}
+    if dormant {u.cells[i].ra=e;return;}
     if c.species==Species::TreeRoot {
         if a>0&&e>=(if generous{56}else{66})&&u.rng.gen_range(0..if generous{12}else{32})==0 {
             if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0){

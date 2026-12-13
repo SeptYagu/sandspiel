@@ -145,6 +145,67 @@ mod tests {
         assert_eq!(s.u.ecology_stats()[25..=26],ledger);
     }
     #[test]
+    fn a_warm_winter_bed_can_sprout_before_a_killing_frost() {
+        for (seed,shoot,frost) in [(Seed,Plant,-13),(TreeSeed,TreeStem,-24)] {
+            let mut s=bed(seed,Soil,0);
+            let winter=30*climate::DAY_TICKS+climate::DAY_TICKS/2;
+            s.u.restore_simulation_ticks(winter);
+            s.u.temperatures.fill(20);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            assert_eq!(s.u.spot_report(0,5)[1],0);
+            assert_eq!(s.u.spot_report(0,5)[8],0);
+            for _ in 0..128 {
+                s.u.simulation_ticks+=8;
+                if seed==Seed {botany::step_cell(&mut s.u,0,5,0);}
+                else {woodland::step(&mut s.u,0,5,0);}
+                if s.u.cells[5].species==shoot {break;}
+            }
+            assert_eq!(s.u.cells[5].species,shoot);
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+            s.u.marks.clear();
+            s.u.simulation_ticks+=8;
+            s.u.temperatures.fill(frost);
+            if seed==Seed {botany::step_cell(&mut s.u,0,5,0);}
+            else {
+                woodland::step(&mut s.u,0,5,0);
+                woodland::step(&mut s.u,0,6,0);
+                assert_eq!(s.u.cells[6].species,Organic);
+            }
+            assert_eq!(s.u.cells[5].species,Organic);
+            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+        }
+    }
+
+    #[test]
+    fn established_tissues_pay_for_a_full_winter_without_rejuvenation() {
+        use super::super::lifecycle;
+        let start=climate::DAY_TICKS*30-climate::DAY_TICKS/2;
+        let end=start+climate::DAYS_PER_SEASON*climate::DAY_TICKS;
+        for role in [Plant,TreeRoot,TreeStem,TreeLeaf] {
+            let mut s=Scenario::new(1,1);
+            s.set_with(0,0,role,80,pack(2,1));
+            s.u.temperatures[0]=-5;
+            let birth=lifecycle::stamp(start-6*climate::DAY_TICKS);
+            s.u.birth[0]=birth;
+            // Isolate respiration from transport, predation and weather.
+            for tick in (start..end).step_by(8) {
+                s.u.simulation_ticks=tick;
+                let sun=climate::daylight(tick);
+                if role==Plant {botany::step_cell(&mut s.u,0,0,sun);}
+                else {woodland::step(&mut s.u,0,0,sun);}
+            }
+            let c=s.u.cells[0];
+            assert_eq!((c.species,c.ra,c.rb,s.u.birth[0]),(role,40,pack(2,1),birth));
+            s.u.temperatures[0]=20;
+            s.u.simulation_ticks=climate::YEAR_TICKS;
+            if role==Plant {
+                botany::step_cell(&mut s.u,0,0,100);
+                assert!(s.u.cells[0].ra>40);
+            }
+        }
+    }
+
+    #[test]
     fn rain_cannot_turn_a_leading_bud_into_an_unbounded_trunk() {
         let mut s=Scenario::new(3,10);
         for y in 1..=3 {s.set(1,y,Water);}

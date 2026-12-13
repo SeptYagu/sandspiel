@@ -144,6 +144,28 @@ for(const id of [19,25])for(const cover of ["dark","earth","litter","dry","deep"
     if(cover==="earth"||cover==="litter")assert(tip,"no emerged tip "+id+" "+cover);
   });
 }
+for(const id of [19,25])fixture(12,(cells,heat,step,u)=>{
+  const i=(5*12+6)*4;
+  w.universe_restore_simulation_ticks(u,30*9600+4800);
+  cells().set([id,30,0,0],i);
+  for(let j=1;j<=4;j++)cells().set([22,8,6,0],i+4*j);
+  const ledger=()=>vector(u,"ecology_stats").slice(25,27);
+  const initial=ledger();
+  heat.fill(20);
+  const probe=vector(u,"spot_report",5,6);
+  assert.equal(probe[1],0);
+  assert.equal(probe[8],0);
+  for(let j=0;j<16&&cells()[i]===id;j++)step(8);
+  assert.equal(cells()[i],id===19?11:27);
+  assert.deepEqual(ledger(),initial);
+  // A warm winter night can give way to a lethal frost. The seedling
+  // must return its real stored water and minerals to litter.
+  new Int16Array(w.memory.buffer,w.universe_temperatures(u),144).fill(-32);
+  step(8);
+  assert.equal(cells()[i],23);
+  assert.deepEqual(ledger(),initial);
+  console.log("WASM_WINTER",id,"warm germination then frost, ledger",initial);
+});
 for(const fluid of [3,20])fixture(12,(cells,heat,step,u)=>{
   const col=4*12*4;
   const path=fluid===3?[3,11,27,26,23,28,0]:[0,11,27,26,23,28,20];

@@ -540,15 +540,27 @@ jobs:
                 // that correctly becomes litter before the fauna pass.
                 for(let x=99;x<=101;x++)u.paint(x,102,1,s.Wall);
                 u.paint(100,101,1,s.Empty);u.paint(100,101,1,s.Soil);
+                u.restore_simulation_ticks(0);
                 u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
+                const ledger=()=>u.ecology_stats().slice(25,27).join();
+                const initial=ledger();
                 for(let i=0;i<8;i++)u.tick();
                 if(u.species_at(100,101)!==s.Soil)throw Error('Grazing fixture lost rooted substrate');
-                const grazer={energy:u.animal_energy_at(99,100),nutrients:u.animal_nutrients_at(99,100),food:u.species_at(100,100)};
+                const bite=()=>[u.animal_energy_at(99,100),u.animal_nutrients_at(99,100),u.species_at(100,100)];
+                const first=bite();
+                if(first[0]!==89||first[1]!==0||first[2]!==s.Plant||u.plant_energy_at(100,100)!==31||ledger()!==initial)
+                  throw Error('Partial bite must leave rooted foliage and its structural mineral '+JSON.stringify(first));
+                // A second hungry mite finishes the weakened patch.
+                u.paint(99,100,1,s.Empty);u.paint(99,100,1,s.Mite);
+                for(let i=0;i<8;i++)u.tick();
+                const grazer=bite();
+                if(grazer[0]!==95||grazer[1]!==1||grazer[2]!==s.Empty||ledger()!==initial)
+                  throw Error('Whole bite failed '+JSON.stringify(grazer));
+                console.log('Feeding checks',first,grazer);
                 u.reset();chamber();u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
                 for(let i=0;i<8;i++)u.tick();
                 return {grazer,predator:{energy:u.animal_energy_at(99,100),water:u.animal_water_at(99,100),nutrients:u.animal_nutrients_at(99,100),prey:u.species_at(100,100)}};
               });
-              if(animals.grazer.energy<=65||animals.grazer.nutrients!==1||animals.grazer.food!==0)throw Error('Grazing failed '+JSON.stringify(animals));
               if(animals.predator.energy<=65||animals.predator.nutrients!==1||animals.predator.prey!==0)throw Error('Predation failed '+JSON.stringify(animals));
               await showLayer('animalEnergy');
               if((await layerStats()).min!==animals.predator.energy||!(await pixel(99,100))[3])throw Error('Animal energy layer failed');

@@ -245,18 +245,23 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // Cold, non-lethal weather triggers dormancy instead of a fixed
             // winter death date. Maintenance drops sharply, then photosynthesis
             // and growth resume as soon as spring warmth and light return.
-            let cold_dormant=t<=TEMP_MIN;
+            // A mild winter can still trigger germination. Newly emerged
+            // shoots cannot conserve energy as well as established grass.
+            let cold_dormant=t<TEMP_MIN;
             // Dark hours use a reduced respiration rate so a healthy plant
             // can survive a night; shade during daytime is still costly.
             // "Dark" means below the photosynthesis threshold, which covers
             // dusk and dawn instead of only the fully dark half-cycle.
             let lit=light>=LIGHT_MIN;
-            let cost=if !suitable {
-                if cold_dormant {if phase%32==0 {1}else{0}}else{4}
-            } else if lit {1} else {
-                if phase%40==0 {1}else{0}
+            let maintenance=if cold_dormant && !matches!(stage,Stage::Young) {
+                lifecycle::dormant_cost(&stage,phase as u32)
+            } else {
+                let cost=if cold_dormant {u8::from(phase%32==0)}
+                    else if !suitable {4}
+                    else if lit {1}
+                    else {u8::from(phase%40==0)};
+                cost+u8::from(lit&&matches!(stage,Stage::Old))
             };
-            let maintenance=cost+if lit&&matches!(stage,Stage::Old){1}else{0};
             #[cfg(test)]
             let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
 
