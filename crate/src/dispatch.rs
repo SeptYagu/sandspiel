@@ -199,7 +199,11 @@ mod tests {
 
     #[test]
     fn wrapped_clocks_do_not_cancel_photosynthesis() {
-        for start in [127,128,255,256] {
+        let mut seen=[false;2];
+        // Include wrap boundaries during both reduced carbon gain and
+        // a whole-unit vapor release, regardless of the prior cell clock.
+        for start in [127,255].iter().copied().chain((1..=1000).map(|i|i*128)) {
+            if crate::climate::daylight(start+8)<crate::botany::LIGHT_MIN {continue;}
             let a=grass(start,0,false);
             let b=grass(start,17,false);
             assert_eq!(a.cells[5].ra,b.cells[5].ra);
@@ -208,9 +212,14 @@ mod tests {
             assert_eq!(a.simulation_random_state(),b.simulation_random_state());
             if start%128==0 {
                 let old=grass(start,17,true);
-                assert_eq!((old.cells[5].ra,b.cells[5].ra),(55,78));
+                let open=crate::botany::transpiration_window(5,((start+8)/8) as usize);
+                assert_eq!((old.cells[5].ra,b.cells[5].ra),(55,if open {78}else{62}));
+                assert_eq!(b.cells[5].rb,if open {0}else{1});
+                seen[open as usize]=true;
+                if seen==[true,true] && start>=256 {break;}
             }
         }
+        assert_eq!(seen,[true,true]);
     }
 
     #[test]

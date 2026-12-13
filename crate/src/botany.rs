@@ -190,9 +190,18 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
 // and simulation time. A window spans one reduced photosynthesis cycle,
 // then a successful vent replenishes enough energy to close it. Rotate
 // which leaves are exposed in daylight instead of locking them to night.
-fn transpiration_window(i:usize,phase:usize)->bool {
+const VENT_INTERVAL:usize=521;
+pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
+    #[cfg(test)]
+    let interval={
+        static PERIOD:std::sync::OnceLock<usize>=std::sync::OnceLock::new();
+        *PERIOD.get_or_init(||std::env::var("VENT_INTERVAL").ok()
+            .and_then(|v|v.parse().ok()).unwrap_or(VENT_INTERVAL))
+    };
+    #[cfg(not(test))]
+    let interval=VENT_INTERVAL;
     let offset=(i as u32).wrapping_mul(2654435761);
-    (phase+(offset>>12) as usize)%521<8
+    (phase+(offset>>12) as usize)%interval<8
 }
 
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
@@ -857,7 +866,7 @@ mod tests {    use super::*;
     fn plant_transpires_grows_and_dies_without_losing_resources(){
         let mut u=Universe::new(3,4);
         let i=6;
-        let open=(0..521).find(|&phase|transpiration_window(i,phase)).unwrap();
+        let open=(0..VENT_INTERVAL).find(|&phase|transpiration_window(i,phase)).unwrap();
         u.restore_simulation_ticks((open*8) as u32);
         u.cells[i]=new_cell(Species::Plant,70,pack(2,3),0);
         u.cells[i+1]=new_cell(Species::Soil,4,4,0);

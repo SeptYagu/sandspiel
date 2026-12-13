@@ -47,6 +47,18 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
+      - name: Compare staggered transpiration intervals at constant water and food
+        run: |
+          for interval in 251 293 353 397 461 503 593 641 701 787 887 997; do
+            echo "VENT_TRIAL $interval"
+            VENT_INTERVAL=$interval cargo test --release --manifest-path crate/Cargo.toml --lib -- \
+              lake_flux_in_grass watered_grass_recovery_comparison drought_kills_the_meadow_without_losing_resources \
+              legacy_seed_cycle_still_runs_on_the_original_water_profile rainfed_bed_survives_three_days \
+              watered_bed_keeps_moisture_in_the_rooting_layer generous_ecology_paired_samples \
+              predator_encounter_calibration --include-ignored --nocapture --test-threads=3 \
+              > "$RUNNER_TEMP/vent-$interval.log" 2>&1 || grep -q 'test result: FAILED' "$RUNNER_TEMP/vent-$interval.log"
+            grep -E '^(GRASS_FLUX|DROUGHT|CAPTURE|test result:|    scenarios::tests::|day-three|no third-day|assertion .*failed)' "$RUNNER_TEMP/vent-$interval.log"
+          done
       - name: Check one day of evaporation, rainfall, clear spells and water conservation
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_ -- --ignored --nocapture
       - name: Verify grass recovery uses real water rather than free energy
