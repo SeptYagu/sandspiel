@@ -120,6 +120,22 @@ pub(super) fn outlet(u:&Universe,i:usize,y:usize)->Option<usize> {
     None
 }
 
+// One draw per exposed cell every 8 ticks (1,200 draws/day). A warm pond
+// in dry spring weather loses about one layer/day. Residual heat still
+// drives weak evaporation at night. Use the air above the porous cover.
+fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
+    let base=match temp {
+        60.. => 16,
+        40.. => 96,
+        25.. => 512,
+        15.. => 768,
+        _ => 1536,
+    };
+    let resistance=if soil {2} else {1};
+    let energy=if temp>=60 {100} else {6+94*i32::from(light)/100};
+    base*resistance*(100+3*i32::from(humidity))/energy
+}
+
 // A leaf can take exactly one warm droplet in contact with its top.
 #[cfg(test)]
 fn leaf_interception(u:&mut Universe,i:usize,y:usize,h:usize)->bool {
@@ -213,26 +229,24 @@ pub fn step(u: &mut Universe) {
                         let t=&mut u.temperatures[i];
                         if *t>=0&&*t<target {*t+=1;}
                     }
-                    // Evaporation is driven by the water's own heat, not only by
-                    // sunlight: a pond keeps evaporating after dark, just more
-                    // slowly. A hard temperature gate made the whole night (and
-                    // then the following day) completely dry once rain had
-                    // cooled the surface below it.
-                    // Keep partial evaporation in flight. A drop crosses one
-                    // cell per tick, so normalize the number of chances per
-                    // descent to one weather interval. Pools keep their rate.
-                    let falling=y+1<h && matches!(u.cells[i+1].species,
-                        Species::Empty|Species::Gas|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
-                    if u.temperatures[i] >= 6 && u.temperatures[i] < 100 &&
-                        outlet(u,i,y).is_some() {
-                        let chance = if u.temperatures[i] >= 25 { 8 }
-                            else if u.temperatures[i] >= 15 { 16 }
-                            else if light >= 35 { 32 } else { 80 };
-                        let scale=if falling { h.div_ceil(super::weather::INTERVAL as usize) as i32 } else {1};
-                        if u.rng.gen_range(0..chance*scale) == 0 {
-                            u.cells[i].species = Species::Steam;
-                            u.cells[i].rb = HUMID_VAPOR;
-                            u.temperatures[i] -= 2;
+                    let temp=u.temperatures[i];
+                    if (6..100).contains(&temp) {
+                        if let Some(j)=outlet(u,i,y) {
+                            let falling=y+1<h && matches!(u.cells[i+1].species,
+                                Species::Empty|Species::Gas|Species::Steam|Species::Cloud|Species::Oil|Species::Fungus);
+                            let interval=if falling {
+                                // Keep the same chances per descent on tall maps.
+                                let chance=if temp>=25 {8} else if temp>=15 {16}
+                                    else if light>=35 {32} else {80};
+                                chance*h.div_ceil(super::weather::INTERVAL as usize) as i32
+                            } else {
+                                surface_interval(temp,light,u.climate.humidity_at(x,j-x*h),false)
+                            };
+                            if u.rng.gen_range(0..interval)==0 {
+                                u.cells[i].species=Species::Steam;
+                                u.cells[i].rb=HUMID_VAPOR;
+                                u.temperatures[i]-=2;
+                            }
                         }
                     }
                     if sun==0 && y>0 && u.cells[i-1].species==Species::Empty &&
@@ -258,7 +272,8 @@ pub fn step(u: &mut Universe) {
                     if light >= 35 && y > 0 && u.cells[i].rb > 0 &&
                         u.temperatures[i] >= 15 {
                         if let Some(j)=outlet(u,i,y) {
-                            if u.rng.gen_range(0..32) == 0 {
+                            let interval=surface_interval(u.temperatures[i],light,u.climate.humidity_at(x,j-x*h),true);
+                            if u.rng.gen_range(0..interval)==0 {
                                 u.cells[i].rb -= 1;
                                 u.temperatures[i] -= 1;
                                 u.cells[j] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
@@ -428,7 +443,8 @@ mod tests {
                 assert_eq!(u.ecology_stats()[25],1);
                 if u.cells[h as usize-2].species!=Species::Water {continue;}
                 landed+=1;
-                for _ in 0..256 {
+                // Allow repeated noon exposures at the slower surface rate.
+                for _ in 0..12*surface_interval(25,100,0,false) {
                     step(&mut u);
                     if count(&u,Species::Steam)>0 {break;}
                 }
@@ -455,7 +471,7 @@ mod tests {
             let total=u.ecology_stats()[25];
             // Isolate the evaporation path from feeding and transpiration.
             u.temperatures[1]=0;u.temperatures[2]=0;
-            for _ in 0..512 {
+            for _ in 0..12*surface_interval(15,98,0,source==Species::Soil) {
                 step(&mut u);
                 if count(&u,Species::Steam)>0 {break;}
             }
@@ -476,6 +492,61 @@ mod tests {
         step(&mut u);
         assert_eq!(u.temperatures[2],21);
         assert_eq!(u.temperatures[6],20);
+    }
+
+    #[test]
+    fn evaporation_responds_to_surface_heat_light_and_humidity() {
+        let warm=surface_interval(30,100,0,false);
+        assert!(warm>=400 && warm<=800);
+        assert!(surface_interval(15,100,0,false)>warm);
+        assert!(surface_interval(60,100,0,false)<warm);
+        assert!(surface_interval(30,0,0,false)>surface_interval(30,50,0,false));
+        assert!(surface_interval(30,50,0,false)>warm);
+        assert!(surface_interval(30,100,90,false)>warm);
+        assert!(surface_interval(30,100,0,true)>warm);
+    }
+
+    #[test]
+    #[ignore = "full day release regression on short and full-sized maps"]
+    fn lake_flux_over_a_day() {
+        for (w,h) in [(32,40),(32,300),(32,450),(300,300),(450,450)] {
+            let mut u=Universe::new(w,h);
+            u.seed_initial_simulation(73);
+            u.confirm_calm_wind();
+            for x in 0..w {
+                for y in h-10..h { u.paint(x,y,1,Species::Water); }
+            }
+            let (mut rain,mut wet,mut peak,mut clear,mut longest)=(0,0,0,0,0);
+            let mut previous=0;
+            let mut air=0;
+            let mut shower=false;
+            let window=super::super::weather::INTERVAL;
+            for tick in (8..=DAY_TICKS).step_by(8) {
+                for _ in 0..8 { u.tick(); }
+                // The weather pass clears precipitation before the climate
+                // pass on tick 64. Include that tick in the completed window.
+                if tick%window==0 { previous=0; }
+                let drops=u.climate.precipitation-previous;
+                previous=u.climate.precipitation;
+                rain+=drops;
+                shower|=drops>0;
+                let stats=u.ecology_stats();
+                assert_eq!(stats[25],(w*10) as u32);
+                air=stats[20]+stats[21];
+                peak=peak.max(air);
+                if tick%window==0 {
+                    if shower { wet+=1;clear=0; } else { clear+=1; }
+                    longest=longest.max(clear);
+                    shower=false;
+                }
+            }
+            // Only standing/falling water, vapor and cloud in this fixture.
+            let evap=rain+air;
+            println!("LAKE_FLUX {w}x{h} evap={evap} rain={rain} wet={wet} longest_clear={longest} peak={peak}");
+            assert!(rain>0 && evap<=4*w as u32 && peak<3*w as u32);
+            assert!(wet<120 && longest>=8);
+            if w==32 { assert!(wet<75); }
+        }
     }
 
     #[test]

@@ -47,6 +47,8 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
+      - name: Check one day of evaporation, rainfall, clear spells and water conservation
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_over_a_day -- --ignored --nocapture
       - name: Verify grass recovery uses real water rather than free energy
         run: cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests

@@ -615,13 +615,15 @@ mod tests {
             s.run(8);
             let sum = s.u.weather_summary();
             vapor |= sum[5] > 0;
-            cloud |= sum[0] > 0;
+            // Sparse clouds can cover less than one percent of the sky.
+            // Check actual droplets, including for the return to clear skies.
+            let stats=s.u.ecology_stats();
+            cloud |= stats[Species::Cloud as usize]>0;
             rain |= sum[4] > 0;
             wind = wind.max(s.u.wind_peak());
             humid = humid.max(sum[1]);
-            // Overcast has to be able to clear without anyone touching it.
-            cleared |= s.u.simulation_ticks() > 3200 && sum[0] == 0;
-            assert_eq!(s.u.ecology_stats()[25], water0, "water changed at tick {}", s.u.simulation_ticks());
+            cleared |= cloud && s.u.simulation_ticks()>3200 && sum[0]==0 && stats[Species::Cloud as usize]==0;
+            assert_eq!(stats[25], water0, "water changed at tick {}", s.u.simulation_ticks());
         }
         assert!(vapor, "nothing evaporated from the lake");
         assert!(cloud, "vapor never condensed into cloud");

@@ -243,7 +243,8 @@ mod tests {
         let mut u=Universe::new(1,2);
         u.cells[1]=cell(Species::Soil,4,4);
         let total=water_total(&u);
-        for _ in 0..1000 {
+        // Twelve mean waiting intervals for a sunlit 24°C soil surface.
+        for _ in 0..12*1536 {
             super::super::climate::step(&mut u);
             assert_eq!(water_total(&u),total);
             if u.cells[0].species==Species::Steam { break; }
