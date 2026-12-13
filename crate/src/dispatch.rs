@@ -54,9 +54,7 @@ impl Universe {
     // lifetime transfer. Keep the ordinary sampler, including rejections.
     #[inline]
     fn fall_into_air(&mut self, i:usize, mut cell:Cell) {
-        let dst=i+1;
         self.rng.direction_sample();
-        let clock=self.generation.wrapping_add(1);
         let mut vacancy=super::EMPTY_CELL;
         if cell.species==Species::Water {
             use rand::Rng;
@@ -65,8 +63,16 @@ impl Universe {
             }
             super::porosity::clear_wait(&mut cell);
             // Water swaps even with air. Sand leaves a fresh vacancy.
-            vacancy=self.cells[dst];
+            vacancy=self.cells[i+1];
         }
+        self.move_inert(i,i+1,cell,vacancy);
+    }
+
+    // Only for nonliving, unlike materials. Callers have selected the
+    // replacement, including clearing any water pore wait on displacement.
+    #[inline]
+    fn move_inert(&mut self,i:usize,dst:usize,mut cell:Cell,mut vacancy:Cell) {
+        let clock=self.generation.wrapping_add(1);
         cell.clock=clock;
         vacancy.clock=clock;
         self.marks.write(dst);
@@ -75,6 +81,39 @@ impl Universe {
         self.birth[i]=0;
         self.birth[dst]=0;
         self.temperatures.swap(i,dst);
+    }
+
+    // Both diagonals and the cell below are in bounds. Return the next
+    // offset, skipping a freshly marked destination in this column only.
+    #[inline]
+    fn mineral_step(&mut self,i:usize,h:usize,cell:Cell)->usize {
+        use super::Species::*;
+        let mut below=self.cells[i+1];
+        if cell.species==Sand {
+            let left=self.rng.direction_sample()%2==0;
+            let diagonal=if left {i+1-h} else {i+1+h};
+            if self.cells[diagonal].species==Empty {
+                self.move_inert(i,diagonal,cell,super::EMPTY_CELL);
+                return 1;
+            }
+        } else {
+            // Stone supported by both upper diagonals never self-writes.
+            if self.cells[i-h-1].species==Stone && self.cells[i+h-1].species==Stone {
+                return 1;
+            }
+            if below.species==Empty {
+                self.move_inert(i,i+1,cell,super::EMPTY_CELL);
+                return 2;
+            }
+        }
+        if matches!(below.species,Water|Gas|Steam|Cloud|Oil|Acid) {
+            super::porosity::clear_wait(&mut below);
+            self.move_inert(i,i+1,cell,below);
+            return 2;
+        }
+        // A stationary mineral only refreshes its own clock.
+        self.cells[i].clock=self.generation.wrapping_add(1);
+        1
     }
 
     pub(super) fn particles<const SKIP: bool, const FAST: bool, const N: usize>(&mut self, x: i32) {
@@ -118,6 +157,16 @@ impl Universe {
                             // The destination was just marked. Even across a
                             // group boundary it cannot act again this pass.
                             y+=2;
+                            continue;
+                        }
+                        if SKIP && FAST && N!=0 && !cfg!(feature="scalar-minerals") && !tracking
+                            && matches!(cell.species,Species::Sand|Species::Stone)
+                            && x>0 && x+1<self.width && y+1<h
+                            && self.cells[i+1].species!=Species::Fungus
+                            && (if cell.species==Species::Sand {self.cells[i+1].species!=Species::Empty}
+                                else {y>0 && self.winds[i].pressure<=120})
+                        {
+                            y+=self.mineral_step(i,h,cell);
                             continue;
                         }
                         if SKIP && FAST && N != 0 && !cfg!(feature="scalar-enclosed")
@@ -284,6 +333,47 @@ mod tests {
                     assert!(!u.enclosed_water(1,3,center));
                 }
                 u.cells[index].species=kind;
+            }
+        }
+    }
+
+    #[test]
+    fn mineral_contacts_match_scalar_with_diagonals_pressure_and_displaced_water() {
+        use super::super::Species::*;
+        for kind in [Sand,Stone] {
+            for lower in [Empty,Wall,Water,Gas,Steam,Cloud,Oil,Acid,Fungus,Plant,Soil,Ice] {
+                for seed in 0..16u32 {
+                    let make=|| {
+                        let mut u=Universe::new(3,35);
+                        u.seed_initial_simulation(seed);
+                        u.generation=255;
+                        u.cells.fill(Cell{species:Wall,ra:0,rb:0,clock:0});
+                        for y in [1,15,31] {
+                            let i=35+y;
+                            u.cells[i]=Cell{species:kind,ra:112,rb:5,clock:0};
+                            u.cells[i+1]=Cell{species:lower,ra:87,rb:192,clock:12};
+                            u.temperatures[i]=37;
+                            u.temperatures[i+1]=10;
+                            u.birth[i+1]=8;
+                            u.winds[i].pressure=120+(seed&1) as u8;
+                            if seed&2!=0 {u.cells[i-34].species=Empty;}
+                            if seed&4!=0 {u.cells[i+36].species=Empty;}
+                            if seed&8!=0 {
+                                u.cells[i-36].species=Stone;
+                                u.cells[i+34].species=Stone;
+                            }
+                        }
+                        u
+                    };
+                    let (mut base,mut fast)=(make(),make());
+                    base.particles::<true,true,0>(1);
+                    fast.particles::<true,true,16>(1);
+                    assert_eq!(base.cells,fast.cells,"{kind:?} over {lower:?}, seed {seed}");
+                    assert_eq!(base.temperatures,fast.temperatures);
+                    assert_eq!(base.birth,fast.birth);
+                    assert_eq!(base.marks.bits,fast.marks.bits);
+                    assert_eq!(base.simulation_random_state(),fast.simulation_random_state());
+                }
             }
         }
     }
