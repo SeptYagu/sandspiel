@@ -327,7 +327,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(not(test))]
     let paced=true;
     let scheduled=ready && (!paced || brood_window(c.species,u.birth[i],u.simulation_ticks));
-    if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(3)}else{8})==0 {
+    // More opportunities for the prey population to recover after a dry
+    // spell. Keep the same cohort spacing and the full cost per offspring.
+    let odds=if c.species==Species::Mite {2} else {3};
+    if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
