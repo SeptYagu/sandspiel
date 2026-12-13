@@ -121,14 +121,14 @@ pub(super) fn outlet(u:&Universe,i:usize,y:usize)->Option<usize> {
 }
 
 // A sunlit pool shares the incoming energy with its mixed surface layer.
-// Use only contiguous liquid below the outlet. The upper two cells warm
-// like a puddle. Six more add up to two extra units of thermal inertia.
+// Use only contiguous liquid below the outlet. The upper four cells warm
+// like a puddle. Four more add up to two extra units of thermal inertia.
 // Externally heated water (40 C and up) keeps its heat-driven rate.
 fn pool_interval(u:&Universe,i:usize,remaining:usize,temp:i16,interval:i32)->i32 {
-    if temp>=40 || remaining<=2 {return interval;}
+    if temp>=40 || remaining<=4 {return interval;}
     let depth=u.cells[i+1..i+remaining.min(8)].iter()
         .take_while(|c| c.species==Species::Water).count()+1;
-    interval*(3+depth.saturating_sub(2) as i32)/3
+    interval*(2+depth.saturating_sub(4) as i32)/2
 }
 
 // One draw per exposed cell every 8 ticks (1,200 draws/day). Residual heat still
@@ -513,12 +513,12 @@ mod tests {
     fn pool_inertia_stops_at_gaps_column_edges_and_external_heat() {
         let mut u=Universe::new(2,10);
         u.cells.fill(cell(Species::Water));
-        for (i,expected) in [(0,1800),(2,1800),(5,1200),(8,600),(9,600)] {
+        for (i,expected) in [(0,1800),(2,1800),(5,900),(6,600),(8,600),(9,600)] {
             assert_eq!(pool_interval(&u,i,10-i,25,600),expected);
         }
         assert_eq!(pool_interval(&u,0,10,40,96),96);
         for s in [Species::Empty,Species::Soil,Species::Fungus,Species::Ice] {
-            u.cells[2]=cell(s);
+            u.cells[4]=cell(s);
             assert_eq!(pool_interval(&u,0,10,25,600),600);
         }
     }
