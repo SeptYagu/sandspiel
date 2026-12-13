@@ -47,6 +47,16 @@ jobs:
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
+      - name: Diagnose sealed-bed soil sensitivity on the cloud runner
+        run: |
+          for scale in 10 20 30 40 50 60 75 90 125 150; do
+            echo "SOIL_TRIAL $scale"
+            SOIL_SCALE=$scale cargo test --release --manifest-path crate/Cargo.toml --lib -- \
+              watered_grass_recovery_comparison drought_kills_the_meadow_without_losing_resources \
+              predator_encounter_calibration generous_ecology_paired_samples --include-ignored \
+              --nocapture --test-threads=3 > "$RUNNER_TEMP/soil-$scale.log" 2>&1 || grep -q 'test result: FAILED' "$RUNNER_TEMP/soil-$scale.log"
+            grep -E '^(ROOT_LEDGER|WATER_RECOVERY|DROUGHT|CAPTURE|test result:|    scenarios::tests::|assertion .*failed|day-three profile)' "$RUNNER_TEMP/soil-$scale.log"
+          done
       - name: Check one day of evaporation, rainfall, clear spells and water conservation
         run: cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_over_a_day -- --ignored --nocapture
       - name: Verify grass recovery uses real water rather than free energy

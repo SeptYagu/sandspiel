@@ -322,7 +322,8 @@ mod tests {
                 }
             }
         }
-        assert!(routed_catches>baseline_catches,"matched default-energy route did not improve catches: {routed_catches} vs {baseline_catches}");
+        println!("CAPTURE routed={routed_catches} baseline={baseline_catches}");
+        assert!(routed_catches>baseline_catches,"matched default-energy route did not improve catches: {} vs {}",routed_catches,baseline_catches);
     }
 
     /// Hold light, germination and soil transfer unchanged. Check whether
@@ -723,6 +724,14 @@ mod tests {
                     samples.push([living,vigorous]);
                     assert_eq!(s.u.ecology_stats()[25..=26],ledger);
                 }
+                let mut layers=[0u32;3];
+                for (i,c) in s.u.cells.iter().enumerate() {
+                    if c.species==Species::Soil {
+                        let depth=(i%s.h).saturating_sub(48);
+                        layers[depth.min(2)]+=c.rb as u32;
+                    }
+                }
+                println!("ROOT_LEDGER seed={seed} extended={extended} first_second_deeper={layers:?}");
                 final_counts[arm]+=samples[2][1];
                 println!("WATER_RECOVERY seed={} extended_roots={} grass {:?}",seed,extended,samples);
             }
@@ -933,6 +942,7 @@ mod tests {
         // it must still decline substantially if it is not watered again.
         s.run(super::super::climate::DAY_TICKS*2);
         let later=s.count(Species::Plant);
+        println!("DROUGHT remaining={later} peak={peak}");
         assert!(later*2<peak, "after three days without extra water, more than half of the initial meadow survived: {} of peak {}",later,peak);
         let st=s.u.ecology_stats();
         assert_eq!((st[25],st[26]),(water0,nutrient0));

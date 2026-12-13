@@ -133,7 +133,15 @@ fn surface_interval(temp:i16, light:u8, humidity:u8, soil:bool)->i32 {
     };
     let resistance=if soil {2} else {1};
     let energy=if temp>=60 {100} else {6+94*i32::from(light)/100};
-    base*resistance*(100+3*i32::from(humidity))/energy
+    let interval=base*resistance*(100+3*i32::from(humidity))/energy;
+    #[cfg(test)]
+    if soil {
+        static SOIL_SCALE:std::sync::OnceLock<i32>=std::sync::OnceLock::new();
+        let scale=*SOIL_SCALE.get_or_init(||std::env::var("SOIL_SCALE").ok()
+            .and_then(|v|v.parse().ok()).unwrap_or(100));
+        return (interval*scale/100).max(1);
+    }
+    interval
 }
 
 // A leaf can take exactly one warm droplet in contact with its top.
