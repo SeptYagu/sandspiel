@@ -35,10 +35,11 @@ module.exports = async function checkInstallManifest(browser, url) {
       assert.deepEqual(result.resolved, Array(3).fill(new URL('/', origin).href));
       assert.deepEqual(result.icons, [
         ['192x192', 'image/png', 192, 192],
-        ['256x256', 'image/png', 256, 256]
+        ['256x256', 'image/png', 256, 256],
+        ['512x512', 'image/png', 512, 512]
       ]);
     }
-    console.log('Standalone manifest uses this origin and both icons decode at their stated dimensions');
+    console.log('Standalone manifest uses this origin and all three icons decode at their stated dimensions');
   } finally {
     await page.close();
   }
