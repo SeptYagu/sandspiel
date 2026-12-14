@@ -145,7 +145,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,doublePasses:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
@@ -229,6 +229,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             staggered:!!this.getUniformLocation(program,"uBlock"),
+            doublePass:!!this.getUniformLocation(program,"uTwoPressure"),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
           active=programs.get(program);
@@ -276,7 +277,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             if(active.staggered)probe.staggered++;
             probe.tiled=probe.width*2===this.drawingBufferWidth ||
               (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
-            if(probe.tiled)probe.packed++;
+            if(active.doublePass){
+              if(probe.clipped || !probe.tiled)throw Error("double iteration did not use full tiles");
+              probe.doublePasses++;
+            }
+            if(probe.tiled)probe.packed+=active.doublePass?2:1;
             if(probe.tiled && probe.clipped)probe.clips++;
             probe.pressure=probe.current;
           } else if(active?.unpack){
@@ -500,7 +505,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,doublePasses:probe.doublePasses,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -551,6 +556,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packDraws=density.packs;
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
+      result.doublePasses=density.doublePasses;
+      assert.equal(density.doublePasses,threaded==="worker-double-jacobi"?
+        12*(result.packedSteps-result.packedClips):0,"unexpected double-iteration draw count");
       result.staggered=density.staggered;
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
@@ -699,6 +707,15 @@ module.exports=async (browser,url)=>{
       for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
         assert.equal(triangle[key],concurrent[key],"triangle changed "+key);
       console.log("WIND_TRIANGLE",size,scene,"quad/triangle ms",concurrent.elapsed,triangle.elapsed);
+      if(scene==="corner" || scene==="broad"){
+        const double=await trial(browser,url,size,false,scene,false,"worker-double-jacobi");
+        assert.deepEqual(double.state,concurrent.state,"double iteration changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
+          assert.equal(double[key],concurrent[key],"double iteration changed "+key);
+        assert(double.doublePasses>0,"double iteration not exercised");
+        console.log("WIND_DOUBLE_JACOBI",size,scene,"passes combined",double.doublePasses,
+          "single/double ms",concurrent.elapsed,double.elapsed);
+      }
       const rgbaCells=await trial(browser,url,size,false,scene,false,"worker-wide-cells");
       assert.deepEqual(rgbaCells.state,concurrent.state,"species input changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash"])

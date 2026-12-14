@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false,doubleStep=false) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -108,6 +108,54 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         vec4 divergence=texelFetch(uDivergence,c,0);
         result=(L+R+B+T-divergence)*0.25;
       }`);
+    // Experimental full-grid path: compute two Jacobi iterations in
+    // one draw. Recalculate the one-cell halo rather than reading a
+    // second render target. Explicitly round the intermediate values to
+    // half precision, exactly as the ordinary RGBA16F passes do.
+    const two=doubleStep ? program(`
+      uniform sampler2D uDivergence;
+      uniform sampler2D uTwoPressure;
+      float cell(sampler2D src,ivec2 p){
+        vec4 tile=texelFetch(src,p/2,0);
+        return tile[(p.x&1)+2*(p.y&1)];
+      }
+      float pass1(ivec2 p,ivec2 last){
+        p=clamp(p,ivec2(0),last);
+        float l=cell(uTwoPressure,max(p-ivec2(1,0),ivec2(0)));
+        float r=cell(uTwoPressure,min(p+ivec2(1,0),last));
+        float b=cell(uTwoPressure,max(p-ivec2(0,1),ivec2(0)));
+        float t=cell(uTwoPressure,min(p+ivec2(0,1),last));
+        return (l+r+b+t-cell(uDivergence,p))*0.25;
+      }
+      vec2 round16(vec2 x){
+        return unpackHalf2x16(packHalf2x16(x));
+      }
+      void main(){
+        ivec2 c=ivec2(gl_FragCoord.xy);
+        ivec2 p=2*c;
+        ivec2 last=2*textureSize(uDivergence,0)-1;
+        const ivec2 X=ivec2(1,0),Y=ivec2(0,1);
+        vec2 lo=round16(vec2(pass1(p,last),pass1(p+X,last)));
+        vec2 hi=round16(vec2(pass1(p+Y,last),pass1(p+X+Y,last)));
+        vec2 l=p.x==0 ? vec2(lo.x,hi.x) :
+          round16(vec2(pass1(p-X,last),pass1(p-X+Y,last)));
+        vec2 r=p.x+1==last.x ? vec2(lo.y,hi.y) :
+          round16(vec2(pass1(p+2*X,last),pass1(p+2*X+Y,last)));
+        vec2 b=p.y==0 ? lo :
+          round16(vec2(pass1(p-Y,last),pass1(p+X-Y,last)));
+        vec2 t=p.y+1==last.y ? hi :
+          round16(vec2(pass1(p+2*Y,last),pass1(p+X+2*Y,last)));
+        vec4 L=vec4(l.x,lo.x,l.y,hi.x);
+        vec4 R=vec4(lo.y,r.x,hi.y,r.y);
+        vec4 B=vec4(b,lo);
+        vec4 T=vec4(hi,t);
+        result=(L+R+B+T-texelFetch(uDivergence,c,0))*0.25;
+      }`) : null;
+    if(two){
+      two.bind();
+      gl.uniform1i(two.uniforms.uDivergence,0);
+      gl.uniform1i(two.uniforms.uTwoPressure,1);
+    }
     // On a full grid, shift the tile origin by (-1,-1) on odd passes.
     // Each output stencil then spans four input tiles instead of five.
     // Keep every intermediate write in RGBA16F and keep L+R+B+T order.
@@ -234,9 +282,18 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         gl.bindTexture(gl.TEXTURE_2D,b[0]);
         draw(a[1]);
       }
-      step.bind();
       let read=a,write=b;
-      for(let i=2*pairs;i<iterations;i++){
+      let i=2*pairs;
+      if(two && !clip){
+        two.bind();
+        for(;i+1<iterations;i+=2){
+          gl.bindTexture(gl.TEXTURE_2D,read[0]);
+          draw(write[1]);
+          const tmp=read;read=write;write=tmp;
+        }
+      }
+      step.bind();
+      for(;i<iterations;i++){
         gl.bindTexture(gl.TEXTURE_2D,read[0]);
         draw(write[1]);
         const tmp=read;read=write;write=tmp;
@@ -258,6 +315,10 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.deleteTexture(texture);
     }
     for(const p of programs)gl.deleteProgram(p.program);
+    if(doubleStep){
+      console.warn("Using single-step pressure",error);
+      return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,triangle);
+    }
     if(triangle){
       console.warn("Using pressure quads",error);
       return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,false);
