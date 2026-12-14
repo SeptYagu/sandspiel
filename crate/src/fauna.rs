@@ -373,11 +373,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             }
         }
     }
-    let release_interval=12i32;
+    // A mite keeps one drink for one maintenance interval on average.
+    // Keep independent draws so animals do not vent on the same tick.
+    let retain=c.species==Species::Mite;
     #[cfg(test)]
-    let release_interval=if u.habitat.retain_water[consumer] {
-        MAINTENANCE_STRIDE as i32
-    } else {release_interval};
+    let retain=generous && u.habitat.retain_water.map_or(retain,|profile|profile[consumer]);
+    let release_interval=if retain {MAINTENANCE_STRIDE as i32}else{12};
     if water(u.cells[i].rb)>0&&u.rng.gen_range(0..release_interval)==0 {
         if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
             #[cfg(test)]

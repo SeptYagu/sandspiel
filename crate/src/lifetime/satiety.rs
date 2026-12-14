@@ -1,4 +1,4 @@
-//! Paired screening only. The meal arm is the current production profile.
+//! Paired screening only. The mite-water arm is the current production profile.
 use super::*;
 
 #[test]
@@ -20,10 +20,10 @@ fn seasonal_satiety_screen() {
                 s.u.habitat.measure_hunger=true;
                 s.u.habitat.roam_grass=matches!(arm,"roam"|"roam-brood");
                 s.u.habitat.prey_brood=matches!(arm,"brood"|"roam-brood"|"water-brood");
-                s.u.habitat.retain_water=[
+                s.u.habitat.retain_water=Some([
                     matches!(arm,"mite-water"|"water"|"water-brood"),
                     matches!(arm,"predator-water"|"water"|"water-brood"),
-                ];
+                ]);
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 for _ in 0..40 {
                     s.run(DAY_TICKS/4);

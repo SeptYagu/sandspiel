@@ -503,7 +503,7 @@ pub(super) struct Habitat {
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
-    pub retain_water:[bool;2],
+    pub retain_water:Option<[bool;2]>,
     // Per species: drinks, vapor releases, maintenance payments, dry payments.
     pub water_flux:[[u32;4];2],
     pub roam_grass:bool,
@@ -643,6 +643,7 @@ fn lifetime_intervention_screen() {
             s.u.test_partial_leaf_grazing=bite;
             s.u.test_predator_sight=sight;
             s.u.habitat.early_kill=true; // Retain the historical intervention baseline.
+            s.u.habitat.retain_water=Some([false;2]);
             s.u.habitat.unpaced=name=="unpaced";
             s.u.habitat.growth=matches!(name,"growth"|"both-fast");
             s.u.habitat.brood=matches!(name,"brood-fast"|"both-fast");

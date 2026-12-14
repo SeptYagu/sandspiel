@@ -13,8 +13,17 @@ fn native_replay() {
         (450,450,12,160,48,
          "48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"),
     ] {
-        let previous=replay(w,h,day,steps,true);
-        let current=replay(w,h,day,steps,false);
+        let previous=replay(w,h,day,steps,true,false);
+        let current=replay(w,h,day,steps,false,false);
+        let hydrated=replay(w,h,day,steps,false,true);
+        let changed=current.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0);
+        println!("HYDRATION_REPLAY {w} first={:?}",changed.map(|i|(i+1)*8));
+        let meal_hash=match w {
+            93=>"1f6d689f97ff9117b2e10442d76e9da7e75944439ed41b716be960272598f2f9",
+            300=>"234e273d09efcf66f056b5cbebf646762b6f15c9bf7b95d24ea0c1d31f8b6ceb",
+            _=>"e2017bbe1342eb22e4f0486130548603ac1c1a1535dc40e871d0d94ff4dbaf38",
+        };
+        assert_eq!(current.last().unwrap().0,meal_hash,"pre-hydration replay {w}");
         assert_eq!(previous.last().unwrap().0,legacy,"pre-meal replay {w}");
         let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
         assert_eq!((i+1)*8,first);
@@ -22,10 +31,11 @@ fn native_replay() {
     }
 }
 
-fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool)->Vec<(String,u32)> {
+fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u32)> {
         let mut checkpoints=Vec::new();
         let mut u=Universe::new(w,h);
         u.habitat.early_kill=early;
+        if !hydrated {u.habitat.retain_water=Some([false;2]);}
         u.seed_initial_simulation(73);
         u.restore_simulation_ticks(day*9600+32);
         for x in 0..w {
@@ -66,7 +76,7 @@ fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool)->Vec<(String,u32)> {
             hash.update(&buffer);
             hash.update(u.simulation_ticks.to_string().as_bytes());
             let state=format!("{:x}",hash.clone().finalize());
-            if !early {
+            if hydrated {
                 println!("ENGINE_PARITY {w} {i} {state} {:x} {} {}",
                     ledger.clone().finalize(),stats[25],stats[26]);
             }
