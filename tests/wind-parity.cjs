@@ -118,6 +118,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
               {
                 window.metrics.issued++;
                 window.metrics.readRows+=data.rows??u.height();
+                if(data.overlapped)window.metrics.workerOverlap++;
               }
           });
         }
@@ -188,6 +189,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         p.disable=function(cap){
           if(cap===this.SCISSOR_TEST)probe.clipped=false;
           return disable.call(this,cap);
+        };
+        const packCopy=p.getBufferSubData;
+        probe.deferredCopies=0;
+        p.getBufferSubData=function(target,...args){
+          if(target===this.PIXEL_PACK_BUFFER)probe.deferredCopies++;
+          return packCopy.call(this,target,...args);
         };
         const read=p.readPixels;
         probe.pixels=0;
@@ -308,7 +315,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       const m=window.metrics={
         brush:scene==="brush",readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
-        copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
+        copied:0,pixelsRead:0,synchronous:0,workerOverlap:0,overlap:new Set(),polls:0,signals:0
       };
       const gl=!threaded && document.querySelector("#fluid-canvas").getContext("webgl2");
       if(scene==="recover" && new URLSearchParams(location.search).get("wind")==="main"){
@@ -378,7 +385,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       sample();
       if(threaded)return {
         state:{samples,stats:[...u.ecology_stats()],weather:[...u.weather_checkpoint()],ticks:u.simulation_ticks()},
-        active,steps,issued:m.issued,elapsed,readRows:m.readRows,
+        active,steps,issued:m.issued,elapsed,readRows:m.readRows,workerOverlap:m.workerOverlap,
         expectedIds:Array.from({length:n},(_,x)=>String.fromCharCode(
           ...Array.from({length:n},(_,y)=>u.species_at(x,y)))).join("")
       };
@@ -500,7 +507,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,deferredCopies:probe.deferredCopies,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -537,6 +544,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.velocity=density.velocity;
       result.pressure=density.pressure;
       result.readPixels=density.pixels;
+      assert.equal(density.deferredCopies,["worker-deferred-read","worker-overlap-read"].includes(threaded)?result.steps:0,
+        "deferred readback did not exercise exact packet copy count");
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
       result.writes=density.writes-density.displayWrites;
@@ -683,6 +692,19 @@ module.exports=async (browser,url)=>{
         for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps"])
           assert.equal(retry[key],concurrent[key],"missed read changed "+key);
         console.log("WIND_RETRY",size,scene,"two dropped reads recovered before reporting a step");
+      }
+      if(scene==="corner" || scene==="broad"){
+        const deferred=await trial(browser,url,size,false,scene,false,"worker-deferred-read");
+        assert.deepEqual(deferred.state,concurrent.state,"deferred transfer changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps","packedClips"])
+          assert.equal(deferred[key],concurrent[key],"deferred transfer changed "+key);
+        const overlapped=await trial(browser,url,size,false,scene,false,"worker-overlap-read");
+        assert.deepEqual(overlapped.state,concurrent.state,"two-slot transfer changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps","packedClips"])
+          assert.equal(overlapped[key],concurrent[key],"two-slot transfer changed "+key);
+        assert.equal(deferred.workerOverlap,0);
+        console.log("WIND_OVERLAP_READ",size,scene,"sync/serial/two-slot ms",
+          concurrent.elapsed,deferred.elapsed,overlapped.elapsed,"two-slot issued while reading",overlapped.workerOverlap);
       }
       const repeat=await trial(browser,url,size,false,scene,false,"worker-repeat-uniforms");
       assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");
