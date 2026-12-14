@@ -65,9 +65,12 @@ impl Snapshot {
     }
 
     pub fn capture(u: &Universe, id: u32) -> (Self, usize) {
+        Self::capture_against(u, id, u.undo_stack.front())
+    }
+
+    pub fn capture_against(u: &Universe, id: u32, previous: Option<&Self>) -> (Self, usize) {
         let mut blocks = Vec::with_capacity(u.cells.len().div_ceil(RUN));
         let mut bytes = overhead(blocks.capacity(), &u.climate);
-        let previous = u.undo_stack.front();
         for (k, cells) in u.cells.chunks(RUN).enumerate() {
             let start = k * RUN;
             let end = start + cells.len();
@@ -246,4 +249,75 @@ mod tests {
         assert!(u.cells.iter().all(|c|*c==EMPTY_CELL));
         assert_eq!(u.undo_history_bytes(),0);
     }
+    #[test]
+    fn edit_timeline_undo_redo_and_fork_restore_the_same_state() {
+        use super::super::Species;
+        let mut u=Universe::new(40,36);
+        let before=u.push_undo();
+        u.paint(15,14,5,Species::Water);
+        for _ in 0..240 {u.tick();}
+        let after_cells=u.cells.clone();
+        let after_heat=u.temperatures.clone();
+        let after_birth=u.birth.clone();
+        let after_weather=u.weather_checkpoint();
+        let after_rng=u.simulation_random_state();
+        let after_thermal=u.thermal_tick;
+        let after=u.push_undo();
+        u.reset();
+        u.paint(9,15,4,Species::Wall);
+        let cleared=u.cells.clone();
+        assert_eq!(u.undo_edit_checkpoint(),after);
+        assert_eq!(u.cells,after_cells);
+        assert_eq!(u.undo_edit_checkpoint(),before);
+        assert_eq!(u.simulation_ticks(),0);
+        assert_eq!(u.undo_edit_checkpoint(),0);
+        let next=u.top_redo_checkpoint();
+        assert_ne!(next,0);
+        assert_eq!(u.redo_edit_checkpoint(),next);
+        assert_eq!(u.cells,after_cells);
+        assert_eq!(u.temperatures,after_heat);
+        assert_eq!(u.birth,after_birth);
+        assert_eq!(u.weather_checkpoint(),after_weather);
+        assert_eq!(u.simulation_random_state(),after_rng);
+        assert_eq!(u.thermal_tick,after_thermal);
+        assert_eq!(u.simulation_ticks(),240);
+        u.redo_edit_checkpoint();
+        assert_eq!(u.cells,cleared);
+        assert_eq!(u.redo_edit_checkpoint(),0);
+        u.undo_edit_checkpoint();
+        let old_future=u.top_redo_checkpoint();
+        assert_ne!(old_future,0);
+        u.push_undo();
+        u.paint(7,25,3,Species::Sand);
+        assert_eq!(u.redo_edit_checkpoint(),0);
+        assert!(!u.has_edit_checkpoint(old_future));
+        u.flush_undos();
+        assert_eq!(u.undo_history_bytes(),0);
+    }
+
+    #[test]
+    fn redo_exchanges_share_one_dense_history_budget() {
+        let mut u=Universe::new(450,450);
+        u.set_undo_budget_mib(16);
+        for i in 1..=52 {
+            u.cells.fill(Cell{ra:i,..EMPTY_CELL});
+            u.temperatures.fill(i as i16);
+            u.birth.fill(i as u16);
+            u.push_undo();
+        }
+        u.cells.fill(Cell{ra:53,..EMPTY_CELL});
+        for _ in 0..5 {
+            assert_ne!(u.undo_edit_checkpoint(),0);
+            assert!(u.undo_history_bytes()<=16*1024*1024);
+        }
+        for _ in 0..5 {
+            assert_ne!(u.redo_edit_checkpoint(),0);
+            assert!(u.undo_history_bytes()<=16*1024*1024);
+        }
+        assert_eq!(u.cells[0].ra,53);
+        assert_eq!(u.redo_depth(),0);
+        while u.pop_undo() {}
+        assert_eq!(u.undo_history_bytes(),0);
+    }
+
 }

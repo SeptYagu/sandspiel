@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, clearCanvas, undo, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, simulationRate } from "../index.js";
+import { height, universe, width, reset, clearCanvas, undo, redo, syncEditHistory, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, simulationRate } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot } from "../render.js";
 import { svgToImageData, rgbaToSpecies } from "../convertSVG";
@@ -523,6 +523,7 @@ class Index extends React.Component {
                   universe.initialize_temperatures();
                   universe.flush_undos();
                   universe.push_undo();
+                  syncEditHistory();
                   this.pause();
                 };
               })
@@ -719,7 +720,7 @@ class Index extends React.Component {
         ) : <select className="world-size" aria-label={t("World size", "地图大小")} value={width} onChange={changeSize}><option value={300}>300 × 300</option><option value={450}>450 × 450</option></select>}
         </div>
         {!selfHosted && width !== 300 && <p className="world-note">{t("Sharing: classic size only.", "仅经典尺寸支持分享。")}</p>}
-        <div className="brush-controls" role="group" aria-label={t("View, brush and undo", "视图、画笔与撤销")}>
+        <div className="brush-controls" role="group" aria-label={t("View, brush and edit history", "视图、画笔与编辑历史")}>
         <button type="button" className="pan-button" aria-pressed={panMode} onClick={this.togglePan}
           aria-label={t("Pan without drawing","空手移动视图")} title={t("Pan without drawing","空手移动视图")}>
           {t("Pan","空")}
@@ -752,6 +753,9 @@ class Index extends React.Component {
         >
           ↜
         </button>
+        <button type="button" onClick={redo}
+          disabled={!this.state.redoReady} aria-label={t("Redo", "重做")}
+          title={t("Redo the next edit checkpoint","恢复下一编辑检查点")} style={{fontSize:27}}>↝</button>
         </div>
         {inlineData ? ecologyPanel : <>
         <div className="element-palette">
