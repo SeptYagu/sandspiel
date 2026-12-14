@@ -66,10 +66,20 @@ module.exports=async(browser,url)=>{
     assert(await redo.isDisabled(),"a fresh page must not inherit transient edit history");
     await page.locator(".language-toggle").click();
     assert(await page.getByRole("button",{name:"重做",exact:true}).isDisabled());
-    for(const [width,height] of [[320,700],[390,844],[844,390]]){
+    for(const [width,height] of [[1280,800],[320,700],[390,844],[844,390]]){
       await page.setViewportSize({width,height});
-      const noOverflow=await page.locator(".brush-controls").evaluate(e=>e.scrollWidth<=e.clientWidth+1);
-      assert(noOverflow,`redo button overflowed the ${width}×${height} toolbar`);
+      const tools=page.locator(".brush-controls");
+      const fits=()=>tools.evaluate(e=>{
+        const rects=Array.from(e.querySelectorAll("button, output"),n=>n.getBoundingClientRect());
+        return e.scrollWidth<=e.clientWidth+1 && rects.every((a,i)=>rects.slice(i+1).every(b=>
+          Math.min(a.right,b.right)-Math.max(a.left,b.left)<1 ||
+          Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1));
+      });
+      assert(await fits(),`brush or edit buttons overlap at ${width}×${height}`);
+      await page.locator(".pan-button").click();
+      await page.locator(".home-view").click({trial:true});
+      assert(await fits(),`camera or edit buttons overlap at ${width}×${height}`);
+      await page.locator(".pan-button").click();
     }
     console.log("Undo/redo through midnight, clear, keyboard/toolbar, branching, language and compact layout passed");
   }finally{await page.close();}
