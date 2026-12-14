@@ -16,9 +16,10 @@ const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
 // Native replay retains the pre-meal and pre-hydration rules and pins.
-// Hydration first changes samples at steps 24/16/16.
+// Hydration first changes samples at steps 24/16/16. Local recruitment
+// and wicking change the 93 map at 40 with all resource pins intact.
 const cases=[
-  [93,79,0,512,"a18f61ccd934d35abcf448e18f7bca9bab0efaf022a109d0cb203ce3d4c491b2"],
+  [93,79,0,512,"9d925f2dc54709ac910525b8e714802f7122ee58c2bafbebd8e0771357b879dc"],
   [300,300,30,160,"fe99511bbbc404198d2c4e820dc7ab20485e03c4ee07f8cc23105fc076862e40"],
   [450,450,12,160,"11d09521d25cc8a655dfbe72217a1b946c32559486c91f991468586d451a8ec6"]
 ];

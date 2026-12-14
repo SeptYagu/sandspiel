@@ -13,9 +13,15 @@ fn native_replay() {
         (450,450,12,160,48,
          "48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"),
     ] {
-        let previous=replay(w,h,day,steps,true,false);
-        let current=replay(w,h,day,steps,false,false);
-        let hydrated=replay(w,h,day,steps,false,true);
+        let previous=replay(w,h,day,steps,true,false,false);
+        let current=replay(w,h,day,steps,false,false,false);
+        let hydrated=replay(w,h,day,steps,false,true,true);
+        if w==93 {
+            let closed=replay(w,h,day,steps,false,true,false);
+            assert_eq!(closed.last().unwrap().0,"a18f61ccd934d35abcf448e18f7bca9bab0efaf022a109d0cb203ce3d4c491b2");
+            assert_eq!(closed.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0),Some(4));
+            assert!(closed.iter().zip(&hydrated).all(|(a,b)|a.2==b.2));
+        }
         let changed=current.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0);
         assert_eq!(changed.map(|i|(i+1)*8),Some(if w==93 {24}else{16}));
         let (prefix,ledger)=match w {
@@ -38,15 +44,15 @@ fn native_replay() {
         assert_eq!(previous.last().unwrap().0,legacy,"pre-meal replay {w}");
         let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
         assert_eq!((i+1)*8,first);
-        assert!(previous[i].1>current[i].1,"expected a deferred kill on {w} at {first}");
+        assert!(previous[i].1>current[i].1,"expected a deferred kill on {} at {}",w,first);
     }
 }
 
-fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u32,String)> {
+fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool,open:bool)->Vec<(String,u32,String)> {
         let mut checkpoints=Vec::new();
         let mut u=Universe::new(w,h);
         u.habitat.early_kill=early;
-        u.habitat.closed=!hydrated;
+        u.habitat.closed=!open;
         if !hydrated {u.habitat.retain_water=Some([false;2]);u.habitat.winter=Some([false;2]);}
         u.seed_initial_simulation(73);
         u.restore_simulation_ticks(day*9600+32);
@@ -88,7 +94,7 @@ fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u
             hash.update(&buffer);
             hash.update(u.simulation_ticks.to_string().as_bytes());
             let state=format!("{:x}",hash.clone().finalize());
-            if hydrated {
+            if open {
                 println!("ENGINE_PARITY {w} {i} {state} {:x} {} {}",
                     ledger.clone().finalize(),stats[25],stats[26]);
             }
