@@ -10,11 +10,14 @@ fn seasonal_satiety_screen() {
             for (arm,full,pause) in [
                 ("control",false,false), ("pause",false,true),
                 ("meal",true,false), ("both",true,true),
+                ("roam",true,false), ("brood",true,false), ("roam-brood",true,false),
             ] {
                 let mut s=seasonal_basin(seed,true,start);
                 s.u.habitat.early_kill=!full;
                 s.u.habitat.pause_pursuit=pause;
                 s.u.habitat.measure_hunger=true;
+                s.u.habitat.roam_grass=matches!(arm,"roam"|"roam-brood");
+                s.u.habitat.prey_brood=matches!(arm,"brood"|"roam-brood");
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 for _ in 0..40 {
                     s.run(DAY_TICKS/4);
@@ -28,6 +31,9 @@ fn seasonal_satiety_screen() {
                 let meals=&u.habitat.meals;
                 let routes=&u.habitat.last_routes;
                 assert_eq!(meals.len(),u.test_fauna_tally[1] as usize);
+                assert_eq!(meals.len(),u.habitat.hunger_steps[4] as usize);
+                if !u.habitat.roam_grass {assert_eq!(u.habitat.roam_steps,0);}
+                if !u.habitat.prey_brood {assert_eq!(u.habitat.deferred_broods,0);}
                 assert_eq!(routes.len(),u.test_fauna_tally[3] as usize);
                 assert_eq!(meals.len(),records.iter().filter(|a|a.species==Mite &&
                     matches!(a.finish,Some((_,Outcome::Eaten)))).count());
@@ -61,7 +67,9 @@ fn seasonal_satiety_screen() {
                 }
                 println!("MEALS {}",serde_json::json!({
                     "season":season,"seed":seed,"arm":arm,"start":start,
-                    "meals":meals,"exhaustion":routes
+                    "meals":meals,"exhaustion":routes,
+                    "hunger":u.habitat.hunger_steps,"roam":u.habitat.roam_steps,
+                    "deferred":u.habitat.deferred_broods
                 }));
             }
         }

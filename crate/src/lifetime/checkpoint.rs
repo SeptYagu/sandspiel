@@ -38,6 +38,7 @@ impl State {
         assert!(u.test_partial_leaf_grazing && u.test_animal_cost_stride==0 &&
             u.test_plant_day_cost_stride==1 && u.test_predator_sight==super::fauna::SIGHT);
         assert!(!trial.rest && trial.cooldown==0);
+        assert!(!u.habitat.roam_grass && !u.habitat.prey_brood);
         assert!(!u.habitat.early_kill && !u.habitat.pause_pursuit && !u.habitat.measure_hunger);
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);

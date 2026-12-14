@@ -246,6 +246,33 @@ fn maintenance(t:i16,hydrated:bool,old:bool,payment:u32)->u8 {
     (base+(p+1)*tenth/10-p*tenth/10) as u8
 }
 
+// Test-only paired habitat interventions. Neither observer draws RNG.
+#[cfg(test)]
+fn enough_prey(u:&Universe,x:i32,y:i32)->bool {
+    let r=sight(u);
+    let mut count=0;
+    for dx in -r..=r {
+        let span=r-dx.abs();
+        for dy in -span..=span {
+            if species(u,x+dx,y+dy)==Species::Mite {
+                count+=1;
+                if count==2 {return true;}
+            }
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+fn hunger_state(u:&Universe,x:i32,y:i32,offset:usize)->usize {
+    if ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite) {return 4;}
+    if nearest(u,x,y,Species::Predator,false).is_some() {
+        // A failed bounded search does not prove an impenetrable barrier.
+        return if hunt_step(u,x,y,offset).is_some() {3}else{2};
+    }
+    usize::from(u.cells.iter().any(|c|c.species==Species::Mite))
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
@@ -313,6 +340,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
     let hungry=u.cells[i].ra<=meal_limit;
     if hungry {
+        #[cfg(test)]
+        if u.habitat.measure_hunger && c.species==Species::Predator {
+            let state=hunger_state(u,x,y,offset);
+            u.habitat.hunger_steps[state]+=1;
+        }
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
@@ -347,6 +379,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(not(test))]
     let paced=true;
     let scheduled=ready && (!paced || brood_window(c.species,u.birth[i],u.simulation_ticks));
+    #[cfg(test)]
+    let scheduled=if scheduled && c.species==Species::Predator && u.habitat.prey_brood && !enough_prey(u,x,y) {
+        u.habitat.deferred_broods+=1;
+        false
+    } else {scheduled};
     // More opportunities for the prey population to recover after a dry
     // spell. Keep the same cohort spacing and the full cost per offspring.
     let odds=if c.species==Species::Mite {2} else {3};
@@ -395,12 +432,23 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
-        if !safe(u,a,b)||(dy<0&&!support(u,a,b)&&!support(u,x,y)){continue;}
+        let pass=safe(u,a,b);
+        #[cfg(test)]
+        let pass=pass || (c.species==Species::Predator && u.habitat.roam_grass && parts_grass(u)
+            && target.is_none() && hungry && species(u,a,b)==Species::Plant
+            && comfortable(u,a,b,u.get_index(a,b)));
+        if !pass||(dy<0&&!support(u,a,b)&&!support(u,x,y)){continue;}
         let mut value=if support(u,a,b){2}else{0};
         if let Some((tx,ty))=target {value+=4*((x-tx).abs()+(y-ty).abs()-(a-tx).abs()-(b-ty).abs());}
         if value>score {best=index(u,a,b);score=value;}
     }
-    if let Some(j)=best {if target.is_some()||u.rng.gen_range(0..3)==0 {move_to(u,i,j);}}
+    if let Some(j)=best {
+        if target.is_some()||u.rng.gen_range(0..3)==0 {
+            #[cfg(test)]
+            if u.cells[j].species==Species::Plant {u.habitat.roam_steps+=1;}
+            move_to(u,i,j);
+        }
+    }
 }
 pub fn step(u:&mut Universe) {
     step_rows(u,0..u.height);
@@ -654,6 +702,25 @@ mod tests {
         assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
     }
+    #[test]
+    fn hunger_probe_separates_missing_distant_blocked_routed_and_adjacent_prey() {
+        let mut u=Universe::new(12,1);
+        u.cells[0]=cell(Species::Predator,40,0,0);
+        let mite=cell(Species::Mite,30,0,0);
+        assert_eq!(hunger_state(&u,0,0,0),0);
+        u.cells[10]=mite;
+        assert_eq!(hunger_state(&u,0,0,0),1);
+        u.cells[9]=mite;
+        u.cells[1]=cell(Species::Wall,0,0,0);
+        assert_eq!(hunger_state(&u,0,0,0),2);
+        assert!(!enough_prey(&u,0,0));
+        u.cells[1]=EMPTY_CELL;
+        assert_eq!(hunger_state(&u,0,0,0),3);
+        u.cells[1]=mite;
+        assert_eq!(hunger_state(&u,0,0,0),4);
+        assert!(enough_prey(&u,0,0));
+    }
+
     #[test]
     fn satiety_trials_separate_meal_capacity_from_pursuit() {
         assert!(!Universe::new(4,1).habitat.early_kill);
