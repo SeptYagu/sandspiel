@@ -22,7 +22,7 @@ def read_chain(root, sha, season, seed, arm):
         part = json.loads(data)
         if run is None:
             run = part["run"]
-            assert run["sha"] == sha and run["rules"] == "basin-v1"
+            assert run["sha"] == sha and run["rules"] == "basin-v2"
             assert (run["season"], run["seed"], run["no_expiry"]) == (season, seed, bool(arm))
             assert run["start"] == season * 10 * DAY
             previous = run["initial"]

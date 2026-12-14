@@ -306,11 +306,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=best {move_to(u,i,j);return;}
         }
     }
-    let hungry=u.cells[i].ra<80;
+    // A kill consumes a whole mite. Leave it alive until the predator
+    // can absorb the entire meal, while still allowing it to track prey.
+    let meal_limit=if c.species==Species::Predator {100-PREY_ENERGY}else{79};
     #[cfg(test)]
-    let hungry=if c.species==Species::Predator && u.habitat.full_meal {
-        u.cells[i].ra<=100-PREY_ENERGY
-    } else {hungry};
+    let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
+    let hungry=u.cells[i].ra<=meal_limit;
     if hungry {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
@@ -655,6 +656,7 @@ mod tests {
     }
     #[test]
     fn satiety_trials_separate_meal_capacity_from_pursuit() {
+        assert!(!Universe::new(4,1).habitat.early_kill);
         for full in [false,true] {
             for pause in [false,true] {
                 for energy in [58,59,79,80] {
@@ -662,7 +664,7 @@ mod tests {
                         let mut u=Universe::new(4,1);
                         u.generation=2;
                         u.simulation_ticks=8;
-                        u.habitat.full_meal=full;
+                        u.habitat.early_kill=!full;
                         u.habitat.pause_pursuit=pause;
                         u.cells[0]=cell(Species::Predator,energy,0,0);
                         u.cells[prey]=cell(Species::Mite,30,0,0);

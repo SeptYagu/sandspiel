@@ -500,7 +500,7 @@ pub(super) struct Habitat {
     pub growth:bool,
     pub brood:bool,
     pub unpaced:bool,
-    pub full_meal:bool,
+    pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
     pub meals:Vec<(u32,u8,u8)>,
@@ -634,6 +634,7 @@ fn lifetime_intervention_screen() {
             s.u.test_animal_cost_stride=stride;
             s.u.test_partial_leaf_grazing=bite;
             s.u.test_predator_sight=sight;
+            s.u.habitat.early_kill=true; // Retain the historical intervention baseline.
             s.u.habitat.unpaced=name=="unpaced";
             s.u.habitat.growth=matches!(name,"growth"|"both-fast");
             s.u.habitat.brood=matches!(name,"brood-fast"|"both-fast");

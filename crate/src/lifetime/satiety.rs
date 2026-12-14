@@ -1,4 +1,4 @@
-//! Paired screening only. Keep the production profile as the control.
+//! Paired screening only. The meal arm is the current production profile.
 use super::*;
 
 #[test]
@@ -12,7 +12,7 @@ fn seasonal_satiety_screen() {
                 ("meal",true,false), ("both",true,true),
             ] {
                 let mut s=seasonal_basin(seed,true,start);
-                s.u.habitat.full_meal=full;
+                s.u.habitat.early_kill=!full;
                 s.u.habitat.pause_pursuit=pause;
                 s.u.habitat.measure_hunger=true;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();

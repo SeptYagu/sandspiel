@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest,Sha256};
 use std::{env,fs,path::Path};
 
-const RULES:&str="basin-v1";
+const RULES:&str="basin-v2";
 const ENDS:[u32;3]=[137, DAY_TICKS+137, 10*DAY_TICKS];
 pub(super) const SEEDS:[[u32;5];4]=[[16,73,191,1,2],[3,4,5,6,7],[8,9,10,11,12],[13,14,15,17,18]];
 
@@ -38,6 +38,7 @@ impl State {
         assert!(u.test_partial_leaf_grazing && u.test_animal_cost_stride==0 &&
             u.test_plant_day_cost_stride==1 && u.test_predator_sight==super::fauna::SIGHT);
         assert!(!trial.rest && trial.cooldown==0);
+        assert!(!u.habitat.early_kill && !u.habitat.pause_pursuit && !u.habitat.measure_hunger);
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);
         Self {
