@@ -27,6 +27,7 @@ const scalarFall = load(process.argv[10]);
 const scalarMinerals = load(process.argv[11]);
 const scalarDepth = load(process.argv[12]);
 const scalarBanks = load(process.argv[13]);
+const scalarAir = load(process.argv[14]);
 
 const windCases=["gust","storm","fire","sky","mixed-wind","dense-wind"];
 
@@ -237,6 +238,10 @@ for(const n of [300,450])for(const scene of ["water","sand","strata","seams","mi
 
 for(const n of [300,450])for(const scene of ["empty","water","mixed","fire","ground","phase-edge","gradient"]){
   compare(scalarThermal,n,scene,"THERMAL_WASM");
+}
+
+for(const n of [300,450])for(const scene of ["empty","sky","fire","gradient","phase-edge","seams","mixed-wind","dense-wind"]){
+  compare(scalarAir,n,scene,"AIR_SPANS_WASM");
 }
 
 function compare(reference,n,scene,label){

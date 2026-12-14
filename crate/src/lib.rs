@@ -988,7 +988,7 @@ impl Universe {
                     // wind. Never carry this decision across passes or ticks.
                     let group = &self.cells[start+y..start+y+N];
                     if group[0].species as u8 <= 1
-                        && group.iter().fold(0u8, |a, c| a | c.species as u8) <= 1
+                        && dispatch::air_or_wall::<N>(group)
                     {
                         y += N;
                         misses = 0;

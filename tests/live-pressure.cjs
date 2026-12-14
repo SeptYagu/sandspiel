@@ -140,8 +140,16 @@ async function main(){
   const speed=Number(process.argv[4]??10);
   assert([5,10].includes(speed));
   assert.match(sha,/^[a-f0-9]{40}$/);
-  const archives=process.argv[3]==="spans"?["9f9816a","76c85d8","41efa2b"].map(published):null;
-  if(archives)assert.equal(archives[2].sha,sha);
+  let archives=null;
+  if(process.argv[3]==="spans")archives=["9f9816a","76c85d8","41efa2b"].map(published);
+  if(process.argv[3]==="releases"){
+    const refs=process.argv.slice(5,7);
+    assert.equal(refs.length,2);
+    for(const ref of refs)assert.match(ref,/^[a-f0-9]{40}$/);
+    archives=refs.map(published);
+    assert.notEqual(archives[0].sha,archives[1].sha);
+  }
+  if(archives)assert.equal(archives.at(-1).sha,sha);
   const browser=await chromium.launch({channel:"msedge",headless:true});
   try{
     const probe=await browser.newPage();
@@ -163,7 +171,7 @@ async function main(){
           process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
           batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
         if(round%2===0)modes.reverse();
-        const arms=archives?[0,1,2].map(i=>archives[(i+round-1)%3]):modes;
+        const arms=archives?archives.map((_,i)=>archives[(i+round-1)%archives.length]):modes;
         for(const arm of arms){
           const mode=archives?"worker-aligned":arm;
           // Hardware and explicit interpolation are numerically different.

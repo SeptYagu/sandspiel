@@ -130,7 +130,8 @@ jobs:
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-minerals-pkg" -- --features scalar-minerals
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-depth-pkg" -- --features scalar-depth
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-banks-pkg" -- --features scalar-banks
-          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-settled-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-enclosed-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-transfers-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-fall-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-minerals-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-depth-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-banks-pkg/*_bg.wasm
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-air-pkg" -- --features scalar-air
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-settled-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-enclosed-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-transfers-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-fall-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-minerals-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-depth-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-banks-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-air-pkg/*_bg.wasm
       - name: Browser smoke test
         shell: bash
         run: |

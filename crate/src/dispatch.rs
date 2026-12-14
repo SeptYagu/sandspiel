@@ -9,8 +9,32 @@ use super::{Cell, SandApi, Species, Universe};
 pub(super) const SPAN: usize = if cfg!(feature = "scalar-particles") { 0 } else { 16 };
 
 // A pair is read by value without requiring alignment, a particular host
-// byte order or any unsafe casts. Only the species byte (and optionally
-// the water motion / pore byte) participates in the comparison.
+// byte order or any unsafe casts. Callers mask the relevant bytes.
+#[inline(always)]
+fn cell_pair(a: Cell, b: Cell) -> u64 {
+    u64::from_le_bytes([
+        a.species as u8, a.ra, a.rb, a.clock,
+        b.species as u8, b.ra, b.rb, b.clock,
+    ])
+}
+
+// Empty (0) and Wall (1) alone have no species bits above bit zero.
+// Inspect the live span again at every pass, including after edits.
+#[inline(always)]
+pub(super) fn air_or_wall<const N: usize>(cells: &[Cell]) -> bool {
+    let cells = &cells[..N];
+    if cfg!(feature = "scalar-air") {
+        return cells.iter().fold(0u8, |a, c| a | c.species as u8) <= 1;
+    }
+    let mut pairs = cells.chunks_exact(2);
+    let mut bits = 0;
+    for pair in &mut pairs {
+        bits |= cell_pair(pair[0], pair[1]);
+    }
+    bits & 0x000000fe000000fe == 0 &&
+        pairs.remainder().iter().all(|c| c.species as u8 <= 1)
+}
+
 #[inline(always)]
 fn uniform<const N: usize>(cells: &[Cell], kind: Species, still_water: bool) -> bool {
     let cells = &cells[..N];
@@ -19,12 +43,7 @@ fn uniform<const N: usize>(cells: &[Cell], kind: Species, still_water: bool) -> 
     let mut diff = 0u64;
     let mut pairs = cells.chunks_exact(2);
     for pair in &mut pairs {
-        let a = pair[0];
-        let b = pair[1];
-        diff |= u64::from_le_bytes([
-            a.species as u8, a.ra, a.rb, a.clock,
-            b.species as u8, b.ra, b.rb, b.clock,
-        ]) ^ expected;
+        diff |= cell_pair(pair[0], pair[1]) ^ expected;
     }
     diff & mask == 0 && pairs.remainder().iter().all(|c|
         c.species == kind && (!still_water || c.rb == 0))
@@ -224,7 +243,7 @@ impl Universe {
         let kind = group[0].species;
         match kind {
             // Empty and Wall are the only two IDs with no bits above bit 0.
-            Empty | Wall => return group.iter().fold(0u8, |a, c| a | c.species as u8) <= 1,
+            Empty | Wall => return air_or_wall::<N>(group),
             // Wet soil with solid soil beneath it neither falls nor draws
             // a random direction. Dry grains and pore exits need a real visit.
             Soil => return y + N < h && cells[end].species == Soil
@@ -573,6 +592,26 @@ mod tests {
             }
             marks.clear();
             assert!(marks.unmarked(0, 256));
+        }
+    }
+
+    #[test]
+    fn air_spans_ignore_metadata_but_never_skip_an_active_lane() {
+        use super::super::Species::*;
+        let mut cells = [Cell { species: Empty, ra: 255, rb: 255, clock: 255 }; 18];
+        for i in (0..18).step_by(2) { cells[i].species = Wall; }
+        for offset in 0..=1 {
+            let span = &mut cells[offset..];
+            assert!(super::air_or_wall::<17>(span));
+            for i in 0..17 {
+                let old = span[i].species;
+                for kind in [Sand, Water, Gas, Fire, Ice, Steam, Cloud, Mite, Fungus, Soil] {
+                    span[i].species = kind;
+                    assert_eq!(super::air_or_wall::<16>(span), i == 16);
+                    assert!(!super::air_or_wall::<17>(span));
+                }
+                span[i].species = old;
+            }
         }
     }
 
