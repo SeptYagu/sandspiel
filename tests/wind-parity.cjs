@@ -706,6 +706,13 @@ module.exports=async (browser,url)=>{
       assert(concurrent.cellBytes>0 && concurrent.cellBytes<rgbaCells.cellBytes);
       console.log("WIND_CELLS",size,scene,"RGBA/R8 bytes",rgbaCells.cellBytes,concurrent.cellBytes,
         "ms",rgbaCells.elapsed,concurrent.elapsed);
+      if((size===300 && scene==="corner") || scene==="broad"){
+        const band=await trial(browser,url,size,false,scene,false,"worker-cell-band");
+        assert.deepEqual(band.state,concurrent.state,"species packet band changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","cellBytes","readPixels","packedSteps"])
+          assert.equal(band[key],concurrent[key],"species packet band changed "+key);
+        console.log("WIND_CELL_BAND",size,scene,"full/band ms",concurrent.elapsed,band.elapsed);
+      }
       const wide=await trial(browser,url,size,false,scene,false,"worker-wide-burns");
       assert.deepEqual(wide.state,concurrent.state,"source bounds changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash","burnUploads"])

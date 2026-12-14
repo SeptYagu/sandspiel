@@ -1,6 +1,31 @@
 import assert from "node:assert/strict";
-import {windPipeline,sourceBox,copySources} from "../js/wind-pipeline.mjs";
+import {windPipeline,sourceBox,copySources,copyWindSpeciesBand} from "../js/wind-pipeline.mjs";
 import {makeFrameStepper,makePlaybackBatch} from "../js/simulation-speed.mjs";
+
+// Wind readback may poison every byte of a recycled cell packet. The
+// WebGL source rectangle must still receive the latest cell species.
+{
+  const width=17,height=11,count=width*height;
+  const source=Uint8Array.from({length:count},(_,i)=>(i*19+5)%251);
+  const target=new Uint8Array(count*4);
+  for(const box of [[0,0,width,height],[width-1,height-1,1,1],[3,2,4,5],[0,1,width,4],null]){
+    target.fill(255);
+    const written=copyWindSpeciesBand(target,source,width,box);
+    if(!box){
+      assert.equal(written,0);
+      assert(target.every(x=>x===255));
+      continue;
+    }
+    const [x,y,w,h]=box, start=y*width+x, end=start+(h-1)*width+w;
+    assert.equal(written,end-start);
+    for(let row=y;row<y+h;row++){
+      const offset=row*width+x;
+      assert.deepEqual(target.slice(offset,offset+w),source.slice(offset,offset+w));
+    }
+    assert(target.slice(0,start).every(x=>x===255));
+    assert(target.slice(end).every(x=>x===255));
+  }
+}
 
 // Advance the same inputs with replies arriving before or after the next
 // CPU tick. Check the bytes visible at the tick boundary, not just order.
