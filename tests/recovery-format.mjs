@@ -5,11 +5,18 @@ assert.equal(version(undefined,true,1),2);
 assert.equal(version(1,false,1),1);
 for(const fmt of [2,3,4,5]){
   assert.equal(version(fmt,true,1),fmt);
-  assert.equal(version(fmt,true,5),fmt);
+  assert.equal(version(fmt,true,fmt),fmt);
   assert.throws(()=>version(fmt,false,1),/thermal state/);
 }
 assert.throws(()=>version(undefined,false,5),/thermal state/);
 for(const fmt of [null,"5",0,6,99,3.5,{},NaN]){
   assert.throws(()=>version(fmt,true,5),/Unsupported/);
 }
-console.log("Legacy recovery format inference and explicit version/heat checks passed");
+assert.throws(()=>version(undefined,true,3),/older than the committed world/);
+assert.equal(version(undefined,true,2),2);
+for(let committed=2;committed<=5;committed++){
+  for(let incoming=1;incoming<committed;incoming++){
+    assert.throws(()=>version(incoming,true,committed),/older than the committed world/);
+  }
+}
+console.log("Legacy format inference, thermal requirements and non-downgrading recovery passed");

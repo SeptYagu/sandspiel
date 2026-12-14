@@ -124,6 +124,39 @@ module.exports = async function checkWorldSafety(browser, url) {
     }),{raw:stale,revision:unknown.revision,ticks:2302},
       "this build discarded a stale-looking future recovery journal");
 
+    // A newer-looking old journal can carry valid cells and heat, but it
+    // cannot represent a newer committed world or its simulation clock.
+    const recoveryState=()=>page.evaluate(()=>{
+      const meta=UI.state.worldStorage.current;
+      return {format:meta.format,revision:meta.revision,ticks:u.simulation_ticks(),
+        raw:localStorage.getItem("sandspiel-recovery:"+meta.id)};
+    });
+    for(const format of [4,null]){
+      const raw=await page.evaluate(format=>{
+        const meta=UI.state.worldStorage.current, n=300;
+        const prior={at:meta.updatedAt+1,revision:meta.revision,writer:"old-format-test-tab",
+          cells:btoa(String.fromCharCode(11,66,22,0)+"\0".repeat(n*n*4-4)),
+          heat:btoa("\0".repeat(n*n*2))};
+        if(format!==null)prior.format=format;
+        const encoded=JSON.stringify(prior);
+        localStorage.setItem("sandspiel-recovery:"+meta.id,encoded);
+        return encoded;
+      },format);
+      await page.reload();
+      await ready();
+      const expected={format:5,revision:unknown.revision,ticks:2302,raw};
+      assert.deepEqual(await recoveryState(),expected,"an older journal downgraded a saved world");
+      await page.evaluate(()=>{
+        const paused=window.paused;
+        window.paused=false;
+        try {dispatchEvent(new Event("pagehide"));}
+        finally {window.paused=paused;}
+      });
+      assert.deepEqual(await recoveryState(),expected,"pagehide erased the retained old journal");
+    }
+    await page.evaluate(()=>localStorage.removeItem("sandspiel-recovery:"+UI.state.worldStorage.current.id));
+    console.log("Preserved committed format and clock with explicit and unversioned older recovery journals");
+
     // Pasting into a text field or cancelling an import cannot reset the canvas.
     assert.equal(await page.evaluate(text => {
       const input=document.createElement("input");
