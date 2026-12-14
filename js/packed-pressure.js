@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false,fuseEnd=false) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -176,6 +176,32 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         vec4 q=texelFetch(uTiles,c/2,0);
         result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
       }`);
+    // Experimental full-grid path: compute pass 25 directly in the
+    // scalar R16F target instead of rounding to RGBA16F then unpacking.
+    // Both destinations round the same scalar value to half precision.
+    const finalPass=fuseEnd && program(`
+      uniform sampler2D uDivergence;
+      uniform sampler2D uFusedTiles;
+      float pressureAt(ivec2 p){
+        vec4 q=texelFetch(uFusedTiles,p/2,0);
+        return q[(p.x&1)+2*(p.y&1)];
+      }
+      void main(){
+        ivec2 p=ivec2(gl_FragCoord.xy);
+        ivec2 hi=textureSize(uFusedTiles,0)*2-1;
+        float l=pressureAt(ivec2(max(0,p.x-1),p.y));
+        float r=pressureAt(ivec2(min(hi.x,p.x+1),p.y));
+        float b=pressureAt(ivec2(p.x,max(0,p.y-1)));
+        float t=pressureAt(ivec2(p.x,min(hi.y,p.y+1)));
+        vec4 dv=texelFetch(uDivergence,p/2,0);
+        float d0=dv[(p.x&1)+2*(p.y&1)];
+        result=vec4((l+r+b+t-d0)*0.25,0.0,0.0,1.0);
+      }`);
+    if(finalPass){
+      finalPass.bind();
+      gl.uniform1i(finalPass.uniforms.uDivergence,0);
+      gl.uniform1i(finalPass.uniforms.uFusedTiles,1);
+    }
     // All samplers retain fixed texture units for this program's life.
     pack.bind();
     gl.uniform1i(pack.uniforms.uScalar,0);
@@ -236,7 +262,8 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       }
       step.bind();
       let read=a,write=b;
-      for(let i=2*pairs;i<iterations;i++){
+      const fuse=finalPass && !clip && !pairs && iterations>0;
+      for(let i=2*pairs;i<iterations-(fuse?1:0);i++){
         gl.bindTexture(gl.TEXTURE_2D,read[0]);
         draw(write[1]);
         const tmp=read;read=write;write=tmp;
@@ -246,7 +273,8 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       // Only write the exact scalar footprint. The caller restores
       // the larger velocity work area (or disables the scissor).
       if(clip)gl.scissor(clip[0],clip[1],clip[2],clip[3]);
-      unpack.bind();
+      if(fuse)finalPass.bind();
+      else unpack.bind();
       gl.bindTexture(gl.TEXTURE_2D,read[0]);
       draw(pressure.write[1]);
       pressure.swap();

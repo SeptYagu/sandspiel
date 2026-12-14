@@ -229,6 +229,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             staggered:!!this.getUniformLocation(program,"uBlock"),
+            fused:!!this.getUniformLocation(program,"uFusedTiles"),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
           active=programs.get(program);
@@ -274,7 +275,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           if(active?.pressure){
             probe.draws++;
             if(active.staggered)probe.staggered++;
-            probe.tiled=probe.width*2===this.drawingBufferWidth ||
+            if(active.fused){
+              probe.fused=(probe.fused||0)+1;
+              probe.output=probe.current;
+              probe.box=null;
+            }
+            probe.tiled=active.fused || probe.width*2===this.drawingBufferWidth ||
               (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
             if(probe.tiled)probe.packed++;
             if(probe.tiled && probe.clipped)probe.clips++;
@@ -500,7 +506,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,fused:probe.fused||0,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -552,6 +558,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
       result.staggered=density.staggered;
+      assert.equal(density.fused,threaded==="worker-fused-final"?
+        result.packedSteps-result.packedClips:0,"full-grid fused pressure pass count");
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
       if(scalar)assert.equal(result.packedSteps,0);
@@ -715,6 +723,13 @@ module.exports=async (browser,url)=>{
       if(scene!=="broad")assert(concurrent.burnPixels<wide.burnPixels,"no reduction in source uploads");
       console.log("WIND_BURNS",size,scene,"wide/narrow pixels",wide.burnPixels,concurrent.burnPixels,
         "ms",wide.elapsed,concurrent.elapsed,"uploads",concurrent.burnUploads);
+      if(scene==="broad"){
+        const fused=await trial(browser,url,size,false,scene,false,"worker-fused-final");
+        assert.deepEqual(fused.state,concurrent.state,"fused pressure changed world or smoke");
+        for(const key of ["velocity","pressure","image","readPixels","packedSteps"])
+          assert.equal(fused[key],concurrent[key],"fused pressure changed "+key);
+        console.log("WIND_FUSED_PRESSURE",size,"separate/fused ms",concurrent.elapsed,fused.elapsed);
+      }
       const shifted=await trial(browser,url,size,false,scene,false,"worker-staggered");
       assert.deepEqual(shifted.state,concurrent.state,"shifted tiles changed world or smoke");
       for(const key of ["velocity","pressure","image","readPixels"])
