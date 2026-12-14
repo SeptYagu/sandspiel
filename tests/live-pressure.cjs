@@ -71,6 +71,9 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
       p.useProgram=function(program){
         if(program && !seen.has(program)){
           seen.add(program);
+          if(this.getUniformLocation(program,"uSource")){
+            algorithms.manual=this.getAttachedShaders(program).some(s=>this.getShaderSource(s).includes("bilerp"));
+          }
           if(this.getUniformLocation(program,"uCurl"))curl.add(program);
           if(this.getUniformLocation(program,"uBlock"))algorithms.shifted=true;
           if(this.getUniformLocation(program,"uDivergence"))algorithms.aligned=true;
@@ -108,6 +111,7 @@ async function trial(browser,size,mode,sha,wall,speed,archive){
     await page.evaluate(()=>UI.pause());
     const algorithms=await worker.evaluate(()=>self.algorithms);
     assert(algorithms.aligned);
+    if(process.argv[3]==="filters")assert.equal(algorithms.manual,mode!=="worker-linear");
     if(process.argv[3]==="uniforms")assert.equal(algorithms.vorticityWrites>2,mode==="worker-repeat-uniforms");
     if(process.argv[3]==="triangle")assert.equal(algorithms.triangle,mode==="worker-triangle");
     if(archive || process.argv[3]==="cells")assert.equal(algorithms.single,mode!=="worker-wide-cells");
@@ -150,11 +154,11 @@ async function main(){
     await probe.close();
     let failures=0;
     for(const size of (archives || ["uniforms","triangle"].includes(process.argv[3]))?[450]:[300,450]){
-      const baseline=[];
-      const history={wind:[],rng:[],input:[]};
+      const references=new Map();
       for(let round=1;round<=3;round++){
         const shifted=sha==="05c02633108cfb1f0e7e4a4dda66291686cf43ba"?"worker":"worker-staggered";
-        const modes=process.argv[3]==="uniforms"?["worker-repeat-uniforms","worker-aligned"]:
+        const modes=process.argv[3]==="filters"?["worker-linear","worker-aligned"]:
+          process.argv[3]==="uniforms"?["worker-repeat-uniforms","worker-aligned"]:
           process.argv[3]==="triangle"?["worker-aligned","worker-triangle"]:
           process.argv[3]==="cells"?["worker-wide-cells","worker-aligned"]:
           batch?["wall","wait"]:burns?["worker-wide-burns","worker-aligned"]:["worker-aligned",shifted];
@@ -162,6 +166,11 @@ async function main(){
         const arms=archives?[0,1,2].map(i=>archives[(i+round-1)%3]):modes;
         for(const arm of arms){
           const mode=archives?"worker-aligned":arm;
+          // Hardware and explicit interpolation are numerically different.
+          // Check repeatability within each algorithm for this trial only.
+          const group=process.argv[3]==="filters"?mode:"common";
+          if(!references.has(group))references.set(group,{baseline:[],history:{wind:[],rng:[],input:[]}});
+          const {baseline,history}=references.get(group);
           const version=archives?arm.sha:sha;
           const {report:r,checks,log,retries}=await trial(browser,size,batch?"worker-aligned":mode,version,mode==="wall",speed,archives && arm);
           const mismatch={};
