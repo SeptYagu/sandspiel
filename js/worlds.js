@@ -1,3 +1,4 @@
+import { recoveryFormat } from "./recovery-format.mjs";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species, Universe } from "../crate/pkg/sandtable";
 import { decodeDraft } from "./draft";
@@ -187,15 +188,22 @@ async function recover(meta) {
   const raw = getLocal(key);
   const journal = parse(raw);
   if (!journal) return meta;
+  let format;
+  try{
+    // Keep unfamiliar versions, even if this build considers the journal
+    // stale. It cannot tell whether a newer build could still recover it.
+    format=recoveryFormat(journal.format,typeof journal.heat==="string" && !!journal.heat,meta.format);
+  }catch(error){
+    console.warn("Ignored unsupported or incomplete recovery journal:",error.message);
+    return meta;
+  }
   // A journal is valid only for the revision it captured or a subsequent save
   // by the same tab. Never overwrite a newer change from another tab.
   if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
-    let bytes, heat, format, observation;
+    let bytes, heat, observation;
     try {
       bytes = decode(journal.cells, meta.size);
       heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
-      if (meta.format >= 2 && !heat) throw Error("Recovery snapshot missing thermal state");
-      format = [3,4,5].includes(journal.format) ? journal.format : (heat ? 2 : 1);
       validateBiology(bytes, format);
       if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
       observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
@@ -292,6 +300,14 @@ function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
   const key = RECOVERY + current.id;
   try {
+    const old=getLocal(key);
+    if(old){
+      const previous=parse(old);
+      if(!previous)throw Error("Preserved unreadable recovery journal");
+      // A tab running an older build may still save the current world to
+      // IndexedDB, but it must not overwrite a journal it cannot interpret.
+      recoveryFormat(previous.format,typeof previous.heat==="string" && !!previous.heat,current.format);
+    }
     const {birth,...state}=checkpoint();
     const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));

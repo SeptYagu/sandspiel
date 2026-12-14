@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 
 module.exports = async function checkWorldSafety(browser, url) {
+  await import("./recovery-format.mjs");
   const page = await browser.newPage({locale:"en-US", viewport:{width:1280,height:800}});
   const ready = () => page.waitForFunction(() => window.UI?.state.worldStorage.ready && window.u?.width() === 300);
   const revision = () => page.evaluate(() => window.UI.state.worldStorage.current.revision);
@@ -77,6 +78,51 @@ module.exports = async function checkWorldSafety(browser, url) {
     await ready();
     assert.equal(await page.evaluate(() => window.u.simulation_ticks()),2302,"lost in-flight edit");
     assert.equal(await page.evaluate(() => window.UI.state.worldStorage.list.length),2);
+
+    // Unknown journal versions must not be guessed as legacy or replace
+    // the last committed world. Keep the original payload for recovery.
+    const unknown=await page.evaluate(()=>{
+      const meta=UI.state.worldStorage.current,n=300;
+      const raw=JSON.stringify({format:99,revision:meta.revision,at:meta.updatedAt+1,
+        cells:btoa("\0".repeat(n*n*4)),heat:btoa("\0".repeat(n*n*2)),ticks:9999});
+      localStorage.setItem("sandspiel-recovery:"+meta.id,raw);
+      return {raw,revision:meta.revision};
+    });
+    await page.reload();
+    await ready();
+    const afterUnknown=await page.evaluate(()=>{
+      const meta=UI.state.worldStorage.current;
+      return {raw:localStorage.getItem("sandspiel-recovery:"+meta.id),revision:meta.revision,
+        ticks:u.simulation_ticks()};
+    });
+    assert.deepEqual(afterUnknown,{...unknown,ticks:2302},
+      "an unsupported journal replaced or deleted the last valid checkpoint");
+    assert.equal(await page.evaluate(()=>{
+      const key="sandspiel-recovery:"+UI.state.worldStorage.current.id;
+      const paused=window.paused;
+      window.paused=false;
+      try { dispatchEvent(new Event("pagehide")); }
+      finally { window.paused=paused; }
+      return localStorage.getItem(key);
+    }),unknown.raw,"pagehide overwrote the retained future journal");
+
+    const stale=await page.evaluate(()=>{
+      const meta=UI.state.worldStorage.current,key="sandspiel-recovery:"+meta.id;
+      const entry=JSON.parse(localStorage.getItem(key));
+      entry.at=meta.updatedAt-1;
+      const raw=JSON.stringify(entry);
+      localStorage.setItem(key,raw);
+      return raw;
+    });
+    await page.reload();
+    await ready();
+    assert.deepEqual(await page.evaluate(()=>{
+      const meta=UI.state.worldStorage.current,key="sandspiel-recovery:"+meta.id;
+      const raw=localStorage.getItem(key);
+      localStorage.removeItem(key);
+      return {raw,revision:meta.revision,ticks:u.simulation_ticks()};
+    }),{raw:stale,revision:unknown.revision,ticks:2302},
+      "this build discarded a stale-looking future recovery journal");
 
     // Pasting into a text field or cancelling an import cannot reset the canvas.
     assert.equal(await page.evaluate(text => {
