@@ -1,26 +1,26 @@
 const nativeOnly=process.argv[2]==="--native";
-// Plant transpiration affects occupancy at brush time.
+// Changes in water release affect occupancy at brush time.
 // Pin both resource costs and native and release
 // state at 32 ticks and at the end, and check every brush and undo cost.
 const previous={
-  93:{prefix:"30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
-    ledger:"d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11"},
-  300:{prefix:"b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
+  93:{prefix:"0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+    ledger:"c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"},
+  300:{prefix:"33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
     ledger:"fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"},
-  450:{prefix:"45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
-    ledger:"75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c"}
+  450:{prefix:"471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+    ledger:"b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"}
 };
 const assert = require("node:assert/strict");
 const {createHash} = require("node:crypto");
 const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\n/)
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
-// Native paired replay pins the previous hashes and the first deferred
-// kills at 72/80/48. Retain all 32-step and resource ledger pins.
+// Native replay retains the pre-meal and pre-hydration rules and pins.
+// Hydration first changes samples at steps 24/16/16.
 const cases=[
-  [93,79,0,512,"1f6d689f97ff9117b2e10442d76e9da7e75944439ed41b716be960272598f2f9"],
-  [300,300,30,160,"234e273d09efcf66f056b5cbebf646762b6f15c9bf7b95d24ea0c1d31f8b6ceb"],
-  [450,450,12,160,"e2017bbe1342eb22e4f0486130548603ac1c1a1535dc40e871d0d94ff4dbaf38"]
+  [93,79,0,512,"a18f61ccd934d35abcf448e18f7bca9bab0efaf022a109d0cb203ce3d4c491b2"],
+  [300,300,30,160,"fe99511bbbc404198d2c4e820dc7ab20485e03c4ee07f8cc23105fc076862e40"],
+  [450,450,12,160,"11d09521d25cc8a655dfbe72217a1b946c32559486c91f991468586d451a8ec6"]
 ];
 if(nativeOnly){
   for(const [x,,,steps,expected] of cases){
@@ -57,7 +57,7 @@ function replay(width,height,day,steps) {
         assert(len>=27);
         const [water,minerals]=new Uint32Array(w.memory.buffer,ptr+25*4,2);
         const [initial,base,soilCost,added]={
-          93:[4316,3635,36,16],300:[13660,11708,44,21],450:[20432,17546,40,16]
+          93:[4316,3635,48,16],300:[13660,11708,44,21],450:[20432,17546,44,16]
         }[width];
         assert.equal(minerals,base+(step===72||step===80?soilCost:0));
         assert.equal(water,initial+(step>=88?added:0));
@@ -86,7 +86,19 @@ function replay(width,height,day,steps) {
     paint(41,6,2,15);paint(23,42,3,18);
     paint(width-3,5,3,6);
     for(let i=1;i<=steps;i++){
-      if(i===65){w.universe_push_undo(u);paint(22,12,4,22);}
+      if(i===65){
+        w.universe_push_undo(u);
+        const before=new Uint8Array(w.memory.buffer,w.universe_cells(u),count*4);
+        const empty=[];
+        for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+          const at=((22+dx)*height+12+dy)*4;
+          if(dx*dx+dy*dy<=4 && !before[at])empty.push(at);
+        }
+        assert.equal(empty.length,width===93?12:11,"brush occupancy at "+width);
+        paint(22,12,4,22);
+        const after=new Uint8Array(w.memory.buffer,w.universe_cells(u),count*4);
+        for(const at of empty)assert.deepEqual([...after.slice(at,at+3)],[22,4,0]);
+      }
       if(i===81){assert(w.universe_pop_undo(u));paint(42,14,5,3);}
       if(i===97)w.universe_heat_brush(u,42,18,7,5);
       if(i===33) {

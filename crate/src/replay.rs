@@ -17,7 +17,18 @@ fn native_replay() {
         let current=replay(w,h,day,steps,false,false);
         let hydrated=replay(w,h,day,steps,false,true);
         let changed=current.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0);
-        println!("HYDRATION_REPLAY {w} first={:?}",changed.map(|i|(i+1)*8));
+        assert_eq!(changed.map(|i|(i+1)*8),Some(if w==93 {24}else{16}));
+        let (prefix,ledger)=match w {
+            93=>("30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
+                "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11"),
+            300=>("b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
+                "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"),
+            450=>("45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
+                "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c"),
+            _=>unreachable!(),
+        };
+        assert_eq!(current[3].0,prefix);
+        assert_eq!(current.last().unwrap().2,ledger);
         let meal_hash=match w {
             93=>"1f6d689f97ff9117b2e10442d76e9da7e75944439ed41b716be960272598f2f9",
             300=>"234e273d09efcf66f056b5cbebf646762b6f15c9bf7b95d24ea0c1d31f8b6ceb",
@@ -31,7 +42,7 @@ fn native_replay() {
     }
 }
 
-fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u32)> {
+fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u32,String)> {
         let mut checkpoints=Vec::new();
         let mut u=Universe::new(w,h);
         u.habitat.early_kill=early;
@@ -80,7 +91,7 @@ fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u
                 println!("ENGINE_PARITY {w} {i} {state} {:x} {} {}",
                     ledger.clone().finalize(),stats[25],stats[26]);
             }
-            checkpoints.push((state,u.test_fauna_tally[1]));
+            checkpoints.push((state,u.test_fauna_tally[1],format!("{:x}",ledger.clone().finalize())));
         }
         checkpoints
 }
