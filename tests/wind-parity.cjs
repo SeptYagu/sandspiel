@@ -147,10 +147,16 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         let active;
         self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
+        // The worker presents once per rendered frame, not per simulation
+        // step. Account for the display program separately in paired trials.
+        probe.writesByProgram=new Map();
+        probe.presents=0;
         for(const method of ["uniform1i","uniform1f","uniform2f"]){
           const original=p[method];
           p[method]=function(...args){
             probe.writes++;
+            const writes=probe.writesByProgram;
+            writes.set(active,(writes.get(active)||0)+1);
             return original.apply(this,args);
           };
         }
@@ -237,7 +243,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           return bind.call(this,target,fbo);
         };
         p.drawElements=function(...args){
-          if(probe.current===null)probe.display=this.getParameter(this.CURRENT_PROGRAM);
+          if(probe.current===null){
+            probe.display=this.getParameter(this.CURRENT_PROGRAM);
+            probe.displayKey=active;
+            probe.presents++;
+          }
           if(active?.projection){
             if(!probe.projections){
               const unit=this.getParameter(this.ACTIVE_TEXTURE);
@@ -456,6 +466,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         // Replay the actual display program on the final density texture
         // after timing. Reading immediately avoids a discarded back buffer.
         if(!probe.display)throw Error("no worker display program");
+        const displayWrites=probe.writesByProgram.get(probe.displayKey);
+        if(displayWrites!==probe.presents)
+          throw Error("display uniform/draw mismatch "+displayWrites+"/"+probe.presents);
         const pixels=probe.pixels;
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
         gl.viewport(0,0,n,n);
@@ -486,7 +499,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         if(gl.getParameter(gl.UNPACK_ROW_LENGTH)!==0)throw Error("worker upload stride leaked");
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
-        return {ids,retries:probe.retries,writes:probe.writes,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
+        return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
@@ -526,7 +539,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.readPixels=density.pixels;
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
-      result.writes=density.writes;
+      result.writes=density.writes-density.displayWrites;
+      result.displayWrites=density.displayWrites;
       result.packedSteps=density.packed/25;
       assert(Number.isInteger(result.packedSteps));
       const split=threaded==="worker-split";
@@ -674,8 +688,11 @@ module.exports=async (browser,url)=>{
       assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");
       for(const key of ["velocity","pressure","image","burnHash","packedClips","packedSteps"])
         assert.equal(repeat[key],concurrent[key],"uniform reuse changed "+key);
-      assert(repeat.writes-concurrent.writes>=15*(concurrent.steps-1));
-      console.log("WIND_UNIFORMS",size,scene,"repeat/once writes",repeat.writes,concurrent.writes,
+      assert.equal(repeat.steps,concurrent.steps);
+      assert(repeat.writes-concurrent.writes>=15*(concurrent.steps-1),
+        "solver uniform count "+scene+" "+repeat.writes+"/"+concurrent.writes);
+      console.log("WIND_UNIFORMS",size,scene,"repeat/once solver writes",repeat.writes,concurrent.writes,
+        "display writes",repeat.displayWrites,concurrent.displayWrites,
         "ms",repeat.elapsed,concurrent.elapsed);
       const triangle=await trial(browser,url,size,false,scene,false,"worker-triangle");
       assert.deepEqual(triangle.state,concurrent.state,"triangle changed world or smoke");
