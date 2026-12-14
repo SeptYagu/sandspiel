@@ -6,6 +6,7 @@ use super::Species::{Mite, Predator, Plant, Seed, TreeSeed, TreeRoot, TreeStem, 
 use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
+mod satiety;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -499,6 +500,11 @@ pub(super) struct Habitat {
     pub growth:bool,
     pub brood:bool,
     pub unpaced:bool,
+    pub full_meal:bool,
+    pub pause_pursuit:bool,
+    pub measure_hunger:bool,
+    pub meals:Vec<(u32,u8,u8)>,
+    pub last_routes:Vec<(u32,bool,bool)>,
     pub uptake:bool,
     pub absorbed:u32,
     pub part_grass:bool,

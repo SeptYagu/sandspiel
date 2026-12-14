@@ -8,6 +8,7 @@ use rand::Rng;
 pub const MAINTENANCE_STRIDE:u32=84;
 pub const SIGHT:i32=9;
 pub const SEARCH_LIMIT:usize=48;
+const PREY_ENERGY:u8=42;
 
 // Keep native experiments on exactly the same defaults as gameplay.
 #[inline]
@@ -89,7 +90,11 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     let take_w=bw.min(MAX_WATER-water(a.rb));
     let take_n=bn.min(MAX_RESERVE-nutrient(a.rb));
     u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
-    u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {42}else{30}).min(100);
+    u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {PREY_ENERGY}else{30}).min(100);
+    #[cfg(test)]
+    if u.habitat.measure_hunger && a.species==Species::Predator {
+        u.habitat.meals.push((u.simulation_ticks,a.ra,u.cells[i].ra));
+    }
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
     if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
@@ -272,6 +277,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             let metric=if c.species==Species::Predator {3}else{2};
             u.test_fauna_tally[metric]+=1;
         }
+        #[cfg(test)]
+        if u.habitat.measure_hunger && c.species==Species::Predator {
+            // Probe without consuming RNG. Try every tie-break order at the
+            // production search budget, including an immediate adjacent bite.
+            let close=ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite);
+            let visible=nearest(u,x,y,c.species,false).is_some();
+            let route=close || (visible && (0..8).any(|k|hunt_step(u,x,y,k).is_some()));
+            u.habitat.last_routes.push((u.simulation_ticks,visible,route));
+        }
         die(u,i,Outcome::Exhausted);return;
     }
     // skip() accepts usize, but sampling usize consumes a different
@@ -292,7 +306,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=best {move_to(u,i,j);return;}
         }
     }
-    if u.cells[i].ra<80 {
+    let hungry=u.cells[i].ra<80;
+    #[cfg(test)]
+    let hungry=if c.species==Species::Predator && u.habitat.full_meal {
+        u.cells[i].ra<=100-PREY_ENERGY
+    } else {hungry};
+    if hungry {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
@@ -341,7 +360,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // Prefer food within sight. Only a dry animal without local forage
     // searches for an exposed puddle; damp soil can still be used when
     // adjacent, but does not draw a grazer away from its colony.
-    let food_target=nearest(u,x,y,c.species,false);
+    // Suppress only deliberate pursuit. Drinking, reproduction, falling
+    // and undirected movement remain available in both experimental arms.
+    #[cfg(test)]
+    let pursue=!(u.habitat.pause_pursuit && c.species==Species::Predator && !hungry);
+    #[cfg(not(test))]
+    let pursue=true;
+    let food_target=if pursue {nearest(u,x,y,c.species,false)} else {None};
     #[cfg(test)]
     if food_target.is_some() {
         let metric=if c.species==Species::Predator {5}else{4};
@@ -627,6 +652,31 @@ mod tests {
         reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);
         assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn satiety_trials_separate_meal_capacity_from_pursuit() {
+        for full in [false,true] {
+            for pause in [false,true] {
+                for energy in [58,59,79,80] {
+                    for prey in [1,3] {
+                        let mut u=Universe::new(4,1);
+                        u.generation=2;
+                        u.simulation_ticks=8;
+                        u.habitat.full_meal=full;
+                        u.habitat.pause_pursuit=pause;
+                        u.cells[0]=cell(Species::Predator,energy,0,0);
+                        u.cells[prey]=cell(Species::Mite,30,0,0);
+                        let ledger=totals(&u);
+                        update(&mut u,0,0);
+                        let hungry=energy<=if full {58}else{79};
+                        let ate=hungry && prey==1;
+                        assert_eq!(u.test_fauna_tally[1],u32::from(ate));
+                        assert_eq!(u.test_fauna_tally[5],u32::from(!ate && (hungry || !pause)));
+                        assert_eq!(totals(&u),ledger);
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn predator_seeks_prey_and_unfed_animals_die(){

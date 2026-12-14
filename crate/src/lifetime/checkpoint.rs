@@ -7,7 +7,7 @@ use std::{env,fs,path::Path};
 
 const RULES:&str="basin-v1";
 const ENDS:[u32;3]=[137, DAY_TICKS+137, 10*DAY_TICKS];
-const SEEDS:[[u32;5];4]=[[16,73,191,1,2],[3,4,5,6,7],[8,9,10,11,12],[13,14,15,17,18]];
+pub(super) const SEEDS:[[u32;5];4]=[[16,73,191,1,2],[3,4,5,6,7],[8,9,10,11,12],[13,14,15,17,18]];
 
 #[derive(Serialize,Deserialize)]
 struct State {

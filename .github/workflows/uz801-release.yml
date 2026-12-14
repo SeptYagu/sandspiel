@@ -84,6 +84,8 @@ jobs:
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
+      - name: Compare predator meal capacity and pursuit across four seasons
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib seasonal_satiety_screen -- --ignored --nocapture
       - name: Compare light and leaf interception with and without animals
         run: cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
       - name: Compare LIFE-120 intervention arms in matched habitats
