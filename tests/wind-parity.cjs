@@ -198,6 +198,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         };
         const read=p.readPixels;
         probe.pixels=0;
+        probe.packCaptures=probe.packPixels=probe.directReads=0;
         probe.retries=0;
         let pending=null;
         p.readPixels=function(x,y,w,h,format,type,...rest){
@@ -212,7 +213,13 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
               return;
             }
           }
-          if(type===this.UNSIGNED_BYTE)probe.pixels+=w*h;
+          if(type===this.UNSIGNED_BYTE){
+            probe.pixels+=w*h;
+            if(typeof rest[0]==="number"){
+              probe.packCaptures++;
+              probe.packPixels+=w*h;
+            }else probe.directReads++;
+          }
           return read.call(this,x,y,w,h,format,type,...rest);
         };
         const viewport=p.viewport;
@@ -507,7 +514,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,deferredCopies:probe.deferredCopies,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,deferredCopies:probe.deferredCopies,packCaptures:probe.packCaptures,packPixels:probe.packPixels,directReads:probe.directReads,
+          smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -543,9 +551,20 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert.equal(density.combined,threaded==="worker-separate"?0:result.steps);
       result.velocity=density.velocity;
       result.pressure=density.pressure;
-      result.readPixels=density.pixels;
-      assert.equal(density.deferredCopies,["worker-deferred-read","worker-overlap-read"].includes(threaded)?result.steps:0,
-        "deferred readback did not exercise exact packet copy count");
+      const deferredMode=["worker-deferred-read","worker-overlap-read"].includes(threaded);
+      if(deferredMode){
+        assert.equal(density.packCaptures,result.steps,"every deferred step must capture a real GPU packet");
+        assert(density.deferredCopies>0 && density.deferredCopies<=result.steps);
+        assert(density.deferredCopies+density.directReads>=result.steps,
+          "a deferred packet was neither copied nor read directly");
+        // A real deadline or missed sentinel may trigger a direct retry;
+        // verify its resulting world, wind, pressure and image as usual.
+        result.readPixels=density.packPixels;
+        result.deferredFallbacks=density.directReads;
+      }else{
+        assert.equal(density.packCaptures+density.deferredCopies,0);
+        result.readPixels=density.pixels;
+      }
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
       result.writes=density.writes-density.displayWrites;
@@ -704,7 +723,8 @@ module.exports=async (browser,url)=>{
           assert.equal(overlapped[key],concurrent[key],"two-slot transfer changed "+key);
         assert.equal(deferred.workerOverlap,0);
         console.log("WIND_OVERLAP_READ",size,scene,"sync/serial/two-slot ms",
-          concurrent.elapsed,deferred.elapsed,overlapped.elapsed,"two-slot issued while reading",overlapped.workerOverlap);
+          concurrent.elapsed,deferred.elapsed,overlapped.elapsed,"two-slot issued while reading",overlapped.workerOverlap,
+          "serial/two-slot fallbacks",deferred.deferredFallbacks,overlapped.deferredFallbacks);
       }
       const repeat=await trial(browser,url,size,false,scene,false,"worker-repeat-uniforms");
       assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");
