@@ -579,8 +579,18 @@ jobs:
                 if(grazer[0]!==95||grazer[1]!==1||grazer[2]!==s.Empty||ledger()!==initial)
                   throw Error('Whole bite failed '+JSON.stringify(grazer));
                 console.log('Feeding checks',first,grazer);
-                u.reset();chamber();u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
-                for(let i=0;i<8;i++)u.tick();
+                u.reset();u.restore_simulation_ticks(0);chamber();
+                u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
+                const stock=ledger();
+                // Exercise each dry maintenance payment without simulating the
+                // intervening idle frames. The ABI fixture tests exactly 58/59.
+                for(const [payment,energy] of [65,62,59,98].entries()){
+                  if(payment)u.restore_simulation_ticks(payment*84*8-8);
+                  for(let i=0;i<8;i++)u.tick();
+                  const prey=payment===3?s.Empty:s.Mite;
+                  if(u.animal_energy_at(99,100)!==energy||u.species_at(100,100)!==prey||ledger()!==stock)
+                    throw Error('Predation timing or resource drift '+payment+' '+JSON.stringify(bite()));
+                }
                 return {grazer,predator:{energy:u.animal_energy_at(99,100),water:u.animal_water_at(99,100),nutrients:u.animal_nutrients_at(99,100),prey:u.species_at(100,100)}};
               });
               if(animals.predator.energy<=65||animals.predator.nutrients!==1||animals.predator.prey!==0)throw Error('Predation failed '+JSON.stringify(animals));
