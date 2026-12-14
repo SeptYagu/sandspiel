@@ -24,7 +24,7 @@ def read_chain(root, sha, season, seed, arm):
         part = json.loads(data)
         if run is None:
             run = part["run"]
-            assert run["sha"] == sha and run["rules"] == "basin-v4"
+            assert run["sha"] == sha and run["rules"] == "basin-v5"
             assert (run["season"], run["seed"], run["no_expiry"]) == (season, seed, bool(arm))
             assert run["start"] == season * 10 * DAY
             previous = run["initial"]
@@ -37,7 +37,7 @@ def read_chain(root, sha, season, seed, arm):
         assert trial["no_expiry"] == bool(arm)
         assert len(records) <= len(trial["records"])
         for old, new in zip(records, trial["records"]):
-            for k in ("parent", "birth", "species"):
+            for k in ("parent", "birth", "species", "arrival"):
                 assert old[k] == new[k]
             if old["finish"] is None and new["finish"] is not None:
                 assert new["finish"][0] > run["start"] + ENDS[i-1]
@@ -59,11 +59,20 @@ def read_chain(root, sha, season, seed, arm):
     for idx, (record, (mean, limit)) in enumerate(zip(records, limits)):
         parent, species = record["parent"], record["species"]
         assert mean * 6 == TARGET[species] * 5
-        if parent is None:
+        if parent is not None:
+            assert 0 <= parent < idx
+        if record["arrival"]:
+            assert record["birth"] > run["start"]
+            if parent is not None:
+                assert records[parent]["arrival"] and records[parent]["species"] in ("Seed", "TreeSeed")
+                assert records[parent]["finish"] == [record["birth"], "Germinated"]
+            cohort = "arrivals"
+        elif parent is None:
             founders[species] += 1
             assert record["birth"] == run["start"]
+            cohort = "founders"
         else:
-            assert 0 <= parent < idx
+            cohort = "offspring"
         interval = None
         if parent is not None and species in ("Mite", "Predator"):
             assert records[parent]["species"] == species
@@ -83,7 +92,7 @@ def read_chain(root, sha, season, seed, arm):
         assert run["start"] <= record["birth"] <= end <= state["ticks"]
         yield dict(sha=sha, world=path.name, season=SEASONS[season], seed=seed,
                    arm="no-expiry" if arm else "normal", species=species,
-                   cohort="founders" if parent is None else "offspring",
+                   cohort=cohort,
                    id=idx, parent=parent, birthTick=record["birth"], siblingIntervalTicks=interval,
                    normalLimitTicks=limit,
                    designMeanTicks=mean, endTick=end, observed=end-record["birth"],
@@ -184,6 +193,8 @@ def main():
         if not key[0].startswith("seed-") and items:
             assert by_key[key] == dict(day=DAYS[-1], **summarize(key, items))
     for row in summary:
+        if row["season"] == "all" and row["cohort"] == "arrivals":
+            print("LIFE_ARRIVAL", json.dumps(row, separators=(",", ":")))
         if (row["season"] in SEASONS + ["all"] and row["arm"] == "no-expiry" and
                 row["species"] in ("Mite", "Predator") and row["cohort"] == "founders"):
             print("LIFE_SEASON", json.dumps(row, separators=(",", ":")))

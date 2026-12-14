@@ -18,6 +18,7 @@ struct Individual {
     endpoint: Option<(usize,Cell,i16)>,
     species: Species,
     parent: Option<usize>,
+    arrival: bool,
     birth: u32,
     finish: Option<(u32,Outcome)>,
     last_brood:Option<u32>,
@@ -29,7 +30,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -53,7 +54,7 @@ pub struct Trial {
 
 impl Trial {
     pub(super) fn surviving_founders(&self,s:Species)->usize {
-        self.records.iter().filter(|a|a.parent.is_none() && a.species==s && a.finish.is_none()).count()
+        self.records.iter().filter(|a|!a.arrival && a.parent.is_none() && a.species==s && a.finish.is_none()).count()
     }
     pub(super) fn start(u: &mut Universe, no_expiry: bool) {
         assert!(u.life_trial.is_none());
@@ -175,12 +176,22 @@ pub(super) fn seed_head(u:&mut Universe,i:usize) {
     }
 }
 
+pub(super) fn arrive(u:&mut Universe,i:usize,s:Species) {
+    if let Some(t)=&mut u.life_trial {
+        assert_eq!(u.cells[i].species,Species::Empty);
+        t.register(i,s,u.simulation_ticks,None);
+        t.records.last_mut().unwrap().arrival=true;
+    }
+}
+
 pub(super) fn germinate(u:&mut Universe,i:usize,root:Option<usize>) {
     if let Some(t)=&mut u.life_trial {
         let seed=t.positions[i].expect("missing seed identity");
         let new=if root.is_some(){TreeStem}else{Plant};
         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::Germinated);
+        let arrival=t.records[seed].arrival;
         t.register(i,new,u.simulation_ticks,Some(seed));
+        t.records.last_mut().unwrap().arrival=arrival;
         if let Some(j)=root {t.attach(t.positions[i].unwrap(),j,TreeRoot);}
     }
 }
@@ -505,6 +516,7 @@ pub(super) struct Habitat {
     pub measure_hunger:bool,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,
+    pub closed:bool,
     // Per species: drinks, vapor releases, maintenance payments, dry payments.
     pub water_flux:[[u32;4];2],
     pub roam_grass:bool,
@@ -643,6 +655,7 @@ fn lifetime_intervention_screen() {
             s.u.test_animal_cost_stride=stride;
             s.u.test_partial_leaf_grazing=bite;
             s.u.test_predator_sight=sight;
+            s.u.habitat.closed=true;
             s.u.habitat.early_kill=true; // Retain the historical intervention baseline.
             s.u.habitat.retain_water=Some([false;2]);
             s.u.habitat.winter=Some([false;2]);
@@ -706,7 +719,7 @@ fn lifetime_basin_diagnostic() {
                 if trial.records.iter().filter(|a|fauna::is_animal(a.species)).all(|a| a.finish.is_some()) { break; }
             }
             let trial = s.u.life_trial.as_ref().unwrap();
-            for a in trial.records.iter().filter(|a|fauna::is_animal(a.species)) {
+            for a in trial.records.iter().filter(|a|fauna::is_animal(a.species) && !a.arrival) {
                 let group = usize::from(a.species == Predator) + 2 * usize::from(a.parent.is_some());
                 groups[group].include(a,s.u.simulation_ticks);
             }

@@ -19,6 +19,7 @@ mod soil;
 mod porosity;
 mod sprout;
 mod ecology_work;
+mod colonization;
 mod dispatch;
 mod botany;
 mod fauna;
@@ -959,12 +960,14 @@ impl Universe {
             #[cfg(test)] bench::mark("weather");
         }
         if self.thermal_tick % 8 == 0 {
-            if LOCAL {ecology_work::step(self);return;}
-            soil::step(self);
-            botany::transport(self);
-            woodland::transport(self);
-            climate::step(self);
-            fauna::step(self);
+            if LOCAL {ecology_work::step(self);} else {
+                soil::step(self);
+                botany::transport(self);
+                woodland::transport(self);
+                climate::step(self);
+                fauna::step(self);
+            }
+            colonization::step(self);
         }
     }
 

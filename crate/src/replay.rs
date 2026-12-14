@@ -46,6 +46,7 @@ fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool)->Vec<(String,u
         let mut checkpoints=Vec::new();
         let mut u=Universe::new(w,h);
         u.habitat.early_kill=early;
+        u.habitat.closed=!hydrated;
         if !hydrated {u.habitat.retain_water=Some([false;2]);u.habitat.winter=Some([false;2]);}
         u.seed_initial_simulation(73);
         u.restore_simulation_ticks(day*9600+32);

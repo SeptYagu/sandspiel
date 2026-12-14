@@ -1,4 +1,4 @@
-//! Paired screening only. The winter arm is the current production profile.
+//! Closed historical comparisons. Natural immigration runs in the 50-day trial.
 use super::*;
 
 #[derive(Default)]
@@ -121,6 +121,7 @@ fn seasonal_satiety_screen() {
                 ("buffer",true,false), ("rest",true,false), ("winter",true,false),
             ] {
                 let mut s=seasonal_basin(seed,true,start);
+                s.u.habitat.closed=true;
                 s.u.habitat.early_kill=!full;
                 s.u.habitat.pause_pursuit=pause;
                 s.u.habitat.measure_hunger=true;
