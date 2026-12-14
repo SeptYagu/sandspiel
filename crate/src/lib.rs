@@ -136,6 +136,7 @@ pub struct Universe {
     thermal_tick: u8,
     simulation_ticks: u32,
     undo_stack: VecDeque<undo::Snapshot>,
+    redo_stack: VecDeque<undo::Snapshot>,
     undo_bytes: usize,
     undo_budget: usize,
     next_undo_id: u32,
@@ -762,6 +763,7 @@ impl Universe {
     }
 
     pub fn push_undo(&mut self) -> u32 {
+        self.clear_redo();
         self.next_undo_id = self.next_undo_id.wrapping_add(1).max(1);
         let id=self.next_undo_id;
         // Evict before allocating, even when every block has changed.
@@ -779,11 +781,14 @@ impl Universe {
     /// Restore an edit checkpoint. GPU fluid history is intentionally cleared
     /// by the caller, but time, temperatures and modeled climate rewind.
     pub fn pop_undo_checkpoint(&mut self) -> u32 {
-        let state = match self.undo_stack.pop_front() {
-            Some(state) => state,
-            None => return 0,
-        };
+        if self.undo_stack.is_empty() {return 0;}
+        self.clear_redo();
+        let state=self.undo_stack.pop_front().unwrap();
         self.undo_bytes-=state.released();
+        self.restore_edit_snapshot(state)
+    }
+
+    fn restore_edit_snapshot(&mut self, state: undo::Snapshot) -> u32 {
         state.restore_arrays(self);
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
@@ -796,12 +801,56 @@ impl Universe {
         state.id
     }
 
+    fn clear_redo(&mut self) {
+        while let Some(old)=self.redo_stack.pop_back(){self.undo_bytes-=old.released();}
+    }
+
+    fn exchange_edit(&mut self, redo: bool) -> u32 {
+        if if redo { self.redo_stack.is_empty() } else { self.undo_stack.is_empty() } {
+            return 0;
+        }
+        let reserve=undo::Snapshot::full_cost(self);
+        while self.undo_bytes.saturating_add(reserve)>self.undo_budget {
+            // Never evict the next requested checkpoint. Lose the farthest
+            // retained checkpoints first, before allocating a new one.
+            let old=if self.undo_stack.len()>(if redo {0} else {1}) {
+                self.undo_stack.pop_back()
+            } else if self.redo_stack.len()>(if redo {1} else {0}) {
+                self.redo_stack.pop_back()
+            } else {return 0;};
+            self.undo_bytes-=old.unwrap().released();
+        }
+        self.next_undo_id=self.next_undo_id.wrapping_add(1).max(1);
+        let target=if redo{self.redo_stack.front()}else{self.undo_stack.front()};
+        let (current,bytes)=undo::Snapshot::capture_against(self,self.next_undo_id,target);
+        self.undo_bytes+=bytes;
+        let state=if redo {
+            self.undo_stack.push_front(current);
+            self.redo_stack.pop_front().unwrap()
+        } else {
+            self.redo_stack.push_front(current);
+            self.undo_stack.pop_front().unwrap()
+        };
+        self.undo_bytes-=state.released();
+        self.restore_edit_snapshot(state)
+    }
+
+    pub fn undo_edit_checkpoint(&mut self)->u32 { self.exchange_edit(false) }
+    pub fn redo_edit_checkpoint(&mut self)->u32 { self.exchange_edit(true) }
+    pub fn redo_depth(&self)->usize { self.redo_stack.len() }
+    pub fn top_undo_checkpoint(&self)->u32 {self.undo_stack.front().map_or(0,|s|s.id)}
+    pub fn top_redo_checkpoint(&self)->u32 {self.redo_stack.front().map_or(0,|s|s.id)}
+    pub fn has_edit_checkpoint(&self,id:u32)->bool {
+        self.has_undo(id)||self.redo_stack.iter().any(|s|s.id==id)
+    }
+
     pub fn pop_undo(&mut self) -> bool {
         self.pop_undo_checkpoint()!=0
     }
 
     pub fn flush_undos(&mut self) {
         self.undo_stack.clear();
+        self.redo_stack.clear();
         self.undo_bytes=0;
     }
 
@@ -810,8 +859,8 @@ impl Universe {
     pub fn has_undo(&self,id:u32)->bool {self.undo_stack.iter().any(|s|s.id==id)}
     pub fn set_undo_budget_mib(&mut self,mib:usize) {
         self.undo_budget=mib.clamp(16,64)*1024*1024;
-        while self.undo_bytes>self.undo_budget && self.undo_stack.len()>1 {
-            let old=self.undo_stack.pop_back().unwrap();
+        while self.undo_bytes>self.undo_budget && self.undo_stack.len()+self.redo_stack.len()>1 {
+            let old=if self.undo_stack.len()>1 {self.undo_stack.pop_back()} else {self.redo_stack.pop_back()}.unwrap();
             self.undo_bytes-=old.released();
         }
     }
@@ -845,6 +894,7 @@ impl Universe {
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),
+            redo_stack: VecDeque::new(),
             undo_bytes:0,
             undo_budget:16*1024*1024,
             next_undo_id: 0,

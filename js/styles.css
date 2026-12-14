@@ -504,15 +504,19 @@ html, body { overflow: hidden; height: 100%; }
 }
 .language-toggle { flex: 0 0 auto; }
 .world-note { margin: 2px 0; font-size: 12px; }
-.brush-controls .sizes { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
-.brush-controls .sizes button { flex: 1 1 30px; min-width: 26px; max-width: none; }
-.brush-controls > button { flex: 0 0 32px; }
-.brush-controls .pan-button { padding:0; font-size:13px; }
+/* Minimums fit five brush sizes or the camera controls alongside the
+   three fixed buttons in a 200px inner panel. Keep all targets clickable
+   rather than letting the camera's contents spill across the history buttons. */
+.brush-controls .sizes { flex: 1 1 120px; flex-wrap: nowrap; min-width:120px; }
+.brush-controls .sizes button { flex: 1 1 24px; min-width:24px; max-width:none; }
+.brush-controls .sizes svg { max-width:100%; }
+.brush-controls > button { flex: 0 0 26px; min-width:26px; padding:0; }
+.brush-controls .pan-button { font-size:13px; }
 .brush-controls .pan-button[aria-pressed=true] { border:2px solid #222; background:#c8e1eb; }
-.brush-controls .camera-tools { flex:1; min-width:0; display:flex; align-items:center; }
-.camera-tools button { flex:1; padding:0; max-width:none; font-size:14px; }
-.camera-tools .home-view { flex:1.5; }
-.camera-tools output { min-width:36px; font-size:12px; text-align:center; }
+.brush-controls .camera-tools { flex:1 1 120px; min-width:120px; display:flex; align-items:center; }
+.camera-tools button { flex:1 1 24px; min-width:24px; padding:0; max-width:none; font-size:14px; }
+.camera-tools .home-view { flex:1.5 1 36px; min-width:36px; white-space:nowrap; }
+.camera-tools output { min-width:30px; font-size:12px; text-align:center; }
 .element-palette .element-button.group-start:not(.selected) { border-left-color:#878787; }
 .element-palette {
   display: grid;

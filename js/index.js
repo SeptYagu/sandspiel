@@ -3,7 +3,7 @@ import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { startCloudSync } from "./cloud-save";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
-import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservation } from "./ecology";
+import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservationRows } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
 import { makeFrameStepper, makePlaybackBatch, makePresentationClock } from "./simulation-speed.mjs";
 
@@ -257,43 +257,65 @@ function reset() {
   markDataChanged();
 }
 
-// Each clear temporarily starts a new graph segment but keeps the date.
-const clearedHistory=new Map();
+// Graph checkpoints are bounded by the same 50 IDs as the shared edit
+// history. Keep up to 240 eight-integer rows in compact arrays.
+const graphHistory=new Map();
+function rememberGraph(id,rows) {
+  if(id)graphHistory.set(id,Uint32Array.from(rows.flat()));
+}
+export function syncEditHistory() {
+  for(const key of graphHistory.keys()){
+    if(!universe.has_edit_checkpoint(key))graphHistory.delete(key);
+  }
+  const ui=window.UI,redoReady=universe.redo_depth()>0;
+  if(ui && !!ui.state.redoReady!==redoReady)ui.setState({redoReady});
+}
 function checkpoint() {
   const id=universe.push_undo();
-  for(const key of clearedHistory.keys()) {
-    if(!universe.has_undo(key)) clearedHistory.delete(key);
-  }
+  syncEditHistory();
   return id;
 }
 function clearCanvas() {
   if (!universe) return;
   const id=checkpoint();
-  clearedHistory.set(id,observationHistory());
+  rememberGraph(id,observationHistory());
   reset();
   clearObservation(universe);
 }
 
-function undo() {
-  const id=universe?.pop_undo_checkpoint();
-  if (!id) return false;
+function moveEditHistory(forward) {
+  if(!universe || !(forward?universe.redo_depth():universe.undo_depth()))return false;
+  const before=observationHistory();
+  const id=forward?universe.redo_edit_checkpoint():universe.undo_edit_checkpoint();
+  if(!id)return false;
+  rememberGraph(forward?universe.top_undo_checkpoint():universe.top_redo_checkpoint(),before);
   resetPlaybackClock();
-  // Do not reset the universe itself. Only reset visual fluid buffers after
-  // a valid checkpoint, then discard observations from the abandoned future.
+  // The engine owns the restored tick, thermal phase and random state.
+  // GPU fluid history was never a part of the edit checkpoint.
   fluid.reset();
-  if(clearedHistory.has(id)){
-    restoreObservation(universe,universe.simulation_ticks(),clearedHistory.get(id));
-    clearedHistory.delete(id);
+  const saved=graphHistory.get(id);
+  if(saved){
+    const rows=[];
+    for(let i=0;i<saved.length;i+=8)rows.push(Array.from(saved.subarray(i,i+8)));
+    restoreObservationRows(universe,rows);
     sampleEcology(universe,true);
-  } else rewindObservation(universe);
+  }else rewindObservation(universe);
+  graphHistory.delete(id);
+  syncEditHistory();
   markDataChanged();
   return true;
 }
+function undo(){return moveEditHistory(false);}
+function redo(){return moveEditHistory(true);}
 
 document.addEventListener("keydown", function (event) {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
-  if (event.target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
-  if (undo()) event.preventDefault();
+  if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+  if (event.target?.isContentEditable ||
+      event.target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+  const key=event.key.toLowerCase();
+  if ((key==="z" && event.shiftKey) || (key==="y" && !event.shiftKey)) {
+    if (redo())event.preventDefault();
+  } else if (key==="z" && undo()) event.preventDefault();
 });
 
 document.addEventListener("paste", function (event) {
@@ -308,4 +330,4 @@ document.addEventListener("paste", function (event) {
 });
 
 if (!selfHosted && window.adsbygoogle) window.adsbygoogle.push({});
-export { canvas, width, height, universe, reset, clearCanvas, undo, stepSimulation, markDataChanged, getSimulationSpeed, setSimulationSpeed };
+export { canvas, width, height, universe, reset, clearCanvas, undo, redo, stepSimulation, markDataChanged, getSimulationSpeed, setSimulationSpeed };
