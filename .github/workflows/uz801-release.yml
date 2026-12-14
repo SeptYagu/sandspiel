@@ -1,15 +1,11 @@
-name: UZ801 static release
+name: Sandspiel locale preview (no release)
 on:
   push:
-    branches: [master]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-  workflow_dispatch:
+    branches: [codex/sandspiel-home-locale-preview]
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: uz801-static-release
+  group: sandspiel-home-locale-preview
   cancel-in-progress: true
 jobs:
   build:
@@ -730,27 +726,9 @@ jobs:
             } finally { await browser.close(); }
           })().catch(e => { console.error(e); process.exit(1); });
           JS
-      - name: Publish static build branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          out=$(mktemp -d)
-          # FETCH_HEAD belongs to the worktree that ran fetch. Resolve the
-          # revision in that same worktree before creating the release tree.
-          if git ls-remote --exit-code origin refs/heads/uz801-dist; then
-            git fetch --no-tags origin refs/heads/uz801-dist
-            parent=$(git rev-parse FETCH_HEAD)
-            git worktree add --detach "$out" "$parent"
-          else
-            status=$?
-            test "$status" -eq 2
-            git worktree add --detach "$out" HEAD
-            git -C "$out" checkout --orphan uz801-dist-initial
-          fi
-          git -C "$out" config user.name 'github-actions[bot]'
-          git -C "$out" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$out" rm -rf --ignore-unmatch .
-          cp -a dist/. "$out/"
-          git -C "$out" add -f .
-          git -C "$out" commit -m "Build $GITHUB_SHA"
-          git -C "$out" push origin HEAD:refs/heads/uz801-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sandspiel-home-locale-preview
+          path: dist
+          if-no-files-found: error
+          retention-days: 4
