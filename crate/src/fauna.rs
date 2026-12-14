@@ -297,6 +297,14 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
+    #[cfg(test)]
+    let consumer=usize::from(c.species==Species::Predator);
+    #[cfg(test)]
+    if u.habitat.measure_hunger && cost>0 {
+        let flux=&mut u.habitat.water_flux[consumer];
+        flux[2]+=1;
+        flux[3]+=u32::from(water(c.rb)==0);
+    }
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
         #[cfg(test)]
@@ -356,6 +364,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=index(u,x+dx,y+dy) {
                 let p=u.cells[j];
                 if drinkable(u,j) {
+                    #[cfg(test)]
+                    if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
                     if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     else {u.cells[j].rb-=1;}
                     let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
@@ -363,8 +373,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             }
         }
     }
-    if water(u.cells[i].rb)>0&&u.rng.gen_range(0..12)==0 {
+    let release_interval=12i32;
+    #[cfg(test)]
+    let release_interval=if u.habitat.retain_water[consumer] {
+        MAINTENANCE_STRIDE as i32
+    } else {release_interval};
+    if water(u.cells[i].rb)>0&&u.rng.gen_range(0..release_interval)==0 {
         if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
+            #[cfg(test)]
+            if u.habitat.measure_hunger {u.habitat.water_flux[consumer][1]+=1;}
             let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)-1,nutrient(a));
             u.cells[j]=cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation);u.temperatures[j]=t;
         }

@@ -503,6 +503,9 @@ pub(super) struct Habitat {
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
+    pub retain_water:[bool;2],
+    // Per species: drinks, vapor releases, maintenance payments, dry payments.
+    pub water_flux:[[u32;4];2],
     pub roam_grass:bool,
     pub prey_brood:bool,
     pub hunger_steps:[u32;5],

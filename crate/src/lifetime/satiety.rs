@@ -11,13 +11,19 @@ fn seasonal_satiety_screen() {
                 ("control",false,false), ("pause",false,true),
                 ("meal",true,false), ("both",true,true),
                 ("roam",true,false), ("brood",true,false), ("roam-brood",true,false),
+                ("mite-water",true,false), ("predator-water",true,false),
+                ("water",true,false), ("water-brood",true,false),
             ] {
                 let mut s=seasonal_basin(seed,true,start);
                 s.u.habitat.early_kill=!full;
                 s.u.habitat.pause_pursuit=pause;
                 s.u.habitat.measure_hunger=true;
                 s.u.habitat.roam_grass=matches!(arm,"roam"|"roam-brood");
-                s.u.habitat.prey_brood=matches!(arm,"brood"|"roam-brood");
+                s.u.habitat.prey_brood=matches!(arm,"brood"|"roam-brood"|"water-brood");
+                s.u.habitat.retain_water=[
+                    matches!(arm,"mite-water"|"water"|"water-brood"),
+                    matches!(arm,"predator-water"|"water"|"water-brood"),
+                ];
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 for _ in 0..40 {
                     s.run(DAY_TICKS/4);
@@ -69,7 +75,7 @@ fn seasonal_satiety_screen() {
                     "season":season,"seed":seed,"arm":arm,"start":start,
                     "meals":meals,"exhaustion":routes,
                     "hunger":u.habitat.hunger_steps,"roam":u.habitat.roam_steps,
-                    "deferred":u.habitat.deferred_broods
+                    "deferred":u.habitat.deferred_broods,"flux":u.habitat.water_flux
                 }));
             }
         }
