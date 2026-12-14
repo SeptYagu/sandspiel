@@ -70,11 +70,11 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Confirm reviewed native replay before longer trials
         run: node tests/engine-replay.cjs --native "$RUNNER_TEMP/native-ecology.log"
-      - name: Verify LIFE-120 across three native processes and four starting seasons
+      - name: Verify 50 days of LIFE-120 across seven processes and four starting seasons
         env:
           LIFE_DIR: ${{ runner.temp }}/life
         run: |
-          for segment in 0 1 2; do
+          for segment in 0 1 2 3 4 5 6; do
             LIFE_SEGMENT="$segment" cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_checkpoint_worker -- --ignored --nocapture
           done
           python3 tests/life_report.py

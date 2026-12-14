@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 
 DAY = 9600
+DAYS = (10, 20, 30, 40, 50)
+ENDS = (137, DAY + 137, *(d * DAY for d in DAYS))
 SEEDS = [[16, 73, 191, 1, 2], [3, 4, 5, 6, 7], [8, 9, 10, 11, 12], [13, 14, 15, 17, 18]]
 SEASONS = ["spring", "summer", "autumn", "winter"]
 TARGET = {"Mite": 79920, "Predator": 160560, "Plant": 390960, "Seed": 1036080,
@@ -17,7 +19,7 @@ def read_chain(root, sha, season, seed, arm):
     path = root / f"{season}-{seed}-{arm}"
     run = None
     records = []
-    for i, elapsed in enumerate((137, DAY + 137, 10 * DAY)):
+    for i, elapsed in enumerate(ENDS):
         data = (path / f"{i}.json").read_bytes()
         part = json.loads(data)
         if run is None:
@@ -37,8 +39,13 @@ def read_chain(root, sha, season, seed, arm):
         for old, new in zip(records, trial["records"]):
             for k in ("parent", "birth", "species"):
                 assert old[k] == new[k]
+            if old["finish"] is None and new["finish"] is not None:
+                assert new["finish"][0] > run["start"] + ENDS[i-1]
             if old["finish"] is not None:
                 assert old["finish"] == new["finish"] and old["endpoint"] == new["endpoint"]
+        if i:
+            assert all(r["birth"] > run["start"] + ENDS[i-1]
+                       for r in trial["records"][len(records):])
         records = trial["records"]
     limits = json.loads((path / "limits.json").read_text())
     assert len(limits) == len(records)
@@ -120,6 +127,37 @@ def write(path, rows):
         table.writerows(rows)
 
 
+def timeline(rows):
+    """Count each birth and death on its actual tick, including boundary deaths."""
+    for day in DAYS:
+        groups = defaultdict(list)
+        worlds = defaultdict(lambda: defaultdict(set))
+        for row in rows:
+            end = (SEASONS.index(row["season"]) * 10 + day) * DAY
+            if row["birthTick"] > end:
+                continue
+            alive = row["alive"] or row["endTick"] > end
+            if alive:
+                worlds[row["arm"]][row["world"]].add(row["species"])
+            item = dict(row, alive=int(alive), observed=min(row["endTick"], end)-row["birthTick"],
+                        cause="Alive" if alive else row["cause"])
+            for label in ("all", row["season"]):
+                groups[label, row["arm"], row["species"], row["cohort"]].append(item)
+        for arm in ("normal", "no-expiry"):
+            present = list(worlds[arm].values())
+            animals = {"Mite", "Predator"}
+            print("BASIN_CENSUS", day, arm, "animals", sum(animals <= p for p in present),
+                  "with_grass", sum(animals | {"Plant"} <= p for p in present))
+            for species, count in (("Mite", 80), ("Predator", 20), ("Plant", 500)):
+                assert len(groups["all", arm, species, "founders"]) == count
+                groups["all", arm, species, "offspring"]
+        for key, items in sorted(groups.items()):
+            result = dict(day=day, **summarize(key, items))
+            if key[0] == "all" and key[2] in ("Mite", "Predator", "Plant"):
+                print("LIFE_DAY", json.dumps(result, separators=(",", ":")))
+            yield result
+
+
 def main():
     root = Path(os.environ["LIFE_DIR"])
     sha = os.environ["GITHUB_SHA"]
@@ -135,8 +173,16 @@ def main():
                     for label in (SEASONS[season], "all", f"seed-{seed}"):
                         groups[label, "no-expiry" if arm else "normal", species, "offspring"]
     write(root / "individuals.csv", rows)
+    history = list(timeline(rows))
+    write(root / "timeline.csv", history)
     summary = [summarize(key, items) for key, items in sorted(groups.items())]
     write(root / "cohorts.csv", summary)
+    # Validate the last reconstructed snapshot against the final report.
+    by_key = {(r["season"], r["arm"], r["species"], r["cohort"]): r
+              for r in history if r["day"] == DAYS[-1]}
+    for key, items in groups.items():
+        if not key[0].startswith("seed-") and items:
+            assert by_key[key] == dict(day=DAYS[-1], **summarize(key, items))
     for row in summary:
         if (row["season"] in SEASONS + ["all"] and row["arm"] == "no-expiry" and
                 row["species"] in ("Mite", "Predator") and row["cohort"] == "founders"):

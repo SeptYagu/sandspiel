@@ -11,9 +11,30 @@ struct Rain {
     streak:u32,
     longest:u32,
     samples:u32,
+    // Downward exits, porous support, liquid support, other support.
+    seen:[u32;4],
+    retained:[u32;4],
+    descended:u32,
+    longest_open:u32,
+    open:Vec<u32>,
+    pending:Vec<(usize,usize)>,
 }
 
 impl Rain {
+    fn follow(&mut self,u:&Universe) {
+        for (i,kind) in self.pending.drain(..) {
+            let stayed=u.cells[i].species==Species::Water;
+            self.retained[kind]+=u32::from(stayed);
+            if kind==0 {
+                self.descended+=u32::from(u.cells[i+1].species==Species::Water && !stayed);
+                if stayed {
+                    self.open[i]+=1;
+                    self.longest_open=self.longest_open.max(self.open[i]);
+                } else {self.open[i]=0;}
+            }
+        }
+    }
+
     fn sample(&mut self,u:&Universe) {
         // Weather clears both counters before climate on the boundary tick.
         if u.simulation_ticks%super::super::weather::INTERVAL==0 {self.previous=[0;2];}
@@ -27,8 +48,24 @@ impl Rain {
         self.samples+=1;
         // Only liquid at least seven rows above the initial ground (y=19).
         // Include drops from earlier updates, even after the cloud disappears.
-        let visible=u.cells.chunks_exact(u.height as usize)
-            .any(|col|col[..=12].iter().any(|c|c.species==Species::Water));
+        assert!(self.pending.is_empty());
+        self.open.resize(u.cells.len(),0);
+        for x in 0..u.width as usize {
+            for y in 0..=12 {
+                let i=x*u.height as usize+y;
+                if u.cells[i].species!=Species::Water {self.open[i]=0;continue;}
+                let kind=match u.cells[i+1].species {
+                    Species::Empty=>0,
+                    s if super::super::porosity::porous(s)=>1,
+                    Species::Water=>2,
+                    _=>3,
+                };
+                if kind!=0 {self.open[i]=0;}
+                self.seen[kind]+=1;
+                self.pending.push((i,kind));
+            }
+        }
+        let visible=!self.pending.is_empty();
         self.airborne+=u32::from(visible);
         self.streak=if visible {self.streak+1}else{0};
         self.longest=self.longest.max(self.streak);
@@ -45,8 +82,27 @@ fn mixed_precipitation_is_counted_once_across_weather_reset() {
         u.climate.snow=snow;
         u.cells[12].species=if tick==48 {Species::Ice}else{Species::Water};
         rain.sample(&u);
+        rain.follow(&u);
     }
     assert_eq!((rain.liquid,rain.snow,rain.wet,rain.airborne,rain.longest),(3,2,2,3,3));
+}
+
+#[test]
+fn airborne_observer_separates_free_fall_and_anchored_water() {
+    let mut u=Universe::new(2,26);
+    u.cells[3].species=Species::Water;
+    u.cells[29].species=Species::Water;
+    u.cells[30].species=Species::TreeLeaf;
+    let mut rain=Rain::default();
+    rain.sample(&u);
+    u.cells.swap(3,4);
+    rain.follow(&u);
+    assert_eq!(rain.seen,[1,1,0,0]);
+    assert_eq!(rain.retained,[0,1,0,0]);
+    assert_eq!(rain.descended,1);
+    rain.sample(&u);
+    rain.follow(&u);
+    assert_eq!(rain.longest_open,1);
 }
 
 #[test]
@@ -83,7 +139,9 @@ fn seasonal_satiety_screen() {
                 for _ in 0..40 {
                     if observe {
                         for _ in 0..DAY_TICKS/32 {
-                            s.run(8);
+                            s.run(1);
+                            rain.follow(&s.u);
+                            s.run(7);
                             rain.sample(&s.u);
                         }
                     } else {s.run(DAY_TICKS/4);}
@@ -95,10 +153,16 @@ fn seasonal_satiety_screen() {
                 assert_eq!(u.simulation_ticks,start+10*DAY_TICKS);
                 if observe {
                     assert_eq!(rain.samples,10*DAY_TICKS/8);
+                    // The final sample has no successor in this observation
+                    // period. Exclude it from transition counts only.
+                    for &(_,kind) in &rain.pending {rain.seen[kind]-=1;}
+                    assert!(rain.descended+rain.retained[0]<=rain.seen[0]);
                     println!("BASIN_RAIN {}",serde_json::json!({
                         "season":season,"seed":seed,"arm":arm,"samples":rain.samples,
                         "liquid":rain.liquid,"snow":rain.snow,"wet":rain.wet,
-                        "airborne":rain.airborne,"longest":rain.longest
+                        "airborne":rain.airborne,"longest":rain.longest,
+                        "seen":rain.seen,"retained":rain.retained,
+                        "descended":rain.descended,"maxOpen":rain.longest_open
                     }));
                 }
                 let records=&u.life_trial.as_ref().unwrap().records;
