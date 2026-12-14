@@ -118,9 +118,9 @@ mod tests {
     }
 }
 
-// Only established plants can draw down reserves slowly in the cold.
-// At 1200 ecology passes per day a mature organ spends four vigour per
-// day; senescent tissue spends five. Seedlings keep their own costs.
+// Established plants and sheltered animals spend four reserves per
+// cold day (1200 ecology passes), or five when old. Seedlings keep
+// their own costs.
 pub(super) fn dormant_cost(stage:&Stage,phase:u32)->u8 {
     let daily=if matches!(stage,Stage::Old) {5} else {4};
     u8::from(phase%(super::climate::DAY_TICKS/8/daily)==0)

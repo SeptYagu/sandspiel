@@ -273,6 +273,13 @@ fn hunger_state(u:&Universe,x:i32,y:i32,offset:usize)->usize {
     usize::from(u.cells.iter().any(|c|c.species==Species::Mite))
 }
 
+// Contact with a natural bed buffers cold without heating the map.
+// Re-evaluate support on each action, including after a thaw or an edit.
+fn winter_bed(s:Species)->bool {
+    matches!(s,Species::Soil|Species::Organic|Species::Wood|Species::Plant|
+        Species::Fungus|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
@@ -286,14 +293,23 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     };
     if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
     let t=u.temperatures[i];
-    if t < -8 || t>55 {die(u,i,Outcome::Temperature);return;}
+    let bed=t<super::botany::TEMP_MIN && winter_bed(species(u,x,y+1));
+    #[cfg(test)]
+    let [buffer,rest]=u.habitat.winter.unwrap_or([true,true]);
+    #[cfg(not(test))]
+    let (buffer,rest)=(true,true);
+    let floor=if bed && buffer {-12}else{-8};
+    if t<floor || t>55 {die(u,i,Outcome::Temperature);return;}
     if ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))) {die(u,i,Outcome::Hazard);return;}
     let generous=u.generous_ecology();
     let stride=if generous {MAINTENANCE_STRIDE}else{40};
     #[cfg(test)]
     let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
-    let cost=if phase%stride==0 {
+    let resting=bed && rest;
+    let cost=if resting {
+        lifecycle::dormant_cost(&stage,phase)
+    } else if phase%stride==0 {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
@@ -323,6 +339,9 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         die(u,i,Outcome::Exhausted);return;
     }
+    // No hunting, drinking, brood or venting until the bed is lost or
+    // the animal warms up. Expiry, hazards and exhaustion still apply.
+    if resting {return;}
     // skip() accepts usize, but sampling usize consumes a different
     // random stream on a native 64-bit runner than in wasm32.
     let offset=u.rng.gen_range(0u32..8) as usize;
@@ -489,6 +508,59 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn natural_beds_protect_cold_animals_without_freezing_age_or_reserves() {
+        for s in [Species::Mite,Species::Predator] {
+            for (bed,temp,alive) in [(Species::Soil,-12,true),(Species::Wood,-13,false),
+                (Species::Organic,-9,true),(Species::Wall,-9,false),(Species::Stone,-9,false)] {
+                let mut u=Universe::new(1,2);
+                u.cells[0]=cell(s,65,0,0);
+                u.cells[1]=cell(bed,0,0,0);
+                u.temperatures[0]=temp;
+                u.generation=2;
+                u.simulation_ticks=8;
+                update(&mut u,0,0);
+                assert_eq!(u.cells[0].species==s,alive);
+                if !alive {continue;}
+                let birth=u.birth[0];
+                for phase in 2..=1200 {
+                    u.simulation_ticks=phase*8;
+                    update(&mut u,0,0);
+                }
+                assert_eq!(u.cells[0].ra,61);
+                assert_eq!(u.birth[0],birth);
+                assert_eq!(lifecycle::age(u.simulation_ticks,birth),8);
+                u.cells[1]=EMPTY_CELL;
+                update(&mut u,0,0);
+                assert_eq!(u.cells[0].species,Species::Organic);
+            }
+        }
+    }
+
+    #[test]
+    fn resting_predator_wakes_to_feed_and_remains_vulnerable() {
+        for hazard in [false,true] {
+            let mut u=Universe::new(2,2);
+            u.cells[0]=cell(Species::Predator,40,0,0);
+            u.cells[1]=cell(Species::Plant,60,0,0);
+            u.cells[2]=cell(Species::Mite,30,0,0);
+            u.temperatures[0]=2;
+            u.simulation_ticks=8;
+            u.generation=2;
+            update(&mut u,0,0);
+            assert_eq!(u.cells[2].species,Species::Mite);
+            if hazard {u.cells[3]=cell(Species::Fire,60,0,0);}
+            else {u.temperatures[0]=3;}
+            u.simulation_ticks=16;
+            update(&mut u,0,0);
+            if hazard {assert_eq!(u.cells[0].species,Species::Organic);}
+            else {
+                assert_eq!(u.cells[0].ra,82);
+                assert_eq!(u.cells[2].species,Species::Empty);
+            }
+        }
+    }
+
     #[test]
     fn nonlethal_temperature_stress_is_gradual() {
         fn lifespan(t:i16)->u32 {
