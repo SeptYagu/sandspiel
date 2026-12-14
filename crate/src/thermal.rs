@@ -130,7 +130,7 @@ fn stable_group(cells: &[super::Cell], temps: &[i16], air: &[i16]) -> bool {
     // must always reach phase_change, even at the ambient temperature.
     let cells = &cells[..16];
     if cells[0].species as u8 > 1 ||
-        !super::dispatch::air_or_wall::<16>(cells) { return false; }
+        cells.iter().fold(0u8, |acc, c| acc | c.species as u8) > 1 { return false; }
     let t = &temps[..16];
     let a = &air[..16];
     (0..16).step_by(4).all(|i| stable_air(word(&t[i..]), word(&a[i..])))

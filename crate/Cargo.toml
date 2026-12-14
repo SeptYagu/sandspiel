@@ -10,8 +10,6 @@ crate-type = ["cdylib", "rlib"]
 default = ["console_error_panic_hook"]
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
-# Compare pair loads against the previous byte-by-byte species reduction.
-scalar-air = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
 scalar-settled = []
 # Isolate the mixed-water visit and the particle transfer in CI.
