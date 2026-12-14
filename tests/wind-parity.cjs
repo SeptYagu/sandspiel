@@ -189,6 +189,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           if(cap===this.SCISSOR_TEST)probe.clipped=false;
           return disable.call(this,cap);
         };
+        const packCopy=p.getBufferSubData;
+        probe.deferredCopies=0;
+        p.getBufferSubData=function(target,...args){
+          if(target===this.PIXEL_PACK_BUFFER)probe.deferredCopies++;
+          return packCopy.call(this,target,...args);
+        };
         const read=p.readPixels;
         probe.pixels=0;
         probe.retries=0;
@@ -500,7 +506,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,deferredCopies:probe.deferredCopies,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -537,6 +543,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.velocity=density.velocity;
       result.pressure=density.pressure;
       result.readPixels=density.pixels;
+      assert.equal(density.deferredCopies,threaded==="worker-deferred-read"?result.steps:0,
+        "deferred readback did not exercise exact packet copy count");
       if(rowsOnly || scene==="broad")assert.equal(result.readPixels,result.readRows*size);
       else assert(result.readPixels<result.readRows*size,"worker never read a narrow rectangle");
       result.writes=density.writes-density.displayWrites;
@@ -683,6 +691,13 @@ module.exports=async (browser,url)=>{
         for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps"])
           assert.equal(retry[key],concurrent[key],"missed read changed "+key);
         console.log("WIND_RETRY",size,scene,"two dropped reads recovered before reporting a step");
+      }
+      if(scene==="corner" || scene==="broad"){
+        const deferred=await trial(browser,url,size,false,scene,false,"worker-deferred-read");
+        assert.deepEqual(deferred.state,concurrent.state,"deferred transfer changed world or smoke");
+        for(const key of ["velocity","pressure","image","burnHash","readPixels","packedSteps","packedClips"])
+          assert.equal(deferred[key],concurrent[key],"deferred transfer changed "+key);
+        console.log("WIND_DEFERRED_READ",size,scene,"sync/deferred ms",concurrent.elapsed,deferred.elapsed);
       }
       const repeat=await trial(browser,url,size,false,scene,false,"worker-repeat-uniforms");
       assert.deepEqual(repeat.state,concurrent.state,"uniform reuse changed world or smoke");

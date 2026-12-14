@@ -1,6 +1,6 @@
 // The solver produces RGBA8 wind bytes in the currently bound framebuffer.
 // Keep at most one outstanding GPU transfer, without blocking the normal path.
-export function createWindReadback(gl, width, height, asynchronous, deliver, bindOutput, onRows, rowsOnly=false) {
+export function createWindReadback(gl, width, height, asynchronous, deliver, bindOutput, onRows, rowsOnly=false, deferPacket=null) {
   const pack = gl.PIXEL_PACK_BUFFER;
   let buffer = asynchronous ? gl.createBuffer() : null;
   let fence = null;
@@ -127,6 +127,24 @@ export function createWindReadback(gl, width, height, asynchronous, deliver, bin
       pending = source;
       delayed = true;
       return copied;
+    }
+    if(deferPacket && onRows){
+      const compact=box && !rowsOnly && box[2]<width;
+      const y=box ? box[1] : 0;
+      const rows=box ? box[3] : height;
+      const x=compact ? box[0] : 0;
+      const cols=compact ? box[2] : width;
+      const offset=compact ? 0 : 4*y*width;
+      deferPacket(winds,x,y,cols,rows,offset,()=>{
+        // The worker has not permitted another solve or present.
+        bindOutput();
+        readPacket(winds,x,y,cols,rows,offset);
+      },()=>{
+        if(compact)onRows(y,rows,x,cols);
+        else onRows(y,rows);
+        if(deliver)deliver(winds,source,box,!!compact);
+      });
+      return true;
     }
     // The worker has uploaded the cells. Reuse the start of that packet
     // for tightly packed pixels, leaving the burn buffer untouched.
