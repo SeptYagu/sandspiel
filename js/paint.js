@@ -1,5 +1,6 @@
 import { origin, hit, transform, pinch } from "./camera.mjs";
 import { sizeMap } from "./components/ui";
+import { shapeCells } from "./stroke-shape.mjs";
 
 // A single owner handles navigation, inspection, wind and edits. Touch IDs
 // stay stable across reordering. Only the first real stroke takes an undo.
@@ -8,6 +9,16 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
   const width = universe.width(), height = universe.height();
   const points = new Map();
   const ui = window.UI;
+  const svgNs="http://www.w3.org/2000/svg";
+  const overlay=document.createElementNS(svgNs,"svg");
+  const outline=document.createElementNS(svgNs,"path");
+  overlay.classList.add("stroke-preview");
+  overlay.setAttribute("viewBox","0 0 1 1");
+  overlay.setAttribute("aria-hidden","true");
+  outline.setAttribute("vector-effect","non-scaling-stroke");
+  overlay.append(outline);
+  viewport.append(overlay);
+  const clearOutline=()=>outline.removeAttribute("d");
   let view = origin, mode = "idle", start, base, prev, brush;
   let hold, repeat, lastHeat = -Infinity, saved = false;
 
@@ -27,6 +38,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     clearInterval(repeat);
     clearTimeout(hold);
     prev = null;
+    clearOutline();
     if (mode === "wind") fluid.setWind(null);
     mode = points.size ? "wait" : "idle";
   }
@@ -72,6 +84,28 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     } else universe.paint(x,y,size,id);
     changed();
   }
+  function shapeOutline(a,b){
+    if(!a || !b){clearOutline();return;}
+    const x=p=>(Math.floor(p.x)+.5)*view.z/width+view.x;
+    const y=p=>(Math.floor(p.y)+.5)*view.z/height+view.y;
+    const l=x(a), t=y(a), r=x(b), d=y(b);
+    const path=brush.shape==="rectangle"
+      ? `M ${l} ${t} H ${r} V ${d} H ${l} Z`
+      : `M ${l} ${t} L ${r} ${d}`;
+    outline.setAttribute("d",path);
+  }
+  function commitShape(end){
+    if(ui.state.panMode || ui.state.inspectMode || ui.state.worldMenuOpen)return;
+    const plan=shapeCells(brush.shape,cell(start),end,width,height);
+    // Do not clear a redo branch if every shape cell is already occupied
+    // (or already empty for the eraser). Use the existing painting rules.
+    const empty=0;
+    const edits=plan.filter(([x,y])=>(universe.species_at(x,y)===empty)!==(brush.id===empty));
+    if(!edits.length)return;
+    firstPaint?.(brush.stamp); checkpoint();
+    for(const [x,y] of edits)universe.paint(x,y,1,brush.id);
+    changed();
+  }
   function begin() {
     if (mode!=="pending" || points.size!==1) return;
     clearTimeout(hold);
@@ -94,7 +128,13 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     start=p; base=view;
     if (ui.state.panMode) { mode="pan"; return; }
     if (ui.state.inspectMode) { mode="inspect"; return; }
-    brush={stamp,id:ui.state.selectedElement,size:sizeMap[ui.state.size]};
+    brush={stamp,id:ui.state.selectedElement,size:sizeMap[ui.state.size],shape:ui.state.strokeShape};
+    if(brush.id>=0 && ["line","rectangle"].includes(brush.shape)){
+      mode="shape";
+      const at=cell(start);
+      shapeOutline(at,at);
+      return;
+    }
     mode="pending"; saved=false; lastHeat=-Infinity;
     if (touch) hold=setTimeout(begin,70);
     else begin();
@@ -115,6 +155,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     if (mode==="pan") { show(transform(base,base.z,start,p)); return; }
     if (mode==="pending" && Math.hypot(p.x-start.x,p.y-start.y)*viewport.clientWidth>=4) begin();
     const next=cell(p);
+    if(mode==="shape"){shapeOutline(cell(start),next);return;}
     if (mode==="wind" && prev && next && !window.paused) {
       fluid.setWind({x:next.x,y:next.y,dx:10*(next.x-prev.x),dy:10*(next.y-prev.y)});
     } else if (mode==="paint" && next) {
@@ -131,6 +172,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     if (!points.has(id)) return;
     const third = Array.from(points.keys()).indexOf(id)>1;
     if (!aborted && mode==="pending") begin();
+    if (!aborted && mode==="shape" && !third)commitShape(cell(local(e)));
     if (!aborted && mode==="inspect") ui.probeSpot(cell(local(e)),true);
     points.delete(id);
     if (!third) stop();

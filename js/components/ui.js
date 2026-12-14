@@ -114,6 +114,7 @@ class Index extends React.Component {
       spot: null,
       inspectMode: false,
       panMode: false,
+      strokeShape: "freehand",
       zoom: 1,
     };
     this.spotPoint = null;
@@ -178,9 +179,12 @@ class Index extends React.Component {
       inspectMode:!state.panMode&&state.inspectMode&&watchableSpot(id)}),this.reportSpot);
   };
 
-  toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
-    if (!this.state.inspectMode) this.clearSpot();
-  });
+  toggleInspect=()=>{
+    this.camera?.cancel();
+    this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
+      if (!this.state.inspectMode) this.clearSpot();
+    });
+  };
 
   componentDidMount() {
     this.updateEcologyLayout();
@@ -769,6 +773,14 @@ class Index extends React.Component {
             <p>{t("Zoom in, then drag. Pinch or scroll to zoom. No drawing.","放大后拖动查看。双指或滚轮缩放，不绘制。")}</p>
           </> : <>
           <strong>{zh ? (info?.zh || selectedName) : selectedName === "Empty" ? "Eraser" : selectedName}</strong>{group && <small> · {t(group[0],group[1])}</small>}
+          {selectedElement>=0 && <select className="stroke-shape" aria-label={t("Stroke shape","笔画形状")}
+            value={this.state.strokeShape} disabled={this.state.inspectMode} onChange={e=>{
+              this.camera?.cancel(); this.setState({strokeShape:e.currentTarget.value});
+            }}>
+            <option value="freehand">{t("Freehand","自由绘制")}</option>
+            <option value="line">{t("Line","直线")}</option>
+            <option value="rectangle">{t("Rectangle","矩形框")}</option>
+          </select>}
           <p>{(zh ? info?.detail : info?.description) || t("No description available yet.", "暂无说明。")}</p>
           {watchableSpot(selectedElement)&&<button type="button" className="element-inspect" aria-pressed={this.state.inspectMode} onClick={this.toggleInspect}>
             {this.state.inspectMode?t("Inspecting: tap a spot","观察中：点画布看读数"):t("Inspect without drawing","观察（不绘制）")}
