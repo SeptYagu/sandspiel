@@ -1,8 +1,8 @@
 {
     "name": "sandspiel",
     "short_name": "sandspiel",
-    "start_url": "https://sandspiel.club/",
-    "scope": "https://sandspiel.club/",
+    "start_url": "/",
+    "scope": "/",
     "icons": [
         {
             "src": "/assets/android-chrome-192x192.png",
@@ -17,5 +17,6 @@
     ],
     "theme_color": "#ccbcbc",
     "background_color": "#ccbcbc",
-    "display": "standalone"
+    "display": "standalone",
+    "id": "/"
 }
