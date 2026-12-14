@@ -1,0 +1,34 @@
+name: Wind interior species spans preview
+on:
+  push:
+    branches: [codex/wind-interior-spans-preview]
+permissions:
+  contents: read
+concurrency:
+  group: wind-interior-spans-preview
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check exact species bytes and rectangle parity
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib wind_
+      - name: Pair fixed native inputs on one runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib wind_interior_span_paired_bench -- --ignored --nocapture | tee "$RUNNER_TEMP/wind-interior.log"
+          grep '^WIND_INTERIOR ' "$RUNNER_TEMP/wind-interior.log" > "$RUNNER_TEMP/wind-interior.tsv"
+          test "$(wc -l < "$RUNNER_TEMP/wind-interior.tsv")" -eq 42
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/wind-interior-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-interior-native-diagnostic
+          path: |
+            ${{ runner.temp }}/wind-interior.tsv
+            ${{ runner.temp }}/wind-interior-source.txt
+          if-no-files-found: error
+          retention-days: 14

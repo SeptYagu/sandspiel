@@ -633,6 +633,27 @@ impl Universe {
     /// The wind shader samples only Cell.species. Compare at submission
     /// time so direct restores, brush edits and all simulation writes count.
     pub fn pack_wind_species(&mut self) -> *const u8 {
+        self.pack_wind_species_inner(!cfg!(feature = "scalar-wind"))
+    }
+
+    fn pack_wind_species_inner(&mut self, interior: bool) -> *const u8 {
+        #[inline(always)]
+        fn gather(row: &[Cell], cache: &mut [u8], offset: usize, first: &mut usize, last: &mut usize) {
+            for (k, (group, old)) in row.chunks_exact(8).zip(cache.chunks_exact_mut(8)).enumerate() {
+                let ids = [
+                    group[0].species as u8, group[1].species as u8,
+                    group[2].species as u8, group[3].species as u8,
+                    group[4].species as u8, group[5].species as u8,
+                    group[6].species as u8, group[7].species as u8,
+                ];
+                if *old != ids[..] {
+                    old.copy_from_slice(&ids);
+                    let x = offset + k * 8;
+                    *first = (*first).min(x);
+                    *last = x + 8;
+                }
+            }
+        }
         let stride = self.height as usize;
         self.wind_species.resize(self.cells.len(), 0);
         let mut left = stride;
@@ -660,21 +681,25 @@ impl Universe {
                     hi -= 32;
                 }
             }
-            for (k, (group, old)) in row[lo..hi].chunks_exact(8)
-                .zip(cache[lo..hi].chunks_exact_mut(8)).enumerate()
-            {
-                let ids = [
-                    group[0].species as u8, group[1].species as u8,
-                    group[2].species as u8, group[3].species as u8,
-                    group[4].species as u8, group[5].species as u8,
-                    group[6].species as u8, group[7].species as u8,
-                ];
-                if *old != ids[..] {
-                    old.copy_from_slice(&ids);
-                    let start = lo + k * 8;
-                    first = first.min(start);
-                    last = start + 8;
+            if interior && hi - lo >= 96 && !cfg!(feature = "scalar-wind") {
+                // Edges stopped at the first mixed spans. Skip only proven
+                // equal interiors, falling back after two misses in a row.
+                let mut x = lo + 32;
+                gather(&row[lo..x], &mut cache[lo..x], lo, &mut first, &mut last);
+                let mut misses = 0;
+                while hi - x >= 32 && misses < 2 {
+                    let until = x + 32;
+                    if dispatch::unchanged_wind_span(&row[x..until], &cache[x..until]) {
+                        misses = 0;
+                    } else {
+                        gather(&row[x..until], &mut cache[x..until], x, &mut first, &mut last);
+                        misses += 1;
+                    }
+                    x = until;
                 }
+                gather(&row[x..hi], &mut cache[x..hi], x, &mut first, &mut last);
+            } else {
+                gather(&row[lo..hi], &mut cache[lo..hi], lo, &mut first, &mut last);
             }
             for x in end..row.len() {
                 let id = row[x].species as u8;
@@ -1181,6 +1206,64 @@ impl Universe {
 #[cfg(test)]
 mod reset_tests {
     use super::*;
+    fn wind_span_trial(size: usize, shape: usize, interior: bool, loops: usize) -> (u128, Vec<u8>, Option<[u32; 4]>) {
+        use std::{hint::black_box, time::Instant};
+        let mut u = Universe::new(size as i32, size as i32);
+        for (i, c) in u.cells.iter_mut().enumerate() {
+            c.species = if shape == 2 && (i % size) % 2 == 0 { Species::Water } else { Species::Empty };
+        }
+        u.pack_wind_species_inner(false);
+        let now = Instant::now();
+        for tick in 0..loops {
+            let kind = if tick % 2 == 0 { Species::Gas } else { Species::Fire };
+            for row in 0..size {
+                let i = row * size;
+                if shape <= 1 {
+                    u.cells[i + 8].species = kind;
+                    let x = if shape == 0 { size - 9 } else { size / 2 + tick % 4 };
+                    u.cells[i + x].species = kind;
+                } else {
+                    for x in (1..size).step_by(8) { u.cells[i + x].species = kind; }
+                }
+                u.cells[i + size / 3].clock = tick as u8;
+            }
+            black_box(u.pack_wind_species_inner(interior));
+            black_box(u.wind_dirty);
+        }
+        (now.elapsed().as_micros(), u.wind_species, u.wind_dirty)
+    }
+
+    #[test]
+    fn wind_interior_span_matches_edges_on_varied_layouts() {
+        for size in [97, 129, 300, 450] {
+            for shape in 0..3 {
+                for loops in [1, 2, 7] {
+                    let (_, before, rect) = wind_span_trial(size, shape, false, loops);
+                    let (_, after, changed) = wind_span_trial(size, shape, true, loops);
+                    assert!(after == before, "species {size} {shape} {loops}");
+                    assert_eq!(changed, rect, "bounds {size} {shape} {loops}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn wind_interior_span_paired_bench() {
+        for size in [300, 450] {
+            for shape in 0..3 {
+                for pair in 0..7 {
+                    let first = pair % 2 != 0;
+                    let (a, av, ar) = wind_span_trial(size, shape, first, 800);
+                    let (b, bv, br) = wind_span_trial(size, shape, !first, 800);
+                    assert!(av == bv && ar == br);
+                    let (base, candidate) = if first { (b, a) } else { (a, b) };
+                    println!("WIND_INTERIOR {size} {shape} {pair} {base} {candidate}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn wind_species_uploads_cover_live_edits_and_restore() {
         for stride in [1, 7, 8, 17, 31, 32, 33, 63, 64, 65, 300, 450] {
