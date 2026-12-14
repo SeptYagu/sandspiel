@@ -20,6 +20,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - name: Check explicit locale and storage fallbacks
+        run: node tests/landing-locale-unit.mjs
       - name: Restore cloud WASM packaging tool
         id: wasm-pack-cache
         uses: actions/cache@v4
