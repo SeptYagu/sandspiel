@@ -285,6 +285,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             if(probe.tiled)probe.packed++;
             if(probe.tiled && probe.clipped)probe.clips++;
             probe.pressure=probe.current;
+            // A fused pass counts towards the tiled solver's 25 passes,
+            // but its final framebuffer stores ordinary scalar pixels.
+            probe.pressurePacked=probe.tiled && !active.fused;
           } else if(active?.unpack){
             probe.output=probe.current;
             probe.box=probe.clipped?probe.rect:null;
@@ -432,15 +435,15 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         // Read outside the timed interval. Scalar pressure is in R, packed
         // tiles are (bottom-left, bottom-right, top-left, top-right).
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,probe.pressure);
-        const w=probe.tiled?n/2:n;
+        const w=probe.pressurePacked?n/2:n;
         const raw=new Float32Array(w*w*4);
         gl.readPixels(0,0,w,w,gl.RGBA,gl.FLOAT,raw);
         const field=new Float32Array(n*n);
         for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-          const i=probe.tiled ? 4*((y>>1)*w+(x>>1))+2*(y&1)+(x&1) : 4*(y*n+x);
+          const i=probe.pressurePacked ? 4*((y>>1)*w+(x>>1))+2*(y&1)+(x&1) : 4*(y*n+x);
           field[y*n+x]=raw[i];
         }
-        if(probe.tiled){
+        if(probe.pressurePacked){
           // The scratch tiles outside a local solve can hold any value.
           // Verify every written lane, then compare the complete output
           // (including untouched pixels) with the scalar worker below.
@@ -723,7 +726,7 @@ module.exports=async (browser,url)=>{
       if(scene!=="broad")assert(concurrent.burnPixels<wide.burnPixels,"no reduction in source uploads");
       console.log("WIND_BURNS",size,scene,"wide/narrow pixels",wide.burnPixels,concurrent.burnPixels,
         "ms",wide.elapsed,concurrent.elapsed,"uploads",concurrent.burnUploads);
-      if(scene==="broad"){
+      if(scene==="broad" || (size===300 && scene==="corner")){
         const fused=await trial(browser,url,size,false,scene,false,"worker-fused-final");
         assert.deepEqual(fused.state,concurrent.state,"fused pressure changed world or smoke");
         for(const key of ["velocity","pressure","image","readPixels","packedSteps"])
