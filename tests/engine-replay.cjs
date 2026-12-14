@@ -15,13 +15,12 @@ const {createHash} = require("node:crypto");
 const parity=require("node:fs").readFileSync(process.argv[3],"utf8").split(/\r?\n/)
   .filter(line=>line.startsWith("ENGINE_PARITY "));
 assert.equal(parity.length,104,"missing native replay samples");
-// Relative to v0.1.168, the sole state changes are Cloud.rb bit 7
-// at (67,2) on step 512 and one drifting cloud at y=37 from step
-// 112 on the 450 map. Keep the pre-condensation and ledger pins.
+// Native paired replay pins the previous hashes and the first deferred
+// kills at 72/80/48. Retain all 32-step and resource ledger pins.
 const cases=[
-  [93,79,0,512,"210310db1b9cc023b6641eacfe7917d548e37e0649d5ace8373954743be0cfcd"],
-  [300,300,30,160,"fd3063f3d9ebefc86f527731057a0e3a89bae2a6e3c306a40911948e335aee24"],
-  [450,450,12,160,"48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"]
+  [93,79,0,512,"1f6d689f97ff9117b2e10442d76e9da7e75944439ed41b716be960272598f2f9"],
+  [300,300,30,160,"234e273d09efcf66f056b5cbebf646762b6f15c9bf7b95d24ea0c1d31f8b6ceb"],
+  [450,450,12,160,"e2017bbe1342eb22e4f0486130548603ac1c1a1535dc40e871d0d94ff4dbaf38"]
 ];
 if(nativeOnly){
   for(const [x,,,steps,expected] of cases){
@@ -114,6 +113,17 @@ function fixture(n,run) {
     return run(cells,heat,step,u);
   } finally {w.__wbg_universe_free(u,0);}
 }
+
+for(const energy of [58,59,79,80])fixture(9,(cells,heat,step)=>{
+  const i=(4*9+4)*4;
+  cells().set([24,energy,0,0],i);
+  cells().set([15,30,0,0],i+4);
+  heat.fill(20);
+  step(8);
+  assert.equal(cells()[i],24);
+  assert.equal(cells()[i+1],energy===58?100:energy);
+  assert.equal(cells()[i+4]===15,energy>58);
+});
 
 function vector(u,name,...args) {
   const [ptr,len]=w["universe_"+name](u,...args);

@@ -5,8 +5,27 @@ use sha2::{Digest,Sha256};
 
 #[test]
 fn native_replay() {
-    for (w,h,day,steps) in [(93,79,0,512),(300,300,30,160),(450,450,12,160)] {
+    for (w,h,day,steps,first,legacy) in [
+        (93,79,0,512,72,
+         "210310db1b9cc023b6641eacfe7917d548e37e0649d5ace8373954743be0cfcd"),
+        (300,300,30,160,80,
+         "fd3063f3d9ebefc86f527731057a0e3a89bae2a6e3c306a40911948e335aee24"),
+        (450,450,12,160,48,
+         "48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"),
+    ] {
+        let previous=replay(w,h,day,steps,true);
+        let current=replay(w,h,day,steps,false);
+        assert_eq!(previous.last().unwrap().0,legacy,"pre-meal replay {w}");
+        let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
+        assert_eq!((i+1)*8,first);
+        assert!(previous[i].1>current[i].1,"expected a deferred kill on {w} at {first}");
+    }
+}
+
+fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool)->Vec<(String,u32)> {
+        let mut checkpoints=Vec::new();
         let mut u=Universe::new(w,h);
+        u.habitat.early_kill=early;
         u.seed_initial_simulation(73);
         u.restore_simulation_ticks(day*9600+32);
         for x in 0..w {
@@ -46,8 +65,12 @@ fn native_replay() {
             for n in &stats[25..=26] {ledger.update(n.to_le_bytes());}
             hash.update(&buffer);
             hash.update(u.simulation_ticks.to_string().as_bytes());
-            println!("ENGINE_PARITY {w} {i} {:x} {:x} {} {}",hash.clone().finalize(),
-                ledger.clone().finalize(),stats[25],stats[26]);
+            let state=format!("{:x}",hash.clone().finalize());
+            if !early {
+                println!("ENGINE_PARITY {w} {i} {state} {:x} {} {}",
+                    ledger.clone().finalize(),stats[25],stats[26]);
+            }
+            checkpoints.push((state,u.test_fauna_tally[1]));
         }
-    }
+        checkpoints
 }
