@@ -536,7 +536,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       else if(scene==="broad")assert.equal(density.smokePairs,result.steps);
       else if(scene==="brush")assert(density.smokePairs>0 && density.smokePairs<result.steps);
       result.savedPasses=density.smokePairs+density.inputPairs;
-      assert.equal(density.draws,25*result.steps);
+      // Every double draw computes one extra logical Jacobi iteration.
+      assert.equal(density.draws+density.doublePasses,25*result.steps,
+        "not exactly 25 pressure iterations per simulation step");
       assert.equal(density.projections,result.steps);
       assert.equal(density.combined,threaded==="worker-separate"?0:result.steps);
       result.velocity=density.velocity;
