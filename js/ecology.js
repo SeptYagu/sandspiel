@@ -10,6 +10,9 @@ export function cleanHistory(rows,ticks) {
 }
 export function restoreObservation(u, ticks=0, rows=[]) {
   u.restore_simulation_ticks(validTicks(ticks) ? ticks : 0);
+  restoreObservationRows(u,rows);
+}
+export function restoreObservationRows(u,rows) {
   history=cleanHistory(rows,u.simulation_ticks());
 }
 export function rewindObservation(u) {
