@@ -1,0 +1,31 @@
+name: Short-lived founding predators (no deploy)
+on:
+  push:
+    branches: [codex/short-lived-founder-1004]
+permissions:
+  contents: read
+concurrency:
+  group: short-lived-founder-1004
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify observer-only paired reference habitats
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_short_lived_founder_meal -- --ignored --nocapture | tee "$RUNNER_TEMP/reference.log"
+          grep '^FOUNDER_HUNGER ' "$RUNNER_TEMP/reference.log" > "$RUNNER_TEMP/founder-hunger.jsonl"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/founder-hunger-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-founder-hunger
+          path: |
+            ${{ runner.temp }}/founder-hunger.jsonl
+            ${{ runner.temp }}/founder-hunger-source.txt
+          if-no-files-found: error
+          retention-days: 14
