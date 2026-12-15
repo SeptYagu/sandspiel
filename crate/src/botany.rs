@@ -394,6 +394,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
+            #[cfg(test)]
+            if active {e+=super::lifetime::trial_fungus_relay(u,i,&ns,e);}
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
                 // colony only keeps working where the ground can replace it.

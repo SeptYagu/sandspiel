@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod fungus;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -50,6 +51,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_relay_witness: Option<std::collections::BTreeMap<usize,[u64;2]>>,
 }
 
 impl Trial {
@@ -61,7 +64,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_relay_witness:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -733,4 +736,27 @@ fn lifetime_basin_diagnostic() {
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
         }
     }
+}
+
+// Test-only experiment: an already living, wet founder fragment can receive
+// up to six energy points from one orthogonally adjacent fragment of the same
+// identity. No resurrection, added energy, water/minerals, RNG call or change
+// to expiry. Offspring and unrelated neighboring colonies cannot donate.
+pub(super) fn trial_fungus_relay(u:&mut Universe,i:usize,ns:&[Option<usize>;4],energy:u8)->u8 {
+    if !(1..=12).contains(&energy) { return 0; }
+    let Some(t)=u.life_trial.as_ref() else {return 0};
+    let Some(w)=t.fungus_relay_witness.as_ref() else {return 0};
+    let Some(id)=t.positions[i] else {return 0};
+    if !w.contains_key(&id) {return 0;}
+    let donor=ns.iter().flatten().copied().find(|&j|
+        t.positions[j]==Some(id) && u.cells[j].species==Fungus && u.cells[j].ra>=61 &&
+        u.temperatures[j]>0 && botany::water(u.cells[j].rb)>0);
+    let Some(j)=donor else {return 0};
+    let before=u.cells[j].ra;
+    let moved=6u8.min(before-55);
+    u.cells[j].ra-=moved;
+    assert_eq!(before as u16+energy as u16,u.cells[j].ra as u16+energy as u16+moved as u16);
+    let c=u.life_trial.as_mut().unwrap().fungus_relay_witness.as_mut().unwrap().get_mut(&id).unwrap();
+    c[0]+=1;c[1]+=u64::from(moved);
+    moved
 }
