@@ -1,0 +1,42 @@
+name: Resource-matched continuous habitat screen (no deploy)
+on:
+  push:
+    branches: [codex/connected-habitat-1304]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify equal habitat inventory and founder lineages
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib connected_fixture_only_reorders_equal_inventory
+          cargo test --release --manifest-path crate/Cargo.toml --lib connected_habitat_paired_screen -- --ignored --nocapture | tee "$RUNNER_TEMP/reference.log"
+          grep '^HABITAT_SCREEN ' "$RUNNER_TEMP/reference.log" > "$RUNNER_TEMP/habitat.jsonl"
+          python3 - "$RUNNER_TEMP/habitat.jsonl" <<'PY'
+          import json, sys
+          prior = [[0,16,127008,[11424,61824,60480,2016],[1440,1717]],[0,73,34944,[2016,192000,192000,192000],[1440,1717]],[0,191,35616,[2016,142464,152544,12096],[1440,1717]],[0,1,89376,[55776,31208,11424,2016],[1440,1717]],[0,2,81312,[13440,65184,192000,2016],[1440,1717]],[1,3,63936,[11544,22272,21336,1440],[1440,1717]],[1,4,24960,[174144,192000,192000,2152],[1440,1717]],[1,5,24960,[192000,151968,2112,149952],[1440,1717]],[1,6,23616,[192000,164736,1440,192000],[1440,1717]],[1,7,24288,[136512,137184,137184,10560],[1440,1717]],[2,8,170880,[1536,14336,18336,23048],[1440,1717]],[2,9,25056,[165120,192000,3000,80160],[1440,1717]],[2,10,23712,[77472,1536,82176,77472],[1440,1717]],[2,11,90912,[1536,14976,29088,58656],[1440,1717]],[2,12,33792,[1536,192000,192000,10944],[1440,1717]],[3,13,112512,[192000,192000,95040,91456],[1440,1717]],[3,14,112512,[95040,15440,91344,170976],[1440,1717]],[3,15,111840,[94368,192000,192000,91288],[1440,1717]],[3,17,103776,[192000,192000,192000,91728],[1440,1717]],[3,18,117888,[192000,192000,91296,94368],[1440,1717]]]
+          rows = [json.loads(line.split(' ',1)[1]) for line in open(sys.argv[1])]
+          base = {(r['season'],r['seed']): r for r in rows if r['arm']=='reference'}
+          assert len(rows)==40 and len(base)==20
+          for season,seed,ticks,mites,ledger in prior:
+              r=base[season,seed]
+              assert r['predator'][0]['ticks']==ticks and not r['predator'][0]['alive'],r
+              assert sorted(m['ticks'] for m in r['mites'])==sorted(mites),r
+              assert r['ledger']==ledger,r
+          print('20 reference populations match v230 founder lifetimes and inventories.')
+          PY
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/habitat-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resource-matched-habitat-evidence
+          path: |
+            ${{ runner.temp }}/habitat.jsonl
+            ${{ runner.temp }}/habitat-source.txt
+          if-no-files-found: error
+          retention-days: 14
