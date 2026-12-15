@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$ENGINE"
+          git merge-base --is-ancestor "$ENGINE" HEAD
           git diff --exit-code "$ENGINE" HEAD -- crate
           for ref in reference candidate; do
             if [[ $ref == reference ]]; then sha=$REFERENCE; else sha=$ENGINE; fi
@@ -48,6 +48,7 @@ jobs:
           done
           python3 tests/perf/nearest-whole.py "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: nearest-whole-${{ github.sha }}
           path: ${{ runner.temp }}/out

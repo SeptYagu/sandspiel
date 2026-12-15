@@ -7,8 +7,9 @@ for pair in range(1,8):
     for arm in ("reference","candidate"):
         rows={}
         for line in (root/f"{pair}-{arm}.log").read_text().splitlines():
-            if not line.startswith("NEAREST_WHOLE "):continue
-            _,size,regime,n1,n2,n3,mi0,p0,mi1,p1,mask=line.split()
+            _, marker, payload = line.partition("NEAREST_WHOLE ")
+            if not marker: continue
+            size,regime,n1,n2,n3,mi0,p0,mi1,p1,mask=payload.split()
             key=f"{size}-{regime}"
             assert key not in rows,(pair,arm,key)
             rows[key]=([int(n1),int(n2),int(n3)],[int(mi0),int(p0),int(mi1),int(p1)],mask.split(",")[:-1])

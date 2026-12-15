@@ -15,7 +15,7 @@ fn feed(u:&mut Universe,n:i32,heavy:bool,i:u32) {
         u.paint(x+2,h,2,Fungus);
         u.paint(x+3,h+2,2,Organic);
         u.paint(x+4,h-2,if heavy {2} else {1},Mite);
-        if x%3==(i as i32)%3 {u.paint(x+5,h-4,1,Predator);}
+        if (x/8+i as i32)%2==0 {u.paint(x+5,h-6,1,Predator);}
     }
 }
 
