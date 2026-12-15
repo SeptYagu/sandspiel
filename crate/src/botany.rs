@@ -416,6 +416,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // fresh litter, so the water budget stays closed and
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
+                        #[cfg(test)]
+                        if u.habitat.detritus_observe {u.habitat.detritus_logs+=1;}
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e=(e+26).min(100);
                     }
@@ -471,7 +473,22 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(wt,nt);
-            if e==0 {die(u,i,Outcome::Exhausted);}
+            if e==0 {
+                #[cfg(test)]
+                if u.habitat.detritus_observe && super::lifetime::last_founder_fungus(u,i) {
+                    let nearby=ns.iter().flatten().copied();
+                    let wet=nearby.clone().any(|j|fungus_water_source(u,j));
+                    let log=nearby.clone().any(|j|u.cells[j].species==Species::Wood);
+                    let litter=nearby.clone().any(|j|u.cells[j].species==Species::Organic &&
+                        u.temperatures[j]>0 && u.cells[j].rb<super::soil::DECAY_DONE);
+                    let colonizable=nearby.clone().any(|j|u.cells[j].species==Species::Organic &&
+                        u.temperatures[j]>0 && nutrient(u.cells[j].ra)>0);
+                    let anywhere=u.cells.iter().filter(|c|c.species==Species::Wood).count() as u32;
+                    u.habitat.fungal_terminal.push([u.simulation_ticks,(t as i32+128) as u32,u32::from(suitable),
+                        wt as u32,u32::from(wet),u32::from(log),u32::from(litter),u32::from(colonizable),anywhere]);
+                }
+                die(u,i,Outcome::Exhausted);
+            }
         },_=>{}
     }
 }

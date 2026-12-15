@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod detritus_diet;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -35,6 +36,13 @@ impl Individual {
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
     }
+}
+
+pub(super) fn last_founder_fungus(u:&Universe,i:usize)->bool {
+    let Some(t)=u.life_trial.as_ref() else {return false};
+    let Some(id)=t.positions[i] else {return false};
+    let a=&t.records[id];
+    a.species==Fungus&&!a.arrival&&a.parent.is_none()&&a.parts[0]==1
 }
 
 fn counts(role:Species)->[usize;3] {
@@ -514,6 +522,10 @@ pub(super) struct Habitat {
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
+    pub detritus_observe:bool,
+    pub detritus_bites:[u32;3], // Mite mouthfuls: fungi, leaf/grass, other.
+    pub detritus_logs:u32,
+    pub fungal_terminal:Vec<[u32;9]>,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,
     pub closed:bool,
