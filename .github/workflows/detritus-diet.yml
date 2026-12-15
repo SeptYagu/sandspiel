@@ -1,0 +1,29 @@
+name: Matched detritus and fungal diet screen (no deploy)
+on:
+  push:
+    branches: [codex/detritus-diet-1349]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify material inventory and read-only diet accounting
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib detritus_fixture_matches_inventory_and_observer_is_readonly
+          cargo test --release --manifest-path crate/Cargo.toml --lib detritus_paired_diet_screen -- --ignored --nocapture | tee "$RUNNER_TEMP/diet.log"
+          grep '^DETRITUS_SCREEN ' "$RUNNER_TEMP/diet.log" > "$RUNNER_TEMP/diet.jsonl"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/diet-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matched-detritus-diet-evidence
+          path: |
+            ${{ runner.temp }}/diet.jsonl
+            ${{ runner.temp }}/diet-source.txt
+          if-no-files-found: error
+          retention-days: 14
