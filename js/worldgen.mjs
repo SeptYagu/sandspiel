@@ -5,6 +5,7 @@ const range = Object.freeze({
   wetland: { relief: 0.072, soil: 0.16, moisture: 5, fertility: 6, waterDepth: 0.085, seeds: 0.085, temperature: 17 },
   mountain: { relief: 0.215, soil: 0.06, moisture: 2, fertility: 3, waterDepth: 0.018, seeds: 0.06, temperature: 11 },
   desert: { relief: 0.12, soil: 0.09, moisture: 0, fertility: 1, waterDepth: 0, seeds: 0, temperature: 30 },
+  forest: { relief: 0.105, soil: 0.15, moisture: 4, fertility: 5, waterDepth: 0.029, seeds: 0.055, temperature: 16 },
 });
 function hash(seed) {
   let h=2166136261;
@@ -91,5 +92,23 @@ export function generateWorld(size, seed, environment, species) {
       set(x,top-1,species.Seed,30); ledger.seeds++;
     }
   }
-  return {cells,heat,height,waterMask,ledger,terrain:{version:VERSION,seed,environment,simulationSeed:hash(seed+"/simulation-init")}};
+  // Forest v2 is a new recipe; all existing v1 terrain remains byte for
+  // byte unchanged. Loosely spaced tree seeds start in sunny, dry columns,
+  // with a shallow local slope and wet, fertile soil underneath.
+  const forest=environment==="forest";
+  if(forest){
+    const grove=rng(seed+"/forest-groves-v2");
+    ledger.treeSeeds=0;
+    for(let band=8;band+9<size-8;band+=14){
+      const start=band+Math.floor(grove()*5);
+      for(let x=start;x<band+9;x++){
+        const top=height[x], y=top-1, i=(x*size+y)*4;
+        if(waterMask[x]||cells[i]!==0||cells[i+4]!==species.Soil||
+           cells[i+5]<2||cells[i+6]<3||
+           Math.abs(height[x-1]-top)>2||Math.abs(height[x+1]-top)>2)continue;
+        set(x,y,species.TreeSeed,30);ledger.treeSeeds++;break;
+      }
+    }
+  }
+  return {cells,heat,height,waterMask,ledger,terrain:{version:forest?2:VERSION,seed,environment,simulationSeed:hash(seed+"/simulation-init")}};
 }
