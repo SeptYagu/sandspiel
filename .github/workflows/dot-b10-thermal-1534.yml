@@ -16,7 +16,7 @@ jobs:
           set -o pipefail
           mkdir evidence
           git rev-parse HEAD > evidence/source-sha.txt
-          cargo test --release --manifest-path crate/Cargo.toml --lib b10_ -- --include-ignored --nocapture | tee evidence/thermal.log
+          cargo test --release --manifest-path crate/Cargo.toml --lib b10_ -- --include-ignored --nocapture 2>&1 | tee evidence/thermal.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

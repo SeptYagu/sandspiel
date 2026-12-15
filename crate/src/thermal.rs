@@ -272,13 +272,12 @@ std::thread_local! { static B10_WHOLE_WORLD: std::cell::Cell<bool> = const { std
 mod b10_seasonal {
     use super::*;
     use crate::{climate::{DAY_TICKS,YEAR_TICKS},scenarios::Scenario};
-    use rand::SeedableRng;
     const W:usize=28;
     const H:usize=26;
     fn world(seed:u64, material:Species,start:u32)->Scenario {
         let mut s=Scenario::new(W,H);
         s.u.restore_simulation_ticks(start);
-        s.u.rng=rand_xoshiro::SplitMix64::seed_from_u64(seed);
+        s.u.restore_simulation_random_state(seed as u32,(seed>>32) as u32,0);
         for x in 0..W { s.set(x,H-1,Species::Wall); }
         for x in 1..=10 { s.set(x,9,material); }
         for y in 5..=9 {s.set(1,y,Species::Wall);s.set(10,y,Species::Wall);}
