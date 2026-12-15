@@ -187,3 +187,54 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+#[test]
+#[ignore]
+fn lifetime_local_explore_screen() {
+    use super::super::{fauna::preview_explore,Species::{Mite,Predator}};
+    const BASELINE:[(u32,u32);20] = [(1, 89376), (2, 81312), (3, 63936), (4, 24960), (5, 24960), (6, 23616), (7, 24288), (8, 170880), (9, 25056), (10, 23712), (11, 90912), (12, 33792), (13, 112512), (14, 112512), (15, 111840), (16, 127008), (17, 103776), (18, 117888), (73, 34944), (191, 35616)];
+    let horizon=20*DAY_TICKS;
+    for (season,seeds) in SEEDS.iter().enumerate() {
+        for &seed in seeds {
+            let start=season as u32*10*DAY_TICKS;
+            let a=seasonal_basin(seed,true,start);
+            let initial=State::capture(&a.u);
+            let digest0=digest(&bytes(&initial));
+            let stock=ledger(&a.u);
+            for explore in [false,true] {
+                let mut s=seasonal_basin(seed,true,start);
+                assert_eq!(digest(&bytes(&State::capture(&s.u))),digest0);
+                assert_eq!(ledger(&s.u), stock);
+                for day in 1..=20 {
+                    preview_explore(if explore {Some(seed&1)}else{None});
+                    s.u.habitat.measure_hunger=true;
+                    s.run(DAY_TICKS);
+                    s.u.habitat.measure_hunger=false;
+                    preview_explore(None);
+                    assert_eq!(s.u.simulation_ticks,start+day*DAY_TICKS);
+                    assert_eq!(ledger(&s.u),stock);
+                }
+                let state=State::capture(&s.u);
+                let rows=&state.trial.records;
+                let founders:Vec<_>=rows.iter().filter(|r|r.parent.is_none()&&!r.arrival).collect();
+                let pred:Vec<_>=founders.iter().copied().filter(|r|r.species==Predator).collect();
+                let prey:Vec<_>=founders.iter().copied().filter(|r|r.species==Mite).collect();
+                assert_eq!((pred.len(),prey.len()),(1,4));
+                let p=pred[0];
+                let age=|r:&super::Individual|r.finish.map(|(at,_)|at-r.birth).unwrap_or(horizon);
+                let end=p.finish.map(|(_,why)|why);
+                if !explore {
+                    let expected=BASELINE.iter().find(|(key,_)|*key==seed).unwrap().1;
+                    assert_eq!(age(p),expected);
+                    assert_eq!(end,Some(super::Outcome::Exhausted));
+                }
+                println!("EXPLORE_SCREEN {}",serde_json::json!({"season":season,"seed":seed,
+                    "explore":explore,"initial":digest0,"resources":stock,"predatorTicks":age(p),"predatorEnd":end,
+                    "mitesTicks":prey.iter().map(|r|age(r)).collect::<Vec<_>>(),
+                    "predatorsEver":rows.iter().filter(|r|r.species==Predator).count(),
+                    "allPredatorMeals":s.u.habitat.meals.len(),
+                    "sha":digest(&bytes(&state))}));
+            }
+        }
+    }
+}

@@ -10,6 +10,13 @@ pub const SIGHT:i32=9;
 pub const SEARCH_LIMIT:usize=48;
 const PREY_ENERGY:u8=42;
 
+// Preview only: same speed, senses, edge physics, energy and movement
+// probability, with one persistent direction preference in local fallback.
+#[cfg(test)]
+thread_local! { static EXPLORE_OFFSET:std::cell::Cell<Option<u32>> = const {std::cell::Cell::new(None)}; }
+#[cfg(test)]
+pub(super) fn preview_explore(offset:Option<u32>) { EXPLORE_OFFSET.with(|v|v.set(offset)); }
+
 // Keep native experiments on exactly the same defaults as gameplay.
 #[inline]
 fn sight(_u:&Universe)->i32 {
@@ -476,6 +483,16 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             && comfortable(u,a,b,u.get_index(a,b)));
         if !pass||(dy<0&&!support(u,a,b)&&!support(u,x,y)){continue;}
         let mut value=if support(u,a,b){2}else{0};
+        #[cfg(test)]
+        if c.species==Species::Predator && target.is_none() && u.cells[i].ra<=36 {
+            EXPLORE_OFFSET.with(|arm|{
+                if let Some(offset)=arm.get() {
+                    let pulse=u.simulation_ticks/(super::climate::DAY_TICKS/4);
+                    let direction=if (pulse ^ (u.birth[i] as u32) ^ offset)&1==0{1}else{-1};
+                    if dx==direction {value+=1;}
+                }
+            });
+        }
         if let Some((tx,ty))=target {value+=4*((x-tx).abs()+(y-ty).abs()-(a-tx).abs()-(b-ty).abs());}
         if value>score {best=index(u,a,b);score=value;}
     }
