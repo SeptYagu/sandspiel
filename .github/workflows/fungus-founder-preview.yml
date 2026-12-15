@@ -1,7 +1,7 @@
-name: Sandspiel fungus founder diagnostic
+name: Sandspiel fungal spacing lifetime diagnostic
 on:
   push:
-    branches: [dot-life-fungus-232]
+    branches: [dot-fungal-spacing-232]
 permissions:
   contents: read
 concurrency:
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        habitat: [0, 1]
+        layout: [0, 1]
         season: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib fragments_share_a_colony_but_mature_fungi_reproduce
       - name: Record paired ageing and no-expiry founders
         env:
-          LIFE_FUNGUS_HABITAT: ${{ matrix.habitat }}
+          LIFE_FUNGUS_LAYOUT: ${{ matrix.layout }}
           LIFE_FUNGUS_SEASON: ${{ matrix.season }}
         run: |
           set -euo pipefail
@@ -34,7 +34,7 @@ jobs:
           test "$(grep -c 'FUNGUS_FOUNDER ' proof/founders.log)" -eq 40
       - uses: actions/upload-artifact@v4
         with:
-          name: fungus-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          name: fungus-${{ matrix.layout }}-${{ matrix.season }}-${{ github.sha }}
           path: proof/
           if-no-files-found: error
           retention-days: 14
