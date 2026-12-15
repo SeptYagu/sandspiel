@@ -69,6 +69,10 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     {
         let metric=if a.species==Species::Predator {1}else{0};
         u.test_fauna_tally[metric]+=1;
+        if u.habitat.detritus_observe && a.species==Species::Mite {
+            let which=match b.species {Species::Fungus=>0,Species::Plant|Species::TreeLeaf=>1,_=>2};
+            u.habitat.detritus_bites[which]+=1;
+        }
     }
     #[cfg(test)]
     let grazes=u.test_partial_leaf_grazing;

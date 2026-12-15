@@ -416,6 +416,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // fresh litter, so the water budget stays closed and
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
+                        #[cfg(test)]
+                        if u.habitat.detritus_observe {u.habitat.detritus_logs+=1;}
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e=(e+26).min(100);
                     }
