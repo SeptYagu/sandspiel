@@ -194,7 +194,14 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
 #[ignore]
 fn lifetime_reference_founder_hunger() {
     use super::super::Species::{Mite, Predator};
-    for (season, seed) in [(1, 3), (1, 4), (1, 6), (3, 14)] {
+    // Include early exhaustion with a persistent prey population, as well
+    // as depletion contrasts. Absolute world ticks include a seasonal offset.
+    for (season, seed) in [
+        (0, 16), (0, 73), (0, 191),
+        (1, 3), (1, 4), (1, 6),
+        (2, 8), (2, 9), (2, 10), (2, 11),
+        (3, 14),
+    ] {
         let start = season as u32 * 10 * DAY_TICKS;
         let mut control = seasonal_basin(seed, true, start);
         let mut observed = seasonal_basin(seed, true, start);
@@ -211,8 +218,8 @@ fn lifetime_reference_founder_hunger() {
         let mut previous_meals = 0;
         loop {
             let t = control.u.simulation_ticks;
-            if t >= start + 14 * DAY_TICKS { break; }
-            let steps = 120.min(start + 14 * DAY_TICKS - t);
+            if t >= start + 20 * DAY_TICKS { break; }
+            let steps = 120.min(start + 20 * DAY_TICKS - t);
             // Existing test-only observers do not modify the simulated world.
             control.run(steps);
             observed.u.habitat.measure_hunger = true;
