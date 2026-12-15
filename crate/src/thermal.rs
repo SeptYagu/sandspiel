@@ -63,6 +63,10 @@ fn exchange(u: &mut Universe, a: usize, b: usize) {
     let div = divisor(u.cells[a].species, u.cells[b].species);
     let diff = u.temperatures[a] as i32 - u.temperatures[b] as i32;
     let delta = scaled(diff, div, a ^ b, u.thermal_tick);
+    #[cfg(test)]
+    let delta = if B10_WHOLE_WORLD.with(|gate|gate.get()) {
+        b10_balanced(diff, div, a, b, u.simulation_ticks)
+    } else { delta };
     u.temperatures[a] -= delta as i16;
     u.temperatures[b] += delta as i16;
 }
@@ -242,6 +246,200 @@ fn phase_change(c:&mut super::Cell,t:&mut i16,air:i16,i:usize,tick:u8) {
             c.rb = 0;
             *t = temp;
         }
+}
+
+
+// Test-only B10 trade-off screen. Do not change the published solver or rebaseline
+// the seeded worlds until the seasonal and measured performance gates pass.
+#[cfg(test)]
+fn b10_balanced(diff:i32, div:i32, a:usize, b:usize, ticks:u32) -> i32 {
+    let q=diff/div;
+    let r=(diff%div).unsigned_abs();
+    if r==0 { return q; }
+    let d=div as u32;
+    let phase=(a.min(b) as u32).wrapping_mul(0x9e3779b1) ^
+              (a.max(b) as u32).wrapping_mul(0x85ebca6b);
+    let visit=(ticks/8)%d;
+    let cursor=(visit*r+phase%d)%d;
+    q + if cursor>=d-r { diff.signum() } else { 0 }
+}
+
+
+#[cfg(test)]
+std::thread_local! { static B10_WHOLE_WORLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
+#[cfg(test)]
+mod b10_seasonal {
+    use super::*;
+    use crate::{climate::{DAY_TICKS,YEAR_TICKS},scenarios::Scenario};
+    const W:usize=28;
+    const H:usize=26;
+    fn world(seed:u64, material:Species,start:u32)->Scenario {
+        let mut s=Scenario::new(W,H);
+        s.u.restore_simulation_ticks(start);
+        s.u.restore_simulation_random_state(seed as u32,(seed>>32) as u32,0);
+        for x in 0..W { s.set(x,H-1,Species::Wall); }
+        for x in 1..=10 { s.set(x,9,material); }
+        for y in 5..=9 {s.set(1,y,Species::Wall);s.set(10,y,Species::Wall);}
+        for x in 2..10 { for y in 7..9 {s.set(x,y,Species::Water);} }
+        s.soil(13,19,27,H-1,5,6);
+        for x in [14,17,20,23,26] { s.set(x,18,Species::Seed); }
+        s
+    }
+    fn replay(u:&Universe)->Universe {
+        let mut r=Scenario::new(W,H).u;
+        r.cells.clone_from(&u.cells);
+        r.temperatures.clone_from(&u.temperatures);
+        r.birth.clone_from(&u.birth);
+        r.restore_simulation_ticks(u.simulation_ticks());
+        let rnd=u.simulation_random_state();
+        r.restore_simulation_random_state(rnd[0],rnd[1],rnd[2] as u8);
+        assert!(r.restore_weather_checkpoint(u.weather_checkpoint()));
+        r
+    }
+    fn equal(a:&Universe,b:&Universe) {
+        assert_eq!(a.cells,b.cells);
+        assert_eq!(a.temperatures,b.temperatures);
+        assert_eq!(a.birth,b.birth);
+        assert_eq!(a.simulation_ticks(),b.simulation_ticks());
+        assert_eq!(a.weather_checkpoint(),b.weather_checkpoint());
+        assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+    }
+    fn tick(u:&mut Universe, balanced:bool) {
+        B10_WHOLE_WORLD.with(|flag|{
+            assert!(!flag.replace(balanced));
+            u.tick();
+            flag.set(false);
+        });
+    }
+
+    #[test]
+    #[ignore]
+    fn b10_first_divergence_and_grass_lineage() {
+        let start=29*DAY_TICKS+DAY_TICKS/2-129;
+        // Include the predeclared adverse wall seed and two same-geometry
+        // controls. Trace and no-trace copies must stay identical.
+        for seed in [16,73,191] {
+            let mut previous=Vec::new();
+            for balanced in [false,true] {
+                let mut live=world(seed,Species::Wall,start);
+                let mut plain=world(seed,Species::Wall,start);
+                crate::lifetime::Trial::start(&mut live.u,false);
+                equal(&live.u,&plain.u);
+                let expected=plain.u.ecology_stats()[25..27].to_vec();
+                let mut first_temp=false;
+                let mut first_species=false;
+                for n in 1..=YEAR_TICKS {
+                    tick(&mut live.u,balanced);
+                    tick(&mut plain.u,balanced);
+                    if n<=320 {
+                        equal(&live.u,&plain.u);
+                        if !balanced {
+                            previous.push((live.u.cells.clone(),live.u.temperatures.clone()));
+                        } else {
+                            let (old,t)=&previous[n as usize-1];
+                            if !first_temp {
+                                let diffs=live.u.temperatures.iter().zip(t).enumerate()
+                                    .filter(|(_, (new,old))|new!=old)
+                                    .map(|(i,(new,old))|(i/H,i%H,*old,*new)).collect::<Vec<_>>();
+                                if !diffs.is_empty() {
+                                    println!("B10_TEMP,{seed},{n},{}",serde_json::json!(diffs));
+                                    first_temp=true;
+                                }
+                            }
+                            if !first_species {
+                                let diffs=live.u.cells.iter().zip(old).enumerate()
+                                    .filter(|(_, (new,old))|new.species!=old.species)
+                                    .map(|(i,(new,old))|(i/H,i%H,old.species as u8,new.species as u8))
+                                    .collect::<Vec<_>>();
+                                if !diffs.is_empty() {
+                                    println!("B10_MATERIAL,{seed},{n},{}",serde_json::json!(diffs));
+                                    first_species=true;
+                                }
+                            }
+                        }
+                    }
+                    if n%120==0 {
+                        assert_eq!(plain.u.ecology_stats()[25..27],expected[..]);
+                        if n%DAY_TICKS==0 {
+                            equal(&live.u,&plain.u);
+                            println!("B10_PLANTS,{seed},{balanced},{},{},{}",n/DAY_TICKS,
+                                live.count(Species::Plant),live.count(Species::Seed));
+                        }
+                    }
+                }
+                if balanced { assert!(first_temp); }
+                println!("B10_LINEAGE,{seed},{balanced},{}",crate::lifetime::b10_plant_records(&live.u));
+            }
+        }
+    }
+
+}
+
+#[cfg(test)]
+mod b10_screen {
+    use super::*;
+
+    #[test]
+    fn b10_fixed_gradient_and_clock_boundaries() {
+        for d in 4..=40 {
+            for r in 1..d {
+                for phase in [0,2,4,6] {
+                    for (a,b) in [(0,1),(17,19),(124,427),(190_440,190_890)] {
+                        for start in [0u32,248,504,u32::MAX-512] {
+                            let mut extras=0;
+                            let mut last=0;
+                            for n in 0..d as u32 {
+                                let tick=start+8*n+phase;
+                                let x=b10_balanced(r,d,a,b,tick);
+                                assert_eq!(x,b10_balanced(r,d,b,a,tick));
+                                assert_eq!(x,-b10_balanced(-r,d,a,b,tick));
+                                assert_eq!(0,b10_balanced(0,d,a,b,tick));
+                                assert_eq!(3+x,b10_balanced(3*d+r,d,a,b,tick));
+                                extras+=x;
+                                // For a constant residual, even a partial window
+                                // stays within one exchange of its ideal sum.
+                                assert!((extras*d-(n as i32+1)*r).abs()<d);
+                                last=tick;
+                            }
+                            assert_eq!(extras,r,"d={d} r={r} last={last}");
+                        }
+                    }
+                }
+            }
+        }
+        let orig=(4..=252).step_by(8).map(|t| scaled(1,40,1,t)).sum::<i32>();
+        assert_eq!(orig,3,"frozen published wall fixture");
+    }
+
+    #[test]
+    fn b10_closed_two_cell_relaxation() {
+        for d in [4,6,12,16,40] {
+            for initial in [2,8,24,120,-2,-8,-24,-120] {
+                for (a,b,start) in [(0,1,4),(4,5,12),(124,426,252),(99,103,508)] {
+                    for candidate in [false,true] {
+                        let (mut left,mut right)=(20+initial,20);
+                        let mut equal_after=None;
+                        for n in 0..1200 {
+                            let now=start+n*8;
+                            let diff=left-right;
+                            let q=if candidate {b10_balanced(diff,d,a,b,now)}
+                                  else {scaled(diff,d,a ^ b,now as u8)};
+                            assert!((diff-2*q).abs()<=diff.abs());
+                            left-=q;
+                            right+=q;
+                            assert_eq!(left+right,40+initial);
+                            if left==right { equal_after=Some(n+1); break; }
+                        }
+                        if candidate { assert!(equal_after.is_some()); }
+                        if initial==24 {
+                            println!("B10_TWO,{d},{a},{b},{start},{candidate},{equal_after:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

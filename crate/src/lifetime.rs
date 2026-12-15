@@ -155,6 +155,15 @@ impl Trial {
     }
 }
 
+/// Test-only B10 grass lineage report. IDs are meaningful only within a world.
+pub(super) fn b10_plant_records(u:&Universe) -> serde_json::Value {
+    let t=u.life_trial.as_ref().expect("B10 must track individuals");
+    t.audit(u);
+    serde_json::json!(t.records.iter().enumerate()
+        .filter(|(_,r)| matches!(r.species,Seed|Plant))
+        .map(|(i,r)| (i,r)).collect::<Vec<_>>())
+}
+
 pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
     if let Some(t)=&mut u.life_trial {
         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,outcome);

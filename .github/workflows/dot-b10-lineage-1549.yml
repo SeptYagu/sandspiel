@@ -1,0 +1,24 @@
+name: B10 matched grass lineage trace
+on:
+  push:
+    branches: [dot-b10-lineage-1549]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Record exact SHA and verify the isolated runtime arms
+        run: |
+          set -o pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/source-sha.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib b10_first_divergence_and_grass_lineage -- --include-ignored --nocapture 2>&1 | tee evidence/thermal.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b10-lineage-trace
+          path: evidence
