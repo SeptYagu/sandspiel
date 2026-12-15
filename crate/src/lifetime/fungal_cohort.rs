@@ -169,3 +169,88 @@ fn lifetime_fungal_founder_tail() {
             summary.count,summary.alive,summary.total_ticks,mean*6/5,summary.verdict(mean));
     }
 }
+
+// Paired diagnostic only: move the same four logs and two dry litter
+// cells farther along the same continuous bed. No new resources, walls,
+// edits during a run, changed temperature, or altered grazing rules.
+#[test]
+#[ignore = "cloud-only paired spatial diagnosis, not LIFE-120 acceptance"]
+fn lifetime_fungal_founder_layout() {
+    for grazers in [false, true] {
+        let mut groups = [Cohort::default(), Cohort::default()];
+        for (season, seeds) in SEEDS.iter().enumerate() {
+            let start = season as u32 * DAYS_PER_SEASON * DAY_TICKS;
+            for &seed in seeds {
+                let mut near = plot(seed, start, 5, grazers, true);
+                let mut far = plot(seed, start, 5, grazers, true);
+                for x in [4, 12] {
+                    for y in [5, 6] {
+                        let a = far.idx(x+1,y);
+                        assert_eq!(far.u.cells[a].species, Species::Wood);
+                        // Avoid the grazer starting cells (x=7 and x=10).
+                        let b = far.idx(if x==4 {x-3} else {x+3},y);
+                        assert_eq!(far.u.cells[b].species, if y==5 {Species::Empty} else {Species::Organic});
+                        far.u.cells.swap(a,b);
+                        far.u.temperatures.swap(a,b);
+                    }
+                }
+                let ledger = near.u.ecology_stats()[25..=26].to_vec();
+                assert_eq!(far.u.ecology_stats()[25..=26],ledger);
+                assert_eq!(far.u.simulation_random_state(),near.u.simulation_random_state());
+                assert_eq!(far.u.weather_checkpoint(),near.u.weather_checkpoint());
+                assert_eq!(far.u.life_trial,near.u.life_trial);
+                let mut hist_a = [0usize;256];
+                let mut hist_b = [0usize;256];
+                for c in &near.u.cells { hist_a[c.species as usize]+=1; }
+                for c in &far.u.cells { hist_b[c.species as usize]+=1; }
+                assert_eq!(hist_a,hist_b);
+                for (label,s,k) in [("near",&mut near,0usize),("far",&mut far,1usize)] {
+                    let ids: Vec<_> = s.u.life_trial.as_ref().unwrap().records.iter().enumerate()
+                        .filter_map(|(id,r)| (r.species==Fungus&&!r.arrival&&r.parent.is_none()).then_some(id)).collect();
+                    assert_eq!(ids.len(),2);
+                    let mut checkpoints=0;
+                    for q in 0..=64 {
+                        if q>0 {
+                            for _ in 0..(DAY_TICKS/4)/STRIDE {
+                                if s.u.life_trial.as_ref().unwrap().surviving_founders(Fungus)==0 {break;}
+                                s.run(STRIDE);
+                                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                            }
+                        }
+                        let t=s.u.life_trial.as_ref().unwrap();
+                        let mut founders=[[0usize;5];2];
+                        for (index,owner) in t.positions.iter().enumerate() {
+                            let Some(k)=ids.iter().position(|id|Some(*id)==*owner) else {continue;};
+                            let cell=s.u.cells[index];
+                            let w=botany::water(cell.rb) as usize;
+                            let n=botany::nutrient(cell.rb) as usize;
+                            for (sum,v) in founders[k].iter_mut().zip([1,usize::from(w>0),w,n,cell.ra as usize]) {*sum+=v;}
+                        }
+                        assert_eq!(founders[0][0],t.records[ids[0]].parts[0]);
+                        assert_eq!(founders[1][0],t.records[ids[1]].parts[0]);
+                        let logs=s.count(Species::Wood);
+                        let litter=s.count(Species::Organic);
+                        println!("FUNGUS_LAYOUT_SAMPLE grazers={grazers} site={label} season={season} seed={seed} quarter={q} through={} logs={logs} litter={litter} founders={founders:?}",s.u.simulation_ticks-start);
+                        checkpoints+=1;
+                        if t.surviving_founders(Fungus)==0 {break;}
+                    }
+                    let now=s.u.simulation_ticks;
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    let mut local=Cohort::default();
+                    let endpoints:Vec<_>=ids.iter().map(|id| {
+                        let r=&t.records[*id];
+                        local.include(r,now);
+                        groups[k].include(r,now);
+                        r.finish.map(|(tick,cause)|(tick-start,cause))
+                    }).collect();
+                    println!("FUNGUS_LAYOUT_ROW grazers={grazers} site={label} season={season} seed={seed} n={} alive={} ticks={} water={} minerals={} checkpoints={checkpoints} endpoints={endpoints:?}",local.count,local.alive,local.total_ticks,ledger[0],ledger[1]);
+                }
+            }
+        }
+        for (site,g) in ["near","far"].into_iter().zip(groups) {
+            assert_eq!(g.count,40);
+            println!("FUNGUS_LAYOUT_SUMMARY grazers={grazers} site={site} n={} alive={} ticks={}",g.count,g.alive,g.total_ticks);
+        }
+    }
+}
