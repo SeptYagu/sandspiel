@@ -46,6 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture 2>&1 | tee "$RUNNER_TEMP/replay.log"
+          cargo test --release --manifest-path crate/Cargo.toml --lib grazers_suppress_the_colony -- --nocapture 2>&1 | tee -a "$RUNNER_TEMP/replay.log"
           node tests/engine-replay.cjs --native "$RUNNER_TEMP/replay.log"
           node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/replay.log"
           node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/replay.log"
@@ -74,5 +75,56 @@ jobs:
         with:
           name: cold-fungus-gameplay-preview-${{ github.sha }}
           path: dist
+          if-no-files-found: error
+          retention-days: 14
+  held-out-worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        habitat: [0, 1]
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare production-rule founder and resource states
+        env:
+          LIFE_FUNGUS_HABITAT: ${{ matrix.habitat }}
+          LIFE_FUNGUS_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib compare_playable_mild_cold_against_holdout -- --ignored --nocapture 2>&1 | tee proof/founders.log
+          test "$(grep -c 'FUNGUS_COLD_HOLDOUT ' proof/founders.log)" -eq 48
+          test "$(grep -c 'FUNGUS_OTHER ' proof/founders.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cold-equivalence-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  held-out-equivalence:
+    needs: held-out-worlds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cold-equivalence-*-${{ github.sha }}
+          path: inputs/
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for marker in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$marker"; done
+          cat inputs/*/founders.log > production-equivalence.log
+          python3 tests/compare-playable-cold.py production-equivalence.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cold-equivalence-report-${{ github.sha }}
+          path: production-equivalence.log
           if-no-files-found: error
           retention-days: 14
