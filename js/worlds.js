@@ -1,7 +1,7 @@
 import { recoveryFormat } from "./recovery-format.mjs";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species, Universe } from "../crate/pkg/sandtable";
-import { decodeDraft } from "./draft";
+import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
@@ -162,7 +162,10 @@ async function migrateDraft(key, size) {
   if (!found) {
     const worldId = candidates.length ? base + "-" + id() : base;
     const now = Date.now();
-    const meta = { id:worldId, name:tr("Recovered draft ", "恢复草稿 ") + size,
+    const label = key === guardedDraftKey(size,size)
+      ? tr("Recovered separate draft ", "恢复的独立草稿 ")
+      : tr("Recovered draft ", "恢复草稿 ");
+    const meta = { id:worldId, name:label + size,
       size, format:draft.format, revision:1, createdAt:now, updatedAt:now, writer };
     // Recreate heat with the engine rather than guessing material temperatures.
     const temp = Universe.new(size, size);
@@ -182,7 +185,7 @@ async function migrateDraft(key, size) {
 
 async function migrate() {
   for (const size of [300, 450]) {
-    const keys = [LEGACY + "-" + size + "x" + size, ...(size === 300 ? [LEGACY] : [])];
+    const keys = [LEGACY + "-" + size + "x" + size, guardedDraftKey(size,size), ...(size === 300 ? [LEGACY] : [])];
     for (const key of keys) {
       try { await migrateDraft(key, size); }
       catch (error) { console.warn("Retained unreadable or unsaved draft:", key, error.message); }

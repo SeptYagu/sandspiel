@@ -3,8 +3,13 @@ import { validateCells, validateBiology } from "./snapshot-validation";
 
 const legacyKey = "yagu-sand-canvas-v1";
 const key = (width, height) => `${legacyKey}-${width}x${height}`;
+export const guardedDraftKey = (width,height) => key(width,height) + "-guarded-v1";
+function rawDraft(keyName) {
+  try { return { readable: true, raw: sessionStorage.getItem(keyName) }; }
+  catch { return { readable: false, raw: null }; }
+}
 function read(keyName) {
-  try { return JSON.parse(sessionStorage.getItem(keyName) || "null"); }
+  try { return JSON.parse(rawDraft(keyName).raw); }
   catch { return null; }
 }
 // These drafts predate full checkpoints. Retain the registers and clock they
@@ -21,43 +26,77 @@ export function decodeDraft(saved, size) {
 }
 
 export function hasClassicDraft() {
-  const saved = read(key(300, 300)) || read(legacyKey);
-  return saved?.cols === 300 && saved?.rows === 300;
+  return [key(300,300), guardedDraftKey(300,300), legacyKey].some(name => {
+    const saved = read(name);
+    return saved?.cols === 300 && saved?.rows === 300;
+  });
 }
 export function installDraft(universe) {
   if (location.pathname !== "/" || location.hash) return false;
   const width = universe.width(), height = universe.height();
-  const storageKey = key(width, height);
+  let storageKey = key(width, height);
   const view = () => new Uint8Array(wasm.memory.buffer, universe.cells(), width * height * 4);
   let edited = false;
-  const saved = read(storageKey) || (width === 300 && height === 300 ? read(legacyKey) : null);
-  if (saved?.cols === width && saved?.rows === height && typeof saved.cells === "string" && saved.cells.length <= 2e6) {
-    try {
-      const { bytes, format, ticks } = decodeDraft(saved, width);
-      for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
-      view().set(bytes);
-      if (format < 3) universe.migrate_legacy_biology();
-      if (format < 4) universe.migrate_legacy_animals();
-      universe.restore_simulation_ticks(ticks);
-      universe.initialize_temperatures();
-      universe.flush_undos();
-      universe.push_undo();
-      edited = true;
-      window.stopboot = true;
-      window.paused = true;
-      if (window.UI) window.UI.pause();
-    } catch (error) { console.warn("Draft restore:", error); }
+  const primary = rawDraft(storageKey);
+  let expected = primary.raw, protect = !primary.readable, draft = null;
+  if (expected !== null) {
+    try { draft = decodeDraft(JSON.parse(expected), width); }
+    catch (error) { protect = true; console.warn("Retained unreadable draft:", error); }
+  }
+  // A size-specific draft may belong to a newer version. Give new
+  // fallback edits a separate slot instead of overwriting it or losing
+  // the new edits. A damaged alternate slot stays protected as well.
+  const guardedKey = guardedDraftKey(width,height);
+  const guarded = rawDraft(guardedKey);
+  if (protect || (expected === null && guarded.raw !== null)) {
+    storageKey = guardedKey;
+    expected = guarded.raw;
+    protect = !guarded.readable;
+    if (expected !== null) {
+      try { draft = decodeDraft(JSON.parse(expected), width); }
+      catch (error) { protect = true; console.warn("Retained unreadable alternate draft:", error); }
+    }
+  }
+  // The historical independent slot remains a read-only fallback.
+  if (!draft && width === 300 && height === 300) {
+    const legacy = rawDraft(legacyKey);
+    if (legacy.raw !== null) {
+      try { draft = decodeDraft(JSON.parse(legacy.raw), width); }
+      catch (error) { console.warn("Retained unreadable legacy draft:", error); }
+    }
+  }
+  if (draft) {
+    const { bytes, format, ticks } = draft;
+    for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
+    view().set(bytes);
+    if (format < 3) universe.migrate_legacy_biology();
+    if (format < 4) universe.migrate_legacy_animals();
+    universe.restore_simulation_ticks(ticks);
+    universe.initialize_temperatures();
+    universe.flush_undos();
+    universe.push_undo();
+    edited = true;
+    window.stopboot = true;
+    window.paused = true;
+    if (window.UI) window.UI.pause();
   }
   let dirty = edited;
   function save(force = false) {
-    if (!edited || location.hash || (!force && !dirty)) return;
+    if (protect || !edited || location.hash || (!force && !dirty)) return;
     try {
+      if (sessionStorage.getItem(storageKey) !== expected) {
+        protect = true;
+        console.warn("A different draft is present; keeping the original bytes.");
+        return;
+      }
       const bytes = view();
       let binary = "";
       for (let i = 0; i < bytes.length; i += 24000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 24000));
       }
-      sessionStorage.setItem(storageKey, JSON.stringify({ format: 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary) }));
+      const raw = JSON.stringify({ format: 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary) });
+      sessionStorage.setItem(storageKey, raw);
+      expected = raw;
       dirty = false;
     } catch (error) { console.warn("Draft save:", error); }
   }
