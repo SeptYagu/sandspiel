@@ -10,6 +10,38 @@ pub const SIGHT:i32=9;
 pub const SEARCH_LIMIT:usize=48;
 const PREY_ENERGY:u8=42;
 
+#[cfg(test)]
+#[derive(serde::Serialize)]
+pub(super) struct RouteTrace {
+    tick:u32, kind:&'static str, from:usize, next:usize,
+    prey:Option<usize>, prey_id:Option<usize>, energy:u8, water:u8,
+}
+
+#[cfg(test)]
+thread_local! {
+    static ROUTE_TRACE:std::cell::RefCell<Option<Vec<RouteTrace>>> = const { std::cell::RefCell::new(None) };
+    static TRACE_SEARCH:std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+pub(super) fn start_route_trace() { ROUTE_TRACE.with(|v| *v.borrow_mut()=Some(Vec::new())); }
+#[cfg(test)]
+pub(super) fn take_route_trace()->Vec<RouteTrace> {
+    ROUTE_TRACE.with(|v| v.borrow_mut().take().expect("route capture not started"))
+}
+
+#[cfg(test)]
+fn trace_route(u:&Universe,kind:&'static str,from:usize,next:usize,prey:Option<usize>) {
+    if !u.habitat.measure_hunger || u.cells[from].species!=Species::Predator {return;}
+    ROUTE_TRACE.with(|trace| {
+        if let Some(events)=trace.borrow_mut().as_mut() {
+            events.push(RouteTrace{tick:u.simulation_ticks,kind,from,next,prey,
+                prey_id:prey.and_then(|i|super::lifetime::trace_identity(u,i)),
+                energy:u.cells[from].ra,water:water(u.cells[from].rb)});
+        }
+    });
+}
+
 // Keep native experiments on exactly the same defaults as gameplay.
 #[inline]
 fn sight(_u:&Universe)->i32 {
@@ -65,6 +97,8 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
 // Food is converted into reserves; overflow remains as litter.
 fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
+    #[cfg(test)]
+    trace_route(u,"meal",i,i,Some(j));
     #[cfg(test)]
     {
         let metric=if a.species==Species::Predator {1}else{0};
@@ -187,6 +221,12 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
         if budget>0 && head>=budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
         if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
+            #[cfg(test)]
+            if TRACE_SEARCH.with(|flag|flag.get()) {
+                let prey=ADJ.iter().filter_map(|&(dx,dy)|index(u,cx+dx,cy+dy))
+                    .find(|&j|u.cells[j].species==Species::Mite);
+                trace_route(u,"route",u.get_index(x,y),first,prey);
+            }
             return Some(first);
         }
         let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
@@ -430,7 +470,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
     }
     if safe(u,x,y+1)&&!support(u,x,y) {
-        let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
+        let j=index(u,x,y+1).unwrap();
+        #[cfg(test)]
+        trace_route(u,"fall",i,j,None);
+        move_to(u,i,j);return;
     }
     // Prefer food within sight. Only a dry animal without local forage
     // searches for an exposed puddle; damp soil can still be used when
@@ -454,7 +497,17 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(not(test))]
     let use_route=true;
     let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
-        if let Some(j)=hunt_step(u,x,y,offset) {
+        #[cfg(test)]
+        let planned = {
+            let capture=u.habitat.measure_hunger && ROUTE_TRACE.with(|v|v.borrow().is_some());
+            TRACE_SEARCH.with(|v|v.set(capture));
+            let goal=hunt_step(u,x,y,offset);
+            TRACE_SEARCH.with(|v|v.set(false));
+            goal
+        };
+        #[cfg(not(test))]
+        let planned=hunt_step(u,x,y,offset);
+        if let Some(j)=planned {
             #[cfg(test)]
             {
                 u.habitat.routed+=1;

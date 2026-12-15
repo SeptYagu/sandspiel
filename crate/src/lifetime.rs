@@ -155,6 +155,11 @@ impl Trial {
     }
 }
 
+// Only the observer tests need cross-step prey identity.
+pub(super) fn trace_identity(u:&Universe,i:usize)->Option<usize> {
+    u.life_trial.as_ref().and_then(|t|t.positions.get(i).copied().flatten())
+}
+
 pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
     if let Some(t)=&mut u.life_trial {
         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,outcome);
