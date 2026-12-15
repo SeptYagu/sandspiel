@@ -50,6 +50,10 @@ export default class WorldMenu extends React.Component {
             {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code>{current.terrain.seed}</code>
           </p>}
           {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
+          {storage.recoveryNotice==="recovered"&&<p className="world-storage-note world-recovery-notice" role="status">{t("The other tab’s changes are in a separate Recovered copy world.", "另一个标签页的修改已保存为独立的「恢复副本」。")}</p>}
+          {storage.recoveryNotice==="retained"&&<p className="world-error world-recovery-notice" role="alert">{t("The additional recovery data was kept, but could not be verified as a separate world.", "已保留额外的恢复数据，但未能核验它已保存为独立世界。")}</p>}
+          {storage.recoveryNotice==="capacity"&&<p className="world-error world-recovery-notice" role="alert">{t("This tab could not save a recovery copy. Keep it open and download a backup.", "本标签页未能保存恢复副本。请保持页面打开并下载备份。")} <button type="button" className="world-unsaved-export" disabled={busy} onClick={()=>this.run(async()=>{const file=await worlds.exportUnsavedBackup();if(file)downloadBackup(file);})}>{t("Download this tab", "下载当前标签页")}</button></p>}
+
           {storage.ready && <>
             <div className="world-list">
               {storage.list.map(w => (

@@ -15,6 +15,7 @@ const DB = "sandspiel-worlds";
 const ACTIVE = "sandspiel-active-world";
 const LEGACY = "yagu-sand-canvas-v1";
 const RECOVERY = "sandspiel-recovery:";
+const RECOVERY_PEER = "sandspiel-recovery-peer:";
 const tr = (en, zh) => getLanguage() === "zh" ? zh : en;
 const id = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 const writer = id();
@@ -32,7 +33,7 @@ const savedListeners = new Set();
 function notifySaved(worldId) {
   for (const fn of savedListeners) { try { fn(worldId); } catch (e) { console.warn("World save listener:", e); } }
 }
-let state = { ready: false, list: [], current: null, status: "loading", error: "" };
+let state = { ready: false, list: [], current: null, status: "loading", error: "", recoveryNotice: null };
 const listeners = new Set();
 function emit(patch) {
   state = { ...state, ...patch };
@@ -189,29 +190,80 @@ async function migrate() {
     }
   }
 }
+function decodeRecovery(journal, meta) {
+    if (!journal) throw Error("Unreadable recovery journal");
+    // Validate even stale-looking journals before removing them. A damaged
+    // checkpoint is retained, not treated as a redundant copy.
+    const format = recoveryFormat(journal.format, typeof journal.heat === "string" && !!journal.heat, meta.format);
+    const bytes = decode(journal.cells, meta.size);
+    const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
+    validateBiology(bytes, format);
+    if (format === 5 && !validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
+    const observation = format === 5 ? {ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)} : null;
+    if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
+    if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
+    if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
+    return {format,bytes,heat,observation};
+}
+
+async function recoveredPeer(meta) {
+  const key=RECOVERY_PEER+meta.id, raw=getLocal(key);
+  if(raw===null)return;
+  try {
+    const record=parse(raw);
+    if(!record||record.format!==5||!Number.isSafeInteger(record.revision)||record.revision<1||
+        record.revision>meta.revision||typeof record.writer!=="string"||
+        !/^[a-z0-9-]{1,100}$/i.test(record.writer))throw Error("Unknown peer checkpoint");
+    const {format,bytes,heat,observation}=decodeRecovery(record,meta);
+    // Retrying after a crash or two concurrent reopenings must not make a second copy.
+    const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(meta.id+"\n"+raw)));
+    const recoverySource=Array.from(digest,n=>n.toString(16).padStart(2,"0")).join("");
+    const peerId="recovered-"+recoverySource;
+    const createdAt=Date.now();
+    const name=tr("Recovered copy: ", "恢复副本：")+meta.name;
+    await transact(["worlds","snapshots"],"readwrite",(tx,done)=>{
+      const store=tx.objectStore("worlds");
+      const req=store.get(peerId);
+      req.onsuccess=()=>{
+        if(!req.result){
+          store.add({id:peerId,name:name.slice(0,80),size:meta.size,format,revision:1,
+            createdAt,updatedAt:createdAt,writer,recoverySource,...(meta.terrain?{terrain:meta.terrain}:{})});
+          tx.objectStore("snapshots").add({id:peerId,format,bytes,heat,...observation});
+        }
+        done();
+      };
+    });
+    const saved=await readWorld(peerId);
+    const equals=(received,expected)=>received==null||expected==null?received===expected:
+      received.length===expected.length&&received.every((v,i)=>v===expected[i]);
+    const snap=saved.snapshot;
+    if(saved.meta?.recoverySource!==recoverySource||!snap||snap.format!==format||
+        snap.ticks!==observation.ticks||!equals(snap.bytes,bytes)||!equals(snap.heat,heat)||
+        !equals(snap.random,observation.random)||!equals(snap.birth,observation.birth)||
+        !equals(snap.weather,observation.weather)||JSON.stringify(snap.history)!==JSON.stringify(observation.history)){
+      throw Error("Could not verify the recovered copy");
+    }
+    if(getLocal(key)===raw)removeLocal(key);
+    emit({recoveryNotice:"recovered"});
+  } catch(error) {
+    emit({recoveryNotice:"retained"});
+    console.warn("Retained unreadable or unsaved peer recovery journal:",error.message);
+  }
+}
+
 async function recover(meta) {
   const key = RECOVERY + meta.id;
   const raw = getLocal(key);
   rejectedRecovery = null;
-  if (raw === null) return meta;
+  if (raw === null) { await recoveredPeer(meta);return meta; }
   const journal = parse(raw);
   let format, bytes, heat, observation;
   try {
-    if (!journal) throw Error("Unreadable recovery journal");
-    // Validate even stale-looking journals before removing them. A damaged
-    // checkpoint is retained, not treated as a redundant copy.
-    format = recoveryFormat(journal.format, typeof journal.heat === "string" && !!journal.heat, meta.format);
-    bytes = decode(journal.cells, meta.size);
-    heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
-    validateBiology(bytes, format);
-    if (format === 5 && !validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
-    observation = format === 5 ? {ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)} : null;
-    if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
-    if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
-    if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
+    ({format,bytes,heat,observation}=decodeRecovery(journal,meta));
   } catch (error) {
     rejectedRecovery = { key, raw };
     console.warn("Retained invalid world recovery journal:", error.message);
+    await recoveredPeer(meta);
     return meta;
   }
   // A journal is valid only for the revision it captured or a subsequent save
@@ -220,6 +272,7 @@ async function recover(meta) {
     meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, format, observation);
   }
   if (getLocal(key) === raw) removeLocal(key);
+  await recoveredPeer(meta);
   return meta;
 }
 export async function prepareWorld(requestedSize) {
@@ -302,6 +355,7 @@ function journal() {
   const key = RECOVERY + current.id;
   try {
     const old=getLocal(key);
+    let target=key;
     if (isRejectedRecovery(key, old)) throw Error(tr("Preserved a damaged recovery checkpoint.", "已保留损坏的恢复快照。"));
     if(old){
       const previous=parse(old);
@@ -315,10 +369,23 @@ function journal() {
         throw Error(tr("A newer tab already has a recovery checkpoint. Reload before saving.",
                        "较新的标签页已有恢复快照，请重新加载后再保存。"));
       }
+      if(previous.revision===current.revision&&previous.writer!==writer){
+        target=RECOVERY_PEER+current.id;
+        const conflict=getLocal(target);
+        const retained=parse(conflict);
+        if(conflict!==null&&(!retained||retained.revision!==current.revision||retained.writer!==writer)){
+          emit({recoveryNotice:"capacity"});
+          throw Error(tr("Two recovery checkpoints are already retained. Keep this tab open and export its changes.",
+                         "已有两份恢复快照。请保持本标签页打开并导出当前修改。"));
+        }
+      }
     }
     const {birth,...state}=checkpoint();
-    const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
-    if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
+    const ok = setLocal(target, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    if (!ok) {
+      if(target!==key)emit({recoveryNotice:"capacity"});
+      throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
+    }
   } catch (e) { fail(e); }
 }
 function save(force = false) {
@@ -502,6 +569,20 @@ export const worlds = {
       return created;
     });
   },
+  async exportUnsavedBackup() {
+    return exclusive(async () => {
+      if(!universe||!current||state.recoveryNotice!=="capacity")return null;
+      const {birth,random,weather,...observation}=checkpoint();
+      const meta={...current,format:5};
+      const snapshot={format:5,bytes:capture(),heat:captureHeat(),...observation};
+      const data=cloudSnapshot(meta,snapshot);
+      if(!data)throw Error(tr("Could not capture this tab.", "未能导出当前标签页。"));
+      data.random=validateRandomCheckpoint(random);
+      data.birth=encode(ageBytes(validateBirth(birth,current.size)));
+      data.weather=validateWeatherCheckpoint(weather,current.size);
+      return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
+    });
+  },
   async exportBackup() {
     return exclusive(async () => {
       await save(true);
@@ -576,6 +657,7 @@ export const worlds = {
         tx.objectStore("snapshots").delete(worldId);
       });
       removeLocal(RECOVERY + worldId);
+      removeLocal(RECOVERY_PEER + worldId);
       clearCloudLink(worldId);
       await refresh();
     });
