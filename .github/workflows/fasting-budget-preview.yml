@@ -1,0 +1,28 @@
+name: Warm fasting budget paired preview (no deploy)
+on:
+  push:
+    branches: [codex/fasting-budget-1549]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile and measure actual founders on equal seeded basins
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib seasonal_fasting_budget_screen -- --ignored --nocapture | tee evidence/log.txt
+          grep '^FASTING ' evidence/log.txt | cut -d' ' -f2- > evidence/fasting.jsonl
+          test "$(wc -l < evidence/fasting.jsonl)" -eq 80
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          rm evidence/log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fasting-budget-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error

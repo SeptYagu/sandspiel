@@ -513,6 +513,8 @@ pub(super) struct Habitat {
     pub unpaced:bool,
     pub early_kill:bool,
     pub pause_pursuit:bool,
+    pub fasting_budget:bool,
+    pub fasting_saved:u32,
     pub measure_hunger:bool,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,

@@ -221,3 +221,49 @@ fn seasonal_satiety_screen() {
             "winter cold response failed to improve founder survival: {:?}",winter_survivors);
     }
 }
+
+
+#[test]
+#[ignore]
+fn seasonal_fasting_budget_screen() {
+    for (season,seeds) in checkpoint::SEEDS.iter().enumerate() {
+        let start=season as u32*10*DAY_TICKS;
+        for &seed in seeds {
+            let mut initial=None;
+            for arm in [false,true] {
+                let mut s=seasonal_basin(seed,true,start);
+                s.u.habitat.fasting_budget=arm;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                if let Some(before)=&initial {assert_eq!(&ledger,before);}
+                else {initial=Some(ledger.clone());}
+                for d in 1..=20 {
+                    s.run(DAY_TICKS);
+                    let u=&s.u;
+                    let trial=u.life_trial.as_ref().unwrap();
+                    trial.audit(u);
+                    assert_eq!(u.ecology_stats()[25..=26],ledger);
+                    if d!=10 && d!=20 {continue;}
+                    let groups:Vec<_>=[Species::Mite,Species::Predator,Species::Plant].iter().map(|&sp| {
+                        let mut founders=Cohort::default();
+                        let mut active=0;
+                        let mut exhausted=0;
+                        for a in trial.records.iter().filter(|a|a.species==sp) {
+                            active+=u32::from(a.finish.is_none());
+                            if a.parent.is_none()&&!a.arrival {
+                                founders.include(a,u.simulation_ticks);
+                                exhausted+=u32::from(matches!(a.finish,Some((_,Outcome::Exhausted))));
+                            }
+                        }
+                        assert_eq!(founders.count,match sp{Species::Mite=>4,Species::Predator=>1,_=>25});
+                        serde_json::json!({"species":sp,"n":founders.count,"alive":founders.alive,
+                            "ticks":founders.total_ticks as u64,"active":active,"exhausted":exhausted})
+                    }).collect();
+                    if !arm {assert_eq!(u.habitat.fasting_saved,0);}
+                    println!("FASTING {}",serde_json::json!({"day":d,"season":season,"seed":seed,
+                        "arm":arm,"ledger":ledger,"saved":u.habitat.fasting_saved,
+                        "meals":u.test_fauna_tally[1],"groups":groups}));
+                }
+            }
+        }
+    }
+}

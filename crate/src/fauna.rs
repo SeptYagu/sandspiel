@@ -313,6 +313,17 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
+    // Diagnostic only: lower the energy cost of a warm fasting predator
+    // that cannot see any prey by exactly one unit per maintenance payment.
+    // There is always a positive cost; hazards and expiry are unchanged.
+    #[cfg(test)]
+    let cost=if u.habitat.fasting_budget && c.species==Species::Predator &&
+        !resting && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
+        c.ra<=44 && cost>=2 && nearest(u,x,y,c.species,false).is_none() {
+        u.habitat.fasting_saved+=1;
+        cost-1
+    } else {cost};
+
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
     #[cfg(test)]
