@@ -1,0 +1,24 @@
+name: B10 seasonal native comparison
+on:
+  push:
+    branches: [dot-b10-thermal-1534]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Record exact SHA and verify the isolated runtime arms
+        run: |
+          set -o pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/source-sha.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib b10_ -- --include-ignored --nocapture | tee evidence/thermal.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b10-native-calendar
+          path: evidence
