@@ -58,7 +58,7 @@ fn fungus_with_food(s:&Scenario)->u32 {
         let x=i/s.h;let y=i%s.h;
         let near=[y.checked_sub(1).map(|b|s.idx(x,b)),(y+1<s.h).then(||s.idx(x,y+1)),
                   x.checked_sub(1).map(|a|s.idx(a,y)),(x+1<s.w).then(||s.idx(x+1,y))];
-        if near.into_iter().flatten().any(|j|{
+        if near.iter().flatten().copied().any(|j|{
             let a=s.u.cells[j];
             a.species==Species::Wood||(a.species==Species::Organic&&s.u.temperatures[j]>0&&a.rb<super::super::soil::DECAY_DONE)
         }){eligible.insert(id);}
