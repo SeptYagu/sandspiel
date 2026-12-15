@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod corner_audit;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -155,7 +156,90 @@ impl Trial {
     }
 }
 
+#[derive(Debug,Serialize)]
+pub(super) struct FungusCorner {
+    id:usize, tick:u32, temp:i16, water:u8, orth_water:bool,
+    orth_wood:u8, orth_litter:u8, orth_reserve_only:u8,
+    diagonal_food:u8, open_diagonal_food:u8, distant_food:bool,
+}
+
+fn fungus_corner(u:&Universe,i:usize,id:usize)->FungusCorner {
+    let h=u.height as usize;
+    let w=u.width as usize;
+    let (x,y)=((i/h) as isize,(i%h) as isize);
+    let at=|dx:isize,dy:isize|{
+        let (a,b)=(x+dx,y+dy);
+        if a>=0&&b>=0&&(a as usize)<w&&(b as usize)<h {Some(a as usize*h+b as usize)}else{None}
+    };
+    let food=|j:usize|{
+        let c=u.cells[j];
+        if c.species==Species::Wood {1}
+        else if c.species==Species::Organic && u.temperatures[j]>0 {
+            if c.rb<super::soil::DECAY_DONE {2}
+            else if botany::nutrient(c.ra)>0 {3}else{0}
+        }else{0}
+    };
+    let corridor=|j:usize|matches!(u.cells[j].species,Species::Empty|Species::Water|Species::Steam|Species::Cloud|Species::Gas);
+    let mut row=FungusCorner{id,tick:u.simulation_ticks,temp:u.temperatures[i],
+        water:botany::water(u.cells[i].rb),orth_water:false,orth_wood:0,orth_litter:0,orth_reserve_only:0,
+        diagonal_food:0,open_diagonal_food:0,distant_food:false};
+    for (dx,dy) in [(1,0),(-1,0),(0,1),(0,-1)] {
+        if let Some(j)=at(dx,dy) {
+            match food(j) {1=>row.orth_wood+=1,2=>row.orth_litter+=1,3=>row.orth_reserve_only+=1,_=>{}}
+            let c=u.cells[j];
+            row.orth_water|=match c.species {
+                Species::Water=>true,
+                Species::Soil=>c.rb>0&&u.temperatures[j]>0,
+                Species::Organic=>botany::water(c.ra)>0&&u.temperatures[j]>0,
+                _=>false,
+            };
+        }
+    }
+    for (dx,dy) in [(1,1),(1,-1),(-1,1),(-1,-1)] {
+        if at(dx,dy).is_some_and(|j|matches!(food(j),1|2)){
+            row.diagonal_food+=1;
+            if at(dx,0).is_some_and(corridor)||at(0,dy).is_some_and(corridor){row.open_diagonal_food+=1;}
+        }
+    }
+    row.distant_food=(0..u.cells.len()).any(|j|{
+        let dist_x=(j/h).abs_diff(i/h);
+        let dist_y=(j%h).abs_diff(i%h);
+        (dist_x>1 || dist_y>1) && matches!(food(j),1|2)
+    });
+    row
+}
+fn observe_corner(u:&mut Universe,i:usize,outcome:Outcome) {
+    if !u.habitat.fungus_corner_enabled || u.cells[i].species!=Fungus || outcome!=Outcome::Exhausted {return;}
+    let Some(t)=u.life_trial.as_ref() else{return;};
+    let Some(id)=t.positions[i] else{return;};
+    let r=&t.records[id];
+    if r.parent.is_some()||r.arrival||r.parts[0]!=1||r.finish.is_some(){return;}
+    let item=fungus_corner(u,i,id);
+    u.habitat.fungus_corner_rows.push(item);
+}
+
+#[test]
+fn fungus_corner_respects_walls_and_depleted_substrate(){
+    let mut s=Scenario::new(5,5);
+    for (x,y,sp) in [(2,2,Fungus),(2,1,Species::Wall),(3,2,Species::Wall),
+                       (3,1,Species::Wood),(1,2,Species::Organic),(0,0,Species::Wood)] {s.set(x,y,sp);}
+    let center=s.idx(2,2);
+    let litter=s.idx(1,2);
+    s.u.cells[litter].ra=botany::pack(1,2);
+    s.u.cells[litter].rb=super::soil::DECAY_DONE;
+    s.u.temperatures[litter]=2;
+    let closed=fungus_corner(&s.u,center,0);
+    assert_eq!((closed.orth_wood,closed.orth_litter,closed.orth_reserve_only,closed.diagonal_food,closed.open_diagonal_food,closed.orth_water,closed.distant_food),(0,0,1,1,0,true,true));
+    s.set(2,1,Species::Empty);
+    let open=fungus_corner(&s.u,center,0);
+    assert_eq!((open.diagonal_food,open.open_diagonal_food),(1,1));
+    s.u.temperatures[litter]=0;
+    let frozen=fungus_corner(&s.u,center,0);
+    assert_eq!((frozen.orth_reserve_only,frozen.orth_water),(0,false));
+}
+
 pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
+    observe_corner(u,i,outcome);
     if let Some(t)=&mut u.life_trial {
         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,outcome);
     }
@@ -507,6 +591,8 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub(super) fungus_corner_enabled:bool,
+    pub(super) fungus_corner_rows:Vec<FungusCorner>,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
