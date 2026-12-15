@@ -1,0 +1,64 @@
+name: Equal realized litter dose (no deploy)
+on:
+  push:
+    branches: [dot-litter-matched-1834]
+permissions:
+  contents: read
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        season: [0, 1, 2, 3]
+        age: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify conserved slots and no overwrite
+        if: matrix.season == 0 && matrix.age == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib scheduled_litter_moves_inventory_and_never_overwrites -- --nocapture
+      - name: Run sealed matched reserve scenarios
+        env:
+          SUPPLY_SEASON: ${{ matrix.season }}
+          SUPPLY_AGE: ${{ matrix.age }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib compare_matched_delivered_litter -- --ignored --nocapture 2>&1 | tee proof/worlds.log
+          test "$(grep -c '^SUPPLY_CLOCK ' proof/worlds.log)" -eq 18
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litter-matched-${{ matrix.season }}-${{ matrix.age }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: worlds
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: litter-matched-*-${{ github.sha }}
+          path: inputs/
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for marker in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$marker"; done
+          cat inputs/*/worlds.log > worlds.log
+          python3 tests/supply-clock-summary.py worlds.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litter-matched-summary-${{ github.sha }}
+          path: |
+            worlds.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14
