@@ -1,0 +1,17 @@
+name: Verify lighting phase against plant input (no deploy)
+on:
+  push:
+    branches: [codex/light-phase-proof-0834]
+permissions:
+  contents: read
+jobs:
+  light-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check actual plant input and current-grid light readings
+        run: |
+          cargo test --release --manifest-path crate/Cargo.toml --lib plant_pass_light_ -- --nocapture
+          cargo test --release --manifest-path crate/Cargo.toml --lib climate::tests -- --nocapture

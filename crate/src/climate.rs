@@ -172,10 +172,14 @@ fn leaf_interception(u:&mut Universe,i:usize,y:usize,h:usize)->bool {
 }
 
 pub fn step(u: &mut Universe) {
+    #[cfg(not(test))]
     run::<{!cfg!(feature="scalar-depth")}>(u);
+    #[cfg(test)]
+    run::<{!cfg!(feature="scalar-depth")}>(u,&mut |_,_,_,_|{});
 }
 
-fn run<const DEPTH:bool>(u:&mut Universe) {
+fn run<const DEPTH:bool>(u:&mut Universe,
+    #[cfg(test)] observe_light:&mut impl FnMut(usize,usize,Species,u8)) {
     u.marks.clear();
     let w = u.width as usize;
     let h = u.height as usize;
@@ -298,9 +302,13 @@ fn run<const DEPTH:bool>(u:&mut Universe) {
                     }
                 },
                 Species::Plant | Species::Seed | Species::Fungus => {
+                    #[cfg(test)]
+                    observe_light(x,y,species,light);
                     super::botany::step_cell(u,x,y,light);
                 },
                 Species::TreeSeed | Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {
+                    #[cfg(test)]
+                    observe_light(x,y,species,light);
                     super::woodland::step(u,x,y,light);
                 }
                 Species::Soil => {
@@ -379,6 +387,53 @@ mod tests {
                 if u.cells[1].species==Species::Plant {break;}
             }
             assert_eq!(u.cells[1].species,Species::Plant,"germination also works at zero light");
+        }
+    }
+
+    #[test]
+    fn plant_pass_light_matches_static_layered_cover() {
+        for (cover, expected) in [
+            (Species::Organic, [99,98]),
+            (Species::Wood, [99,98]),
+            (Species::Wall, [0,0]),
+        ] {
+            for (depth,want) in expected.into_iter().enumerate() {
+                let depth=depth+1;
+                let mut u=Universe::new(1,(depth+2) as i32);
+                u.seed_initial_simulation(16);
+                for i in 0..depth {u.cells[i]=cell(cover);}
+                u.cells[depth]=Cell{species:Species::Plant,ra:80,rb:36,clock:0};
+                u.cells[depth+1]=Cell{species:Species::Soil,ra:6,rb:3,clock:0};
+                assert_eq!(u.light_field()[depth],want);
+                assert_eq!(light_at(&u,0,depth),want);
+                let mut fed=None;
+                run::<true>(&mut u,&mut |x,y,s,l|{
+                    if (x,y,s)==(0,depth,Species::Plant) {fed=Some(l);}
+                });
+                assert_eq!(fed,Some(want),"{cover:?}, depth {depth}");
+            }
+        }
+    }
+
+    #[test]
+    fn plant_pass_light_uses_post_transition_rain_and_freezing_sky() {
+        for (temp, post, want) in [(18, Species::Water, 92),(-2,Species::Ice,0)] {
+            let mut u=Universe::new(1,3);
+            u.seed_initial_simulation(16);
+            u.cells[0]=Cell{species:Species::Cloud,ra:120,rb:19,clock:0};
+            u.temperatures[0]=temp;
+            u.cells[1]=Cell{species:Species::Plant,ra:80,rb:36,clock:0};
+            u.cells[2]=Cell{species:Species::Soil,ra:6,rb:3,clock:0};
+            assert_eq!(u.light_field()[1],82);
+            assert_eq!(light_at(&u,0,1),82);
+            let mut fed=None;
+            run::<true>(&mut u,&mut |x,y,s,l|{
+                if (x,y,s)==(0,1,Species::Plant){fed=Some(l);}
+            });
+            assert_eq!(u.cells[0].species,post);
+            assert_eq!(fed,Some(want));
+            assert_eq!(u.light_field()[1],want);
+            assert_eq!(light_at(&u,0,1),want);
         }
     }
 
@@ -645,8 +700,8 @@ mod tests {
             };
             let (mut base,mut fast)=(make(),make());
             for _ in 0..16 {
-                run::<false>(&mut base);
-                run::<true>(&mut fast);
+                run::<false>(&mut base,&mut |_,_,_,_|{});
+                run::<true>(&mut fast,&mut |_,_,_,_|{});
                 assert_eq!(base.cells,fast.cells);
                 assert_eq!(base.temperatures,fast.temperatures);
                 assert_eq!(base.simulation_random_state(),fast.simulation_random_state());
