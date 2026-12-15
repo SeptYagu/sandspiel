@@ -309,6 +309,12 @@ function journal() {
       // A tab running an older build may still save the current world to
       // IndexedDB, but it must not overwrite a journal it cannot interpret.
       recoveryFormat(previous.format,typeof previous.heat==="string" && !!previous.heat,current.format);
+      // Checkpoint freshness follows the committed revision, not pagehide
+      // order: a stale tab must not replace a newer tab's pending changes.
+      if (Number.isSafeInteger(previous.revision) && previous.revision > current.revision) {
+        throw Error(tr("A newer tab already has a recovery checkpoint. Reload before saving.",
+                       "较新的标签页已有恢复快照，请重新加载后再保存。"));
+      }
     }
     const {birth,...state}=checkpoint();
     const ok = setLocal(key, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));

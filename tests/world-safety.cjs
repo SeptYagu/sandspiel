@@ -254,4 +254,5 @@ module.exports = async function checkWorldSafety(browser, url) {
     assert.equal(await page.evaluate(()=>window.u.simulation_ticks()),9876,"stale memory overwrote imported world");
     console.log("Cloud revision, durable import and failed post-import refresh passed");
   } finally { await page.close(); }
+  await require("./recovery-peer.cjs")(browser,url);
 };
