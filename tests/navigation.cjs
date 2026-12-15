@@ -89,6 +89,7 @@ async function checkEntryLanguage(browser, url) {
 
 module.exports = async function checkNavigation(browser, url) {
   await checkEntryLanguage(browser, url);
+  await require("./world-navigation-locale.cjs")(browser, url);
   const page=await browser.newPage({hasTouch:true,deviceScaleFactor:2,locale:"en-US",viewport:{width:1280,height:800}});
   try {
     await page.goto(url+"?size=300");

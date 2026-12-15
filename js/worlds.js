@@ -404,6 +404,8 @@ function navigate(meta) {
   const url = new URL("/", location.origin);
   url.searchParams.set("world", meta.id);
   url.searchParams.set("size", String(meta.size));
+  // A different tab may have changed the shared storage preference.
+  url.searchParams.set("lang", getLanguage());
   location.assign(url.toString());
 }
 async function exclusive(fn) {
