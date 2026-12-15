@@ -1,0 +1,65 @@
+name: Sandspiel fungus founder diagnostic
+on:
+  push:
+    branches: [dot-life-fungus-232]
+permissions:
+  contents: read
+concurrency:
+  group: "fungus-preview-${{ github.ref }}"
+  cancel-in-progress: false
+jobs:
+  cohorts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        habitat: [0, 1]
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify colony-fragment identity
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib fragments_share_a_colony_but_mature_fungi_reproduce
+      - name: Record paired ageing and no-expiry founders
+        env:
+          LIFE_FUNGUS_HABITAT: ${{ matrix.habitat }}
+          LIFE_FUNGUS_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          git rev-parse HEAD > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib paired_fungus_founder_lifetimes -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c 'FUNGUS_FOUNDER ' proof/founders.log)" -eq 40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungus-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  reduce:
+    needs: cohorts
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fungus-*-${{ github.sha }}
+          path: inputs
+      - name: Verify exact source and reduce 320 de-duplicated founders
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          git rev-parse HEAD > report/source.txt
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for marker in inputs/*/source.txt; do cmp "$marker" report/source.txt; done
+          cat inputs/*/founders.log > report/all-founders.log
+          python3 tests/fungus_founder_report.py report/all-founders.log | tee report/season-summary.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungus-founder-summary-${{ github.sha }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 14

@@ -6,6 +6,7 @@ use super::Species::{Mite, Predator, Plant, Seed, TreeSeed, TreeRoot, TreeStem, 
 use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
+mod fungus;
 mod satiety;
 
 fn organism(role:Species)->Species {
