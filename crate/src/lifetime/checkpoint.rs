@@ -207,13 +207,54 @@ fn lifetime_reference_founder_hunger() {
         (2, 8), (2, 9), (2, 10), (2, 11),
         (3, 14),
     ] {
-        for retain_predator_water in [false, true] {
-            observe_reference_founder_arm(season, seed, retain_predator_water);
+        for placement in ["baseline", "near", "far"] {
+            observe_reference_founder_arm(season, seed, placement);
         }
     }
 }
 
-fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water: bool) {
+// At equal displacement, move one prey across the same grass-row pattern
+// toward or away from the founder. Leave all model rules unmodified.
+// This test can separate initial encounters from initial resource supply;
+// different downstream paths are expected and are not model parity failures.
+fn reference_prey_placement(u: &mut Universe, placement: &str) -> String {
+    use super::super::Species::{Empty, Mite, Plant, Predator};
+    let original = digest(&bytes(&State::capture(u)));
+    let x = match placement {
+        "baseline" => return original,
+        "near" => 35,
+        "far" => 27,
+        _ => panic!("unknown reference placement"),
+    };
+    assert_eq!((u.width, u.height), (40, 26));
+    let idx = |x: usize, y: usize| x * 26 + y; // column-major, as in Scenario::idx
+    let src = idx(31, 17);
+    let dest = idx(x, 17);
+    let predator = idx(37, 18);
+    assert_eq!(u.cells[src].species, Mite);
+    assert_eq!(u.cells[dest].species, Empty);
+    assert_eq!(u.cells[predator].species, Predator);
+    assert_eq!(u.cells[idx(31, 18)].species, Plant);
+    assert_eq!(u.cells[idx(x, 18)].species, Plant);
+    assert_eq!(u.temperatures[src], u.temperatures[dest]);
+    let before = ledger(u);
+    u.cells.swap(src, dest);
+    u.birth.swap(src, dest);
+    u.life_trial.as_mut().unwrap().transfer(src, dest, false);
+    assert_eq!(ledger(u), before);
+    let mut placed = State::capture(u);
+    let result = digest(&bytes(&placed));
+    assert_ne!(original, result);
+    // Inverting the single relocation must restore every measured world
+    // field, including identities, time, RNG and both tissue ages.
+    placed.cells.swap(src, dest);
+    placed.birth.swap(src, dest);
+    placed.trial.positions.swap(src, dest);
+    assert_eq!(digest(&bytes(&placed)), original);
+    result
+}
+
+fn observe_reference_founder_arm(season: usize, seed: u32, placement: &str) {
     use super::super::Species::{Mite, Predator};
     let start = season as u32 * 10 * DAY_TICKS;
     let mut control = seasonal_basin(seed, true, start);
@@ -222,13 +263,8 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
     let initial = State::capture(&control.u);
     let initial_sha = digest(&bytes(&initial));
     assert_eq!(initial_sha, digest(&bytes(&State::capture(&observed.u))));
-    // Test-only intervention: the existing mite retention stays enabled
-    // in both arms; only the predator's water release interval may change.
-    // The same water and mineral ledgers, prey, terrain, and life rules
-    // start both arms. After divergence, RNG trajectories may differ.
-    let retained_water = retain_predator_water.then_some([true, true]);
-    control.u.habitat.retain_water = retained_water;
-    observed.u.habitat.retain_water = retained_water;
+    let placed_sha = reference_prey_placement(&mut control.u, placement);
+    assert_eq!(placed_sha, reference_prey_placement(&mut observed.u, placement));
     let founder = initial.trial.records.iter().enumerate().filter_map(|(id, r)|
         (r.species == Predator && r.parent.is_none() && !r.arrival).then_some(id)
     ).collect::<Vec<_>>();
@@ -237,6 +273,7 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
     let mut attributed = true;
     let mut cumulative = [0u32; 5];
     let mut previous_meals = 0;
+    let mut first_founder_meal = None;
     loop {
         let t = control.u.simulation_ticks;
         if t >= start + 20 * DAY_TICKS { break; }
@@ -251,12 +288,17 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
         if trial.records.iter().filter(|r| r.species == Predator).count() != 1 {
             attributed = false;
         }
+        // Before another predator ever appears any recorded meal belongs
+        // to the tracked founder. If a window first has both, omit it.
+        if attributed && first_founder_meal.is_none() {
+            first_founder_meal = observed.u.habitat.meals.first().map(|m| m.0 - start);
+        }
         assert_eq!(ledger(&observed.u), ledger_start);
         let alive = record.finish.is_none();
         let tick = observed.u.simulation_ticks;
         if !alive || (tick - start) % DAY_TICKS == 0 {
-            let a = State::capture_reference_profile(&control.u, retained_water);
-            let b = State::capture_reference_profile(&observed.u, retained_water);
+            let a = State::capture(&control.u);
+            let b = State::capture(&observed.u);
             // Includes full cells, temperature, wind, RNG, time,
             // resources, founder identity, births and death endpoints.
             assert_eq!(digest(&bytes(&a)), digest(&bytes(&b)),
@@ -269,7 +311,9 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
                 .map(|i| (observed.u.cells[i].ra, observed.u.temperatures[i]));
             println!("FOUNDER_HUNGER {}", serde_json::json!({
                 "season": season, "seed": seed, "elapsed": tick - start,
-                "retainPredatorWater": retain_predator_water, "initialSha": initial_sha,
+                "retainPredatorWater": false, "initialSha": initial_sha,
+                "placement": placement, "initialPlacedSha": placed_sha,
+                "firstFounderMealElapsed": first_founder_meal,
                 // Hungry steps only: absent, distant, visible/unreached,
                 // reachable under current route budget, adjacent.
                 "categories": window, "attributedToFounder": attributed,
