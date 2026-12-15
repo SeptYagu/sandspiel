@@ -42,7 +42,7 @@ fn colony_ids(s: &Scenario) -> Vec<usize> {
 
 #[test]
 #[ignore]
-fn paired_fungus_founder_lifetimes() {
+fn compare_unchanged_digestion_with_extra_yield() {
     let chosen = |name: &str, limit: usize| std::env::var(name).ok().map(|v| {
         let n: usize = v.parse().expect("matrix selector must be numeric");
         assert!(n < limit, "matrix selector out of range");
@@ -59,15 +59,23 @@ fn paired_fungus_founder_lifetimes() {
                 let mut worlds = [
                     trial_world(habitat, seed, start, false),
                     trial_world(habitat, seed, start, true),
+                    trial_world(habitat, seed, start, false),
+                    trial_world(habitat, seed, start, true),
                 ];
-                assert_eq!(worlds[0].u.cells, worlds[1].u.cells);
-                assert_eq!(worlds[0].u.temperatures, worlds[1].u.temperatures);
-                assert_eq!(worlds[0].u.birth, worlds[1].u.birth);
-                assert_eq!(worlds[0].u.simulation_random_state(), worlds[1].u.simulation_random_state());
-                let all_ids = [colony_ids(&worlds[0]), colony_ids(&worlds[1])];
-                assert_eq!(all_ids[0], all_ids[1]);
-                let ledger = worlds[0].u.ecology_stats()[25..=26].to_vec();
-                assert_eq!(worlds[1].u.ecology_stats()[25..=26], ledger);
+                let ids=colony_ids(&worlds[0]);
+                let ledger=worlds[0].u.ecology_stats()[25..=26].to_vec();
+                for world in &worlds[1..] {
+                    assert_eq!(world.u.cells, worlds[0].u.cells);
+                    assert_eq!(world.u.temperatures, worlds[0].u.temperatures);
+                    assert_eq!(world.u.birth, worlds[0].u.birth);
+                    assert_eq!(world.u.simulation_random_state(), worlds[0].u.simulation_random_state());
+                    assert_eq!(colony_ids(world),ids);
+                    assert_eq!(world.u.ecology_stats()[25..=26],ledger);
+                }
+                for world in &mut worlds[2..] {
+                    world.u.life_trial.as_mut().unwrap().fungus_assimilation_witness=
+                        Some(ids.iter().map(|&id|(id,[0,0])).collect());
+                }
                 for (arm, s) in worlds.iter_mut().enumerate() {
                     assert_eq!(s.u.simulation_ticks, start);
                     for _ in 0..DAYS * 4 {
@@ -78,15 +86,15 @@ fn paired_fungus_founder_lifetimes() {
                     }
                     assert_eq!(s.u.simulation_ticks, start + DAYS * DAY_TICKS);
                     let trial = s.u.life_trial.as_ref().unwrap();
-                    for &id in &all_ids[arm] {
+                    for &id in &ids {
                         let r = &trial.records[id];
                         assert_eq!(r.species, Fungus);
                         let (end, outcome) = r.finish.map_or((s.u.simulation_ticks, "censored".to_string()),
                             |(tick, cause)| (tick, format!("{cause:?}")));
-                        println!("FUNGUS_FOUNDER {}", json!({
+                        println!("FUNGUS_ASSIMILATION {}", json!({
                             "arm": arm, "habitat": habitat, "season": season, "seed": seed, "id": id,
                             "ticks": end - r.birth, "censored": r.finish.is_none(), "outcome": outcome,
-                            "parts": r.parts[0]
+                            "parts": r.parts[0], "exposure":trial.fungus_assimilation_witness.as_ref().map(|w|w[&id])
                         }));
                     }
                     let offspring = trial.records.iter().filter(|r| r.species == Fungus && r.parent.is_some()).count();

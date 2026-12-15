@@ -51,6 +51,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_assimilation_witness: Option<std::collections::BTreeMap<usize,[u64;2]>>,
 }
 
 impl Trial {
@@ -62,7 +64,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_assimilation_witness:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -734,4 +736,16 @@ fn lifetime_basin_diagnostic() {
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
         }
     }
+}
+
+// Test-only: isolate a higher in-game energy yield from an already successful
+// metabolism event. Never adds a water or mineral unit and never calls RNG.
+pub(super) fn extra_fungus_yield(u:&mut Universe,i:usize,energy:u8,base:u8)->u8 {
+    let Some(t)=u.life_trial.as_mut()else{return 0};
+    let Some(witness)=t.fungus_assimilation_witness.as_mut()else{return 0};
+    let extra=base.saturating_add(base/2).min(100-energy)-base.min(100-energy);
+    if let Some(row)=t.positions[i].and_then(|id|witness.get_mut(&id)){
+        row[0]+=1;row[1]+=u64::from(extra);
+    }
+    extra
 }

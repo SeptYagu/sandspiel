@@ -417,7 +417,12 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
-                        u.temperatures[j]=t;e=(e+26).min(100);
+                        u.temperatures[j]=t;
+                        #[cfg(test)]
+                        let extra=super::lifetime::extra_fungus_yield(u,i,e,26);
+                        #[cfg(not(test))]
+                        let extra=0;
+                        e=(e+26+extra).min(100);
                     }
                 }
                 // Colonising litter inherits its water and minerals, so the
@@ -451,7 +456,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
-                        e=(e+8).min(100);
+                        #[cfg(test)]
+                        let extra=super::lifetime::extra_fungus_yield(u,i,e,8);
+                        #[cfg(not(test))]
+                        let extra=0;
+                        e=(e+8+extra).min(100);
                     }
                 }
                 // Hyphae can also extend onto nearby open ground. Only
