@@ -186,6 +186,19 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
     }
 }
 
+/// A wet colony can work at 1–2°C on usable substrate rather than
+/// immediately entering cold dormancy. Shares the spot report's exact
+/// eligibility and never supplies resources or changes the aging rule.
+fn fungus_mild_cold_blocker(u:&Universe,ns:&[Option<usize>;4],stored_water:u8)->u8 {
+    let damp=stored_water>0||ns.iter().flatten().copied().any(|j|fungus_water_source(u,j));
+    if !damp {return 1;}
+    let substrate=ns.iter().flatten().copied().any(|j|
+        u.cells[j].species==Species::Wood ||
+        (u.cells[j].species==Species::Organic && u.temperatures[j]>0 &&
+            (u.cells[j].rb<super::soil::DECAY_DONE || nutrient(u.cells[j].ra)>0)));
+    if substrate {0}else{6}
+}
+
 // A grid unit is large. Stagger whole-unit water losses by leaf position
 // and simulation time. A window spans one reduced photosynthesis cycle,
 // then a successful vent replenishes enough energy to close it. Rotate
@@ -371,6 +384,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // moisture by itself -- a real unit has to be absorbed, so dry
             // ground cannot feed a colony for free.
             let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
+            let suitable=suitable||((1..TEMP_MIN).contains(&t)&&fungus_mild_cold_blocker(u,&ns,wt)==0);
             if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
@@ -499,6 +513,9 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
         if u.cells[i+1].ra==0 {return 2;}
         return 0;
     }
+    if c.species==Species::Fungus&&(1..TEMP_MIN).contains(&t) {
+        return fungus_mild_cold_blocker(u,&near(x,y,w,h),water(c.rb));
+    }
     if t<TEMP_MIN||t>TEMP_MAX {return 4;}
     match c.species {
         Species::Seed=>{
@@ -549,6 +566,37 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn mild_cold_fungus_readout_matches_real_activity_without_creating_resources(){
+        for (t,reserve,adjacent,adj_temp,adj_resources,decay,expected,active) in [
+            (1,1,Species::Wood,1,0,0,0,true),
+            (2,0,Species::Organic,1,pack(1,2),0,0,true),
+            (1,1,Species::Organic,1,pack(0,2),super::super::soil::DECAY_DONE,0,true),
+            (1,1,Species::Organic,1,0,super::super::soil::DECAY_DONE,6,false),
+            (2,1,Species::Organic,0,pack(1,1),0,6,false),
+            (1,1,Species::Empty,1,0,0,6,false),
+            (1,0,Species::Wood,1,0,0,1,false),
+            (0,1,Species::Wood,1,0,0,4,false),
+            (4,1,Species::Wood,4,0,0,0,true),
+            (-15,1,Species::Wood,1,0,0,4,false),
+        ] {
+            let mut u=Universe::new(5,5);
+            let i=2*5+2;let j=i+1;
+            u.cells[i]=new_cell(Species::Fungus,18,pack(reserve,0),0);
+            u.temperatures[i]=t;
+            u.cells[j]=new_cell(adjacent,adj_resources,decay,0);
+            u.temperatures[j]=adj_temp;
+            u.generation=u.generation.wrapping_add(2);
+            assert_eq!(u.spot_report(2,2)[8],expected);
+            let before=u.ecology_stats()[25..=26].to_vec();
+            let rng=u.simulation_random_state();
+            step_cell(&mut u,2,2,100);
+            assert_eq!(u.simulation_random_state()!=rng,active,"temperature {t}, expected blocker {expected}");
+            assert_eq!(u.cells[i].species==Species::Fungus,t >= -12);
+            assert_eq!(u.ecology_stats()[25..=26],before);
+        }
+    }
+
     #[test]
     fn severed_branch_returns_reserves_while_the_rooted_plant_survives(){
         let mut u=Universe::new(7,7);
