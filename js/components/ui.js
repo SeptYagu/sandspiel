@@ -15,6 +15,7 @@ import Menu from "./menu";
 import WorldMenu from "./worldMenu";
 import { worlds } from "../worlds";
 import { elementInfo } from "../element-info";
+import { filterPalette } from "../palette-search.mjs";
 import { getLanguage, saveLanguage } from "../language";
 
 window.species = Species;
@@ -41,8 +42,9 @@ const groups = [
   ["Editing","编辑",["Wind","Heat","Cool","Empty","Cloner"]],
   ["Classic","经典",["Dust","Rocket"]],
 ];
+const elementId = name => ({ Wind:-1, Heat:-2, Cool:-3 })[name] ?? Species[name];
 const ElementButton = (name, selectedElement, setElement, language, category, first) => {
-  let elementID = ({ Wind: -1, Heat: -2, Cool: -3 })[name] ?? Species[name];
+  const elementID = elementId(name);
 
   const color = "rgba("+(colors[name] || colors.Wind).join(",")+",0.25)";
   let selected = elementID == selectedElement;
@@ -115,6 +117,8 @@ class Index extends React.Component {
       inspectMode: false,
       panMode: false,
       zoom: 1,
+      paletteOpen: false,
+      paletteQuery: "",
     };
     this.spotPoint = null;
     this.spotStamp = 0;
@@ -176,6 +180,13 @@ class Index extends React.Component {
     document.getElementById("world-view").removeAttribute("data-pan");
     this.setState(state=>({panMode:false,selectedElement:id,
       inspectMode:!state.panMode&&state.inspectMode&&watchableSpot(id)}),this.reportSpot);
+  };
+
+  closePalette = () => this.setState({paletteOpen:false,paletteQuery:""},()=>this.paletteButton?.focus({preventScroll:true}));
+
+  selectPalette = id => {
+    this.chooseElement(id);
+    if(this.state.paletteOpen) this.closePalette();
   };
 
   toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
@@ -667,6 +678,7 @@ class Index extends React.Component {
         ? `#${currentSubmission.id}`
         : "";
     const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
+    const visibleGroups=this.state.paletteOpen?filterPalette(groups,elementInfo,this.state.paletteQuery):groups;
     const ecologyPanel = <EcologyMenu language={language} universe={universe} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={stepSimulation} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
@@ -756,11 +768,36 @@ class Index extends React.Component {
         <button type="button" onClick={redo}
           disabled={!this.state.redoReady} aria-label={t("Redo", "重做")}
           title={t("Redo the next edit checkpoint","恢复下一编辑检查点")} style={{fontSize:27}}>↝</button>
+        {!inlineData&&<button type="button" ref={node=>this.paletteButton=node} className="palette-search-button"
+          title={t("Search elements","搜索元素")} aria-label={t("Search elements","搜索元素")}
+          aria-expanded={this.state.paletteOpen} aria-controls={this.state.paletteOpen?"palette-search":undefined}
+          onClick={()=>this.state.paletteOpen?this.closePalette():this.setState({paletteOpen:true},()=>this.paletteInput?.focus({preventScroll:true}))}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="5.5"/><path d="m14.2 14.2 5.4 5.4"/>
+          </svg>
+        </button>}
         </div>
         {inlineData ? ecologyPanel : <>
-        <div className="element-palette">
-          {groups.map(([en,cn,names])=>names.map((name,i)=>
-            ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
+        {this.state.paletteOpen && <form className="palette-search" id="palette-search" role="search" aria-label={t("Search elements","搜索元素")}
+          onSubmit={event=>{
+            event.preventDefault();
+            const hits=visibleGroups;
+            if(this.state.paletteQuery.trim()&&hits.length===1&&hits[0][2].length===1) this.selectPalette(elementId(hits[0][2][0]));
+          }}
+          onKeyDown={event=>{
+            if(event.key==="Escape"&&!event.nativeEvent?.isComposing){event.preventDefault();event.stopPropagation();this.closePalette();}
+          }}>
+          <input type="search" ref={node=>this.paletteInput=node} maxLength={80} autoComplete="off" spellCheck={false}
+            aria-label={t("Element name or category","元素名称或分类")} aria-controls="element-palette"
+            placeholder={t("Name or category","名称或分类")} value={this.state.paletteQuery}
+            onChange={event=>this.setState({paletteQuery:event.target.value})}/>
+          <button type="button" aria-label={t("Close element search","关闭元素搜索")} onClick={this.closePalette}>×</button>
+        </form>}
+        <div className="element-palette" id="element-palette">
+          {visibleGroups.map(([en,cn,names])=>names.map((name,i)=>
+            ElementButton(name,panMode?null:selectedElement,this.selectPalette,language,t(en,cn),i===0)))}
+          {this.state.paletteOpen&&visibleGroups.length===0 &&
+            <p className="palette-empty" role="status">{t("No matching elements.","没有匹配的元素。")}</p>}
           {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
