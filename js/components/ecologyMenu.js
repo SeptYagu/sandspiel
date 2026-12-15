@@ -1,6 +1,8 @@
 import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { markWorldChanged } from "../worlds";
+import { downloadText } from "../download";
+import { makeEcologyCsv } from "../ecology-csv.mjs";
 import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
@@ -40,6 +42,10 @@ export default class EcologyMenu extends React.Component {
     const data=census(u);
     sampleEcology(u,false,data);
     this.setState({data,rows:observationHistory()});
+  };
+  exportCsv=()=>{
+    const csv=makeEcologyCsv(observationHistory());
+    if(csv)downloadText(csv,"text/csv;charset=utf-8");
   };
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
@@ -85,6 +91,7 @@ export default class EcologyMenu extends React.Component {
           </div>
           <div className="ecology-legend">{lines.map(l=><span key={l.i}><i style={{background:l.color}}/>{t(l.en,l.zh)}</span>)}</div>
           {graph(rows,t("Population trends","种群趋势"))}
+          <button type="button" className="ecology-export" disabled={!rows.length} onClick={this.exportCsv}>{t("Download data (CSV)","下载数据（CSV）")}</button>
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
         </div>
