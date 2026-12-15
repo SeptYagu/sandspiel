@@ -1,0 +1,36 @@
+name: Pressure temporal workgroup diagnostic
+on:
+  push:
+    branches: [codex/pressure-temporal-0434]
+permissions:
+  contents: read
+jobs:
+  software-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install software Vulkan and pinned Python binding
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libvulkan1 mesa-vulkan-drivers
+          python -m pip install wgpu==0.29.0
+      - name: Verify host dependency-cone oracle and software compute
+        shell: bash
+        run: |
+          set -o pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/wgpu-runtime"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          python tests/pressure-temporal/pressure_tile_oracle.py | tee "$RUNNER_TEMP/pressure-temporal.jsonl"
+          python tests/pressure-temporal/gpu-pressure-check.py | tee -a "$RUNNER_TEMP/pressure-temporal.jsonl"
+          grep -F '"checkpoints": 2808' "$RUNNER_TEMP/pressure-temporal.jsonl"
+          grep -F '"checkpoints": 130' "$RUNNER_TEMP/pressure-temporal.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pressure-temporal-${{ github.sha }}
+          path: ${{ runner.temp }}/pressure-temporal.jsonl
+          if-no-files-found: error
+          retention-days: 14
