@@ -1,0 +1,54 @@
+name: Paired whole-tick fauna load (diagnostic only)
+on:
+  push:
+    branches: [codex/nearest-whole-1634]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      REFERENCE: c2355587b3042f0d96f45bba0565714eb8eae2a4
+      ENGINE: b389bd8caf8e82043721f49d1479178c41284a2f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin both source objects and build native test executables
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$ENGINE"
+          git diff --exit-code "$ENGINE" HEAD -- crate
+          for ref in reference candidate; do
+            if [[ $ref == reference ]]; then sha=$REFERENCE; else sha=$ENGINE; fi
+            p="$RUNNER_TEMP/$ref"
+            git worktree add --detach "$p" "$sha"
+            test "$(git -C "$p" rev-parse HEAD)" = "$sha"
+            cp tests/perf/nearest-whole.rs "$p/crate/src/nearest_whole_diag.rs"
+            printf '\n#[cfg(test)]\nmod nearest_whole_diag;\n' >> "$p/crate/src/lib.rs"
+            CARGO_TARGET_DIR="$RUNNER_TEMP/$ref-target" cargo test --release --manifest-path "$p/crate/Cargo.toml" --lib --no-run --message-format=json > "$RUNNER_TEMP/$ref.compile.jsonl"
+            jq -r 'select(.reason=="compiler-artifact" and .profile.test and .executable!=null and .target.name=="sandtable")|.executable' "$RUNNER_TEMP/$ref.compile.jsonl" | tail -1 > "$RUNNER_TEMP/$ref.bin"
+            test -x "$(cat "$RUNNER_TEMP/$ref.bin")"
+          done
+      - name: Seven paired runs with alternating order
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/out"
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$REFERENCE" "$ENGINE" > "$RUNNER_TEMP/out/commits.txt"
+          rustc --version > "$RUNNER_TEMP/out/toolchain.txt"
+          for pair in {1..7}; do
+            if ((pair%2)); then order=(reference candidate); else order=(candidate reference); fi
+            for ref in "${order[@]}"; do
+              "$(cat "$RUNNER_TEMP/$ref.bin")" nearest_whole_screen --nocapture --test-threads=1 > "$RUNNER_TEMP/out/$pair-$ref.log"
+            done
+          done
+          python3 tests/perf/nearest-whole.py "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nearest-whole-${{ github.sha }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
