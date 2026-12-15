@@ -3,6 +3,7 @@ import { validateCells, validateBiology } from "./snapshot-validation";
 
 const legacyKey = "yagu-sand-canvas-v1";
 const key = (width, height) => `${legacyKey}-${width}x${height}`;
+export const guardedDraftKey = (width,height) => key(width,height) + "-guarded-v1";
 function rawDraft(keyName) {
   try { return { readable: true, raw: sessionStorage.getItem(keyName) }; }
   catch { return { readable: false, raw: null }; }
@@ -25,13 +26,15 @@ export function decodeDraft(saved, size) {
 }
 
 export function hasClassicDraft() {
-  const saved = read(key(300, 300)) || read(legacyKey);
-  return saved?.cols === 300 && saved?.rows === 300;
+  return [key(300,300), guardedDraftKey(300,300), legacyKey].some(name => {
+    const saved = read(name);
+    return saved?.cols === 300 && saved?.rows === 300;
+  });
 }
 export function installDraft(universe) {
   if (location.pathname !== "/" || location.hash) return false;
   const width = universe.width(), height = universe.height();
-  const storageKey = key(width, height);
+  let storageKey = key(width, height);
   const view = () => new Uint8Array(wasm.memory.buffer, universe.cells(), width * height * 4);
   let edited = false;
   const primary = rawDraft(storageKey);
@@ -40,9 +43,21 @@ export function installDraft(universe) {
     try { draft = decodeDraft(JSON.parse(expected), width); }
     catch (error) { protect = true; console.warn("Retained unreadable draft:", error); }
   }
-  // A size-specific draft may belong to a newer version. The older
-  // independent slot is still a valid read fallback, never permission
-  // to replace the unrecognized bytes in the primary slot.
+  // A size-specific draft may belong to a newer version. Give new
+  // fallback edits a separate slot instead of overwriting it or losing
+  // the new edits. A damaged alternate slot stays protected as well.
+  const guardedKey = guardedDraftKey(width,height);
+  const guarded = rawDraft(guardedKey);
+  if (protect || (expected === null && guarded.raw !== null)) {
+    storageKey = guardedKey;
+    expected = guarded.raw;
+    protect = !guarded.readable;
+    if (expected !== null) {
+      try { draft = decodeDraft(JSON.parse(expected), width); }
+      catch (error) { protect = true; console.warn("Retained unreadable alternate draft:", error); }
+    }
+  }
+  // The historical independent slot remains a read-only fallback.
   if (!draft && width === 300 && height === 300) {
     const legacy = rawDraft(legacyKey);
     if (legacy.raw !== null) {

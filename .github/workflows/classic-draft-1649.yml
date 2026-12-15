@@ -47,7 +47,6 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader"]});
             try {
-              await require("./tests/classic-draft-guard.cjs")(browser,"http://127.0.0.1:8080/");
               await require("./tests/world-safety.cjs")(browser,"http://127.0.0.1:8080/");
             } finally {await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1});

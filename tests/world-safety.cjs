@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 module.exports = async function checkWorldSafety(browser, url) {
   await import("./recovery-format.mjs");
+  await require("./classic-draft-guard.cjs")(browser,url);
   const page = await browser.newPage({locale:"en-US", viewport:{width:1280,height:800}});
   const ready = () => page.waitForFunction(() => window.UI?.state.worldStorage.ready && window.u?.width() === 300);
   const revision = () => page.evaluate(() => window.UI.state.worldStorage.current.revision);
