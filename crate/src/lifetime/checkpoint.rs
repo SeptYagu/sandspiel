@@ -193,7 +193,6 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
 #[test]
 #[ignore]
 fn lifetime_reference_founder_hunger() {
-    use super::super::Species::{Mite, Predator};
     // Include early exhaustion with a persistent prey population, as well
     // as depletion contrasts. Absolute world ticks include a seasonal offset.
     for (season, seed) in [
@@ -202,64 +201,81 @@ fn lifetime_reference_founder_hunger() {
         (2, 8), (2, 9), (2, 10), (2, 11),
         (3, 14),
     ] {
-        let start = season as u32 * 10 * DAY_TICKS;
-        let mut control = seasonal_basin(seed, true, start);
-        let mut observed = seasonal_basin(seed, true, start);
-        let ledger_start = ledger(&control.u);
-        let initial = State::capture(&control.u);
-        assert_eq!(digest(&bytes(&initial)), digest(&bytes(&State::capture(&observed.u))));
-        let founder = initial.trial.records.iter().enumerate().filter_map(|(id, r)|
-            (r.species == Predator && r.parent.is_none() && !r.arrival).then_some(id)
-        ).collect::<Vec<_>>();
-        assert_eq!(founder.len(), 1);
-        let founder = founder[0];
-        let mut attributed = true;
-        let mut cumulative = [0u32; 5];
-        let mut previous_meals = 0;
-        loop {
-            let t = control.u.simulation_ticks;
-            if t >= start + 20 * DAY_TICKS { break; }
-            let steps = 120.min(start + 20 * DAY_TICKS - t);
-            // Existing test-only observers do not modify the simulated world.
-            control.run(steps);
-            observed.u.habitat.measure_hunger = true;
-            observed.run(steps);
-            observed.u.habitat.measure_hunger = false;
-            let trial = observed.u.life_trial.as_ref().unwrap();
-            let record = &trial.records[founder];
-            if trial.records.iter().filter(|r| r.species == Predator).count() != 1 {
-                attributed = false;
-            }
-            assert_eq!(ledger(&observed.u), ledger_start);
-            let alive = record.finish.is_none();
-            let tick = observed.u.simulation_ticks;
-            if !alive || (tick - start) % DAY_TICKS == 0 {
-                let a = State::capture(&control.u);
-                let b = State::capture(&observed.u);
-                // Includes full cells, temperature, wind, RNG, time,
-                // resources, founder identity, births and death endpoints.
-                assert_eq!(digest(&bytes(&a)), digest(&bytes(&b)),
-                    "observer changed state at season {season} seed {seed} tick {tick}");
-                let hunger = observed.u.habitat.hunger_steps;
-                let window: Vec<_> = hunger.iter().zip(cumulative)
-                    .map(|(&after, before)| after.checked_sub(before).unwrap()).collect();
-                cumulative = hunger;
-                let state = trial.positions.iter().position(|&id| id == Some(founder))
-                    .map(|i| (observed.u.cells[i].ra, observed.u.temperatures[i]));
-                println!("FOUNDER_HUNGER {}", serde_json::json!({
-                    "season": season, "seed": seed, "elapsed": tick - start,
-                    // Hungry steps only: absent, distant, visible/unreached,
-                    // reachable under current route budget, adjacent.
-                    "categories": window, "attributedToFounder": attributed,
-                    "basinMites": observed.u.cells.iter().filter(|c| c.species == Mite).count(),
-                    "aliveEnergyTemperature": state, "finish": record.finish,
-                    "meals": &observed.u.habitat.meals[previous_meals..],
-                    "deathsWithVisibleReachablePrey": observed.u.habitat.last_routes,
-                    "cumulativePredatorWaterAndMaintenance": observed.u.habitat.water_flux[1],
-                }));
-                previous_meals = observed.u.habitat.meals.len();
-            }
-            if !alive { break; }
+        for retain_predator_water in [false, true] {
+            observe_reference_founder_arm(season, seed, retain_predator_water);
         }
+    }
+}
+
+fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water: bool) {
+    use super::super::Species::{Mite, Predator};
+    let start = season as u32 * 10 * DAY_TICKS;
+    let mut control = seasonal_basin(seed, true, start);
+    let mut observed = seasonal_basin(seed, true, start);
+    let ledger_start = ledger(&control.u);
+    let initial = State::capture(&control.u);
+    let initial_sha = digest(&bytes(&initial));
+    assert_eq!(initial_sha, digest(&bytes(&State::capture(&observed.u))));
+    // Test-only intervention: the existing mite retention stays enabled
+    // in both arms; only the predator's water release interval may change.
+    // The same water and mineral ledgers, prey, terrain, and life rules
+    // start both arms. After divergence, RNG trajectories may differ.
+    if retain_predator_water {
+        control.u.habitat.retain_water = Some([true, true]);
+        observed.u.habitat.retain_water = Some([true, true]);
+    }
+    let founder = initial.trial.records.iter().enumerate().filter_map(|(id, r)|
+        (r.species == Predator && r.parent.is_none() && !r.arrival).then_some(id)
+    ).collect::<Vec<_>>();
+    assert_eq!(founder.len(), 1);
+    let founder = founder[0];
+    let mut attributed = true;
+    let mut cumulative = [0u32; 5];
+    let mut previous_meals = 0;
+    loop {
+        let t = control.u.simulation_ticks;
+        if t >= start + 20 * DAY_TICKS { break; }
+        let steps = 120.min(start + 20 * DAY_TICKS - t);
+        // Existing test-only observers do not modify the simulated world.
+        control.run(steps);
+        observed.u.habitat.measure_hunger = true;
+        observed.run(steps);
+        observed.u.habitat.measure_hunger = false;
+        let trial = observed.u.life_trial.as_ref().unwrap();
+        let record = &trial.records[founder];
+        if trial.records.iter().filter(|r| r.species == Predator).count() != 1 {
+            attributed = false;
+        }
+        assert_eq!(ledger(&observed.u), ledger_start);
+        let alive = record.finish.is_none();
+        let tick = observed.u.simulation_ticks;
+        if !alive || (tick - start) % DAY_TICKS == 0 {
+            let a = State::capture(&control.u);
+            let b = State::capture(&observed.u);
+            // Includes full cells, temperature, wind, RNG, time,
+            // resources, founder identity, births and death endpoints.
+            assert_eq!(digest(&bytes(&a)), digest(&bytes(&b)),
+                "observer changed state at season {season} seed {seed} tick {tick}");
+            let hunger = observed.u.habitat.hunger_steps;
+            let window: Vec<_> = hunger.iter().zip(cumulative)
+                .map(|(&after, before)| after.checked_sub(before).unwrap()).collect();
+            cumulative = hunger;
+            let state = trial.positions.iter().position(|&id| id == Some(founder))
+                .map(|i| (observed.u.cells[i].ra, observed.u.temperatures[i]));
+            println!("FOUNDER_HUNGER {}", serde_json::json!({
+                "season": season, "seed": seed, "elapsed": tick - start,
+                "retainPredatorWater": retain_predator_water, "initialSha": initial_sha,
+                // Hungry steps only: absent, distant, visible/unreached,
+                // reachable under current route budget, adjacent.
+                "categories": window, "attributedToFounder": attributed,
+                "basinMites": observed.u.cells.iter().filter(|c| c.species == Mite).count(),
+                "aliveEnergyTemperature": state, "finish": record.finish,
+                "meals": &observed.u.habitat.meals[previous_meals..],
+                "deathsWithVisibleReachablePrey": observed.u.habitat.last_routes,
+                "cumulativePredatorWaterAndMaintenance": observed.u.habitat.water_flux[1],
+            }));
+            previous_meals = observed.u.habitat.meals.len();
+        }
+        if !alive { break; }
     }
 }
