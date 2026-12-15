@@ -244,6 +244,88 @@ fn phase_change(c:&mut super::Cell,t:&mut i16,air:i16,i:usize,tick:u8) {
         }
 }
 
+
+// Test-only B10 trade-off screen. Do not change the published solver or rebaseline
+// the seeded worlds until the seasonal and measured performance gates pass.
+#[cfg(test)]
+fn b10_balanced(diff:i32, div:i32, a:usize, b:usize, ticks:u32) -> i32 {
+    let q=diff/div;
+    let r=(diff%div).unsigned_abs();
+    if r==0 { return q; }
+    let d=div as u32;
+    let phase=(a.min(b) as u32).wrapping_mul(0x9e3779b1) ^
+              (a.max(b) as u32).wrapping_mul(0x85ebca6b);
+    let visit=(ticks/8)%d;
+    let cursor=(visit*r+phase%d)%d;
+    q + if cursor>=d-r { diff.signum() } else { 0 }
+}
+
+#[cfg(test)]
+mod b10_screen {
+    use super::*;
+
+    #[test]
+    fn b10_fixed_gradient_and_clock_boundaries() {
+        for d in 4..=40 {
+            for r in 1..d {
+                for phase in [0,2,4,6] {
+                    for (a,b) in [(0,1),(17,19),(124,427),(190_440,190_890)] {
+                        for start in [0u32,248,504,u32::MAX-512] {
+                            let mut extras=0;
+                            let mut last=0;
+                            for n in 0..d as u32 {
+                                let tick=start+8*n+phase;
+                                let x=b10_balanced(r,d,a,b,tick);
+                                assert_eq!(x,b10_balanced(r,d,b,a,tick));
+                                assert_eq!(x,-b10_balanced(-r,d,a,b,tick));
+                                assert_eq!(0,b10_balanced(0,d,a,b,tick));
+                                assert_eq!(3+x,b10_balanced(3*d+r,d,a,b,tick));
+                                extras+=x;
+                                // For a constant residual, even a partial window
+                                // stays within one exchange of its ideal sum.
+                                assert!((extras*d-(n as i32+1)*r).abs()<d);
+                                last=tick;
+                            }
+                            assert_eq!(extras,r,"d={d} r={r} last={last}");
+                        }
+                    }
+                }
+            }
+        }
+        let orig=(4..=252).step_by(8).map(|t| scaled(1,40,1,t)).sum::<i32>();
+        assert_eq!(orig,3,"frozen published wall fixture");
+    }
+
+    #[test]
+    fn b10_closed_two_cell_relaxation() {
+        for d in [4,6,12,16,40] {
+            for initial in [2,8,24,120,-2,-8,-24,-120] {
+                for (a,b,start) in [(0,1,4),(4,5,12),(124,426,252),(99,103,508)] {
+                    for candidate in [false,true] {
+                        let (mut left,mut right)=(20+initial,20);
+                        let mut equal_after=None;
+                        for n in 0..1200 {
+                            let now=start+n*8;
+                            let diff=left-right;
+                            let q=if candidate {b10_balanced(diff,d,a,b,now)}
+                                  else {scaled(diff,d,a ^ b,now as u8)};
+                            assert!((diff-2*q).abs()<=diff.abs());
+                            left-=q;
+                            right+=q;
+                            assert_eq!(left+right,40+initial);
+                            if left==right { equal_after=Some(n+1); break; }
+                        }
+                        if candidate { assert!(equal_after.is_some()); }
+                        if initial==24 {
+                            println!("B10_TWO,{d},{a},{b},{start},{candidate},{equal_after:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

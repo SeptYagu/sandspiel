@@ -1,0 +1,24 @@
+name: B10 thermal arithmetic preview
+on:
+  push:
+    branches: [dot-b10-thermal-1519]
+permissions:
+  contents: read
+jobs:
+  arithmetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Record exact candidate and run native thermal tests
+        run: |
+          set -o pipefail
+          mkdir evidence
+          git rev-parse HEAD > evidence/source-sha.txt
+          cargo test --manifest-path crate/Cargo.toml --lib thermal:: -- --nocapture | tee evidence/thermal.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b10-thermal-arithmetic
+          path: evidence
