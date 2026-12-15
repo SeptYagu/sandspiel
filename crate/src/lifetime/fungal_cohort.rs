@@ -254,3 +254,99 @@ fn lifetime_fungal_founder_layout() {
         }
     }
 }
+
+// Near-depth water distribution on exactly the same bed. The water summed
+// through the four soil layers is unchanged in every column. No soaking,
+// replenishing, protected cells or changes to maintenance/predation.
+#[test]
+#[ignore = "cloud-only paired equal-inventory water accessible-depth screen"]
+fn lifetime_fungal_founder_water_depth() {
+    let profiles = [("even",[5u8,5,5,5]),("upper",[6,6,4,4]),("lower",[4,4,6,6])];
+    let marks=[0,8,24,120,480,960,2400];
+    let cap=super::super::soil::CAPACITY;
+    for grazers in [false,true] {
+        let mut groups=[Cohort::default(), Cohort::default(), Cohort::default()];
+        for (season,seeds) in SEEDS.iter().enumerate() {
+            let start=season as u32 * DAYS_PER_SEASON * DAY_TICKS;
+            for &seed in seeds {
+                let base=plot(seed,start,5,grazers,true);
+                let ledger=base.u.ecology_stats()[25..=26].to_vec();
+                assert_eq!(ledger,[360,if grazers {572}else{570}]);
+                for (arm,(label,profile)) in profiles.iter().enumerate() {
+                    let mut s=plot(seed,start,5,grazers,true);
+                    assert_eq!(profile.iter().map(|&v|v as u32).sum::<u32>(),20);
+                    for x in 0..18 {
+                        for y in 7..11 {
+                            let i=s.idx(x,y);
+                            assert_eq!(s.u.cells[i].species,Species::Soil);
+                            assert!(profile[y-7]<=cap);
+                            s.u.cells[i].rb=profile[y-7];
+                        }
+                    }
+                    for (i,(c,b)) in s.u.cells.iter().zip(&base.u.cells).enumerate() {
+                        assert_eq!(c.species,b.species);
+                        assert_eq!(c.ra,b.ra);
+                        if !matches!(i%s.h,7..=10){assert_eq!(c.rb,b.rb);}
+                    }
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    assert_eq!(s.u.temperatures,base.u.temperatures);
+                    assert_eq!(s.u.life_trial,base.u.life_trial);
+                    assert_eq!(s.u.simulation_random_state(),base.u.simulation_random_state());
+                    assert_eq!(s.u.weather_checkpoint(),base.u.weather_checkpoint());
+
+                    let ids: Vec<_> = s.u.life_trial.as_ref().unwrap().records.iter().enumerate()
+                        .filter_map(|(id,r)| (r.species==Fungus&&!r.arrival&&r.parent.is_none()).then_some(id)).collect();
+                    assert_eq!(ids.len(),2);
+                    let mut lim=marks.to_vec();
+                    for q in 2..=64 {lim.push(q*DAY_TICKS/4);}
+                    let mut samples=0;
+                    for cutoff in lim {
+                        while s.u.simulation_ticks<start+cutoff {
+                            if s.u.life_trial.as_ref().unwrap().surviving_founders(Fungus)==0 {break;}
+                            s.run(STRIDE.min(start+cutoff-s.u.simulation_ticks));
+                            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                            assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                        }
+                        let t=s.u.life_trial.as_ref().unwrap();
+                        let mut layer=[0u32;4];
+                        for x in 0..18 {
+                            for y in 7..11 {
+                                let c=s.u.cells[s.idx(x,y)];
+                                if c.species==Species::Soil {layer[y-7]+=c.rb as u32;}
+                            }
+                        }
+                        let mut founders=[(0u32,0u32,0u32,0u32);2];
+                        for (i,owner) in t.positions.iter().enumerate() {
+                            let Some(k)=ids.iter().position(|id|Some(*id)==*owner) else {continue;};
+                            let c=s.u.cells[i];
+                            let w=botany::water(c.rb) as u32;
+                            founders[k].0+=1;
+                            founders[k].1+=u32::from(w>0);
+                            founders[k].2+=w;
+                            founders[k].3+=c.ra as u32;
+                        }
+                        for (k,id) in ids.iter().enumerate() {assert_eq!(founders[k].0 as usize,t.records[*id].parts[0]);}
+                        println!("FUNGUS_WATER_SAMPLE grazers={grazers} profile={label} season={season} seed={seed} cutoff={cutoff} through={} soil={layer:?} founders={founders:?}",s.u.simulation_ticks-start);
+                        samples+=1;
+                        if t.surviving_founders(Fungus)==0 {break;}
+                    }
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    let now=s.u.simulation_ticks;
+                    let mut local=Cohort::default();
+                    let endpoints:Vec<_>=ids.iter().map(|id| {
+                        let r=&t.records[*id];
+                        assert_eq!(r.birth,start);
+                        local.include(r,now);groups[arm].include(r,now);
+                        r.finish.map(|(tick,cause)|(tick-start,cause))
+                    }).collect();
+                    assert_eq!(local.count,2);
+                    println!("FUNGUS_WATER_ROW grazers={grazers} profile={label} season={season} seed={seed} n={} alive={} ticks={} through={} water={} minerals={} samples={samples} endpoints={endpoints:?}",local.count,local.alive,local.total_ticks,now-start,ledger[0],ledger[1]);
+                }
+            }
+        }
+        for (i,g) in groups.iter().enumerate(){
+            assert_eq!(g.count,40);
+            println!("FUNGUS_WATER_SUMMARY grazers={grazers} profile={} n={} alive={} ticks={} threshold=39600",profiles[i].0,g.count,g.alive,g.total_ticks);
+        }
+    }
+}
