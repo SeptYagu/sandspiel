@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod fungus;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -50,6 +51,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_relaxation: Option<(usize,std::collections::BTreeMap<usize,u64>)>,
 }
 
 impl Trial {
@@ -61,7 +64,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_relaxation:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -733,4 +736,13 @@ fn lifetime_basin_diagnostic() {
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
         }
     }
+}
+
+pub(super) fn fungus_relaxation(u:&Universe)->usize {
+    u.life_trial.as_ref().and_then(|t|t.fungus_relaxation.as_ref()).map_or(0,|w|w.0)
+}
+pub(super) fn count_relaxed_fungus_step(u:&mut Universe,i:usize){
+    let Some(t)=u.life_trial.as_mut() else {return};
+    let Some(id)=t.positions[i] else {return};
+    if let Some(w)=t.fungus_relaxation.as_mut().and_then(|v|v.1.get_mut(&id)){*w+=1;}
 }

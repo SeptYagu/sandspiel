@@ -371,6 +371,19 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // moisture by itself -- a real unit has to be absorbed, so dry
             // ground cannot feed a colony for free.
             let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
+            // Experimental modes are absent from the shipped engine.
+            #[cfg(test)]
+            let mode=super::lifetime::fungus_relaxation(u);
+            #[cfg(test)]
+            let food=mode!=0&&ns.iter().flatten().copied().any(|j|
+                u.cells[j].species==Species::Wood ||
+                (u.cells[j].species==Species::Organic && u.temperatures[j]>0 &&
+                    (u.cells[j].rb<super::soil::DECAY_DONE || nutrient(u.cells[j].ra)>0)));
+            #[cfg(test)]
+            let cool_feed=mode==1 && (1..TEMP_MIN).contains(&t) && food &&
+                (wt>0 || ns.iter().flatten().copied().any(|j|fungus_water_source(u,j)));
+            #[cfg(test)]
+            let suitable=suitable||cool_feed;
             if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
@@ -392,6 +405,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+            #[cfg(test)]
+            let rest=mode==2&&active&&!food;
+            #[cfg(test)]
+            let relaxed_cost=if rest && (phase+i)%8!=0 {0}else{cost};
+            #[cfg(test)]
+            if (cool_feed&&active)||(rest&&relaxed_cost<cost) {super::lifetime::count_relaxed_fungus_step(u,i);}
+            #[cfg(test)]
+            let cost=relaxed_cost;
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
