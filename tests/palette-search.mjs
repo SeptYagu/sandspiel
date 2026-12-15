@@ -1,0 +1,14 @@
+import a from "node:assert/strict";
+import { filterPalette } from "../js/palette-search.mjs";
+const groups=[["Life","生物",["Mite","TreeSeed","Fungus"]],["Editing","编辑",["Wind","Empty"]]];
+const names={Mite:{zh:"螨虫"},TreeSeed:{zh:"树种"},Fungus:{zh:"真菌"},Wind:{zh:"风"},Empty:{zh:"空"}};
+const match=s=>filterPalette(groups,names,s).flatMap(x=>x[2]);
+a.equal(filterPalette(groups,names,"  "),groups);
+a.deepEqual(match("ＥＲＡＳＥＲ"),["Empty"]);
+a.deepEqual(match(" tree   seed "),["TreeSeed"]);
+a.deepEqual(match("生物 螨"),["Mite"]);
+a.deepEqual(match("編輯 錯誤"),[]);
+a.deepEqual(match("editing"),["Wind","Empty"]);
+a.deepEqual(match("["),[]);
+a.deepEqual(groups[0][2],["Mite","TreeSeed","Fungus"]);
+console.log("Bilingual palette filtering preserves logical IDs and original order");
