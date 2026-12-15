@@ -5,10 +5,11 @@
 **决定采用局部重构。** 先保护世界、修正计量、建立生物追踪，再拆开输入、时间和状态更新。各项按下表跟踪，已上线的部分保留原验收条件。B01–B12 见[首轮排查](../UPGRADE-PLAN.md#bugs)，B13–B28 见[扩展记录](EVIDENCE.md)。源码路径与风险项要先复现；若假设不成立，保留反例和测试，更新结论。每行是可独立复核的工作包，可以拆成多个提交。
 
 <a id="status"></a>
-## 当前交付状态 · v0.1.231
+## 当前交付状态 · v0.1.232
 
 ### 2026-12-15 UTC 核对
 
+- **v0.1.232 经典存档回退保护**：[源码 `1921be1d28ee8623bfac8683b237a788310db131`](https://github.com/SeptYagu/sandspiel/commit/1921be1d28ee8623bfac8683b237a788310db131) 的 [Actions #232](https://github.com/SeptYagu/sandspiel/actions/runs/49600999420) 通过构建、WASM 对照及浏览器回归；`uz801-dist` 为 `9ca3fccd352acd7ed030e077af8283e2cdf94fba`。核对[公网版本](https://sandspiel.yagu1.us.ci/build-commit.txt)、入口和全部 55 个静态文件。 300／450 格共七项浏览器验收覆盖坏稿保留、独立草稿改动/刷新、IndexedDB 恢复时的安全迁移、正常单稿以及防止较新原始内容被覆盖。[详细范围](../REQUIREMENTS.md#v01232经典模式保留无法读取的原草稿)。只验收该存档路径。
 - **v0.1.231 世界切换**：源码 47ca542c1cd2968c21c502d644a3b9c6711eab74，[正式构建和回归](https://github.com/SeptYagu/sandspiel/actions/runs/49572187115) 通过，uz801-dist 为 da85e1c83840831465320846d9836899e13abec3。公网核对 55 个文件。新建、切换和刷新后保留当前标签页语言，隔离浏览器英文 300 格和中文 450 格通过双标签独立存档与语言检查。未改变输入手势或模拟，实体触屏、低端倍速与 LIFE-120 仍分别验收。
 - **v0.1.230 数据保护**：独立修订号的旧标签页关闭不再覆盖较新有效恢复日志；[正式构建和回归](https://github.com/SeptYagu/sandspiel/actions/runs/49507737802) 通过。相同修订号的独立恢复候选仍未发布。
 
