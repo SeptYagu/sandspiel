@@ -20,6 +20,12 @@ const id = () => crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(3
 const writer = id();
 let db, current, universe, stopped = false, busy = false, dirty = false, timer, saveTail = Promise.resolve();
 let changeSerial = 0, writing = false, writeStarted = 0;
+// Only the active world's rejected value is retained. A replaced journal
+// from another tab is not the same record and is handled on the next load.
+let rejectedRecovery = null;
+function isRejectedRecovery(key, raw) {
+  return rejectedRecovery?.key === key && rejectedRecovery.raw === raw;
+}
 // Never resume writes from an obsolete universe after importing over it.
 let frozen = false;
 const savedListeners = new Set();
@@ -186,36 +192,31 @@ async function migrate() {
 async function recover(meta) {
   const key = RECOVERY + meta.id;
   const raw = getLocal(key);
+  rejectedRecovery = null;
+  if (raw === null) return meta;
   const journal = parse(raw);
-  if (!journal) return meta;
-  let format;
-  try{
-    // Keep unfamiliar versions, even if this build considers the journal
-    // stale. It cannot tell whether a newer build could still recover it.
-    format=recoveryFormat(journal.format,typeof journal.heat==="string" && !!journal.heat,meta.format);
-  }catch(error){
-    console.warn("Ignored unsupported or incomplete recovery journal:",error.message);
+  let format, bytes, heat, observation;
+  try {
+    if (!journal) throw Error("Unreadable recovery journal");
+    // Validate even stale-looking journals before removing them. A damaged
+    // checkpoint is retained, not treated as a redundant copy.
+    format = recoveryFormat(journal.format, typeof journal.heat === "string" && !!journal.heat, meta.format);
+    bytes = decode(journal.cells, meta.size);
+    heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
+    validateBiology(bytes, format);
+    if (format === 5 && !validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
+    observation = format === 5 ? {ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)} : null;
+    if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
+    if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
+    if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
+  } catch (error) {
+    rejectedRecovery = { key, raw };
+    console.warn("Retained invalid world recovery journal:", error.message);
     return meta;
   }
   // A journal is valid only for the revision it captured or a subsequent save
   // by the same tab. Never overwrite a newer change from another tab.
   if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
-    let bytes, heat, observation;
-    try {
-      bytes = decode(journal.cells, meta.size);
-      heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
-      validateBiology(bytes, format);
-      if(format===5&&!validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
-      observation=format===5?{ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)}:null;
-      if(observation&&journal.random!==undefined)observation.random=validateRandomCheckpoint(journal.random);
-      if(observation&&journal.birth!==undefined)observation.birth=decodeBirth(journal.birth,meta.size);
-      if(observation&&journal.weather!==undefined)observation.weather=validateWeatherCheckpoint(journal.weather,meta.size);
-    } catch (error) {
-      // An interrupted journal is not authoritative. Keep both the last
-      // committed world and the original journal rather than replacing either.
-      console.warn("Ignored incomplete world recovery journal:", error.message);
-      return meta;
-    }
     meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, format, observation);
   }
   if (getLocal(key) === raw) removeLocal(key);
@@ -301,6 +302,7 @@ function journal() {
   const key = RECOVERY + current.id;
   try {
     const old=getLocal(key);
+    if (isRejectedRecovery(key, old)) throw Error(tr("Preserved a damaged recovery checkpoint.", "已保留损坏的恢复快照。"));
     if(old){
       const previous=parse(old);
       if(!previous)throw Error("Preserved unreadable recovery journal");
@@ -325,7 +327,7 @@ function save(force = false) {
     const observation = checkpoint();
     const key = RECOVERY + current.id;
     const oldJournal = getLocal(key);
-    const ownJournal = oldJournal && parse(oldJournal)?.writer === writer;
+    const ownJournal = oldJournal && !isRejectedRecovery(key, oldJournal) && parse(oldJournal)?.writer === writer;
     writeStarted = Date.now();
     writing = true;
     try {

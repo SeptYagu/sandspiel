@@ -157,6 +157,40 @@ module.exports = async function checkWorldSafety(browser, url) {
     await page.evaluate(()=>localStorage.removeItem("sandspiel-recovery:"+UI.state.worldStorage.current.id));
     console.log("Preserved committed format and clock with explicit and unversioned older recovery journals");
 
+    for (const mode of ["newer-truncated", "older-bad-clock", "valid-older"]) {
+      const raw = await page.evaluate(mode => {
+        const meta=UI.state.worldStorage.current,n=300;
+        const record={format:5,revision:meta.revision,writer:"known-format-test-tab",
+          at:meta.updatedAt+(mode==="newer-truncated"?1:-1),
+          cells:btoa("\0".repeat(mode==="newer-truncated"?4:n*n*4)),
+          heat:btoa("\0".repeat(n*n*2)),ticks:mode==="older-bad-clock"?-1:2301};
+        const raw=JSON.stringify(record);
+        localStorage.setItem("sandspiel-recovery:"+meta.id,raw);
+        return raw;
+      }, mode);
+      await page.reload();
+      await ready();
+      const expected={format:5,revision:unknown.revision,ticks:2302,
+        raw:mode==="valid-older"?null:raw};
+      const check = async message => {
+        const {raw,...committed}=await recoveryState();
+        assert.deepEqual(committed,{format:expected.format,revision:expected.revision,ticks:expected.ticks},message);
+        assert.ok(raw===expected.raw,message);
+      };
+      await check(mode+" altered the committed world or recovery record");
+      if(mode!=="valid-older"){
+        await page.evaluate(()=>{
+          const paused=window.paused;
+          window.paused=false;
+          try {dispatchEvent(new Event("pagehide"));}
+          finally {window.paused=paused;}
+        });
+        await check(mode+" was overwritten by pagehide");
+        await page.evaluate(()=>localStorage.removeItem("sandspiel-recovery:"+UI.state.worldStorage.current.id));
+      }
+    }
+    console.log("Preserved rejected known-format journals while removing a valid superseded journal");
+
     // Pasting into a text field or cancelling an import cannot reset the canvas.
     assert.equal(await page.evaluate(text => {
       const input=document.createElement("input");
