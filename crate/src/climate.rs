@@ -417,12 +417,19 @@ mod tests {
 
     #[test]
     fn plant_pass_light_uses_post_transition_rain_and_freezing_sky() {
-        for (temp, post, want) in [(18, Species::Water, 92),(-2,Species::Ice,0)] {
+        // A low-reserve plant does not push the droplet aside. A
+        // stronger shoot can later occupy the just-released water cell;
+        // this changes the current-grid reading but not the earlier input.
+        for (temp, energy, reserves, post, fed_light, after) in [
+            (18,10,0,Species::Water,92,92),
+            (-2,10,0,Species::Ice,0,0),
+            (18,80,36,Species::Plant,92,99),
+        ] {
             let mut u=Universe::new(1,3);
             u.seed_initial_simulation(16);
             u.cells[0]=Cell{species:Species::Cloud,ra:120,rb:19,clock:0};
             u.temperatures[0]=temp;
-            u.cells[1]=Cell{species:Species::Plant,ra:80,rb:36,clock:0};
+            u.cells[1]=Cell{species:Species::Plant,ra:energy,rb:reserves,clock:0};
             u.cells[2]=Cell{species:Species::Soil,ra:6,rb:3,clock:0};
             assert_eq!(u.light_field()[1],82);
             assert_eq!(light_at(&u,0,1),82);
@@ -431,9 +438,9 @@ mod tests {
                 if (x,y,s)==(0,1,Species::Plant){fed=Some(l);}
             });
             assert_eq!(u.cells[0].species,post);
-            assert_eq!(fed,Some(want));
-            assert_eq!(u.light_field()[1],want);
-            assert_eq!(light_at(&u,0,1),want);
+            assert_eq!(fed,Some(fed_light));
+            assert_eq!(u.light_field()[1],after);
+            assert_eq!(light_at(&u,0,1),after);
         }
     }
 
