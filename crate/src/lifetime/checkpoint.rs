@@ -30,6 +30,11 @@ struct State {
 
 impl State {
     fn capture(u:&Universe)->Self {
+        Self::capture_reference_profile(u, None)
+    }
+    // A live-only diagnostic may check a specifically named profile. It
+    // does not write checkpoints and can never use the segmented restore path.
+    fn capture_reference_profile(u:&Universe, retained_water:Option<[bool;2]>)->Self {
         let trial=u.life_trial.as_ref().unwrap();
         trial.audit(u);
         assert_eq!(u.thermal_tick,u.simulation_ticks as u8);
@@ -40,7 +45,8 @@ impl State {
             u.test_plant_day_cost_stride==1 && u.test_predator_sight==super::fauna::SIGHT);
         assert!(!trial.rest && trial.cooldown==0);
         assert!(!u.habitat.roam_grass && !u.habitat.prey_brood && !u.habitat.closed);
-        assert!(u.habitat.retain_water.is_none() && u.habitat.winter.is_none());
+        assert_eq!(u.habitat.retain_water, retained_water);
+        assert!(u.habitat.winter.is_none());
         assert!(!u.habitat.early_kill && !u.habitat.pause_pursuit && !u.habitat.measure_hunger);
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);
@@ -220,10 +226,9 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
     // in both arms; only the predator's water release interval may change.
     // The same water and mineral ledgers, prey, terrain, and life rules
     // start both arms. After divergence, RNG trajectories may differ.
-    if retain_predator_water {
-        control.u.habitat.retain_water = Some([true, true]);
-        observed.u.habitat.retain_water = Some([true, true]);
-    }
+    let retained_water = retain_predator_water.then_some([true, true]);
+    control.u.habitat.retain_water = retained_water;
+    observed.u.habitat.retain_water = retained_water;
     let founder = initial.trial.records.iter().enumerate().filter_map(|(id, r)|
         (r.species == Predator && r.parent.is_none() && !r.arrival).then_some(id)
     ).collect::<Vec<_>>();
@@ -250,8 +255,8 @@ fn observe_reference_founder_arm(season: usize, seed: u32, retain_predator_water
         let alive = record.finish.is_none();
         let tick = observed.u.simulation_ticks;
         if !alive || (tick - start) % DAY_TICKS == 0 {
-            let a = State::capture(&control.u);
-            let b = State::capture(&observed.u);
+            let a = State::capture_reference_profile(&control.u, retained_water);
+            let b = State::capture_reference_profile(&observed.u, retained_water);
             // Includes full cells, temperature, wind, RNG, time,
             // resources, founder identity, births and death endpoints.
             assert_eq!(digest(&bytes(&a)), digest(&bytes(&b)),
