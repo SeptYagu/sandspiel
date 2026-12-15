@@ -803,3 +803,11 @@ button.element-button.selected {
 .ecology-rate { font-variant-numeric:tabular-nums; }
 .ecology-rate[data-slow="true"] { color:#934600; font-weight:600; }
 .ecology-speed { font:inherit; max-width:46%; }
+
+/* Optional element search leaves the original palette and stored IDs intact. */
+.brush-controls .palette-search-button { display:grid; place-items:center; }
+.palette-search { display:flex; flex:0 0 auto; gap:4px; align-items:center; min-width:0; }
+.palette-search input { flex:1 1 0; min-width:0; padding:4px 6px; font:inherit; border:1px solid #878787; border-radius:3px; }
+.palette-search button { flex:0 0 28px; padding:0; }
+.palette-search input:focus-visible { outline:2px solid #285d91; outline-offset:-1px; }
+.palette-empty { grid-column:1/-1; margin:2px 0; font-size:0.85em; }
