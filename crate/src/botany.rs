@@ -371,6 +371,17 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // moisture by itself -- a real unit has to be absorbed, so dry
             // ground cannot feed a colony for free.
             let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
+            #[cfg(test)]
+            let mut witness=if super::lifetime::tracks_fungus_metabolism(u,i) {
+                let wood=ns.iter().flatten().any(|&j|u.cells[j].species==Species::Wood);
+                let litter=ns.iter().flatten().any(|&j|u.cells[j].species==Species::Organic
+                    &&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE);
+                let water_near=ns.iter().flatten().any(|&j|fungus_water_source(u,j));
+                // tick, incoming energy/water/temp+32768, bond access,
+                // actual uptake and energy from wood/litter, maintenance, final reserves, position.
+                Some([u.simulation_ticks,c.ra as u32,wt as u32,(t as i32+32768) as u32,
+                    u32::from(wood),u32::from(litter),u32::from(water_near),0,0,0,0,0,0,i as u32])
+            }else{None};
             if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
@@ -382,6 +393,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         _=>{u.cells[j]=super::EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     }
                     wt+=1;
+                    #[cfg(test)]
+                    if let Some(row)=witness.as_mut(){row[7]=1;}
                 }
             }
             // Active mycelium respires every step. A dry or chilled colony goes
@@ -417,7 +430,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
-                        u.temperatures[j]=t;e=(e+26).min(100);
+                        u.temperatures[j]=t;
+                        #[cfg(test)]
+                        if let Some(row)=witness.as_mut(){row[8]=(100-e).min(26) as u32;}
+                        e=(e+26).min(100);
                     }
                 }
                 // Colonising litter inherits its water and minerals, so the
@@ -451,6 +467,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+                        #[cfg(test)]
+                        if let Some(row)=witness.as_mut(){row[9]=(100-e).min(8) as u32;}
                         e=(e+8).min(100);
                     }
                 }
@@ -469,6 +487,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         u.temperatures[j]=t;
                     }
                 }
+            }
+            #[cfg(test)]
+            if let Some(mut row)=witness{
+                row[10]=maintenance as u32;row[11]=e as u32;row[12]=wt as u32;
+                super::lifetime::record_fungus_metabolism(u,i,row);
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(wt,nt);
             if e==0 {die(u,i,Outcome::Exhausted);}

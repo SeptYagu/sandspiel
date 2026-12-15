@@ -40,61 +40,47 @@ fn colony_ids(s: &Scenario) -> Vec<usize> {
     ids
 }
 
+
 #[test]
 #[ignore]
-fn paired_fungus_founder_lifetimes() {
-    let chosen = |name: &str, limit: usize| std::env::var(name).ok().map(|v| {
-        let n: usize = v.parse().expect("matrix selector must be numeric");
-        assert!(n < limit, "matrix selector out of range");
-        n
-    });
-    let chosen_habitat = chosen("LIFE_FUNGUS_HABITAT", 2);
-    let chosen_season = chosen("LIFE_FUNGUS_SEASON", 4);
-    for habitat in 0..2 {
-        if chosen_habitat.is_some() && chosen_habitat != Some(habitat) { continue; }
-        for season in 0..4 {
-            if chosen_season.is_some() && chosen_season != Some(season) { continue; }
-            let start = season as u32 * 10 * DAY_TICKS;
-            for seed in MATCHED_SEEDS {
-                let mut worlds = [
-                    trial_world(habitat, seed, start, false),
-                    trial_world(habitat, seed, start, true),
-                ];
-                assert_eq!(worlds[0].u.cells, worlds[1].u.cells);
-                assert_eq!(worlds[0].u.temperatures, worlds[1].u.temperatures);
-                assert_eq!(worlds[0].u.birth, worlds[1].u.birth);
-                assert_eq!(worlds[0].u.simulation_random_state(), worlds[1].u.simulation_random_state());
-                let all_ids = [colony_ids(&worlds[0]), colony_ids(&worlds[1])];
-                assert_eq!(all_ids[0], all_ids[1]);
-                let ledger = worlds[0].u.ecology_stats()[25..=26].to_vec();
-                assert_eq!(worlds[1].u.ecology_stats()[25..=26], ledger);
-                for (arm, s) in worlds.iter_mut().enumerate() {
-                    assert_eq!(s.u.simulation_ticks, start);
-                    for _ in 0..DAYS * 4 {
-                        s.run(SUBSTEP);
-                        s.u.life_trial.as_ref().unwrap().audit(&s.u);
-                        assert_eq!(s.u.ecology_stats()[25..=26], ledger,
-                            "fixture budget drift, habitat {habitat} season {season} seed {seed} arm {arm}");
-                    }
-                    assert_eq!(s.u.simulation_ticks, start + DAYS * DAY_TICKS);
-                    let trial = s.u.life_trial.as_ref().unwrap();
-                    for &id in &all_ids[arm] {
-                        let r = &trial.records[id];
-                        assert_eq!(r.species, Fungus);
-                        let (end, outcome) = r.finish.map_or((s.u.simulation_ticks, "censored".to_string()),
-                            |(tick, cause)| (tick, format!("{cause:?}")));
-                        println!("FUNGUS_FOUNDER {}", json!({
-                            "arm": arm, "habitat": habitat, "season": season, "seed": seed, "id": id,
-                            "ticks": end - r.birth, "censored": r.finish.is_none(), "outcome": outcome,
-                            "parts": r.parts[0]
-                        }));
-                    }
-                    let offspring = trial.records.iter().filter(|r| r.species == Fungus && r.parent.is_some()).count();
-                    let arrivals = trial.records.iter().filter(|r| r.species == Fungus && r.arrival).count();
-                    println!("FUNGUS_OTHER {}", json!({"arm":arm,"habitat":habitat,"season":season,
-                        "seed":seed,"offspring":offspring,"arrivals":arrivals}));
-                }
+fn compare_founder_metabolism_witness() {
+    let select=|name:&str, limit:usize| -> usize {
+        let n=std::env::var(name).unwrap().parse::<usize>().unwrap();assert!(n<limit);n
+    };
+    let habitat=select("LIFE_FUNGUS_HABITAT",2);
+    let season=select("LIFE_FUNGUS_SEASON",4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in MATCHED_SEEDS {
+        let mut baseline=trial_world(habitat,seed,start,true);
+        let mut traced=trial_world(habitat,seed,start,true);
+        let ids=colony_ids(&baseline);
+        assert_eq!(ids,colony_ids(&traced));
+        traced.u.life_trial.as_mut().unwrap().fungus_trace=Some(ids.iter().map(|&i|(i,Default::default())).collect());
+        let ledger=baseline.u.ecology_stats()[25..=26].to_vec();
+        for _ in 0..DAYS*4 {
+            baseline.run(SUBSTEP);traced.run(SUBSTEP);
+            let a=&baseline.u;let b=&traced.u;
+            assert_eq!(a.cells,b.cells);assert_eq!(a.temperatures,b.temperatures);assert_eq!(a.birth,b.birth);
+            assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+            assert_eq!(a.simulation_ticks,b.simulation_ticks);
+            let ta=a.life_trial.as_ref().unwrap();let tb=b.life_trial.as_ref().unwrap();
+            assert_eq!(ta.records,tb.records);assert_eq!(ta.positions,tb.positions);
+            ta.audit(a);tb.audit(b);
+            assert_eq!(a.ecology_stats()[25..=26],ledger);assert_eq!(b.ecology_stats()[25..=26],ledger);
+        }
+        let tr=traced.u.life_trial.as_ref().unwrap();
+        for id in ids {
+            let p=&tr.records[id];
+            let (end,cause)=p.finish.map_or((traced.u.simulation_ticks,"censored".to_string()),
+                |(tick,c)| (tick,format!("{c:?}")));
+            let events=&tr.fungus_trace.as_ref().unwrap()[&id];
+            assert!(events.iter().all(|r|r[0]>=start&&r[0]<=end));
+            if cause=="Exhausted" {
+                assert!(events.iter().any(|r|r[0]==end && r[11]==0),"terminal respiration witness absent");
             }
+            println!("FUNGUS_METABOLISM {}",json!({"habitat":habitat,"season":season,
+                "seed":seed,"id":id,"ticks":end-start,"parts":p.parts[0],"outcome":cause,
+                "censored":p.finish.is_none(),"start":start,"events":events}));
         }
     }
 }

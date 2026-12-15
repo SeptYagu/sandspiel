@@ -51,6 +51,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_trace: Option<std::collections::BTreeMap<usize,std::collections::VecDeque<[u32;14]>>>,
 }
 
 impl Trial {
@@ -62,7 +64,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_trace:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -734,4 +736,18 @@ fn lifetime_basin_diagnostic() {
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
         }
     }
+}
+
+
+// Test only. Selection follows registered initial colony IDs, not original coordinates.
+pub(super) fn tracks_fungus_metabolism(u:&Universe,i:usize)->bool {
+    u.life_trial.as_ref().and_then(|t|t.fungus_trace.as_ref().zip(t.positions[i]))
+        .is_some_and(|(trace,id)|trace.contains_key(&id))
+}
+pub(super) fn record_fungus_metabolism(u:&mut Universe,i:usize,sample:[u32;14]) {
+    let t=u.life_trial.as_mut().unwrap();
+    let id=t.positions[i].unwrap();
+    let rows=t.fungus_trace.as_mut().unwrap().get_mut(&id).unwrap();
+    if rows.len()==64 { rows.pop_front(); }
+    rows.push_back(sample);
 }
