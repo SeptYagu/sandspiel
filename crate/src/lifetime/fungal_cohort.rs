@@ -408,6 +408,17 @@ fn lifetime_fungal_founder_open_cover() {
                         let now=s.u.simulation_ticks;
                         let elapsed=now-start;
                         sample_count+=1;
+                        let window=matches!(elapsed,0|32|48|120|240|480|960|1440|2880);
+                        if window {
+                            for (slot,&id) in founder_ids.iter().enumerate() {
+                                let r=&tr.records[id];
+                                let (loss,_)=r.founder_fungal_losses.unwrap();
+                                let cumulative=r.parts[0] as u32+loss.iter().sum::<u32>();
+                                assert!(cumulative>=1);
+                                let growth=cumulative-1;
+                                println!("FUNGUS_WINDOW_ROW grazers={grazers} arm={label} season={season} seed={seed} founder={slot} elapsed={elapsed} living={} tissue={} gross={growth} grazed={} exhausted={} other={}",r.living(),r.parts[0],loss[0],loss[1],loss[2]);
+                            }
+                        }
                         for (i,actual) in tr.positions.iter().enumerate() {
                             let Some(id)=grazer_ids.iter().position(|g|Some(*g)==*actual) else{continue;};
                             let x=i/s.h;

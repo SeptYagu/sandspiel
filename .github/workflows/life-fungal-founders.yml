@@ -1,4 +1,4 @@
-name: LIFE-120 fungal founder tissue-loss audit
+name: LIFE-120 fungal founder fixed-window growth audit
 on:
   push:
     branches: [codex/life-fungal-founders-0334]
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Audit living-founder tissue loss during frozen paired canopy cases
+      - name: Compare tissue gains and losses at equal elapsed ticks
         shell: bash
         run: |
           set -o pipefail
@@ -19,9 +19,10 @@ jobs:
           test "$(grep -c '^FUNGUS_COVER_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 120
           test "$(grep -c '^FUNGUS_LOSS_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 240
           test "$(grep -c '^FUNGUS_COVER_SUMMARY ' "$RUNNER_TEMP/fungal-founders.txt")" = 6
+          test "$(grep -c '^FUNGUS_WINDOW_ROW .* elapsed=0 ' "$RUNNER_TEMP/fungal-founders.txt")" = 240
       - uses: actions/upload-artifact@v4
         with:
-          name: fungal-cover-loss-${{ github.sha }}
+          name: fungal-cover-fixed-window-${{ github.sha }}
           path: ${{ runner.temp }}/fungal-founders.txt
           if-no-files-found: error
           retention-days: 14

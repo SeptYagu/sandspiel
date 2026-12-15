@@ -1,0 +1,7 @@
+# Paired fixed-window tissue accounting
+
+Replay the 120 previously instrumented worlds (c5e4272fa92ed63e953932b2666350935692c092) without changing inputs, physics, counters, or the sampling cadence. Preserve exactly every world endpoint and every terminal tissue-loss row. Record each original fungus's living tissue and cumulative loss by cause at elapsed ticks 0, 32, 48, 120, 240, 480, 960, 1440, and 2880, as long as the original run sampled the world. The two founders start with one tissue unit each. Cumulative new tissue is living count plus cumulative losses minus that starting unit, with no replacement by offspring. This identity applies to the founding organism, not to distinct geographical patches.
+
+At the planned common windows, calculate paired differences in gross expansion, grazing loss, exhaustion loss, and retained tissue between the geometry arms; include extinct founders instead of selecting survivors. Where an entire world ends earlier because both original founders are dead, carry forward the recorded terminal counters and zero living tissue, not a preceding sample or a substituted survivor. Verify balance and monotone gross and loss counters. Treat each world as the independent pairing, with founder-level outcomes pooled only descriptively. A founder whose counter changes after its terminal tick invalidates the audit.
+
+This is a test-only attribution audit, not proof of a causal production fix. Don't change normal ecology or release a new public artifact.
