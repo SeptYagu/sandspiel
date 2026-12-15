@@ -1,0 +1,31 @@
+name: Sandspiel fungus early-bite attribution
+on:
+  push:
+    branches: [dot-fungal-early-232]
+permissions:
+  contents: read
+concurrency:
+  group: "fungal-early-preview-${{ github.ref }}"
+  cancel-in-progress: false
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Live engine lineage regression
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib fragments_share_a_colony_but_mature_fungi_reproduce
+      - name: Trace original and separated initial placements
+        run: |
+          set -euo pipefail
+          mkdir proof
+          git rev-parse HEAD > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib trace_early_fungal_grazing_pairs -- --ignored --nocapture | tee proof/no-expiry.log
+          python3 tests/fungal_early_report.py proof/no-expiry.log | tee proof/summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-early-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14

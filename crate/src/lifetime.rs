@@ -6,6 +6,7 @@ use super::Species::{Mite, Predator, Plant, Seed, TreeSeed, TreeRoot, TreeStem, 
 use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
+mod fungal_early;
 mod satiety;
 
 fn organism(role:Species)->Species {
@@ -153,6 +154,28 @@ impl Trial {
             }
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(super) struct FungalBite {
+    tick:u32,
+    source:usize,
+    target:usize,
+    source_id:Option<usize>,
+    target_id:Option<usize>,
+    founder:bool,
+    last_part:bool,
+}
+
+pub(super) fn trace_fungal_bite(u:&mut Universe,source:usize,target:usize) {
+    let Some(t)=&u.life_trial else {return};
+    let target_id=t.positions[target];
+    let target_record=target_id.map(|id| &t.records[id]);
+    u.habitat.fungal_bites.push(FungalBite {
+        tick:u.simulation_ticks,source,target,source_id:t.positions[source],target_id,
+        founder:target_record.is_some_and(|r|!r.arrival&&r.parent.is_none()),
+        last_part:target_record.is_some_and(|r|r.parts[0]==1),
+    });
 }
 
 pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
@@ -514,6 +537,8 @@ pub(super) struct Habitat {
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
+    pub trace_fungal_bite:bool,
+    pub fungal_bites:Vec<FungalBite>,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,
     pub closed:bool,

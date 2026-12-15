@@ -97,7 +97,12 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     }
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
-    if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
+    {
+        if b.species==Species::Fungus&&u.habitat.trace_fungal_bite {
+            super::lifetime::trace_fungal_bite(u,i,j);
+        }
+        if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
+    }
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
