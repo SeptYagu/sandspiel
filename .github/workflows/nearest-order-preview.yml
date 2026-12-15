@@ -1,0 +1,29 @@
+name: Paired exact nearest-search microbenchmark (no deploy)
+on:
+  push:
+    branches: [codex/nearest-order-1604]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify equivalent tie behaviors and alternate timing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib radial_nearest_matches_all_tie_modes_and_boundaries
+          cargo test --release --manifest-path crate/Cargo.toml --lib profile_radial_nearest_in_active_grids -- --ignored --nocapture | tee evidence/log.txt
+          grep '^NEAREST ' evidence/log.txt | cut -d' ' -f2- > evidence/nearest.jsonl
+          test "$(wc -l < evidence/nearest.jsonl)" -eq 288
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          rm evidence/log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nearest-order-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error

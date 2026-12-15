@@ -864,3 +864,140 @@ mod tests {
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
 }
+
+// No-deploy experiment: preserve nearest's minimum Manhattan distance and
+// original x-then-y tie break, but inspect close positions first.
+#[cfg(test)]
+mod nearest_order_preview {
+    use super::*;
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    const fn offsets<const N:usize>(radius:i32)->[(i32,i32);N] {
+        let mut out=[(0,0);N];
+        let mut n=0;
+        let mut d=1;
+        while d<=radius {
+            let mut dx=-d;
+            while dx<=d {
+                let span=d-dx.abs();
+                out[n]=(dx,-span); n+=1;
+                if span>0 {out[n]=(dx,span); n+=1;}
+                dx+=1;
+            }
+            d+=1;
+        }
+        assert!(n==N);
+        out
+    }
+    const R4:[(i32,i32);40]=offsets(4);
+    const R7:[(i32,i32);112]=offsets(7);
+    const R9:[(i32,i32);180]=offsets(9);
+
+    #[inline]
+    fn ordered(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
+        let list:&[(i32,i32)]=if s!=Species::Predator||threat {&R4} else {
+            match sight(u) {7=>&R7,9=>&R9,_=>return nearest(u,x,y,s,threat)}
+        };
+        for &(dx,dy) in list {
+            let t=species(u,x+dx,y+dy);
+            let found=if threat {t==Species::Predator||hazard(t)} else {food(s,t)};
+            if found {return Some((x+dx,y+dy));}
+        }
+        None
+    }
+
+    fn noise(mut v:u32)->u32 {
+        v^=v>>16;v=v.wrapping_mul(0x7feb352d);v^=v>>15;v=v.wrapping_mul(0x846ca68b);v^(v>>16)
+    }
+    fn fill(u:&mut Universe,seed:u32,spacing:u32) {
+        for (i,c) in u.cells.iter_mut().enumerate() {
+            let q=noise((i as u32)^seed);
+            c.species=if spacing>0&&q%spacing==0 {
+                match (q>>20)%8 {
+                    0..=3=>Species::Mite,4=>Species::Predator,
+                    5=>Species::Plant,6=>Species::Fungus,_=>Species::Fire,
+                }
+            } else {Species::Empty};
+        }
+    }
+
+    #[test]
+    fn radial_nearest_matches_all_tie_modes_and_boundaries() {
+        for size in [7,29,40] {
+            let mut u=Universe::new(size,size);
+            for spacing in [0,2,11,97] {
+                for seed in [1,83,531,64000] {
+                    fill(&mut u,seed,spacing);
+                    for range in [4,7,9,11] {
+                        u.test_predator_sight=range;
+                        for x in 0..size {for y in 0..size {
+                            for (s,threat) in [(Species::Mite,false),(Species::Mite,true),(Species::Predator,false),(Species::Predator,true)] {
+                                assert_eq!(ordered(&u,x,y,s,threat),nearest(&u,x,y,s,threat),
+                                    "size {size}, ({x},{y}) spacing {spacing} seed {seed} range {range}");
+                            }
+                        }}
+                    }
+                }
+            }
+        }
+        let mut u=Universe::new(19,19);
+        u.test_predator_sight=9;
+        for (a,b) in [(7,11),(7,7),(11,7),(11,11)] {
+            let index=u.get_index(a,b);
+            u.cells[index].species=Species::Mite;
+        }
+        assert_eq!(ordered(&u,9,9,Species::Predator,false),Some((7,7)));
+    }
+
+    type Find=fn(&Universe,i32,i32,Species,bool)->Option<(i32,i32)>;
+    fn timed(f:Find,u:&Universe,points:&[(i32,i32)],s:Species,threat:bool)->(u128,i64) {
+        let start=Instant::now();
+        let mut result=0i64;
+        for &(x,y) in points {
+            let r=black_box(f(black_box(u),x,y,s,threat));
+            result+=r.map_or(-1,|(a,b)| (a as i64)*1000+b as i64);
+        }
+        (start.elapsed().as_nanos(),result)
+    }
+
+    #[test]
+    #[ignore]
+    fn profile_radial_nearest_in_active_grids() {
+        for size in [300,450] {
+            let mut u=Universe::new(size,size);
+            let points:Vec<_>=(0..60000u32).map(|n|{
+                let q=noise(n+901);
+                ((q%(size as u32)) as i32,((q>>13)%(size as u32)) as i32)
+            }).collect();
+            for (label,spacing) in [("none",0),("scarce",251),("mixed",29),("dense",7)] {
+                fill(&mut u,4161,spacing);
+                for (mode,s,threat,r) in [
+                    ("predator9",Species::Predator,false,9),
+                    ("predator7",Species::Predator,false,7),
+                    ("mite-food",Species::Mite,false,9),
+                    ("mite-threat",Species::Mite,true,9)
+                ] {
+                    u.test_predator_sight=r;
+                    let a=timed(nearest,&u,&points,s,threat);
+                    let b=timed(ordered,&u,&points,s,threat);
+                    assert_eq!(a.1,b.1);
+                    for i in 0..9 {
+                        let (a,b)=if i%2==0 {
+                            let a=timed(nearest,&u,&points,s,threat);
+                            let b=timed(ordered,&u,&points,s,threat);
+                            (a,b)
+                        } else {
+                            let b=timed(ordered,&u,&points,s,threat);
+                            let a=timed(nearest,&u,&points,s,threat);
+                            (a,b)
+                        };
+                        assert_eq!(a.1,b.1);
+                        println!("NEAREST {}",serde_json::json!({"size":size,"scenario":label,
+                            "mode":mode,"pair":i,"oldNs":a.0 as u64,"newNs":b.0 as u64,"digest":a.1}));
+                    }
+                }
+            }
+        }
+    }
+}
