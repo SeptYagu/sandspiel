@@ -42,6 +42,6 @@ for h in range(2):
         return 'right-censored lower bound unresolved' if cs[off] else 'below at least one gate'
     print(json.dumps(dict(baseline_sha=baseline_sha,habitat=h,season=s,days=[t/(24*9600) for t in ts],censored=cs,
         outcomes=[dict(Counter(r['outcome'] for r in a)) for a in arms],limits=[status(0,1),status(2,3)],
-        contrasts=[compare(arms[a],arms[a%2]) for a in range(2,6)],
+        contrasts=[compare(arms[a],arms[a%2]) for a in range(2,len(arms))],
         exposed=[sum(r['exposure']>0 for r in a) for a in arms[2:]],
         relaxed_steps=[sum(r['exposure'] for r in a) for a in arms[2:]]),sort_keys=True))
