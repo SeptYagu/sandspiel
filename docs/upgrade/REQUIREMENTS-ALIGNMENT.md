@@ -1,6 +1,6 @@
 # Sandspiel · 需求对齐与当前验收（2026-12-15）
  
-本页只汇总当前交付差距，以 [REQUIREMENTS](../REQUIREMENTS.md)、[UPGRADE-PLAN](../UPGRADE-PLAN.md) 和各专项验收条款为准。不修改既定验收门槛，也不把诊断或本页文档提交当作游戏交付。当前公网为 v0.1.233，源码 [aa9988fd](https://github.com/SeptYagu/sandspiel/commit/aa9988fd38bcea4e7f78990810aa9002fce94424)，[正式构建](https://github.com/SeptYagu/sandspiel/actions/runs/49631310873)，`uz801-dist` 为 `e0fc1c1fedb3bda12bcda0aec29b16092b531367`。
+本页只汇总当前交付差距，以 [REQUIREMENTS](../REQUIREMENTS.md)、[UPGRADE-PLAN](../UPGRADE-PLAN.md) 和各专项验收条款为准。不修改既定验收门槛，也不把诊断或本页文档提交当作游戏交付。当前公网为 v0.1.234，源码 [18de03d](https://github.com/SeptYagu/sandspiel/commit/18de03d5d0b592c508240a6c1ebe810be5e3b72c)，[正式构建](https://github.com/SeptYagu/sandspiel/actions/runs/49664888945)，`uz801-dist` 为 `361763fddd6183c402827d5220846bb2427766ca`。
  
 | 原清单 | 已有证据 | 不得提前签收的下一步 |
 |---|---|---|
@@ -11,9 +11,10 @@
 | ECO-00E/F/H/J、ECO-06、自然定殖 | 五条自然定殖路径已上线；已有取食、出生和物质回流基础。 | 按可玩性重校准现存物种的维持、取食、育幼与可达性。分别验证存量、实际进食、跨代繁殖和资源回流，不把一次出生或短程出现当作长期共存。 |
 | ECO-07、WORLD-02、ECO-01–05、EVO-01 | 已有地形、气候与部分物种规则。 | 食物网扩充和初始群落按物种验收；跨季演替、地貌反馈、灾后恢复和可遗传选择分别验证。尚未完成这批要求。 |
  
-## 最新诊断（未发布）
+## 最新证据（区分上线与只读诊断）
 
-- [宽松生存门槛](data/fungus-relaxed-v233.md)：低温放宽改善冬季落叶床，待独立种子复验；断粮减负有季节回退，不作为通用修改。LIFE-120 不通过。
+- [宽松生存门槛](data/fungus-relaxed-v233.md)：断粮减负有季节回退，不作为通用修改。近冰点真菌玩法已独立复验并上线 v234；LIFE-120 不通过。
+- [v234 真菌末端食源](data/fungus-corner-v234.md)：133 个符合条件的耗竭初代终点仅 19 个有开放贴角食源，全部另有远处底物。先验证普通场景的补给时序，不把放宽斜角当作通用修复。
 - [风压位级稳定区域筛查](data/pressure-convergence-v233.md)：活动风场稳定整块不可用作主要提速方向，未修改压力策略。
 
 ## 生态回到游戏目标
