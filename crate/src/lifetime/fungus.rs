@@ -124,7 +124,7 @@ fn cold_fungus_gate_keeps_game_constraints() {
         s.u.generation=s.u.generation.wrapping_add(2);
         Trial::start(&mut s.u,false);
         let id=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();
-        s.u.life_trial.as_mut().unwrap().fungus_relaxation=Some((1,[(id,0)].into_iter().collect()));
+        s.u.life_trial.as_mut().unwrap().fungus_relaxation=Some((1,[(id,0_u64)].iter().copied().collect()));
         let before=s.u.ecology_stats()[25..=26].to_vec();
         botany::step_cell(&mut s.u,2,2,0);
         assert_eq!(s.u.life_trial.as_ref().unwrap().fungus_relaxation.as_ref().unwrap().1[&id],expected_exposure,
