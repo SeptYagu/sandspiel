@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod detritus_diet;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -514,6 +515,11 @@ pub(super) struct Habitat {
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
+    pub detritus_observe:bool,
+    pub detritus_bites:[u32;3], // Mite mouthfuls: fungi, leaf/grass, other.
+    pub detritus_logs:u32,
+    pub detritus_clamped:u32,
+    pub detritus_wait_for_room:bool,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,
     pub closed:bool,

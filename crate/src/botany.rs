@@ -410,12 +410,20 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // route by which its minerals can re-enter the soil. The
                 // colony gains usable energy from the breakdown; the four
                 // mineral units stay in the litter, so nothing is duplicated.
-                if u.rng.gen_range(0..8)==0 {
+                let digest_roll=u.rng.gen_range(0..8)==0;
+                #[cfg(test)]
+                let digest_roll=digest_roll&&(!u.habitat.detritus_wait_for_room||e<=74);
+                if digest_roll {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Wood) {
                         // The unit of water the colony spent ends up in the
                         // fresh litter, so the water budget stays closed and
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
+                        #[cfg(test)]
+                        if u.habitat.detritus_observe {
+                            u.habitat.detritus_logs+=1;
+                            u.habitat.detritus_clamped+=u32::from(e.saturating_add(26).saturating_sub(100));
+                        }
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e=(e+26).min(100);
                     }
