@@ -350,3 +350,96 @@ fn lifetime_fungal_founder_water_depth() {
         }
     }
 }
+
+// A canopy above an open corridor, not a mite-proof enclosure. Ground,
+// fungus, timber and grazers start exactly where they would in the wet
+// frozen comparator. Only eight wall cells are moved between cover arms.
+#[test]
+#[ignore = "cloud-only comparison of open cover within otherwise identical habitats"]
+fn lifetime_fungal_founder_open_cover() {
+    let cohort_x=[4usize,12];
+    for grazers in [false,true] {
+        let mut groups=[Cohort::default(),Cohort::default(),Cohort::default()];
+        for (season,seeds) in SEEDS.iter().enumerate() {
+            let start=season as u32 * DAYS_PER_SEASON * DAY_TICKS;
+            for &seed in seeds {
+                let base=plot(seed,start,5,grazers,true);
+                let ledger=base.u.ecology_stats()[25..=26].to_vec();
+                for (arm,label) in ["bare","above","beside"].iter().enumerate() {
+                    let mut s=plot(seed,start,5,grazers,true);
+                    if arm>0 {
+                        for x in cohort_x {
+                            let left=if arm==1{x-1}else{x+2};
+                            for i in left..left+4 {
+                                let u=s.idx(i,4);
+                                assert_eq!(s.u.cells[u].species,Species::Empty);
+                                s.set(i,4,Species::Wall);
+                            }
+                        }
+                    }
+                    assert_eq!(s.count(Species::Wall),if arm==0{18}else{26});
+                    for x in cohort_x {
+                        // One passable approach from the west, via y=5, is
+                        // present at setup in both arms. Actual movement is
+                        // independently observed; geometry alone is not proof.
+                        for i in x-2..=x {
+                            assert!(matches!(s.u.cells[s.idx(i,5)].species,Species::Empty|Species::Mite));
+                        }
+                    }
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    assert_eq!(s.u.life_trial,base.u.life_trial);
+                    assert_eq!(s.u.simulation_random_state(),base.u.simulation_random_state());
+                    assert_eq!(s.u.weather_checkpoint(),base.u.weather_checkpoint());
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let founded=|r:&super::Individual| !r.arrival&&r.parent.is_none();
+                    let founder_ids:Vec<_>=tr.records.iter().enumerate().filter_map(|(i,r)|(r.species==Fungus&&founded(r)).then_some(i)).collect();
+                    let grazer_ids:Vec<_>=tr.records.iter().enumerate().filter_map(|(i,r)|(r.species==Species::Mite&&founded(r)).then_some(i)).collect();
+                    assert_eq!(founder_ids.len(),2);
+                    assert_eq!(grazer_ids.len(),if grazers{2}else{0});
+                    let mut seen=[[false;2];2];
+                    let mut entry=[[None;2];2];
+                    let mut together=0;
+                    let mut sample_count=0;
+                    loop {
+                        let tr=s.u.life_trial.as_ref().unwrap();
+                        let now=s.u.simulation_ticks;
+                        let elapsed=now-start;
+                        sample_count+=1;
+                        for (i,actual) in tr.positions.iter().enumerate() {
+                            let Some(id)=grazer_ids.iter().position(|g|Some(*g)==*actual) else{continue;};
+                            let x=i/s.h;
+                            let y=i%s.h;
+                            if !(5..=7).contains(&y){continue;}
+                            for (k,&x0) in cohort_x.iter().enumerate() {
+                                if x.abs_diff(x0)<=1 {
+                                    if !seen[id][k]{seen[id][k]=true;entry[id][k]=Some(elapsed);}
+                                }
+                            }
+                        }
+                        // Record coexistence separately from chronology of deaths.
+                        if tr.surviving_founders(Fungus)>0&&grazer_ids.iter().any(|i|tr.records[*i].finish.is_none()){together+=1;}
+                        if elapsed>=16*DAY_TICKS||tr.surviving_founders(Fungus)==0 {break;}
+                        let stride=if elapsed<960 {8}else{120};
+                        s.run(stride.min(16*DAY_TICKS-elapsed));
+                        s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    }
+                    let now=s.u.simulation_ticks;
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let mut local=Cohort::default();
+                    let endpoints:Vec<_>=founder_ids.iter().map(|id| {
+                        let r=&tr.records[*id];
+                        assert_eq!(r.birth,start);
+                        local.include(r,now);groups[arm].include(r,now);
+                        r.finish.map(|(tick,cause)|(tick-start,cause))
+                    }).collect();
+                    println!("FUNGUS_COVER_ROW grazers={grazers} arm={label} season={season} seed={seed} n={} alive={} ticks={} through={} water={} minerals={} samples={sample_count} coexist_samples={together} entries={entry:?} endpoints={endpoints:?}",local.count,local.alive,local.total_ticks,now-start,ledger[0],ledger[1]);
+                }
+            }
+        }
+        for (j,g) in groups.iter().enumerate() {
+            assert_eq!(g.count,40);
+            println!("FUNGUS_COVER_SUMMARY grazers={grazers} arm={} n={} alive={} ticks={} threshold=39600",["bare","above","beside"][j],g.count,g.alive,g.total_ticks);
+        }
+    }
+}
