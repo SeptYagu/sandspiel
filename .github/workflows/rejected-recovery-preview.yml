@@ -37,8 +37,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
           "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
           python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/preview-http.log" 2>&1 &
-          trap 'kill $! 2>/dev/null || true' EXIT
-          for i in {1..20}; do if curl -fsS http://127.0.0.1:8080/build-commit.txt; then break; fi; sleep 1; done
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8080/build-commit.txt | grep -Fx "$GITHUB_SHA"
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS'
           const {chromium}=require("playwright");
           (async()=>{
