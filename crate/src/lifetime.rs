@@ -18,6 +18,8 @@ fn organism(role:Species)->Species {
 struct Individual {
     #[serde(default,skip_serializing_if="Option::is_none")]
     founder_fungal_losses: Option<([u32;3],[Option<u32>;3])>,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    founder_fungal_origin: Option<(Option<usize>,Option<(u32,Outcome)>,Option<u32>)>,
     endpoint: Option<(usize,Cell,i16)>,
     species: Species,
     parent: Option<usize>,
@@ -33,7 +35,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {founder_fungal_losses:None,endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {founder_fungal_losses:None,founder_fungal_origin:None,endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -102,6 +104,15 @@ impl Trial {
 
     pub fn transfer(&mut self, src: usize, dst: usize, swap: bool) {
         assert!(swap || self.positions[dst].is_none(), "unrecorded organism overwrite");
+        if src!=dst {
+            let a=self.positions[src];let b=self.positions[dst];
+            for id in [a,b.filter(|value|Some(*value)!=a)].iter().flatten().copied() {
+                if let Some((pos,_,_))=&mut self.records[id].founder_fungal_origin {
+                    if *pos==Some(src){*pos=Some(dst);}
+                    else if *pos==Some(dst){*pos=Some(src);}
+                }
+            }
+        }
         self.positions.swap(src, dst);
     }
 
@@ -111,6 +122,12 @@ impl Trial {
         let record=&mut self.records[id];
         assert_eq!(record.species,organism(role));
         if role==Fungus {
+            if let Some((pos,removed,_))=&mut record.founder_fungal_origin {
+                if *pos==Some(i) {
+                    assert!(removed.is_none());*pos=None;
+                    *removed=Some((tick-record.birth,outcome));
+                }
+            }
             if let Some((losses,first))=&mut record.founder_fungal_losses {
                 let k=match outcome {Outcome::Eaten=>0,Outcome::Exhausted=>1,_=>2};
                 losses[k]+=1;
@@ -174,7 +191,20 @@ pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
 pub(super) fn grow(u:&mut Universe,i:usize,j:usize,role:Species,independent:bool) {
     if let Some(t)=&mut u.life_trial {
         if independent {t.offspring(i,j,role,u.simulation_ticks);}
-        else {t.attach(t.positions[i].expect("missing tissue parent"),j,role);}
+        else {
+            let id=t.positions[i].expect("missing tissue parent");
+            let record=&mut t.records[id];
+            if role==Fungus {
+                if let Some((origin,removed,first_growth))=&mut record.founder_fungal_origin {
+                    if first_growth.is_none() {
+                        assert_eq!(*origin,Some(i));
+                        assert!(removed.is_none());
+                        *first_growth=Some(u.simulation_ticks-record.birth);
+                    }
+                }
+            }
+            t.attach(id,j,role);
+        }
     }
 }
 

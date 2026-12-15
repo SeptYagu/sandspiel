@@ -1,4 +1,4 @@
-name: LIFE-120 fungal founder fixed-window growth audit
+name: LIFE-120 fungal founder original cell audit
 on:
   push:
     branches: [codex/life-fungal-founders-0334]
@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Compare tissue gains and losses at equal elapsed ticks
+      - name: Track original cell removal and first linked expansion
         shell: bash
         run: |
           set -o pipefail
@@ -20,9 +20,10 @@ jobs:
           test "$(grep -c '^FUNGUS_LOSS_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 240
           test "$(grep -c '^FUNGUS_COVER_SUMMARY ' "$RUNNER_TEMP/fungal-founders.txt")" = 6
           test "$(grep -c '^FUNGUS_WINDOW_ROW .* elapsed=0 ' "$RUNNER_TEMP/fungal-founders.txt")" = 240
+          test "$(grep -c '^FUNGUS_ORIGIN_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 240
       - uses: actions/upload-artifact@v4
         with:
-          name: fungal-cover-fixed-window-${{ github.sha }}
+          name: fungal-cover-original-cell-${{ github.sha }}
           path: ${{ runner.temp }}/fungal-founders.txt
           if-no-files-found: error
           retention-days: 14

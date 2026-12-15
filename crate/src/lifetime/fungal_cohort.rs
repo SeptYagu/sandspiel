@@ -397,7 +397,11 @@ fn lifetime_fungal_founder_open_cover() {
                     assert_eq!(founder_ids.len(),2);
                     assert_eq!(grazer_ids.len(),if grazers{2}else{0});
                     for &id in &founder_ids{
-                        s.u.life_trial.as_mut().unwrap().records[id].founder_fungal_losses=Some(([0;3],[None;3]));
+                        let tr=s.u.life_trial.as_mut().unwrap();
+                        let origin=tr.positions.iter().position(|p|*p==Some(id)).unwrap();
+                        assert_eq!(tr.records[id].parts,[1,0,0]);
+                        tr.records[id].founder_fungal_losses=Some(([0;3],[None;3]));
+                        tr.records[id].founder_fungal_origin=Some((Some(origin),None,None));
                     }
                     let mut seen=[[false;2];2];
                     let mut entry=[[None;2];2];
@@ -450,6 +454,11 @@ fn lifetime_fungal_founder_open_cover() {
                     for (slot, &id) in founder_ids.iter().enumerate(){
                         let r=&tr.records[id];
                         let (counts,first)=r.founder_fungal_losses.unwrap();
+                        let (origin,removed,grown)=r.founder_fungal_origin.unwrap();
+                        assert_eq!(origin.is_some(),removed.is_none());
+                        assert!(grown.zip(removed).map_or(true, |(g,(loss,_))|g<=loss));
+                        assert!(r.finish.map_or(true,|(tick,_)|removed.unwrap().0<=tick-start));
+                        println!("FUNGUS_ORIGIN_ROW grazers={grazers} arm={label} season={season} seed={seed} founder={slot} removed={removed:?} grown={grown:?} death={:?}",r.finish.map(|(t,cause)|(t-start,cause)));
                         for (i,&n) in counts.iter().enumerate(){assert_eq!(n==0,first[i].is_none());}
                         if let Some((t,reason))=r.finish {
                             let k=match reason{super::Outcome::Eaten=>0,super::Outcome::Exhausted=>1,_=>2};
