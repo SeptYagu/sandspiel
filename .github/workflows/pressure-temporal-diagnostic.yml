@@ -1,7 +1,7 @@
-name: Pressure temporal workgroup diagnostic
+name: Pressure interior workgroup diagnostic
 on:
   push:
-    branches: [codex/pressure-temporal-0434]
+    branches: [codex/pressure-interior-0849]
 permissions:
   contents: read
 jobs:

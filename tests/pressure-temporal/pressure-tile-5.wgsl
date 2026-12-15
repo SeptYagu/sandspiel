@@ -29,8 +29,15 @@ fn local_half(pos: vec2<i32>, old_p0: bool) -> f32 {
   return unpack2x16float(word)[u32(pos.x) & 1u];
 }
 
-fn compute_lane(old_p0: bool, pos: vec2<i32>, origin: vec2<i32>, k: i32, dv: f32) -> f32 {
+fn compute_lane(old_p0: bool, pos: vec2<i32>, origin: vec2<i32>, k: i32, dv: f32, interior: bool) -> f32 {
   if (pos.x < k || pos.x >= i32(WIDTH)-k || pos.y < k || pos.y >= i32(HEIGHT)-k) { return 0.0; }
+  if (interior) {
+    let l = local_half(pos+vec2<i32>(-1,0),old_p0);
+    let r = local_half(pos+vec2<i32>(1,0),old_p0);
+    let b = local_half(pos+vec2<i32>(0,-1),old_p0);
+    let t = local_half(pos+vec2<i32>(0,1),old_p0);
+    return ((((l+r)+b)+t)-dv)*0.25;
+  }
   let limit = vec2<i32>(i32(grid.width)-1, i32(grid.height)-1);
   let low = vec2<i32>(0);
   let physical = clamp(origin + pos, low, limit);
@@ -46,6 +53,18 @@ fn solve(@builtin(local_invocation_index) tid: u32, @builtin(workgroup_id) group
   let start = vec2<i32>(group.xy * CORE);
   let origin = start - vec2<i32>(HALO_X, HALO_Y);
   let limit = vec2<i32>(i32(grid.width)-1, i32(grid.height)-1);
+  let interior = all(origin >= vec2<i32>(0)) &&
+      all(origin+vec2<i32>(i32(WIDTH)-1,i32(HEIGHT)-1) <= limit);
+  if (interior) {
+    // The halo origin is even in X. Full interior words can be copied
+    // without reading the same packed pair twice or converting precision.
+    let base = u32(origin.y)*grid.words + u32(origin.x)/2u;
+    for (var i=tid; i<N; i+=64u) {
+      let j=base+(i/WORDS)*grid.words+i%WORDS;
+      p0[i]=srcPressure[j];
+      div[i]=srcDivergence[j];
+    }
+  } else {
   for (var i=tid; i<N; i+=64u) {
     let q=vec2<i32>(i32((i%WORDS)*2u),i32(i/WORDS));
     let a=vec2<u32>(clamp(origin+q,vec2<i32>(0),limit));
@@ -57,6 +76,7 @@ fn solve(@builtin(local_invocation_index) tid: u32, @builtin(workgroup_id) group
     p0[i]=pack2x16float(vec2<f32>(unpack2x16float(srcPressure[ia])[xa],unpack2x16float(srcPressure[ib])[xb]));
     div[i]=pack2x16float(vec2<f32>(unpack2x16float(srcDivergence[ia])[xa],unpack2x16float(srcDivergence[ib])[xb]));
   }
+  }
   workgroupBarrier();
   for (var k=1u; k<=STEP_COUNT; k+=1u) {
     let old_p0=(k&1u)==1u;
@@ -64,8 +84,8 @@ fn solve(@builtin(local_invocation_index) tid: u32, @builtin(workgroup_id) group
       let pos=vec2<i32>(i32((i%WORDS)*2u),i32(i/WORDS));
       let dv=unpack2x16float(div[i]);
       let output=pack2x16float(vec2<f32>(
-        compute_lane(old_p0,pos,origin,i32(k),dv.x),
-        compute_lane(old_p0,pos+vec2<i32>(1,0),origin,i32(k),dv.y)));
+        compute_lane(old_p0,pos,origin,i32(k),dv.x,interior),
+        compute_lane(old_p0,pos+vec2<i32>(1,0),origin,i32(k),dv.y,interior)));
       if(old_p0) { p1[i]=output; }
       else { p0[i]=output; }
     }
