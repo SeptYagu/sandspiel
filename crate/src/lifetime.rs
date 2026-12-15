@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod fungal_cohort;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
