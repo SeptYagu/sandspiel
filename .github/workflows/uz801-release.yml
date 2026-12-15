@@ -718,6 +718,9 @@ jobs:
               if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
               await require('./tests/world-safety.cjs')(browser, url);
+              await require('./tests/recovery-peer.cjs')(browser, url);
+              await require('./tests/recovery-fork.cjs')(browser, url);
+              await require('./tests/recovery-fork-damaged.cjs')(browser, url);
               await require('./tests/edit-redo.cjs')(browser, url);
               await require('./tests/cloud-and-probe.cjs')(browser, url);
               await require('./tests/navigation.cjs')(browser, url);
