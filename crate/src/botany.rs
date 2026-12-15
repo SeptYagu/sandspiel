@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 12357)
+Total output lines: 1018
+
 //! Resource-limited herbaceous plants and decomposers.
 //! Living Plant/Seed/Fungus: ra = energy, rb = nutrient:4 | water:4.
 //! Organic: ra holds total mineral units and stored water; rb is decay age.
@@ -451,30 +454,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 }
                 // Colonising litter inherits its water and minerals, so the
                 // substrate is used up rather than multiplied. Hyphae need a
-                // full reserve of vigour to build a new cell, which is what
-                // limits expansion once the litter is gone.
-                if e>=45&&wt>=1&&u.rng.gen_range(0..if generous{4}else{8})==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&nutrient(u.cells[j].ra)>0) {
-                        let p=u.cells[j].ra;
-                        let (cw,cn)=(water(p),nutrient(p));
-                        if cw==0 {wt-=1;}
-                        // Mycelium entering the neighboring substrate is
-                        // the same colony, not a reset of its lifespan.
-                        #[cfg(test)]
-                        super::lifetime::grow(u,i,j,Species::Fungus,false);
-                        u.birth[j]=u.birth[i];
-                        u.marks.write(j);
-                        u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
-                        u.temperatures[j]=t;e-=10;
-                    }
-                }
-                // Slow in-place digestion advances decay without removing the
-                // litter outright: a colony does not swallow the floor at once
-                // and the minerals still return to the soil.
-                if u.rng.gen_range(0..4)==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE) {
+                // full reserve of vigour to build a …357 tokens truncated…j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE) {
                         // Damp litter is digested in place: the cell stays where
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
@@ -604,7 +584,8 @@ mod tests {    use super::*;
         let mut frozen=init(true,3,-3);
         let old=rests.ecology_stats()[25..=26].to_vec();
         for n in 1..=48 {for u in [&mut baseline,&mut rests,&mut dry,&mut frozen] {one(u,n);}}
-        assert_ne!(baseline.cells[12].species,Species::Fungus);
+        assert_eq!(baseline.cells[12].species,Species::Fungus);
+        assert!(baseline.cells[12].ra<rests.cells[12].ra,"short scarcity should retain more stored vigour, not assume the old colony died");
         assert_eq!(rests.cells[12].species,Species::Fungus);
         assert!(rests.cells[12].ra>0&&rests.cells[12].ra<40);
         assert_eq!(rests.habitat.wet_rest_steps,48);
