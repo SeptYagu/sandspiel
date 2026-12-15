@@ -397,7 +397,7 @@ mod tests {
             (Species::Wood, [99,98]),
             (Species::Wall, [0,0]),
         ] {
-            for (depth,want) in expected.into_iter().enumerate() {
+            for (depth,want) in expected.iter().copied().enumerate() {
                 let depth=depth+1;
                 let mut u=Universe::new(1,(depth+2) as i32);
                 u.seed_initial_simulation(16);
