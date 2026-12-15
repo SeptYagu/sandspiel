@@ -1,0 +1,31 @@
+name: Postmeal reference diagnostics (no deploy)
+on:
+  push:
+    branches: [codex/postmeal-access-1034]
+permissions:
+  contents: read
+concurrency:
+  group: postmeal-access-1034
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify observer-only paired reference habitats
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_postmeal_static_access -- --ignored --nocapture | tee "$RUNNER_TEMP/reference.log"
+          grep '^POSTMEAL_ACCESS ' "$RUNNER_TEMP/reference.log" > "$RUNNER_TEMP/founder-hunger.jsonl"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/founder-hunger-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postmeal-access-evidence
+          path: |
+            ${{ runner.temp }}/founder-hunger.jsonl
+            ${{ runner.temp }}/founder-hunger-source.txt
+          if-no-files-found: error
+          retention-days: 14

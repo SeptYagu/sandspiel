@@ -187,3 +187,56 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+#[test]
+#[ignore]
+fn lifetime_postmeal_static_access() {
+    use super::super::Species::Predator;
+    for (season,seed,meal,death) in [(1,7,10560,24288),(2,9,3000,25056)] {
+        let start=season*10*DAY_TICKS;
+        let mut control=seasonal_basin(seed,true,start);
+        let mut observed=seasonal_basin(seed,true,start);
+        let first=State::capture(&observed.u);
+        let indices:Vec<_>=first.trial.records.iter().enumerate().filter_map(|(n,r)|
+            (r.species==Predator&&r.parent.is_none()&&!r.arrival).then_some(n)).collect();
+        assert_eq!(indices.len(),1);
+        let id=indices[0];
+        let resources=ledger(&observed.u);
+        let mut refractory_checked=false;
+        assert_eq!(digest(&bytes(&first)),digest(&bytes(&State::capture(&control.u))));
+        for elapsed in 1..=death {
+            control.run(1);
+            observed.u.habitat.measure_hunger=true;
+            observed.run(1);
+            observed.u.habitat.measure_hunger=false;
+            assert_eq!(observed.u.simulation_ticks,start+elapsed);
+            let trial=observed.u.life_trial.as_ref().unwrap();
+            let loc=trial.positions.iter().position(|p|*p==Some(id));
+            if elapsed>=meal && elapsed<death {
+                let i=loc.expect("founder missing before baseline endpoint");
+                let hungry=observed.u.cells[i].ra<=58;
+                let label=if elapsed==meal{Some("after-first-meal")}
+                    else if !refractory_checked&&hungry{refractory_checked=true;Some("first-below-meal-threshold")}
+                    else if elapsed==death-1{Some("before-exhaustion")}
+                    else{None};
+                if let Some(label)=label {
+                    let a=State::capture(&control.u);
+                    let b=State::capture(&observed.u);
+                    assert_eq!(digest(&bytes(&a)),digest(&bytes(&b)));
+                    assert_eq!(ledger(&observed.u),resources);
+                    println!("POSTMEAL_ACCESS {}",serde_json::json!({"seed":seed,"season":season,
+                        "label":label,"elapsed":elapsed,
+                        "access":super::super::fauna::postmeal_access(&observed.u,i)}));
+                }
+            }
+        }
+        let a=State::capture(&control.u);
+        let b=State::capture(&observed.u);
+        assert_eq!(digest(&bytes(&a)),digest(&bytes(&b)));
+        assert_eq!(ledger(&observed.u),resources);
+        assert_eq!(b.trial.records[id].finish,Some((start+death,super::Outcome::Exhausted)));
+        assert_eq!(observed.u.habitat.meals.len(),1);
+        assert_eq!(observed.u.habitat.meals[0].0,start+meal);
+        assert!(refractory_checked);
+    }
+}

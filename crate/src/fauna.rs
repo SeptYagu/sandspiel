@@ -864,3 +864,43 @@ mod tests {
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
 }
+
+// Frozen-map diagnostic only. Use the movement edges of the actual search,
+// but remove sight and iteration caps to measure reachability separately.
+#[cfg(test)]
+pub(super) fn postmeal_access(u:&Universe,i:usize)->serde_json::Value {
+    use std::collections::VecDeque;
+    assert_eq!(u.cells[i].species,Species::Predator);
+    let xy=|j:usize| ((j as i32)/u.height,(j as i32)%u.height);
+    let (x,y)=xy(i);
+    let dist=|j:usize|{let(a,b)=xy(j);(a-x).abs()+(b-y).abs()};
+    let mut queue=VecDeque::from([(i,0u32)]);
+    let mut visited=vec![false;u.cells.len()];
+    let mut contacts=vec![None;u.cells.len()];
+    visited[i]=true;
+    while let Some((at,step))=queue.pop_front(){
+        let (cx,cy)=xy(at);
+        let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
+        for &(dx,dy) in &ADJ {
+            let (a,b)=(cx+dx,cy+dy);
+            let Some(j)=index(u,a,b) else {continue};
+            // Adjacency presents food before gravity, as in the real update.
+            if u.cells[j].species==Species::Mite && contacts[j].is_none() {
+                contacts[j]=Some(step);
+            }
+            if visited[j] || (falling&&(dx!=0||dy!=1)) ||
+               (dy<0&&!support(u,a,b)&&!support(u,cx,cy)) {continue;}
+            let pass=safe(u,a,b)||(parts_grass(u)&&u.cells[j].species==Species::Plant&&comfortable(u,a,b,j));
+            if pass {visited[j]=true;queue.push_back((j,step+1));}
+        }
+    }
+    let prey:Vec<_>=u.cells.iter().enumerate().filter_map(|(j,c)|
+        (c.species==Species::Mite).then_some((xy(j),dist(j),contacts[j]))).collect();
+    let near=prey.iter().map(|r|r.1).min();
+    let visible=nearest(u,x,y,Species::Predator,false).is_some();
+    let route=ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite)
+        ||(visible&&(0..8).any(|order|hunt_step(u,x,y,order).is_some()));
+    serde_json::json!({"xy":[x,y],"energy":u.cells[i].ra,"water":water(u.cells[i].rb),
+        "temperature":u.temperatures[i],"nearestDistance":near,"visible":visible,"boundedRoute":route,
+        "globalContactSteps":prey.iter().filter_map(|r|r.2).min(),"prey":prey})
+}
