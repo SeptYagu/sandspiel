@@ -1,0 +1,47 @@
+name: Optional observation water ledger preview (no deploy)
+on:
+  push:
+    branches: [codex/water-ledger-1149]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Native ledger and engine reference
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path crate/Cargo.toml --lib water_ledger -- --nocapture
+          cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture | tee native.txt
+      - name: Build exact candidate and compare native and actual WASM
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+          node tests/engine-replay.cjs dist/*.module.wasm native.txt
+          node tests/water-ledger.cjs dist/*.module.wasm | tee water-ledger.txt
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: water-ledger-evidence-${{ github.sha }}
+          path: |
+            water-ledger.txt
+            source.txt
+          if-no-files-found: error
