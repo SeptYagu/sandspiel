@@ -39,7 +39,7 @@ export default class WorldMenu extends React.Component {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
     const { name, size, busy, error, environment, seed } = this.state;    const current = storage.current;
-    const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
+    const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠"),forest:t("Forest","林地")};
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
