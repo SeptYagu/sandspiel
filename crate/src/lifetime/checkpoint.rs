@@ -187,3 +187,56 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+// Cloud-only screening of currently shipping predator routes. Search budget
+// is the only parameter changed; no acceptance or performance inference.
+#[test]
+#[ignore]
+fn lifetime_founder_route_budget() {
+    use super::super::Species::{Mite, Predator};
+    let seeds=[(0,16),(0,73),(0,191),(1,3),(1,4),(1,6),(2,8),(2,9),(2,10),(2,11),(3,14)];
+    let default_budget=super::fauna::SEARCH_LIMIT;
+    assert_eq!(default_budget,48);
+    for (season,seed) in seeds {
+        let start=season as u32*10*DAY_TICKS;
+        let original=seasonal_basin(seed,true,start);
+        let start_digest=digest(&bytes(&State::capture(&original.u)));
+        let resources=ledger(&original.u);
+        for budget in [default_budget,72,0] {
+            let mut w=seasonal_basin(seed,true,start);
+            assert_eq!(digest(&bytes(&State::capture(&w.u))),start_digest);
+            w.u.habitat.budget=budget;
+            let trial=w.u.life_trial.as_ref().unwrap();
+            let ids:Vec<_>=trial.records.iter().enumerate().filter_map(|(id,r)|
+                (r.species==Predator&&!r.arrival&&r.parent.is_none()).then_some(id)).collect();
+            assert_eq!(ids.len(),1);
+            let founder=ids[0];
+            loop {
+                let t=w.u.simulation_ticks;
+                if t>=start+20*DAY_TICKS{break;}
+                let stride=120.min(start+20*DAY_TICKS-t);
+                w.u.habitat.measure_hunger=true;
+                w.run(stride);
+                w.u.habitat.measure_hunger=false;
+                assert_eq!(ledger(&w.u),resources);
+                let trial=w.u.life_trial.as_ref().unwrap();
+                trial.audit(&w.u);
+                if trial.records[founder].finish.is_some(){break;}
+            }
+            let trial=w.u.life_trial.as_ref().unwrap();
+            let r=&trial.records[founder];
+            let observed=w.u.simulation_ticks-start;
+            let founder_only=trial.records.iter().filter(|p|p.species==Predator).count()==1;
+            println!("FOUNDER_ROUTE_BUDGET {}",serde_json::json!({
+                "season":season,"seed":seed,"budget":budget,"initialSha":start_digest,
+                "observed":observed,"finish":r.finish,
+                "founderOnly":founder_only,
+                "meals":w.u.habitat.meals.len(),"routed":w.u.habitat.routed,
+                "parted":w.u.habitat.parted,"hunger":w.u.habitat.hunger_steps,
+                "prey":w.u.cells.iter().filter(|c|c.species==Mite).count(),
+                "resource":resources,
+                "target":lifecycle::design_mean_ticks(Predator)*6/5
+            }));
+        }
+    }
+}

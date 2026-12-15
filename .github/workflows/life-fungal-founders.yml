@@ -1,27 +1,24 @@
-name: LIFE-120 fungal founder equal-resource litter corridor intervention
+name: LIFE-120 founder route-budget screen
 on:
   push:
     branches: [codex/life-fungal-founders-0334]
 permissions:
   contents: read
 jobs:
-  screened-habitats:
+  paired-route:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Compare unchanged-roof control against linked and offset litter
+      - name: Compare the current 48-node limit, 72-node cap, and complete local search
         shell: bash
         run: |
           set -o pipefail
-          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_fungal_founder_litter_corridors -- --ignored --nocapture | tee "$RUNNER_TEMP/fungal-founders.txt"
-          test "$(grep -c '^FUNGUS_LITTER_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 120
-          test "$(grep -c '^FUNGUS_LITTER_SUMMARY ' "$RUNNER_TEMP/fungal-founders.txt")" = 6
-          test "$(grep -c '^FUNGUS_LITTER_EARLY ' "$RUNNER_TEMP/fungal-founders.txt")" = 120
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_founder_route_budget -- --ignored --nocapture | tee "$RUNNER_TEMP/route-budget.txt"
+          test "$(grep -c '^FOUNDER_ROUTE_BUDGET ' "$RUNNER_TEMP/route-budget.txt")" = 33
       - uses: actions/upload-artifact@v4
         with:
-          name: fungal-litter-corridor-${{ github.sha }}
-          path: ${{ runner.temp }}/fungal-founders.txt
+          name: founder-route-budget-${{ github.sha }}
+          path: ${{ runner.temp }}/route-budget.txt
           if-no-files-found: error
-          retention-days: 14
