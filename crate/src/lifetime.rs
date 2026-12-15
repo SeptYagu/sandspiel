@@ -16,6 +16,8 @@ fn organism(role:Species)->Species {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[derive(Serialize,Deserialize)]
 struct Individual {
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    founder_fungal_losses: Option<([u32;3],[Option<u32>;3])>,
     endpoint: Option<(usize,Cell,i16)>,
     species: Species,
     parent: Option<usize>,
@@ -31,7 +33,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {founder_fungal_losses:None,endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -108,6 +110,13 @@ impl Trial {
         let id=self.positions[i].take().expect("tissue removal without identity");
         let record=&mut self.records[id];
         assert_eq!(record.species,organism(role));
+        if role==Fungus {
+            if let Some((losses,first))=&mut record.founder_fungal_losses {
+                let k=match outcome {Outcome::Eaten=>0,Outcome::Exhausted=>1,_=>2};
+                losses[k]+=1;
+                if first[k].is_none(){first[k]=Some(tick-record.birth);}
+            }
+        }
         for (value,delta) in record.parts.iter_mut().zip(counts(role)) {
             *value=value.checked_sub(delta).expect("removed organ twice");
         }

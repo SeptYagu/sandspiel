@@ -396,6 +396,9 @@ fn lifetime_fungal_founder_open_cover() {
                     let grazer_ids:Vec<_>=tr.records.iter().enumerate().filter_map(|(i,r)|(r.species==Species::Mite&&founded(r)).then_some(i)).collect();
                     assert_eq!(founder_ids.len(),2);
                     assert_eq!(grazer_ids.len(),if grazers{2}else{0});
+                    for &id in &founder_ids{
+                        s.u.life_trial.as_mut().unwrap().records[id].founder_fungal_losses=Some(([0;3],[None;3]));
+                    }
                     let mut seen=[[false;2];2];
                     let mut entry=[[None;2];2];
                     let mut together=0;
@@ -433,6 +436,16 @@ fn lifetime_fungal_founder_open_cover() {
                         local.include(r,now);groups[arm].include(r,now);
                         r.finish.map(|(tick,cause)|(tick-start,cause))
                     }).collect();
+                    for (slot, &id) in founder_ids.iter().enumerate(){
+                        let r=&tr.records[id];
+                        let (counts,first)=r.founder_fungal_losses.unwrap();
+                        for (i,&n) in counts.iter().enumerate(){assert_eq!(n==0,first[i].is_none());}
+                        if let Some((t,reason))=r.finish {
+                            let k=match reason{super::Outcome::Eaten=>0,super::Outcome::Exhausted=>1,_=>2};
+                            assert!(counts[k]>0 && first[k].unwrap()<=t-start);
+                        }
+                        println!("FUNGUS_LOSS_ROW grazers={grazers} arm={label} season={season} seed={seed} founder={slot} through={} loss={counts:?} first={first:?}",now-start);
+                    }
                     println!("FUNGUS_COVER_ROW grazers={grazers} arm={label} season={season} seed={seed} n={} alive={} ticks={} through={} water={} minerals={} samples={sample_count} coexist_samples={together} entries={entry:?} endpoints={endpoints:?}",local.count,local.alive,local.total_ticks,now-start,ledger[0],ledger[1]);
                 }
             }
