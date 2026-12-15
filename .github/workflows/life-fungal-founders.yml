@@ -1,4 +1,4 @@
-name: LIFE-120 fungal founder diagnostic
+name: LIFE-120 fungal founder continuation
 on:
   push:
     branches: [codex/life-fungal-founders-0334]
@@ -11,16 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Audit bounded paired founder scenarios
+      - name: Audit original founder cohort through day 40
         shell: bash
         run: |
           set -o pipefail
-          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_fungal_founder_habitats -- --ignored --nocapture | tee "$RUNNER_TEMP/fungal-founders.txt"
-          test "$(grep -c '^FUNGUS_FOUNDER_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 120
-          test "$(grep -c '^FUNGUS_FOUNDER_SUMMARY ' "$RUNNER_TEMP/fungal-founders.txt")" = 6
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_fungal_founder_tail -- --ignored --nocapture | tee "$RUNNER_TEMP/fungal-founders.txt"
+          test "$(grep -c '^FUNGUS_TAIL_ROW ' "$RUNNER_TEMP/fungal-founders.txt")" = 100
+          test "$(grep -c '^FUNGUS_TAIL_CUTOFF ' "$RUNNER_TEMP/fungal-founders.txt")" = 20
+          test "$(grep -c '^FUNGUS_TAIL_SUMMARY ' "$RUNNER_TEMP/fungal-founders.txt")" = 5
       - uses: actions/upload-artifact@v4
         with:
-          name: fungal-founders-${{ github.sha }}
+          name: fungal-tail-${{ github.sha }}
           path: ${{ runner.temp }}/fungal-founders.txt
           if-no-files-found: error
           retention-days: 14
