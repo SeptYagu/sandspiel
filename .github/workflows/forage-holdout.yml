@@ -1,0 +1,32 @@
+name: Preregistered four-season forage holdout (no deploy)
+on:
+  push:
+    branches: [codex/forage-holdout-1334]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify material, old founder control and 40-day holdout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib forage_fixture_only_reorders_equal_inventory
+          cargo test --release --manifest-path crate/Cargo.toml --lib forage_known_reference_lineage_check
+          cargo test --release --manifest-path crate/Cargo.toml --lib forage_holdout_year_screen -- --ignored --nocapture | tee "$RUNNER_TEMP/reference.log"
+          grep '^HABITAT_SCREEN ' "$RUNNER_TEMP/reference.log" > "$RUNNER_TEMP/habitat.jsonl"
+          python3 tests/forage-holdout-summary.py "$RUNNER_TEMP/habitat.jsonl" | tee "$RUNNER_TEMP/habitat-summary.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/habitat-source.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preregistered-forage-holdout-evidence
+          path: |
+            ${{ runner.temp }}/habitat.jsonl
+            ${{ runner.temp }}/habitat-summary.txt
+            ${{ runner.temp }}/habitat-source.txt
+          if-no-files-found: error
+          retention-days: 14
