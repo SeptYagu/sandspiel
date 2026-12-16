@@ -1,0 +1,63 @@
+name: Test matched mixed basin food and water arrangement (no deploy)
+on:
+  push:
+    branches: [dot-basin-food-water-layout-2319]
+permissions:
+  contents: read
+jobs:
+  season-expiry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check exact stock, initial contact, and unchanged animals
+        if: matrix.season == 0 && matrix.off == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_food_water_layout_preserves_stock_and_initial_contact
+      - name: Run matched conditions for 18 game days
+        env:
+          LIFE_BASIN_SEASON: ${{ matrix.season }}
+          LIFE_BASIN_OFF: ${{ matrix.off }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_basin_matched_food_and_water_layout -- --ignored --nocapture | tee proof/worlds.log
+          test "$(grep -c '^BASIN_LAYOUT ' proof/worlds.log)" -eq 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basin-layout-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: season-expiry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: basin-layout-*-${{ github.sha }}
+          path: inputs/
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/worlds.log > worlds.log
+          python3 tests/basin-layout-report.py worlds.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basin-layout-aggregate-${{ github.sha }}
+          path: |
+            worlds.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14
