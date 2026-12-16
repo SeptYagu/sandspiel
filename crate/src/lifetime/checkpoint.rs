@@ -696,7 +696,7 @@ fn reachable_move_wood(w:&mut Scenario,initial:&[usize;4])->Vec<&'static str> {
 
 #[test]
 #[ignore]
-fn lifetest_basin_fungus_winter_thermal_cross() {
+fn lifetest_basin_fungus_winter_local_litter() {
     use super::super::Species::{Fungus,Mite,Predator};
     use serde_json::json;
     let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
@@ -708,7 +708,7 @@ fn lifetest_basin_fungus_winter_thermal_cross() {
         let initial=digest(&bytes(&State::capture(&baseline.u)));
         let ledger0=ledger(&baseline.u);
         for arm in [0u8,2,4,6] {
-            let gate=arm&4!=0;
+            let cold_litter=arm&4!=0;
             let arm=arm&3;
             let mut w=layout_fixture(seed,off,start,3);
             assert_eq!(digest(&bytes(&State::capture(&w.u))),initial);
@@ -733,7 +733,7 @@ fn lifetest_basin_fungus_winter_thermal_cross() {
             // Switch the test-only damp and supported cold-activity gate after
             // the common half-day and logged transfer. No change to food range,
             // maintenance schedule, baseline startup, or normal end-of-life.
-            if gate {w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=1;}
+            w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=if cold_litter {5}else{1};
             advance(&mut w,start+DAY_TICKS,&ledger0);
             let one=checkpoint(&w);
             for d in 1..=LAYOUT_DAYS {
@@ -753,7 +753,7 @@ fn lifetest_basin_fungus_winter_thermal_cross() {
             let fungi:Vec<_>=fungal_ids.iter().copied().map(|i|sample(i)).collect();
             let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
             assert_eq!(animals.len(),5);
-            println!("BASIN_WINTER_THERMAL {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,"gate":gate,
+            println!("BASIN_WINTER_LITTER {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,"gate":cold_litter,
                 "initial":initial,"half":half,"one":one,"pre_transfer":pre_transfer,"transfer":transfer,"fungi":fungi,"animals":animals,"coexist":coexist,
                 "days":obs.days,"first_last_feed":obs.first_last_feed,
                 "contact":obs.contact,

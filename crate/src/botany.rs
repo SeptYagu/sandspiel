@@ -529,8 +529,16 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Slow in-place digestion advances decay without removing the
                 // litter outright: a colony does not swallow the floor at once
                 // and the minerals still return to the soil.
+                // Test-only: allow the same local litter already present at a
+                // qualifying cold colony, down to the same mild-cold floor.
+                let can_digest_temperature=|local_temp| {
+                    if local_temp>0{return true;}
+                    #[cfg(test)]
+                    if arm&4!=0 && relaxed && local_temp>=-8 {return true;}
+                    false
+                };
                 let near_litter=|u:&Universe|ns.iter().flatten().copied().find(|&j|
-                    u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE);
+                    u.cells[j].species==Species::Organic&&can_digest_temperature(u.temperatures[j])&&u.cells[j].rb<super::soil::DECAY_DONE);
                 #[cfg(test)]
                 let local=near_litter(u);
                 #[cfg(test)]
