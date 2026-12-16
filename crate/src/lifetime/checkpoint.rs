@@ -996,10 +996,46 @@ fn lifetest_early_stock_sham_preflight() {
                     let nearby_exchange=|both:bool|eligible_earth.iter().any(|&j|
                         donors[1].iter().any(|&d|dist(j,d)<=8&&earth_water(j,d)&&(!both||earth_nutrients(j,d))));
                     let unscreened=eligible_earth.iter().any(|&j|loose[1].iter().any(|&d|dist(j,d)<=8));
+                    // Geometry only: no feeding, growth, movement or water edits.
+                    // Four-neighbour graph; same-owner live tissue is zero cost,
+                    // existing traversable Soil costs one, and all else is blocked.
+                    let mut reaches=[[None::<u8>;2];2];
+                    for wet_only in [true,false] {
+                        let mut queue=std::collections::VecDeque::from([(i,0u8)]);
+                        let mut seen=std::collections::BTreeMap::from([(i,0u8)]);
+                        let outcome=&mut reaches[(!wet_only) as usize];
+                        while let Some((a,cost))=queue.pop_front() {
+                            if seen[&a]<cost {continue;}
+                            for j in soil_contact(a,width,height).iter().flatten().copied().filter(|&j|interior(j)) {
+                                let sp=u.cells[j].species;
+                                if sp==Wood || (sp==Organic&&food_t(j)&&u.cells[j].rb<super::super::soil::DECAY_DONE) {
+                                    let slot=&mut outcome[(sp==Organic) as usize];
+                                    if slot.map_or(true,|x|cost<x) {*slot=Some(cost);}
+                                }
+                                let same=sp==Fungus&&life.positions[j]==Some(id);
+                                let next=if same {cost} else if cost<2&&sp==Soil&&unclaimed(j)&&
+                                    (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[j])&&
+                                    (!wet_only||u.cells[j].rb>0) {cost+1} else {continue;};
+                                if seen.get(&j).map_or(false,|&prev|prev<=next) {continue;}
+                                seen.insert(j,next);
+                                if same {queue.push_front((j,next));} else {queue.push_back((j,next));}
+                            }
+                        }
+                    }
+                    let mut nearby_wood_masks=[0usize;8];
+                    for w in loose[0].iter().copied().filter(|&j|dist(i,j)<=9) {
+                        let mut mask=0;
+                        for j in soil_contact(w,width,height).iter().flatten().copied() {
+                            if let Some(owner)=life.positions[j] {
+                                mask|=if u.cells[j].species==Fungus {if owner==id {1} else {2}} else {4};
+                            }
+                        }
+                        nearby_wood_masks[mask]+=1;
+                    }
                     bottlenecks.push(json!({"fragment":i,"air":count(|s|s==Empty),
                         "solidInert":count(|s|matches!(s,Stone|Wall)),"soil":count(|s|s==Soil),
                         "spentLitter":neighbors.iter().filter(|&&j|u.cells[j].species==Organic&&u.cells[j].rb>=super::super::soil::DECAY_DONE).count(),
-                        "temperature":u.temperatures[i],"energy":u.cells[i].ra,"legalSlot":fixed_slots,
+                        "temperature":u.temperatures[i],"energy":u.cells[i].ra,"legalSlot":fixed_slots,"trace":reaches,"woodMasks":nearby_wood_masks,
                         "earthEligible":eligible_earth.len(),"earthDry":eligible_earth.iter().filter(|&&j|u.cells[j].rb==0).count(),
                         "earthWithSpare":earth_spare,"earthWithAny":unscreened,
                         "earthSameWater":nearby_exchange(false),"earthSameWaterAndMineral":nearby_exchange(true),

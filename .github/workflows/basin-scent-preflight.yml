@@ -1,9 +1,9 @@
-name: Finite food placement bottleneck decomposition (no deploy)
+name: In-place substrate contact geometry (no deploy)
 on:
   push:
-    branches: [dot/basin-stock-bottleneck-1004]
+    branches: [dot/basin-in-place-contact-1019]
 concurrency:
-  group: basin-stock-bottleneck-1004
+  group: basin-in-place-contact-1019
   cancel-in-progress: true
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_contact_observer_only_counts_same_cell_distinct_ticks
           cargo test --release --manifest-path crate/Cargo.toml --lib sandbox_cool_reserve_keeps_half_of_each_existing_base_cadence
           cargo test --release --manifest-path crate/Cargo.toml --lib guided_scent_respects_search_limits_and_solids
-      - name: Separate remaining stock, adjacent ground and safe supply
+      - name: Trace only existing cells in matched worlds
         env:
           LIFE_FLUX_SEASON: ${{ matrix.season }}
           LIFE_FLUX_OFF: ${{ matrix.off }}
@@ -39,7 +39,7 @@ jobs:
           test "$(grep -c '^EARLY_STOCK_PREFLIGHT ' proof/founders.log)" -eq 30
       - uses: actions/upload-artifact@v4
         with:
-          name: founder-stock-bottleneck-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          name: founder-in-place-contact-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
           path: proof/
           if-no-files-found: error
           retention-days: 14
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: founder-stock-bottleneck-*-${{ github.sha }}
+          pattern: founder-in-place-contact-*-${{ github.sha }}
           path: inputs/
       - name: Verify unchanged controls, realized exposure and founder outcomes
         run: |
@@ -58,11 +58,11 @@ jobs:
           test "$(find inputs -name source.txt | wc -l)" -eq 8
           for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
           cat inputs/*/founders.log > founders.log
-          python3 tests/basin-stock-bottleneck.py founders.log | tee summary.jsonl
+          python3 tests/basin-in-place-contact.py founders.log | tee summary.jsonl
           printf '%s\n' "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: founder-stock-bottleneck-aggregate-${{ github.sha }}
+          name: founder-in-place-contact-aggregate-${{ github.sha }}
           path: |
             founders.log
             summary.jsonl
