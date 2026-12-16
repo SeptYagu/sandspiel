@@ -912,7 +912,7 @@ fn lifetest_basin_predator_follow() {
 #[test]
 #[ignore]
 fn lifetest_early_stock_sham_preflight() {
-    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Organic,Steam,Stone,Wall,Water,Wood};
+    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Organic,Steam,Soil,Stone,Wall,Water,Wood};
     use serde_json::json;
     let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
     let off=match env::var("LIFE_FLUX_OFF").unwrap().as_str(){"0"=>false,"1"=>true,_=>panic!("expiry arm")};
@@ -950,6 +950,10 @@ fn lifetest_early_stock_sham_preflight() {
                 if !interior(j)||!isolated(j)||u.cells[j].species!=kind{return false;}
                 kind==Wood||u.cells[j].rb<super::super::soil::DECAY_DONE
             }).collect::<Vec<_>>());
+            let loose=materials.map(|kind|(0..u.cells.len()).filter(|&j|
+                interior(j)&&u.cells[j].species==kind&&(kind==Wood||u.cells[j].rb<super::super::soil::DECAY_DONE)
+            ).collect::<Vec<_>>());
+            let stocks=[loose[0].len(),loose[1].len(),donors[0].len(),donors[1].len()];
             let restore_ids=if quarter==8 {Vec::new()} else {ids.iter().map(|&id|{
                 let r=&life.records[id];
                 assert!(r.species==Fungus&&r.parent.is_none()&&!r.arrival);
@@ -961,6 +965,7 @@ fn lifetest_early_stock_sham_preflight() {
                 let mut near=[0u32;2];
                 let mut paired=[0u32;2];
                 let mut example=[None;2];
+                let mut bottlenecks=Vec::new();
                 for &i in &fragments {
                     let [suitable,reserve,water,_,_]=food_water_flags(u,i);
                     let relaxed=(!suitable)&&(-8..super::botany::TEMP_MIN).contains(&u.temperatures[i])&&
@@ -976,6 +981,29 @@ fn lifetest_early_stock_sham_preflight() {
                     needy+=1;
                     let allowed=|to:usize| valid_slot(to)&&soil_contact(to,width,height).iter().flatten().copied()
                         .all(|j|unclaimed(j)||life.positions[j]==Some(id));
+                    // Record these independently. A position is not a donor,
+                    // and a nearby living-neighbour donor is not independent stock.
+                    let neighbors=ns.iter().flatten().copied().filter(|&j|interior(j)).collect::<Vec<_>>();
+                    let count=|pick:fn(super::super::Species)->bool|neighbors.iter().filter(|&&j|pick(u.cells[j].species)).count();
+                    let eligible_earth=neighbors.iter().copied().filter(|&j|
+                        u.cells[j].species==Soil&&food_t(j)&&unclaimed(j)).collect::<Vec<_>>();
+                    let fixed_slots=neighbors.iter().copied().filter(|&j|allowed(j)).count();
+                    let dist_any=loose.each_ref().map(|xs|xs.iter().copied().map(|j|dist(i,j)).min());
+                    let dist_spare=donors.each_ref().map(|xs|xs.iter().copied().map(|j|dist(i,j)).min());
+                    let earth_spare=eligible_earth.iter().any(|&j|donors[1].iter().any(|&d|dist(j,d)<=8));
+                    let earth_water=|j:usize,d:usize|u.cells[j].rb==super::botany::water(u.cells[d].ra);
+                    let earth_nutrients=|j:usize,d:usize|u.cells[j].ra==super::botany::nutrient(u.cells[d].ra);
+                    let nearby_exchange=|both:bool|eligible_earth.iter().any(|&j|
+                        donors[1].iter().any(|&d|dist(j,d)<=8&&earth_water(j,d)&&(!both||earth_nutrients(j,d))));
+                    let unscreened=eligible_earth.iter().any(|&j|loose[1].iter().any(|&d|dist(j,d)<=8));
+                    bottlenecks.push(json!({"fragment":i,"air":count(|s|s==Empty),
+                        "solidInert":count(|s|matches!(s,Stone|Wall)),"soil":count(|s|s==Soil),
+                        "spentLitter":neighbors.iter().filter(|&&j|u.cells[j].species==Organic&&u.cells[j].rb>=super::super::soil::DECAY_DONE).count(),
+                        "temperature":u.temperatures[i],"energy":u.cells[i].ra,"legalSlot":fixed_slots,
+                        "earthEligible":eligible_earth.len(),"earthDry":eligible_earth.iter().filter(|&&j|u.cells[j].rb==0).count(),
+                        "earthWithSpare":earth_spare,"earthWithAny":unscreened,
+                        "earthSameWater":nearby_exchange(false),"earthSameWaterAndMineral":nearby_exchange(true),
+                        "anyDistance":dist_any,"spareDistance":dist_spare}));
                     for (k,&kind) in materials.iter().enumerate(){
                         let mut contact=false;
                         let mut sham_found=false;
@@ -1002,12 +1030,12 @@ fn lifetest_early_stock_sham_preflight() {
                     }
                 }
                 json!({"id":id,"alive":r.finish.is_none(),"fragments":fragments.len(),
-                    "active":active,"needy":needy,"near":near,"paired":paired,"example":example})
+                    "active":active,"needy":needy,"near":near,"paired":paired,"example":example,"bottlenecks":bottlenecks})
             }).collect::<Vec<_>>()};
             assert_eq!(checkpoint,digest(&bytes(&State::capture(&w.u))));
             assert_eq!(ledger(&w.u),stock);
             println!("EARLY_STOCK_PREFLIGHT {}",json!({"season":season,"off":off,"seed":seed,"quarter":quarter,
-                "initial":initial,"half":half,"checkpoint":checkpoint,"stock":stock,"founders":restore_ids}));
+                "initial":initial,"half":half,"checkpoint":checkpoint,"stock":stock,"founders":restore_ids,"remaining":stocks}));
         }
     }
 }
