@@ -1,9 +1,9 @@
-name: Predator route geometry decomposition (no deploy)
+name: Predator directed route preflight (no deploy)
 on:
   push:
-    branches: [dot/basin-scent-preflight-0904]
+    branches: [dot/basin-guided-preflight-0919]
 concurrency:
-  group: cool-reserve-0749
+  group: basin-guided-preflight-0919
   cancel-in-progress: true
 permissions:
   contents: read
@@ -26,7 +26,8 @@ jobs:
           cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_food_water_layout_preserves_stock_and_initial_contact
           cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_contact_observer_only_counts_same_cell_distinct_ticks
           cargo test --release --manifest-path crate/Cargo.toml --lib sandbox_cool_reserve_keeps_half_of_each_existing_base_cadence
-      - name: Separate search budget from real terrain constraints
+          cargo test --release --manifest-path crate/Cargo.toml --lib guided_scent_respects_search_limits_and_solids
+      - name: Check bounded target-first routes without changing gameplay
         env:
           LIFE_FLUX_SEASON: ${{ matrix.season }}
           LIFE_FLUX_OFF: ${{ matrix.off }}
@@ -38,7 +39,7 @@ jobs:
           test "$(grep -c '^BASIN_COOL_RESERVE ' proof/founders.log)" -eq 12
       - uses: actions/upload-artifact@v4
         with:
-          name: founder-geometry-preflight-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          name: founder-guided-preflight-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
           path: proof/
           if-no-files-found: error
           retention-days: 14
@@ -49,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: founder-geometry-preflight-*-${{ github.sha }}
+          pattern: founder-guided-preflight-*-${{ github.sha }}
           path: inputs/
       - name: Verify unchanged controls, realized exposure and founder outcomes
         run: |
@@ -57,12 +58,11 @@ jobs:
           test "$(find inputs -name source.txt | wc -l)" -eq 8
           for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
           cat inputs/*/founders.log > founders.log
-          python3 tests/basin-cool-reserve.py founders.log > baseline-check.jsonl
-          python3 tests/basin-movement-reach.py founders.log | tee summary.jsonl
+          python3 tests/basin-guided-route.py founders.log | tee summary.jsonl
           printf '%s\n' "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: founder-geometry-preflight-aggregate-${{ github.sha }}
+          name: founder-guided-preflight-aggregate-${{ github.sha }}
           path: |
             founders.log
             summary.jsonl

@@ -317,6 +317,79 @@ fn movement_opportunity(u:&Universe,x:i32,y:i32,offset:usize)->[u32;7] {
      u32::from(search::<32,65,2113>(u,x,y,offset,0,true).is_some())]
 }
 
+// Test-only candidate for the fictional sandbox. No changes to a cell or RNG.
+// Select only actual sensed targets from the declared diamond. A common goal
+// is any legal position adjacent to a target, not the occupied prey cell.
+#[cfg(test)]
+fn guided_scent(u:&Universe,x:i32,y:i32,offset:usize,r:i32,budget:usize)->Option<usize> {
+    use std::{cmp::Reverse,collections::BinaryHeap};
+    const MAX_R:i32=14;
+    const W:usize=29;
+    assert!((1..=MAX_R).contains(&r)&&(1..=421).contains(&budget));
+    let mut targets=Vec::new();
+    for dx in -r..=r {
+        let span=r-dx.abs();
+        for dy in -span..=span {
+            if species(u,x+dx,y+dy)==Species::Mite {targets.push((x+dx,y+dy));}
+        }
+    }
+    if targets.is_empty(){return None;}
+    // One diagonal step costs one; Chebyshev distance minus the bite
+    // neighborhood is a lower bound even with forced downward movement.
+    let distance=|a:i32,b:i32|->u16 {
+        targets.iter().map(|&(tx,ty)|((a-tx).abs().max((b-ty).abs()).max(1)-1) as u16).min().unwrap()
+    };
+    let mut queue=BinaryHeap::new();
+    let mut seen=[[u16::MAX;W];W];
+    let square=|a:i32,b:i32|((a-x+MAX_R) as usize,(b-y+MAX_R) as usize);
+    let center=MAX_R as usize;
+    seen[center][center]=0;
+    let mut serial=0u16;
+    let mut expanded=0usize;
+    queue.push(Reverse((distance(x,y),distance(x,y),serial,x,y,0u16,usize::MAX)));
+    while let Some(Reverse((_,h,_,cx,cy,g,first)))=queue.pop(){
+        let (i,j)=square(cx,cy);
+        if g!=seen[i][j]{continue;}
+        if expanded>=budget{return None;}
+        expanded+=1;
+        if h==0&&first!=usize::MAX{return Some(first);}
+        let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
+        for &(dx,dy) in ADJ.iter().cycle().skip(offset).take(8){
+            if falling&&(dx!=0||dy!=1){continue;}
+            let (a,b)=(cx+dx,cy+dy);
+            if (a-x).abs()+(b-y).abs()>r {continue;}
+            let (i,j)=square(a,b);
+            let next=g+1;
+            if next>=seen[i][j]||dy<0&&!support(u,a,b)&&!support(u,cx,cy){continue;}
+            if !(safe(u,a,b)||(parts_grass(u)&&species(u,a,b)==Species::Plant
+                &&comfortable(u,a,b,u.get_index(a,b)))){continue;}
+            let pos=index(u,a,b).expect("legal step inside world");
+            seen[i][j]=next;
+            serial+=1;
+            let d=distance(a,b);
+            queue.push(Reverse((next+d,d,serial,a,b,next,if first==usize::MAX{pos}else{first})));
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+#[test]
+fn guided_scent_respects_search_limits_and_solids() {
+    let mut u=Universe::new(20,1);
+    u.cells.fill(cell(Species::Empty,0,0,0));
+    u.temperatures.fill(20);
+    u.cells[1]=cell(Species::Predator,40,0,0);
+    u.cells[14]=cell(Species::Mite,30,0,0);
+    for offset in 0..8 {
+        assert_eq!(guided_scent(&u,1,0,offset,12,48),None);
+        assert_eq!(guided_scent(&u,1,0,offset,14,12),None);
+        assert_eq!(guided_scent(&u,1,0,offset,14,13),Some(2));
+    }
+    u.cells[8]=cell(Species::Wall,0,0,0);
+    assert_eq!(guided_scent(&u,1,0,0,14,421),None);
+}
+
 // Contact with a natural bed buffers cold without heating the map.
 // Re-evaluate support on each action, including after a thaw or an edit.
 fn winter_bed(s:Species)->bool {
@@ -429,6 +502,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 super::lifetime::predator_scent_record(u,sample);
                 let geometry=movement_opportunity(u,x,y,offset);
                 super::lifetime::predator_geometry_record(u,geometry);
+                let known=sample[1]+sample[2];
+                let hit=|cap|u32::from(known>0&&guided_scent(u,x,y,offset,14,cap).is_some());
+                let guided=[1,known,hit(48),hit(72),hit(421)];
+                assert!(guided[2]<=guided[3]&&guided[3]<=guided[4]&&guided[4]<=geometry[1]);
+                super::lifetime::predator_guided_record(u,guided);
             }
         }else if ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite){
             super::lifetime::predator_trace_add(u,11,1);

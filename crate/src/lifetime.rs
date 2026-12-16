@@ -866,6 +866,7 @@ pub(super) struct PredatorTrace {
     pub(super) days:Vec<[u32;13]>,
     pub(super) scent:Vec<[u32;9]>,
     pub(super) geometry:Vec<[u32;7]>,
+    pub(super) guided:Vec<[u32;5]>,
 }
 pub(super) fn predator_trace_target(u:&Universe,i:usize)->bool {
     u.life_trial.as_ref().and_then(|t|t.predator_trace.as_ref().map(|p|t.positions[i]==Some(p.id)))
@@ -896,5 +897,14 @@ pub(super) fn predator_geometry_record(u:&mut Universe,sample:[u32;7]) {
     if let Some(p)=u.life_trial.as_mut().and_then(|t|t.predator_trace.as_mut()){
         let day=((stamp-p.start).saturating_sub(1)/DAY_TICKS) as usize;
         for (total,value) in p.geometry[day].iter_mut().zip(sample){*total+=value;}
+    }
+}
+
+
+pub(super) fn predator_guided_record(u:&mut Universe,sample:[u32;5]) {
+    let stamp=u.simulation_ticks;
+    if let Some(p)=u.life_trial.as_mut().and_then(|t|t.predator_trace.as_mut()){
+        let day=((stamp-p.start).saturating_sub(1)/DAY_TICKS) as usize;
+        for (total,value) in p.guided[day].iter_mut().zip(sample){*total+=value;}
     }
 }
