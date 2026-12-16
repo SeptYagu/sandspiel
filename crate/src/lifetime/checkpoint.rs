@@ -696,7 +696,7 @@ fn reachable_move_wood(w:&mut Scenario,initial:&[usize;4])->Vec<&'static str> {
 
 #[test]
 #[ignore]
-fn lifetest_basin_fungus_wood_reachable() {
+fn lifetest_basin_fungus_winter_thermal_cross() {
     use super::super::Species::{Fungus,Mite,Predator};
     use serde_json::json;
     let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
@@ -707,17 +707,14 @@ fn lifetest_basin_fungus_wood_reachable() {
         let baseline=layout_fixture(seed,off,start,3);
         let initial=digest(&bytes(&State::capture(&baseline.u)));
         let ledger0=ledger(&baseline.u);
-        for arm in [0u8,1,2,3] {
+        for arm in [0u8,2,4,6] {
+            let gate=arm&4!=0;
+            let arm=arm&3;
             let mut w=layout_fixture(seed,off,start,3);
             assert_eq!(digest(&bytes(&State::capture(&w.u))),initial);
             assert_eq!(ledger(&w.u),ledger0);
             let mut transfer=vec![];
             let mut pre_transfer=None;
-            if arm==1 {
-                pre_transfer=Some(digest(&bytes(&State::capture(&w.u))));
-                transfer=timing_move_wood(&mut w);
-                assert_eq!(transfer,["moved";4]);
-            }
             let initial=digest(&bytes(&State::capture(&w.u)));
             let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)]
                 .expect("initial founder position"));
@@ -733,12 +730,12 @@ fn lifetest_basin_fungus_wood_reachable() {
                 pre_transfer=Some(half.clone());
                 transfer=reachable_move_wood(&mut w,&ids);
             }
+            // Switch the test-only damp and supported cold-activity gate after
+            // the common half-day and logged transfer. No change to food range,
+            // maintenance schedule, baseline startup, or normal end-of-life.
+            if gate {w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=1;}
             advance(&mut w,start+DAY_TICKS,&ledger0);
             let one=checkpoint(&w);
-            if arm==3 {
-                pre_transfer=Some(one.clone());
-                transfer=reachable_move_wood(&mut w,&ids);
-            }
             for d in 1..=LAYOUT_DAYS {
                 advance(&mut w,start+d*DAY_TICKS,&ledger0);
                 if [5,10,18].contains(&d) {
@@ -756,7 +753,7 @@ fn lifetest_basin_fungus_wood_reachable() {
             let fungi:Vec<_>=fungal_ids.iter().copied().map(|i|sample(i)).collect();
             let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
             assert_eq!(animals.len(),5);
-            println!("BASIN_WOOD_REACHABLE {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
+            println!("BASIN_WINTER_THERMAL {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,"gate":gate,
                 "initial":initial,"half":half,"one":one,"pre_transfer":pre_transfer,"transfer":transfer,"fungi":fungi,"animals":animals,"coexist":coexist,
                 "days":obs.days,"first_last_feed":obs.first_last_feed,
                 "contact":obs.contact,
