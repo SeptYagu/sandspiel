@@ -1,0 +1,231 @@
+{
+  "utc": "2026-12-16T08:23:28.7032214Z",
+  "process": [],
+  "exit": "0",
+  "error": null,
+  "raw": "3ca6687b16c112ae529342523f2d19cf0681cf1fe481477988e28671e7c10c33",
+  "results": [
+    {
+      "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "145.0.3800.97",
+      "linear": false
+    },
+    {
+      "size": 300,
+      "mode": "worker-aligned",
+      "speed": 1,
+      "presentation": "normal",
+      "presents": 1187,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "1178865383,4291902770,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 1326497792,
+          "ids": 2010198620,
+          "velocity": -1185149277,
+          "pressure": -925399526,
+          "projected": -838322203,
+          "sha": {
+            "velocity": "1ef4805f7f7fcd5df1833be7dea8d1f30e9a7a833e084c498cef74968a6966a7",
+            "pressure": "4146d0efa20ba0192ffb29a9c75636030a5079036055e5787454bcbd5aecf405",
+            "projected": "0842c48724ee8c8e72593d514e320391d9a416cb8a8dc15f8024de6983fdf36e"
+          }
+        }
+      },
+      "grid": [
+        "600,111982297,3655073296,3696824660",
+        "1200,3619055509,2878228633,3696824660"
+      ],
+      "sampledStateSHA256": "74d6e30d83ec55331fe6a5895d74913094bc47ede73c23128057a72a61bb25f3",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 90.10000000149012
+    },
+    {
+      "size": 300,
+      "mode": "worker-aligned",
+      "speed": 5,
+      "presentation": "normal",
+      "presents": 122,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "1178865383,4291902770,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 1326497792,
+          "ids": 2010198620,
+          "velocity": -1185149277,
+          "pressure": -925399526,
+          "projected": -838322203,
+          "sha": {
+            "velocity": "1ef4805f7f7fcd5df1833be7dea8d1f30e9a7a833e084c498cef74968a6966a7",
+            "pressure": "4146d0efa20ba0192ffb29a9c75636030a5079036055e5787454bcbd5aecf405",
+            "projected": "0842c48724ee8c8e72593d514e320391d9a416cb8a8dc15f8024de6983fdf36e"
+          }
+        }
+      },
+      "grid": [
+        "600,111982297,3655073296,3696824660",
+        "1200,3619055509,2878228633,3696824660"
+      ],
+      "sampledStateSHA256": "74d6e30d83ec55331fe6a5895d74913094bc47ede73c23128057a72a61bb25f3",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 54.29999999701977
+    },
+    {
+      "size": 300,
+      "mode": "worker-aligned",
+      "speed": 10,
+      "presentation": "normal",
+      "presents": 70,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "1178865383,4291902770,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 1326497792,
+          "ids": 2010198620,
+          "velocity": -1185149277,
+          "pressure": -925399526,
+          "projected": -838322203,
+          "sha": {
+            "velocity": "1ef4805f7f7fcd5df1833be7dea8d1f30e9a7a833e084c498cef74968a6966a7",
+            "pressure": "4146d0efa20ba0192ffb29a9c75636030a5079036055e5787454bcbd5aecf405",
+            "projected": "0842c48724ee8c8e72593d514e320391d9a416cb8a8dc15f8024de6983fdf36e"
+          }
+        }
+      },
+      "grid": [
+        "600,111982297,3655073296,3696824660",
+        "1200,3619055509,2878228633,3696824660"
+      ],
+      "sampledStateSHA256": "74d6e30d83ec55331fe6a5895d74913094bc47ede73c23128057a72a61bb25f3",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 68
+    },
+    {
+      "size": 450,
+      "mode": "worker-aligned",
+      "speed": 1,
+      "presentation": "normal",
+      "presents": 1186,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "4084330748,4275616510,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 343932928,
+          "ids": -274377746,
+          "velocity": -1126107665,
+          "pressure": 1996572005,
+          "projected": -2130150202,
+          "sha": {
+            "velocity": "e1275a2f25986678f161c7280283849a09e633f1e65b429aa49f68f8c03e3ba1",
+            "pressure": "fe78fe432cf3671890b17e356e53f6b065415ffc878dd18ff47c136637b655f0",
+            "projected": "672442642c7ae917048a55193582084f11694c8c34ef0e43c2ae841943e085d8"
+          }
+        }
+      },
+      "grid": [
+        "600,2962381582,2219603489,1018193348",
+        "1200,2393054139,2072307075,1018193348"
+      ],
+      "sampledStateSHA256": "031e30df211a44d097eec8f2bb28f9674773638334445472bd8e6a3d6eeb2454",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 104.10000000149012
+    },
+    {
+      "size": 450,
+      "mode": "worker-aligned",
+      "speed": 5,
+      "presentation": "normal",
+      "presents": 123,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "4084330748,4275616510,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 343932928,
+          "ids": -274377746,
+          "velocity": -1126107665,
+          "pressure": 1996572005,
+          "projected": -2130150202,
+          "sha": {
+            "velocity": "e1275a2f25986678f161c7280283849a09e633f1e65b429aa49f68f8c03e3ba1",
+            "pressure": "fe78fe432cf3671890b17e356e53f6b065415ffc878dd18ff47c136637b655f0",
+            "projected": "672442642c7ae917048a55193582084f11694c8c34ef0e43c2ae841943e085d8"
+          }
+        }
+      },
+      "grid": [
+        "600,2962381582,2219603489,1018193348",
+        "1200,2393054139,2072307075,1018193348"
+      ],
+      "sampledStateSHA256": "031e30df211a44d097eec8f2bb28f9674773638334445472bd8e6a3d6eeb2454",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 103.79999999701977
+    },
+    {
+      "size": 450,
+      "mode": "worker-aligned",
+      "speed": 10,
+      "presentation": "normal",
+      "presents": 92,
+      "steps": 1200,
+      "mismatches": {},
+      "retries": 0,
+      "final": "4084330748,4275616510,96",
+      "fields": {
+        "period": 300,
+        "count": 5,
+        "last": {
+          "k": 1200,
+          "burns": 343932928,
+          "ids": -274377746,
+          "velocity": -1126107665,
+          "pressure": 1996572005,
+          "projected": -2130150202,
+          "sha": {
+            "velocity": "e1275a2f25986678f161c7280283849a09e633f1e65b429aa49f68f8c03e3ba1",
+            "pressure": "fe78fe432cf3671890b17e356e53f6b065415ffc878dd18ff47c136637b655f0",
+            "projected": "672442642c7ae917048a55193582084f11694c8c34ef0e43c2ae841943e085d8"
+          }
+        }
+      },
+      "grid": [
+        "600,2962381582,2219603489,1018193348",
+        "1200,2393054139,2072307075,1018193348"
+      ],
+      "sampledStateSHA256": "031e30df211a44d097eec8f2bb28f9674773638334445472bd8e6a3d6eeb2454",
+      "worldDigestCount": 6,
+      "windDigestCount": 5,
+      "maxMs": 101.79999999701977
+    }
+  ]
+}
