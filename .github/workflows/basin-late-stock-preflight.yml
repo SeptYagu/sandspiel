@@ -56,7 +56,7 @@ jobs:
           test "$(find inputs -name source.txt | wc -l)" -eq 8
           for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
           cat inputs/*/founders.log > founders.log
-          python3 tests/basin-founder-late-stock-preflight-report.py founders.log | tee summary.jsonl
+          python3 tests/basin-late-stock-preflight.py founders.log | tee summary.jsonl
           printf '%s\n' "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@v4
         with:
