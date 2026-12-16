@@ -2,7 +2,7 @@ import sys,json,collections,hashlib,statistics
 from pathlib import Path
 root=Path(sys.argv[1]); raw=root.read_text().splitlines()
 def rows(tag):
- return [json.JSONDecoder().raw_decode(s.split(tag,1)[1])[0] for s in raw if tag in s]
+ return [json.JSONDecoder().raw_decode(s[len(tag):])[0] for s in raw if s.startswith(tag)]
 def key(r): return tuple(r[k] for k in ('habitat','season','seed','arm'))
 found=rows('FUNGUS_COLD_HOLDOUT '); live=rows('SENESCENT_FUNGUS_OTHER '); other=rows('FUNGUS_OTHER ')
 assert len(found)==768 and len(live)==len(other)==192
