@@ -1,0 +1,60 @@
+name: Observe early mixed basin fungus access (no deploy)
+on:
+  push:
+    branches: [dot-basin-joint-access-2304]
+permissions:
+  contents: read
+jobs:
+  seasons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dry, warm-soil and barrier classifier proof
+        if: matrix.season == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_fungus_food_water_flags -- --nocapture
+      - name: Sample resource contact without mutating ecology
+        env:
+          LIFE_BASIN_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_basin_founder_early_joint_access -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c '^BASIN_JOINT_ACCESS ' proof/founders.log)" -eq 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basin-access-season-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: seasons
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: basin-access-season-*-${{ github.sha }}
+          path: inputs
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 4
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/basin-joint-access.py founders.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basin-access-report-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14
