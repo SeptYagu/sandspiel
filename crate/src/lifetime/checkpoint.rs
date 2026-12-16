@@ -655,7 +655,7 @@ fn reachable_move_wood(w:&mut Scenario,initial:&[usize;4])->Vec<&'static str> {
     let weather=w.u.weather_checkpoint();
     let (width,height)=(w.u.width as usize,w.u.height as usize);
     let mut outcomes=vec![];
-    for (n,x) in FRONT_X.into_iter().enumerate() {
+    for (n,x) in FRONT_X.iter().copied().enumerate() {
         let id=initial[n];
         let from=w.idx(x+2,18);
         let anchor=w.idx(x,17);
