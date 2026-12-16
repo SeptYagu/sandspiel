@@ -777,3 +777,190 @@ fn winter_frost_predator_observer_parity() {
         }
     }
 }
+
+#[derive(Default,serde::Serialize)]
+struct ChaseCounts {
+    updates:u32,
+    rest:u32,
+    adjacent_hungry:u32,
+    adjacent_not_hungry:u32,
+    dry_charges:u32,
+    wet_charges:u32,
+    dry_energy:u32,
+    wet_energy:u32,
+    searches:u32,
+    no_route:u32,
+    distance_change:[u32;3], // closer, equal, farther to the actual BFS prey
+    planned_contact:u32,
+    next_update_seen:u32,
+    target_still_adjacent:u32,
+    target_elsewhere:u32,
+    target_gone:u32,
+    thirsty_moves:u32,
+}
+
+#[derive(Default)]
+struct Chase {
+    from:u32,
+    founder:usize,
+    windows:BTreeMap<u32,ChaseCounts>,
+    probing:bool,
+    selected:Option<usize>,
+    last:Option<(u32,usize)>,
+    meals:Vec<(u32,usize,u8,u8)>,
+    fatal:Option<(u32,usize,u8,u8,u8,i16,bool,usize)>,
+}
+thread_local! {
+    static CHASE:RefCell<Option<Chase>>=const {RefCell::new(None)};
+}
+fn chase_id(u:&Universe,i:usize)->Option<usize>{
+    u.life_trial.as_ref()?.positions[i]
+}
+fn chase_distance(u:&Universe,i:usize,j:usize)->(usize,usize){
+    let h=u.height as usize;
+    ((i/h).abs_diff(j/h),(i%h).abs_diff(j%h))
+}
+fn chase_founder(c:&Chase,u:&Universe,i:usize)->bool{
+    u.simulation_ticks>c.from&&chase_id(u,i)==Some(c.founder)
+}
+fn chase_interval<'a>(c:&'a mut Chase,u:&Universe)->&'a mut ChaseCounts {
+    c.windows.entry((u.simulation_ticks-30*DAY_TICKS)/(DAY_TICKS/4)).or_default()
+}
+pub(crate) fn chase_update(u:&Universe,i:usize,prior:Cell,cost:u8,resting:bool){
+    CHASE.with(|x|{
+        let mut x=x.borrow_mut();
+        let Some(c)=x.as_mut() else{return;};
+        if !chase_founder(c,u,i){return;}
+        let t=u.simulation_ticks;
+        let moisture=botany::water(prior.rb);
+        let e=prior.ra.min(100).saturating_sub(cost);
+        let adjacent=u.cells.iter().enumerate().filter(|&(j,p)|{
+            let (dx,dy)=chase_distance(u,i,j);
+            p.species==Mite&&dx<=1&&dy<=1
+        }).count();
+        let last=c.last.take();
+        if e==0{c.fatal=Some((t,i,prior.ra,cost,moisture,u.temperatures[i],resting,adjacent));}
+        let w=chase_interval(c,u);
+        w.updates+=1;w.rest+=u32::from(resting);
+        if cost>0{
+            if moisture==0{w.dry_charges+=1;w.dry_energy+=cost as u32;}
+            else{w.wet_charges+=1;w.wet_energy+=cost as u32;}
+        }
+        if adjacent>0&&!resting&&e>0 {
+            if e<=58{w.adjacent_hungry+=1;}else{w.adjacent_not_hungry+=1;}
+        }
+        if let Some((_,target))=last {
+            w.next_update_seen+=1;
+            let tr=u.life_trial.as_ref().unwrap();
+            let site=tr.positions.iter().position(|&v|v==Some(target));
+            match site.map(|p|chase_distance(u,i,p)){
+                None=>w.target_gone+=1,
+                Some((dx,dy)) if dx<=1&&dy<=1=>w.target_still_adjacent+=1,
+                Some(_)=>w.target_elsewhere+=1,
+            }
+        }
+    });
+}
+pub(crate) fn chase_meal(u:&Universe,i:usize,j:usize,e:u8){
+    CHASE.with(|x|{
+        let mut x=x.borrow_mut();
+        let Some(c)=x.as_mut() else{return;};
+        if chase_founder(c,u,i) {
+            c.meals.push((u.simulation_ticks,chase_id(u,j).unwrap(),e,u.cells[i].ra));
+        }
+    });
+}
+pub(crate) fn chase_begin(u:&Universe,i:usize){
+    CHASE.with(|x|{
+        let mut x=x.borrow_mut();
+        let Some(c)=x.as_mut() else{return;};
+        assert!(!c.probing&&c.selected.is_none());
+        c.probing=chase_founder(c,u,i);
+    });
+}
+pub(crate) fn chase_targets_enabled()->bool {
+    CHASE.with(|x|x.borrow().as_ref().map_or(false,|c|c.probing))
+}
+pub(crate) fn chase_target(i:usize){
+    CHASE.with(|x|{
+        let mut x=x.borrow_mut();
+        if let Some(c)=x.as_mut(){if c.probing{assert!(c.selected.replace(i).is_none());}}
+    });
+}
+pub(crate) fn chase_end(u:&Universe,i:usize,step:Option<usize>){
+    CHASE.with(|x|{
+        let mut x=x.borrow_mut();
+        let Some(c)=x.as_mut() else{return;};
+        let watch=std::mem::replace(&mut c.probing,false);
+        let selected=c.selected.take();
+        if !watch{return;}
+        let w=chase_interval(c,u);
+        w.searches+=1;
+        match (step,selected) {
+            (Some(j),Some(p))=>{
+                let (x,y)=chase_distance(u,i,p);
+                let (a,b)=chase_distance(u,j,p);
+                w.distance_change[if a+b<x+y{0}else if a+b==x+y{1}else{2}]+=1;
+                w.thirsty_moves+=u32::from(botany::water(u.cells[i].rb)==0);
+                if a<=1&&b<=1{
+                    w.planned_contact+=1;
+                    c.last=Some((u.simulation_ticks,chase_id(u,p).unwrap()));
+                }
+            }
+            (None,None)=>w.no_route+=1,
+            _=>panic!("observer must only see route probes from the actual movement path"),
+        }
+    });
+}
+
+#[test]
+#[ignore]
+fn winter_frost_predator_chase_trace() {
+    use super::super::Species::{Empty,Wood,Predator};
+    let shard:usize=std::env::var("FROST_SHARD").unwrap().parse().unwrap();
+    assert!(shard<2);
+    let start=30*DAY_TICKS;
+    let release=start+DAY_TICKS;
+    let after=start+9*DAY_TICKS;
+    for seed in [491,461,439,421].iter().copied().skip(shard*2).take(2){
+        let mut before=None;
+        for enabled in [false,true] {
+            let mut expected=Vec::new();
+            for measured in [false,true] {
+                let mut s=fixture(seed,true,start);
+                let mut tiles=Vec::new();
+                for x in [6,14,22,30]{
+                    let i=s.idx(x,16);
+                    assert_eq!(s.u.cells[i].species,Empty);
+                    s.set(x,16,Wood);tiles.push(i);
+                }
+                let budget=ledger(&s.u);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,tiles))).is_none()));
+                advance(&mut s,release,&budget);
+                let mark=digest(&bytes(&State::capture(&s.u)));
+                if let Some(ref prev)=before{assert_eq!(prev,&mark);}else{before=Some(mark);}
+                if enabled{FROST_TRIAL.with(|r|assert!(r.replace(Some(FrostTrial::default())).is_none()));}
+                advance(&mut s,after,&budget);
+                let tr=s.u.life_trial.as_ref().unwrap();
+                let id=tr.records.iter().position(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
+                if measured{CHASE.with(|c|assert!(c.replace(Some(Chase{from:after,founder:id,..Chase::default()})).is_none()));}
+                for (i,q) in (36..=60).enumerate(){
+                    advance(&mut s,start+q*DAY_TICKS/4,&budget);
+                    let now=digest(&bytes(&State::capture(&s.u)));
+                    if measured{assert_eq!(now,expected[i],"observation affected the world or RNG");}else{expected.push(now);}
+                }
+                let frost=FROST_TRIAL.with(|x|x.take()).map_or_else(Vec::new,|r|r.bites);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                if !measured{continue;}
+                let c=CHASE.with(|x|x.take().unwrap());
+                assert!(!c.probing&&c.selected.is_none());
+                let tr=s.u.life_trial.as_ref().unwrap();
+                let end=tr.records[id].finish.map(|(t,c)|(t-start,format!("{c:?}")));
+                let encounters:u32=c.windows.values().map(|w|w.adjacent_hungry).sum();
+                assert_eq!(encounters as usize,c.meals.len());
+                println!("FROST_CHASE {}",serde_json::json!({"seed":seed,"enabled":enabled,"end":end,
+                    "parity":true,"frost":frost,"windows":c.windows,"meals":c.meals,"fatal":c.fatal}));
+            }
+        }
+    }
+}

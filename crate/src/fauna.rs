@@ -95,6 +95,10 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     if u.habitat.measure_hunger && a.species==Species::Predator {
         u.habitat.meals.push((u.simulation_ticks,a.ra,u.cells[i].ra));
     }
+    #[cfg(test)]
+    if a.species==Species::Predator {
+        super::lifetime::digestion::chase_meal(u,i,j,a.ra);
+    }
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
     if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
@@ -187,6 +191,11 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
         if budget>0 && head>=budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
         if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
+            #[cfg(test)]
+            if super::lifetime::digestion::chase_targets_enabled(){
+                let &(dx,dy)=ADJ.iter().find(|&&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite).unwrap();
+                super::lifetime::digestion::chase_target(u.get_index(cx+dx,cy+dy));
+            }
             return Some(first);
         }
         let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
@@ -321,6 +330,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         flux[2]+=1;
         flux[3]+=u32::from(water(c.rb)==0);
     }
+    #[cfg(test)]
+    if c.species==Species::Predator {
+        super::lifetime::digestion::chase_update(u,i,c,cost,resting);
+    }
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
         #[cfg(test)]
@@ -454,7 +467,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(not(test))]
     let use_route=true;
     let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
-        if let Some(j)=hunt_step(u,x,y,offset) {
+        #[cfg(test)]
+        super::lifetime::digestion::chase_begin(u,i);
+        let step=hunt_step(u,x,y,offset);
+        #[cfg(test)]
+        super::lifetime::digestion::chase_end(u,i,step);
+        if let Some(j)=step {
             #[cfg(test)]
             {
                 u.habitat.routed+=1;
