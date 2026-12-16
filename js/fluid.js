@@ -452,8 +452,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
       mode==="worker-triangle");
-  const paired=packed && mode==="worker-paired-pressure"
-    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight) : null;
+  const direct=partial && !asynchronous && mode==="worker-direct-pressure";
+  const paired=packed && (direct || mode==="worker-paired-pressure")
+    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight,direct) : null;
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
@@ -671,54 +672,61 @@ function startFluid({ grids, context, asynchronous, mode }) {
     blit(velocity.write[1]);
     velocity.swap();
 
-    // Divergence and decayed pressure read independent textures over
-    // the same work area. Keep both R16F writes before Jacobi packing.
-    const div=pressurePair ? pressurePair.program : divergenceProgram;
-    div.bind();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
-    const setupDiv=div.needsSetup();
-    if(setupDiv){
-      gl.uniform1i(div.uniforms.uVelocity,0);
-      gl.uniform2f(div.uniforms.texelSize,1/texWidth,1/texHeight);
-    }
-    if(!pressurePair){
-      blit(divergence[1]);
-      clearProgram.bind();
-    }
-    const clear=pressurePair ? div : clearProgram;
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D,burns[0]);
-    if(pressurePair ? setupDiv : clear.needsSetup()){
-      gl.uniform1i(clear.uniforms.uWind,1);
-      gl.uniform1i(clear.uniforms.uTexture,2);
-      gl.uniform1f(clear.uniforms.value,config.PRESSURE_DISSIPATION);
-    }
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-    blit(pressurePair ? pressurePair.targets.get(pressure.write[0]) : pressure.write[1]);
-    pressure.swap();
-
-    // The unpacked result replaces exactly the same plane as 25 swaps.
-    if(paired && !clip){
-      paired(pressure,divergence,config.PRESSURE_ITERATIONS);
-    } else if (packed && (!clip || mode!=="worker-full")) {
-      packed(pressure,divergence,config.PRESSURE_ITERATIONS,clip);
+    if(direct && paired && !clip && !work){
+      // Both half-float inputs are written directly to the paired layout.
+      // A clipped step still uses the unchanged scalar preparation path.
+      paired(pressure,divergence,config.PRESSURE_ITERATIONS,
+        velocity.read,burns,config.PRESSURE_DISSIPATION);
     } else {
-      const program=clip ? local.pressure : fullPressureProgram;
-      program.bind();
+      // Divergence and decayed pressure read independent textures over
+      // the same work area. Keep both R16F writes before Jacobi packing.
+      const div=pressurePair ? pressurePair.program : divergenceProgram;
+      div.bind();
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, divergence[0]);
-      gl.uniform1i(program.uniforms.uDivergence,0);
-      if (!clip) gl.uniform2f(program.uniforms.texelSize,1/texWidth,1/texHeight);
-      const pressureTexId=pressure.read[2];
-      gl.uniform1i(program.uniforms.uPressure,pressureTexId);
-      gl.activeTexture(gl.TEXTURE0+pressureTexId);
-      if (clip) limitTo(clip);
-      for (let i=0;i<config.PRESSURE_ITERATIONS;i++) {
-        gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
-        blit(pressure.write[1]);
-        pressure.swap();
+      gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
+      const setupDiv=div.needsSetup();
+      if(setupDiv){
+        gl.uniform1i(div.uniforms.uVelocity,0);
+        gl.uniform2f(div.uniforms.texelSize,1/texWidth,1/texHeight);
+      }
+      if(!pressurePair){
+        blit(divergence[1]);
+        clearProgram.bind();
+      }
+      const clear=pressurePair ? div : clearProgram;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D,burns[0]);
+      if(pressurePair ? setupDiv : clear.needsSetup()){
+        gl.uniform1i(clear.uniforms.uWind,1);
+        gl.uniform1i(clear.uniforms.uTexture,2);
+        gl.uniform1f(clear.uniforms.value,config.PRESSURE_DISSIPATION);
+      }
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+      blit(pressurePair ? pressurePair.targets.get(pressure.write[0]) : pressure.write[1]);
+      pressure.swap();
+
+      // The unpacked result replaces exactly the same plane as 25 swaps.
+      if(paired && !direct && !clip){
+        paired(pressure,divergence,config.PRESSURE_ITERATIONS);
+      } else if (packed && (!clip || mode!=="worker-full")) {
+        packed(pressure,divergence,config.PRESSURE_ITERATIONS,clip);
+      } else {
+        const program=clip ? local.pressure : fullPressureProgram;
+        program.bind();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, divergence[0]);
+        gl.uniform1i(program.uniforms.uDivergence,0);
+        if (!clip) gl.uniform2f(program.uniforms.texelSize,1/texWidth,1/texHeight);
+        const pressureTexId=pressure.read[2];
+        gl.uniform1i(program.uniforms.uPressure,pressureTexId);
+        gl.activeTexture(gl.TEXTURE0+pressureTexId);
+        if (clip) limitTo(clip);
+        for (let i=0;i<config.PRESSURE_ITERATIONS;i++) {
+          gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+          blit(pressure.write[1]);
+          pressure.swap();
+        }
       }
     }
 

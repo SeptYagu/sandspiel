@@ -145,7 +145,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={triangles:0,staggered:0,twoWide:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,twoWide:0,directPacks:0,layouts:[],smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
@@ -225,6 +225,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             advect:!!this.getUniformLocation(program,"uSource"),
             projection:!!this.getUniformLocation(program,"uCells"),
             combined:!!this.getUniformLocation(program,"uProbe"),
+            direct:!!this.getUniformLocation(program,"uPreviousPressure")
+              && this.getFragDataLocation(program,"oddDiv")===3,
             pack:!!this.getUniformLocation(program,"uScalar"),
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
@@ -269,8 +271,12 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             if(active.advect)probe.smokePairs++;
             else probe.inputPairs++;
           }
-          if(active?.pack)probe.packs++;
-          if(active?.dual)probe.dual++;
+          if(active?.direct){
+            if(probe.clipped)throw Error("direct pack should never be clipped");
+            probe.directPacks++;
+          }
+          if(active?.pack||active?.direct)probe.packs++;
+          if(active?.dual||active?.direct)probe.dual++;
           if(args[1]===3)probe.triangles++;
           if(active?.pressure){
             probe.draws++;
@@ -289,6 +295,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           } else if(active?.unpack){
             probe.output=probe.current;
             probe.box=probe.clipped?probe.rect:null;
+            probe.layouts.push(probe.clipped?"C":"F");
           }
           return draw.apply(this,args);
         };
@@ -307,7 +314,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       document.dispatchEvent(undoKey);
       if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
       const n=u.width(), count=n*n, s=window.species;
-      const offset=scene==="corner"?2:Math.floor(n/2);
+      const offset=["corner","transition"].includes(scene)?2:Math.floor(n/2);
       u.paint(offset,offset,7,s.Fire);
       u.paint(offset+3,offset+6,6,s.Gas);
       u.paint(offset+7,offset+6,5,s.Water);
@@ -317,7 +324,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         u.paint(n-2,2,7,s.Fire);
       }
       const m=window.metrics={
-        brush:scene==="brush",readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
+        brush:scene==="brush"||scene==="transition",readRows:0,bytes:count*4,clip:0,clipped:0,pixels:0,issued:0,wait:[],last:null,
         pressureDraws:0,otherClips:0,uploaded:0,uploads:0,flushes:0,
         copied:0,pixelsRead:0,synchronous:0,overlap:new Set(),polls:0,signals:0
       };
@@ -520,7 +527,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,twoWide:probe.twoWide,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,twoWide:probe.twoWide,directPacks:probe.directPacks,layouts:probe.layouts,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -539,17 +546,19 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       }
       delete result.expectedIds;
       assert.equal(density.compact,threaded!=="worker-rgba");
-      if(scene==="brush")assert(density.tinted,"missing colored wind stroke");
+      if(scene==="brush"||scene==="transition")assert(density.tinted,"missing colored wind stroke");
       result.image=density.image;
       assert(density.burnUploads>0);
       result.burnHash=density.burnHash;
       result.burnPixels=density.burnPixels;
       result.burnUploads=density.burnUploads;
       const unpaired=threaded==="worker-unpaired";
-      assert.equal(density.inputPairs,unpaired?0:result.steps,"pressure input pair count");
+      assert.equal(density.inputPairs,unpaired?0:result.steps-density.directPacks,"pressure input pair count");
+      result.directPacks=density.directPacks;
+      result.layouts=density.layouts.join("");
       if(unpaired)assert.equal(density.smokePairs,0);
       else if(scene==="broad")assert.equal(density.smokePairs,result.steps);
-      else if(scene==="brush")assert(density.smokePairs>0 && density.smokePairs<result.steps);
+      else if(scene==="brush"||scene==="transition")assert(density.smokePairs>0 && density.smokePairs<result.steps);
       result.savedPasses=density.smokePairs+density.inputPairs;
       assert.equal(density.draws,25*result.steps);
       assert.equal(density.projections,result.steps);
@@ -573,8 +582,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert(Number.isInteger(result.packedClips));
       result.staggered=density.staggered;
       result.twoWide=density.twoWide/25;
-      assert.equal(density.twoWide,threaded==="worker-paired-pressure"?25*(result.steps-result.packedClips):0,
+      const pairExperiment=["worker-paired-pressure","worker-direct-pressure"].includes(threaded);
+      assert.equal(density.twoWide,pairExperiment?25*(result.steps-result.packedClips):0,
         "paired pressure did not run for every full solve");
+      assert.equal(density.directPacks,threaded==="worker-direct-pressure"?result.twoWide:0,
+        "direct MRT pack did not replace exactly one scalar preparation and gather per full solve");
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
       if(scalar)assert.equal(result.packedSteps,0);
@@ -692,7 +704,27 @@ function checkSmoke(size,scene,rgba,compact){
     "density",compact.state.density,"image",compact.image);
 }
 
-module.exports=async (browser,url,{pairedOnly=false}={})=>{
+module.exports=async (browser,url,{pairedOnly=false,directOnly=false}={})=>{
+  if(directOnly){
+    for(const [size,scene] of [[300,"corner"],[450,"center"],[300,"transition"],[450,"transition"],[300,"broad"],[450,"broad"]]){
+      const pair=await trial(browser,url,size,false,scene,false,"worker-paired-pressure");
+      const direct=await trial(browser,url,size,false,scene,false,"worker-direct-pressure");
+      assert.deepEqual(direct.state,pair.state,"direct pressure changed wind, smoke or world "+size+" "+scene);
+      for(const field of ["pressure","velocity","image","burnHash","readPixels","packedClips","layouts"])
+        assert.equal(direct[field],pair[field],"direct pressure differed on "+field);
+      assert(direct.directPacks>0);
+      if(scene==="broad")assert.equal(direct.directPacks,direct.steps);
+      else {
+        assert(direct.directPacks<direct.steps,"missing clip fallback");
+        if(scene==="transition")assert.match(direct.layouts,/F+C+F+/,"need full → clip → full, including brush");
+      }
+      console.log("WIND_PRESSURE_DIRECT",JSON.stringify({size,scene,steps:direct.steps,
+        direct:direct.directPacks,clipFallback:direct.packedClips,layouts:direct.layouts,
+        preparationDrawsRemoved:pair.savedPasses-direct.savedPasses,
+        pressure:direct.pressure,velocity:direct.velocity}));
+    }
+    return;
+  }
   if(pairedOnly){
     for(const [size,scene] of [[300,"corner"],[300,"broad"],[450,"center"],[450,"broad"]]){
       const base=await trial(browser,url,size,false,scene,false,true);

@@ -1,7 +1,10 @@
+const directInputsSource = require("./glsl/direct-pressure-inputs.glsl");
+
 // Exact 4x2 Jacobi layout on the opt-in worker. Each pass still rounds
 // to RGBA16F and all 25 passes have the original operation order.
-export function pairedPressure(gl,Program,blit,width,height) {
-  if(width%2 || height%2 || gl.getParameter(gl.MAX_DRAW_BUFFERS)<4)return null;
+export function pairedPressure(gl,Program,blit,width,height,direct=false) {
+  if(width%2 || height%2 || gl.getParameter(gl.MAX_DRAW_BUFFERS)<4 ||
+     gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)<4)return null;
   const cols=width/2, w=Math.ceil(cols/2), h=height/2;
   const images=[],frames=[],programs=[],shaders=[];
   const sampler=(unit,image)=>{
@@ -46,8 +49,8 @@ export function pairedPressure(gl,Program,blit,width,height) {
     const vertex=shader(gl.VERTEX_SHADER,`#version 300 es
       layout(location=0) in vec2 aPosition;
       void main(){gl_Position=vec4(aPosition,0.0,1.0);}`);
-    function program(body,units){
-      const fragment=shader(gl.FRAGMENT_SHADER,`#version 300 es
+    function program(body,units,complete=false){
+      const fragment=shader(gl.FRAGMENT_SHADER,complete?body:`#version 300 es
         precision highp float;
         precision highp int;
         precision highp sampler2D;
@@ -64,7 +67,9 @@ export function pairedPressure(gl,Program,blit,width,height) {
     const a={images:[texture(),texture()]},b={images:[texture(),texture()]};
     const packFrame=frame([...a.images,...div]);
     a.frame=frame(a.images);b.frame=frame(b.images);
-    const pack=program(`
+    const pack=direct
+      ? program(directInputsSource,["uPreviousPressure","uVelocity","uBurns"],true)
+      : program(`
       uniform sampler2D uScalar,uDivInput;
       uniform int uCols;
       layout(location=1) out vec4 odd;
@@ -120,11 +125,15 @@ export function pairedPressure(gl,Program,blit,width,height) {
         vec4 q=(c.x&2)==0?texelFetch(uTiles,pair,0):texelFetch(uOddTiles,pair,0);
         result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
       }`,["uTiles","uOddTiles"]);
-    return function solve(pressure,divergence,iterations){
+    return function solve(pressure,divergence,iterations,velocity,burns,dissipation){
       gl.viewport(0,0,w,h);
       pack.bind();
       sampler(0,pressure.read[0]);
-      sampler(1,divergence[0]);
+      if(direct){
+        sampler(1,velocity[0]);
+        sampler(2,burns[0]);
+        gl.uniform1f(pack.uniforms.value,dissipation);
+      } else sampler(1,divergence[0]);
       blit(packFrame);
       step.bind();
       sampler(2,div[0]);
@@ -142,8 +151,10 @@ export function pairedPressure(gl,Program,blit,width,height) {
       unpack.bind();
       sampler(0,read.images[0]);
       sampler(1,read.images[1]);
-      blit(pressure.write[1]);
-      pressure.swap();
+      // Direct pack already consumed the original read plane. The legacy
+      // path swaps once during scalar preparation and once during unpack.
+      blit(direct?pressure.read[1]:pressure.write[1]);
+      if(!direct)pressure.swap();
     };
   } catch(error) {
     for(const f of frames)gl.deleteFramebuffer(f);

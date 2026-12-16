@@ -1,7 +1,7 @@
-name: Paired pressure preview (no deploy)
+name: Direct pressure preview (no deploy)
 on:
   push:
-    branches: [dot/paired-pressure-0719]
+    branches: [dot/direct-pressure-0819]
 permissions:
   contents: read
 jobs:
@@ -48,7 +48,7 @@ jobs:
           python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/pressure-http.txt" 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           mkdir -p evidence
-          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS' | tee evidence/wind-pair.txt
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS' | tee evidence/wind-direct.txt
           const { chromium } = require('playwright');
           (async()=>{
             const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -58,15 +58,15 @@ jobs:
               await p.goto(url);
               await p.waitForFunction(sha=>document.querySelector('#ui')?.dataset.buildCommit===sha,process.env.GITHUB_SHA);
               await p.close();
-              await require('./tests/wind-parity.cjs')(b,url,{pairedOnly:true});
+              await require('./tests/wind-parity.cjs')(b,url,{directOnly:true});
             }finally{await b.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
           JS
-          test "$(grep -c '^WIND_PRESSURE_PAIR ' evidence/wind-pair.txt)" -eq 4
+          test "$(grep -c '^WIND_PRESSURE_DIRECT ' evidence/wind-direct.txt)" -eq 6
           printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: pressure-pair-preview-${{ github.sha }}
+          name: pressure-direct-preview-${{ github.sha }}
           path: |
             dist/
             evidence/
