@@ -1,0 +1,1918 @@
+{
+  "source": "08eda5abab59ca58f4b8f605559a95ee534d320f",
+  "run": 49919442805,
+  "summary": {
+    "on_base": {
+      "liveAtOpen": 14,
+      "bites": 0,
+      "hitAdded": 0,
+      "children": 0,
+      "groups": {
+        "Fungus": {
+          "n": 24,
+          "ticks": 237728,
+          "cause": {
+            "Exhausted": 23,
+            "Eaten": 1
+          }
+        },
+        "Mite": {
+          "n": 24,
+          "ticks": 1407792,
+          "cause": {
+            "Expired": 23,
+            "Exhausted": 1
+          }
+        },
+        "Predator": {
+          "n": 6,
+          "ticks": 460800,
+          "cause": {
+            "censored": 6
+          }
+        }
+      },
+      "temps": {}
+    },
+    "on_candidate": {
+      "liveAtOpen": 14,
+      "bites": 8,
+      "hitAdded": 8,
+      "children": 0,
+      "groups": {
+        "Fungus": {
+          "n": 24,
+          "ticks": 289488,
+          "cause": {
+            "Exhausted": 23,
+            "Eaten": 1
+          }
+        },
+        "Mite": {
+          "n": 24,
+          "ticks": 1410480,
+          "cause": {
+            "Expired": 23,
+            "Exhausted": 1
+          }
+        },
+        "Predator": {
+          "n": 6,
+          "ticks": 460800,
+          "cause": {
+            "censored": 6
+          }
+        }
+      },
+      "temps": {
+        "-3": 1,
+        "-2": 7
+      }
+    },
+    "off_base": {
+      "liveAtOpen": 14,
+      "bites": 0,
+      "hitAdded": 0,
+      "children": 0,
+      "groups": {
+        "Fungus": {
+          "n": 24,
+          "ticks": 237728,
+          "cause": {
+            "Exhausted": 23,
+            "Eaten": 1
+          }
+        },
+        "Mite": {
+          "n": 24,
+          "ticks": 1821792,
+          "cause": {
+            "censored": 23,
+            "Exhausted": 1
+          }
+        },
+        "Predator": {
+          "n": 6,
+          "ticks": 460800,
+          "cause": {
+            "censored": 6
+          }
+        }
+      },
+      "temps": {}
+    },
+    "off_candidate": {
+      "liveAtOpen": 14,
+      "bites": 8,
+      "hitAdded": 8,
+      "children": 0,
+      "groups": {
+        "Fungus": {
+          "n": 24,
+          "ticks": 289488,
+          "cause": {
+            "Exhausted": 23,
+            "Eaten": 1
+          }
+        },
+        "Mite": {
+          "n": 24,
+          "ticks": 1824480,
+          "cause": {
+            "censored": 23,
+            "Exhausted": 1
+          }
+        },
+        "Predator": {
+          "n": 6,
+          "ticks": 460800,
+          "cause": {
+            "censored": 6
+          }
+        }
+      },
+      "temps": {
+        "-3": 1,
+        "-2": 7
+      }
+    }
+  },
+  "rows": [
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7064
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19536
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 11216
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 14360
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [
+            [
+              19,
+              588,
+              297680,
+              -3
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7064
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19536
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17872
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 14360
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "be2152cf61d2379258662fa644c870a512e80344932e6753dbf6ee6867d66274",
+      "seed": 257
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 11416
+            },
+            {
+              "cause": "Eaten",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 8
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 13208
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 6936
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              3,
+              172,
+              297624,
+              -2
+            ],
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 2,
+          "coldBitesIntoAdded": 2,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 17824
+            },
+            {
+              "cause": "Eaten",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 8
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 19616
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 6936
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "c730a507da78f7a9218863bc02b3e21eb11a9494401b7e39a90af2e155737fe2",
+      "seed": 263
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5016
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 4376
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 10904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13168
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5016
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 4376
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17312
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13168
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "131a93ec005f528b93139dab5b03776ac24b7dd5d31ee3b19d6ed54c1bd8934f",
+      "seed": 269
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7320
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 12824
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 9624
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 11632
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [
+            [
+              11,
+              380,
+              298008,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7320
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19232
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 9624
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 11632
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "ea8a24f9f5920ecfe3b07789d9fdbb3faa5ecce7be8dd3e485a16cdf5a29b2ba",
+      "seed": 271
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Exhausted",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 55392
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5272
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 10264
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 18904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 8216
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              11,
+              380,
+              298008,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Exhausted",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58080
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5272
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 16672
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 18904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 8216
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "b6d253535bb22360df92d5d1d2d1684cc1b83c7b34fdca8062cffc9b8b72c484",
+      "seed": 277
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 4760
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 6424
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 11416
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13864
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              27,
+              796,
+              297768,
+              -2
+            ],
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 2,
+          "coldBitesIntoAdded": 2,
+          "consumers": [
+            {
+              "cause": "Expired",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "Expired",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 58800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 4760
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 6424
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17824
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 20520
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": false,
+      "releaseState": "31f31cf2fe251a7fa95d96f6cf8797dea41336b21093a540d9e8b61cadeb3062",
+      "seed": 281
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7064
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19536
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 11216
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 14360
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [
+            [
+              19,
+              588,
+              297680,
+              -3
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7064
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19536
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17872
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 14360
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "b8f0bdc43b9914c4223297b0eb10c645ec2ec33d5b7e2506e570c2153e0881da",
+      "seed": 257
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 11416
+            },
+            {
+              "cause": "Eaten",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 8
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 13208
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 6936
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              3,
+              172,
+              297624,
+              -2
+            ],
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 2,
+          "coldBitesIntoAdded": 2,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 17824
+            },
+            {
+              "cause": "Eaten",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 8
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 19616
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 6936
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "37bf7c05d0c546ef4afd8724e410e82cc5c9973de0e106a83100c172a2d38189",
+      "seed": 263
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5016
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 4376
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 10904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13168
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5016
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 4376
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17312
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13168
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "daa4d9c6f539ed313297c81b0bf144e03b704d88c8740b4d0cb610481ea5b1e4",
+      "seed": 269
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7320
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 12824
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 9624
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 11632
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 3,
+          "coldBites": [
+            [
+              11,
+              380,
+              298008,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 7320
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 19232
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 9624
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 11632
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "f11a1b0bb972de1922a3c696665cd8396527fff985958b64a36c9a4de3ae9fc3",
+      "seed": 271
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "Exhausted",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 55392
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5272
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 10264
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 18904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 8216
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              11,
+              380,
+              298008,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 1,
+          "coldBitesIntoAdded": 1,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "Exhausted",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 58080
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 5272
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 16672
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 18904
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 8216
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "0a91daf6436851747942a28e0f45093b2062c108b94d5b855acbb3bc52801fb8",
+      "seed": 277
+    },
+    {
+      "arms": [
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [],
+          "coldBitesFromInitial": 0,
+          "coldBitesIntoAdded": 0,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": false,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 4760
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 6424
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 11416
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 13864
+            }
+          ],
+          "fungusChildren": 0
+        },
+        {
+          "aliveAtRelease": 2,
+          "coldBites": [
+            [
+              27,
+              796,
+              297768,
+              -2
+            ],
+            [
+              19,
+              588,
+              297880,
+              -2
+            ]
+          ],
+          "coldBitesFromInitial": 2,
+          "coldBitesIntoAdded": 2,
+          "consumers": [
+            {
+              "cause": "censored",
+              "id": 9,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 15,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 21,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 28,
+              "species": "Mite",
+              "ticks": 76800
+            },
+            {
+              "cause": "censored",
+              "id": 33,
+              "species": "Predator",
+              "ticks": 76800
+            }
+          ],
+          "enabled": true,
+          "founders": [
+            {
+              "cause": "Exhausted",
+              "id": 3,
+              "species": "Fungus",
+              "ticks": 4760
+            },
+            {
+              "cause": "Exhausted",
+              "id": 11,
+              "species": "Fungus",
+              "ticks": 6424
+            },
+            {
+              "cause": "Exhausted",
+              "id": 19,
+              "species": "Fungus",
+              "ticks": 17824
+            },
+            {
+              "cause": "Exhausted",
+              "id": 27,
+              "species": "Fungus",
+              "ticks": 20520
+            }
+          ],
+          "fungusChildren": 0
+        }
+      ],
+      "noExpiry": true,
+      "releaseState": "fdb75c06ee6cd45d40c79d3ca025e06874af1d3ca695cbf05f33ebab4f87bb0b",
+      "seed": 281
+    }
+  ]
+}
