@@ -767,7 +767,7 @@ fn lifetest_basin_fungus_winter_local_litter() {
 #[test]
 #[ignore]
 fn lifetest_late_stock_preflight() {
-    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Steam,Stone,Wall,Water,Wood};
+    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Organic,Steam,Stone,Wall,Water,Wood};
     use serde_json::json;
     let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
     let off=match env::var("LIFE_FLUX_OFF").unwrap().as_str(){"0"=>false,"1"=>true,_=>panic!("expiry arm")};
@@ -808,7 +808,10 @@ fn lifetest_late_stock_preflight() {
                         !matches!(u.cells[i+1].species,Empty|Water|Steam|Cloud|Gas|Oil|Acid);
                     if !(suitable||local_cold)||!(reserve||water){continue;}
                     damp+=1;
-                    if already_edible{local=true;continue;}
+                    let cool_edible=!suitable&&local_cold&&soil_contact(i,width,height).iter().flatten().copied().any(|j|
+                        u.cells[j].species==Organic&&(-8..=0).contains(&u.temperatures[j])&&
+                        u.cells[j].rb<super::super::soil::DECAY_DONE);
+                    if already_edible||cool_edible{local=true;continue;}
                     for target in soil_contact(i,width,height).iter().flatten().copied(){
                         let (tx,ty)=(target/height,target%height);
                         if tx.abs_diff(x)>3||ty==0||ty+1>=height||life.positions[target].is_some(){continue;}

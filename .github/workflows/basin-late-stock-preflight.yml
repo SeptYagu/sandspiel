@@ -2,6 +2,9 @@ name: Late existing-stock reachability preflight (no deploy)
 on:
   push:
     branches: [dot-basin-late-stock-preflight-0749]
+concurrency:
+  group: late-stock-preflight-0749
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
