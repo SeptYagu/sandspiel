@@ -1,0 +1,578 @@
+{
+  "utc": "2026-12-16T08:22:12.5911537Z",
+  "running": [],
+  "modes": [
+    {
+      "mode": "active",
+      "exists": true,
+      "exited": true,
+      "exit": "0",
+      "raw": "76eb69f00ab17e2375847252ef7aced0a024d2e342c482feec79bf7b2c2777c9",
+      "error": "",
+      "rows": [
+        {
+          "n": 450,
+          "speed": 10,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 581.7301443953381,
+          "ticks": 34913,
+          "ms": 60015.79999999702,
+          "lostMs": 1833.6333333377997,
+          "fps": 29.992102079787145,
+          "rt95": 3.75,
+          "gap95": 37.5,
+          "gap99": 38.5,
+          "lt": 0,
+          "active": [
+            75,
+            15,
+            1
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 0,
+          "divergence": null,
+          "checks": 72
+        },
+        {
+          "n": 450,
+          "speed": 5,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 299.9905018838005,
+          "ticks": 18003,
+          "ms": 60011.89999999851,
+          "lostMs": 0,
+          "fps": 29.994051179850075,
+          "rt95": 4,
+          "gap95": 37.25,
+          "gap99": 38.25,
+          "lt": 0,
+          "active": [
+            18,
+            73,
+            19
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 37,
+          "divergence": null,
+          "checks": 37
+        },
+        {
+          "n": 450,
+          "speed": 1,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 60.000366567085585,
+          "ticks": 3601,
+          "ms": 60016.29999999702,
+          "lostMs": 0,
+          "fps": 59.90039372637398,
+          "rt95": 3,
+          "gap95": 18.75,
+          "gap99": 19.5,
+          "lt": 0,
+          "active": [
+            33,
+            14,
+            21
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 7,
+          "divergence": null,
+          "checks": 7
+        },
+        {
+          "n": 300,
+          "speed": 10,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 599.9830047303202,
+          "ticks": 36009,
+          "ms": 60016.70000000298,
+          "lostMs": 0,
+          "fps": 29.991652323435154,
+          "rt95": 2.75,
+          "gap95": 34.5,
+          "gap99": 35.25,
+          "lt": 0,
+          "active": [
+            3,
+            10,
+            14
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 0,
+          "divergence": null,
+          "checks": 75
+        },
+        {
+          "n": 300,
+          "speed": 5,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 299.99850000751485,
+          "ticks": 18000,
+          "ms": 60000.29999999702,
+          "lostMs": 0,
+          "fps": 29.999850000751486,
+          "rt95": 3,
+          "gap95": 34.5,
+          "gap99": 35,
+          "lt": 0,
+          "active": [
+            13,
+            83,
+            29
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 37,
+          "divergence": null,
+          "checks": 37
+        },
+        {
+          "n": 300,
+          "speed": 1,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "active",
+          "tps": 60.00016662084593,
+          "ticks": 3601,
+          "ms": 60016.5,
+          "lostMs": 0,
+          "fps": 59.8668699440987,
+          "rt95": 2.5,
+          "gap95": 17.75,
+          "gap99": 18.25,
+          "lt": 0,
+          "active": [
+            39,
+            15,
+            13
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 7,
+          "divergence": null,
+          "checks": 7
+        }
+      ]
+    },
+    {
+      "mode": "calm",
+      "exists": true,
+      "exited": true,
+      "exit": "0",
+      "raw": "f88bdaf4d503b4db96b0b481ceaf33e6de09410a853380d21b43509566f4a078",
+      "error": "",
+      "rows": [
+        {
+          "n": 450,
+          "speed": 10,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 599.9810006016625,
+          "ticks": 36000,
+          "ms": 60001.89999999851,
+          "lostMs": 0,
+          "fps": 59.898103226732644,
+          "rt95": null,
+          "gap95": 19,
+          "gap99": 20.75,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 0,
+          "divergence": null,
+          "checks": 75
+        },
+        {
+          "n": 450,
+          "speed": 5,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 300.007831362433,
+          "ticks": 18005,
+          "ms": 60015.10000000149,
+          "lostMs": 0,
+          "fps": 59.951578852653924,
+          "rt95": null,
+          "gap95": 19.25,
+          "gap99": 20,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 37,
+          "divergence": null,
+          "checks": 37
+        },
+        {
+          "n": 450,
+          "speed": 1,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 59.99936684922812,
+          "ticks": 3601,
+          "ms": 60017.29999999702,
+          "lostMs": 0,
+          "fps": 59.58282028682026,
+          "rt95": null,
+          "gap95": 18.75,
+          "gap99": 20,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 7,
+          "divergence": null,
+          "checks": 7
+        },
+        {
+          "n": 300,
+          "speed": 10,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 599.9950012913331,
+          "ticks": 36009,
+          "ms": 60015.5,
+          "lostMs": 0,
+          "fps": 59.95117927868634,
+          "rt95": null,
+          "gap95": 18,
+          "gap99": 18.5,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 0,
+          "divergence": null,
+          "checks": 75
+        },
+        {
+          "n": 300,
+          "speed": 5,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 300.00533194701967,
+          "ticks": 18005,
+          "ms": 60015.60000000149,
+          "lostMs": 0,
+          "fps": 59.95107938602481,
+          "rt95": null,
+          "gap95": 18,
+          "gap99": 18.5,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 37,
+          "divergence": null,
+          "checks": 37
+        },
+        {
+          "n": 300,
+          "speed": 1,
+          "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "workerGpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "145.0.3800.97",
+          "mode": "calm",
+          "tps": 60.00056651465786,
+          "ticks": 3601,
+          "ms": 60016.09999999404,
+          "lostMs": 0,
+          "fps": 59.53402503662109,
+          "rt95": null,
+          "gap95": 17.75,
+          "gap99": 18.5,
+          "lt": 0,
+          "active": [
+            0,
+            0,
+            0
+          ],
+          "ledger": [
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ],
+            [
+              488,
+              9
+            ]
+          ],
+          "valid": true,
+          "retries": 0,
+          "common": 7,
+          "divergence": null,
+          "checks": 7
+        }
+      ]
+    }
+  ]
+}
