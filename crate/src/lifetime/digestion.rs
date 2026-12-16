@@ -797,7 +797,18 @@ struct ChaseCounts {
     target_elsewhere:u32,
     target_gone:u32,
     thirsty_moves:u32,
+    checked_steps:u32,
+    performed_step:u32,
+    realized_live:u32,
+    realized_gone:u32,
+    realized_closure:[u32;3],
+    predator_gain:i32,
+    prey_lead:i32,
+    live_comparisons:u32,
+    selection_switches:u32,
 }
+
+struct RouteTrail { from:usize, next:usize, prey:usize, prey_old:usize }
 
 #[derive(Default)]
 struct Chase {
@@ -807,6 +818,8 @@ struct Chase {
     probing:bool,
     selected:Option<usize>,
     last:Option<(u32,usize)>,
+    planned:Option<RouteTrail>,
+    previous_live:Option<usize>,
     meals:Vec<(u32,usize,u8,u8)>,
     fatal:Option<(u32,usize,u8,u8,u8,i16,bool,usize)>,
 }
@@ -839,9 +852,26 @@ pub(crate) fn chase_update(u:&Universe,i:usize,prior:Cell,cost:u8,resting:bool){
             p.species==Mite&&dx<=1&&dy<=1
         }).count();
         let last=c.last.take();
+        let planned=c.planned.take();
+        // Follow every selected target, not just if the route predicted contact.
+        let current=planned.as_ref().and_then(|p|
+            u.life_trial.as_ref().unwrap().positions.iter().position(|&id|id==Some(p.prey)));
+        c.previous_live=if current.is_some(){planned.as_ref().map(|p|p.prey)}else{None};
         if e==0{c.fatal=Some((t,i,prior.ra,cost,moisture,u.temperatures[i],resting,adjacent));}
         let w=chase_interval(c,u);
         w.updates+=1;w.rest+=u32::from(resting);
+        if let Some(p)=planned {
+            w.checked_steps+=1;w.performed_step+=u32::from(i==p.next);
+            if let Some(target)=current{
+                let dist=|a,b|{let (x,y)=chase_distance(u,a,b);x.max(y) as i32};
+                let pred=dist(p.from,p.prey_old)-dist(i,p.prey_old);
+                let lead=dist(i,target)-dist(i,p.prey_old);
+                let net=pred-lead;
+                assert_eq!(net,dist(p.from,p.prey_old)-dist(i,target));
+                w.realized_live+=1;w.predator_gain+=pred;w.prey_lead+=lead;
+                w.realized_closure[if net>0{0}else if net==0{1}else{2}]+=1;
+            }else{w.realized_gone+=1;}
+        }
         if cost>0{
             if moisture==0{w.dry_charges+=1;w.dry_energy+=cost as u32;}
             else{w.wet_charges+=1;w.wet_energy+=cost as u32;}
@@ -894,18 +924,24 @@ pub(crate) fn chase_end(u:&Universe,i:usize,step:Option<usize>){
         let watch=std::mem::replace(&mut c.probing,false);
         let selected=c.selected.take();
         if !watch{return;}
+        let previous=c.previous_live;
         let w=chase_interval(c,u);
         w.searches+=1;
         match (step,selected) {
             (Some(j),Some(p))=>{
+                let target=chase_id(u,p).unwrap();
+                if let Some(old)=previous{
+                    w.live_comparisons+=1;w.selection_switches+=u32::from(old!=target);
+                }
                 let (x,y)=chase_distance(u,i,p);
                 let (a,b)=chase_distance(u,j,p);
                 w.distance_change[if a+b<x+y{0}else if a+b==x+y{1}else{2}]+=1;
                 w.thirsty_moves+=u32::from(botany::water(u.cells[i].rb)==0);
                 if a<=1&&b<=1{
                     w.planned_contact+=1;
-                    c.last=Some((u.simulation_ticks,chase_id(u,p).unwrap()));
+                    c.last=Some((u.simulation_ticks,target));
                 }
+                c.planned=Some(RouteTrail{from:i,next:j,prey:target,prey_old:p});
             }
             (None,None)=>w.no_route+=1,
             _=>panic!("observer must only see route probes from the actual movement path"),
@@ -1028,6 +1064,7 @@ fn winter_frost_focus_factorial() {
     assert!(shard<2);
     let start=30*DAY_TICKS;
     let release=start+DAY_TICKS;
+    let from=start+45*DAY_TICKS/4;
     let gate=start+46*DAY_TICKS/4;
     let end=start+15*DAY_TICKS;
     for seed in [491,461,439,421].iter().copied().skip(shard*2).take(2){
@@ -1050,14 +1087,15 @@ fn winter_frost_focus_factorial() {
                     if let Some(ref old)=first{assert_eq!(old,&now);}
                     else{first=Some(now);}
                     if frost_enabled{FROST_TRIAL.with(|r|assert!(r.replace(Some(FrostTrial::default())).is_none()));}
+                    advance(&mut s,from,&budget);
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let id=tr.records.iter().position(|r|r.species==Predator&&!r.arrival&&r.parent.is_none()).unwrap();
+                    if measured{CHASE.with(|c|assert!(c.replace(Some(Chase{from,founder:id,..Chase::default()})).is_none()));}
                     advance(&mut s,gate,&budget);
                     let now=digest(&bytes(&State::capture(&s.u)));
                     if let Some(ref old)=gate_hash{assert_eq!(old,&now);}
                     else{gate_hash=Some(now);}
-                    let tr=s.u.life_trial.as_ref().unwrap();
-                    let id=tr.records.iter().position(|r|r.species==Predator&&!r.arrival&&r.parent.is_none()).unwrap();
                     if focused{FOCUS.with(|f|assert!(f.replace(Some(Focus{founder:id,previous:None,stats:FocusCount::default()})).is_none()));}
-                    if measured{CHASE.with(|c|assert!(c.replace(Some(Chase{from:gate,founder:id,..Chase::default()})).is_none()));}
                     let mut states=Vec::new();
                     for q in 47..=60{
                         advance(&mut s,start+q*DAY_TICKS/4,&budget);
