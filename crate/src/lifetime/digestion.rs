@@ -604,3 +604,92 @@ fn winter_gate_at_day_one_same_state() {
         }
     }
 }
+
+// Only the explicit assay enables this alternate low-rate cold Wood bite.
+// No RNG call, moisture source, background growth, or lifecycle change.
+#[derive(Default)]
+struct FrostTrial { bites:Vec<(usize,usize,u32,i16)> }
+thread_local! {
+    static FROST_TRIAL:RefCell<Option<FrostTrial>>=const {RefCell::new(None)};
+}
+fn mild_frost_window(t:i16,stored:u8,slot:usize)->bool {
+    (-3..=-1).contains(&t)&&stored>0&&slot%64==0
+}
+pub(crate) fn trial_frost_wood(u:&Universe,i:usize,neighbors:&[Option<usize>;4],t:i16,stored:u8,phase:usize)->Option<usize> {
+    FROST_TRIAL.with(|raw| {
+        let mut raw=raw.borrow_mut();
+        let g=raw.as_mut()?;
+        if !mild_frost_window(t,stored,phase+i){return None;}
+        let j=neighbors.iter().flatten().copied().find(|&j|
+            u.cells[j].species==super::super::Species::Wood&&wood_available_in_trial(j,u.simulation_ticks))?;
+        let tr=u.life_trial.as_ref()?;
+        let id=tr.positions[i]?;
+        let f=&tr.records[id];
+        if f.parent.is_some()||f.arrival||f.finish.is_some(){return None;}
+        g.bites.push((id,j,u.simulation_ticks,t));Some(j)
+    })
+}
+
+#[test]
+#[ignore]
+fn winter_frost_matched_digestion_assay() {
+    use super::super::Species::{Empty,Wood,Fungus,Mite,Predator};
+    for t in [-8,-4,-3,-2,-1,0,1,3,43] {
+        assert_eq!(mild_frost_window(t,1,64),(-3..=-1).contains(&t));
+        assert!(!mild_frost_window(t,0,64));
+        assert!(!mild_frost_window(t,1,63));
+    }
+    let start=30*DAY_TICKS;
+    let release=start+DAY_TICKS;
+    let end=start+8*DAY_TICKS;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut at_release=None;
+            let mut arms=Vec::new();
+            for enabled in [false,true] {
+                let mut s=fixture(seed,off,start);
+                let mut added=Vec::new();let mut ids=Vec::new();
+                for x in [6,14,22,30] {
+                    let i=s.idx(x,17);let j=s.idx(x,16);
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    ids.push(tr.positions[i].unwrap());
+                    assert!(tr.positions[j].is_none());
+                    assert_eq!(s.u.cells[j].species,Empty);
+                    s.set(x,16,Wood);added.push(j);
+                }
+                let budget=ledger(&s.u);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,added.clone()))).is_none()));
+                advance(&mut s,release,&budget);
+                let mark=digest(&bytes(&State::capture(&s.u)));
+                if let Some(ref old)=at_release {assert_eq!(old,&mark);} else {at_release=Some(mark);}
+                let tr=s.u.life_trial.as_ref().unwrap();
+                let alive=ids.iter().filter(|&&id|tr.records[id].finish.is_none()).count();
+                OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+                if enabled{FROST_TRIAL.with(|x|assert!(x.replace(Some(FrostTrial::default())).is_none()));}
+                advance(&mut s,end,&budget);
+                let bites=FROST_TRIAL.with(|x|x.take()).map_or_else(Vec::new,|g|g.bites);
+                let obs=OBS.with(|x|x.take().unwrap());
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                let tr=s.u.life_trial.as_ref().unwrap();
+                for &(id,j,t,temp) in &bites {
+                    assert!(t>=release&&t<=end&&(-3..=-1).contains(&temp));
+                    assert_eq!(obs.direct_wood.get(&(id,j)).map(|v|v.0),Some(t));
+                }
+                let report=|id:usize| {
+                    let f=&tr.records[id];
+                    let (finish,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    serde_json::json!({"id":id,"species":format!("{:?}",f.species),"ticks":finish-f.birth,"cause":cause})
+                };
+                let founders=ids.iter().map(|&id|{assert_eq!(tr.records[id].species,Fungus);report(id)}).collect::<Vec<_>>();
+                let consumers=tr.records.iter().enumerate().filter(|(_,f)|!f.arrival&&f.parent.is_none()&&matches!(f.species,Mite|Predator)).map(|(id,_)|report(id)).collect::<Vec<_>>();
+                assert_eq!((founders.len(),consumers.len()),(4,5));
+                let fungus_children=tr.records.iter().filter(|f|f.species==Fungus&&f.parent.is_some()).count();
+                arms.push(serde_json::json!({"enabled":enabled,"aliveAtRelease":alive,"founders":founders,
+                    "consumers":consumers,"fungusChildren":fungus_children,"coldBites":bites,
+                    "coldBitesFromInitial":bites.iter().filter(|(id,_,_,_)|ids.contains(id)).count(),
+                    "coldBitesIntoAdded":bites.iter().filter(|(_,j,_,_)|added.contains(j)).count()}));
+            }
+            println!("FROST_WOOD {}",serde_json::json!({"seed":seed,"noExpiry":off,"releaseState":at_release.unwrap(),"arms":arms}));
+        }
+    }
+}

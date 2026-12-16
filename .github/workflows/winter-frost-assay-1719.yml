@@ -1,0 +1,30 @@
+name: Matched light-frost feeding assay (no deploy)
+on:
+  push:
+    branches: [dot/winter-frost-assay-1719]
+permissions:
+  contents: read
+concurrency:
+  group: winter-frost-assay-1719
+  cancel-in-progress: true
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe actual wood eligibility and compare matched world/RNG state
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib winter_frost_matched_digestion_assay -- --ignored --nocapture | tee proof/full.log
+          grep '^FROST_WOOD ' proof/full.log | cut -d' ' -f2- > proof/winter-frost-wood.jsonl
+          test "$(wc -l < proof/winter-frost-wood.jsonl)" -eq 12
+          sha256sum proof/source.txt proof/winter-frost-wood.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-frost-assay-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error

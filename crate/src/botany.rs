@@ -410,6 +410,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
+            #[cfg(test)]
+            if let Some(j)=super::lifetime::digestion::trial_frost_wood(u,i,&ns,t,wt,phase) {
+                super::lifetime::digestion::observe(u,i,j,e,0,26,1);
+                wt-=1;
+                u.cells[j]=new_cell(Species::Organic,pack(1,4),0,u.generation.wrapping_add(1));
+                u.temperatures[j]=t;
+                e=(e+26).min(100);
+            }
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
                 // colony only keeps working where the ground can replace it.
