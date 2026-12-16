@@ -452,11 +452,15 @@ function startFluid({ grids, context, asynchronous, mode }) {
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
       mode==="worker-triangle");
-  const direct=partial && !asynchronous && mode==="worker-direct-pressure";
+  const resident=mode==="worker-resident-pressure" && config.PRESSURE_ITERATIONS%2===1;
+  const direct=partial && !asynchronous && (resident || mode==="worker-direct-pressure");
   const paired=packed && (direct || mode==="worker-paired-pressure")
-    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight,direct) : null;
+    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight,direct,resident) : null;
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
+  const residentProjection=resident && paired && projection
+    ? windProjection(gl,GLProgram,velocity,velocityOut,[texWidth,texHeight]) : null;
+  let residentPressure=null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
   const smokePair=pairPasses && smokeCurl(gl,GLProgram,density,curl,linear);
   const pressurePair=pairPasses && pressureInputs(gl,GLProgram,pressure,divergence);
@@ -464,6 +468,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   function reset() {
     readWind.discard();
     staged = null;
+    residentPressure=null;
     if (domain) domain.reset();
     active = calmReady = false;
     uploadedSources = null;
@@ -638,7 +643,14 @@ function startFluid({ grids, context, asynchronous, mode }) {
     const clip=area && area.scissor;
     const velocityOutProgram=area && area.probe ? local.output : fullVelocityOutProgram;
     const work=partial && area.work;
+    const keepResident=!!residentProjection && !clip && !work;
     gl.viewport(0,0,texWidth,texHeight);
+    if(residentPressure && !keepResident){
+      // Materialize the entire previous plane before a clipped overwrite.
+      gl.disable(gl.SCISSOR_TEST);
+      paired.unpackTo(residentPressure,pressure.read[1]);
+      residentPressure=null;
+    }
     if (work) limitTo(work);
 
     if(!withCurl){
@@ -675,8 +687,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
     if(direct && paired && !clip && !work){
       // Both half-float inputs are written directly to the paired layout.
       // A clipped step still uses the unchanged scalar preparation path.
-      paired(pressure,divergence,config.PRESSURE_ITERATIONS,
-        velocity.read,burns,config.PRESSURE_DISSIPATION);
+      residentPressure=paired(pressure,divergence,config.PRESSURE_ITERATIONS,
+        velocity.read,burns,config.PRESSURE_DISSIPATION,residentPressure,keepResident);
     } else {
       // Divergence and decayed pressure read independent textures over
       // the same work area. Keep both R16F writes before Jacobi packing.
@@ -749,25 +761,30 @@ function startFluid({ grids, context, asynchronous, mode }) {
       deliverWind(area,work,received);
     }
 
-    const gradient=projection ? projection.program : gradientSubtractProgram;
+    const selectedProjection=residentPressure?residentProjection:projection;
+    const gradient=selectedProjection ? selectedProjection.program : gradientSubtractProgram;
     gradient.bind();
     if(projection)gl.uniform1i(gradient.uniforms.uProbe,area.probe?1:0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,burns[0]);
     if(gradient.needsSetup()){
       gl.uniform1i(gradient.uniforms.uWind,0);
-      gl.uniform1i(gradient.uniforms.uPressure,1);
+      if(!residentPressure)gl.uniform1i(gradient.uniforms.uPressure,1);
       gl.uniform1i(gradient.uniforms.uVelocity,2);
       gl.uniform1i(gradient.uniforms.uCells,3);
       gl.uniform2f(gradient.uniforms.texelSize,1/texWidth,1/texHeight);
     }
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D,pressure.read[0]);
+    gl.bindTexture(gl.TEXTURE_2D,residentPressure?residentPressure[0]:pressure.read[0]);
+    if(residentPressure){
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D,residentPressure[1]);
+    }
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D,velocity.read[0]);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D,cells[0]);
-    blit(projection ? projection.targets.get(velocity.write[0]) : velocity.write[1]);
+    blit(selectedProjection ? selectedProjection.targets.get(velocity.write[0]) : velocity.write[1]);
     if(projection)deliverWind(area,work,received);
     velocity.swap();
     if (work) gl.disable(gl.SCISSOR_TEST);

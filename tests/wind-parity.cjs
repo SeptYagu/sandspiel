@@ -145,7 +145,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={triangles:0,staggered:0,twoWide:0,directPacks:0,layouts:[],smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,twoWide:0,directPacks:0,residentPacks:0,residentOutputs:0,unpacks:0,layouts:[],smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
@@ -224,9 +224,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             paired:this.getFragDataLocation(program,"pairedResult")===1,
             advect:!!this.getUniformLocation(program,"uSource"),
             projection:!!this.getUniformLocation(program,"uCells"),
+            residentOutput:!!this.getUniformLocation(program,"uProbe") &&
+              !!this.getUniformLocation(program,"uEvenPressure"),
             combined:!!this.getUniformLocation(program,"uProbe"),
-            direct:!!this.getUniformLocation(program,"uPreviousPressure")
+            direct:(!!this.getUniformLocation(program,"uPreviousPressure") ||
+                     !!this.getUniformLocation(program,"uEvenPressure"))
               && this.getFragDataLocation(program,"oddDiv")===3,
+            residentPack:!!this.getUniformLocation(program,"uEvenPressure") &&
+              this.getFragDataLocation(program,"oddDiv")===3,
             pack:!!this.getUniformLocation(program,"uScalar"),
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
@@ -264,6 +269,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
               this.activeTexture(unit);
             }
             probe.projections++;
+            probe.lastResident=active.residentOutput;
+            if(active.residentOutput)probe.residentOutputs++;
+            probe.layouts.push(probe.lastPressureClip?"C":"F");
             probe.finalVelocity=probe.current;
             if(active.combined)probe.combined++;
           }
@@ -274,6 +282,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           if(active?.direct){
             if(probe.clipped)throw Error("direct pack should never be clipped");
             probe.directPacks++;
+            if(active.residentPack)probe.residentPacks++;
           }
           if(active?.pack||active?.direct)probe.packs++;
           if(active?.dual||active?.direct)probe.dual++;
@@ -282,6 +291,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             probe.draws++;
             if(active.staggered)probe.staggered++;
             probe.lastTwoWide=active.twoWide;
+            probe.lastPressureClip=probe.clipped;
             if(active.twoWide){
               if(probe.clipped || probe.width!==Math.ceil(this.drawingBufferWidth/4))
                 throw Error("Paired pressure unexpectedly clipped or wrong layout");
@@ -295,7 +305,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           } else if(active?.unpack){
             probe.output=probe.current;
             probe.box=probe.clipped?probe.rect:null;
-            probe.layouts.push(probe.clipped?"C":"F");
+            probe.unpacks++;
           }
           return draw.apply(this,args);
         };
@@ -461,7 +471,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           const i=probe.tiled ? 4*((y>>1)*w+column)+2*(y&1)+(x&1) : 4*(y*n+x);
           field[y*n+x]=odd&&(x&2)?odd[i]:raw[i];
         }
-        if(probe.tiled){
+        if(probe.tiled&&!probe.lastResident){
           // The scratch tiles outside a local solve can hold any value.
           // Verify every written lane, then compare the complete output
           // (including untouched pixels) with the scalar worker below.
@@ -527,7 +537,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,twoWide:probe.twoWide,directPacks:probe.directPacks,layouts:probe.layouts,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          staggered:probe.staggered,twoWide:probe.twoWide,directPacks:probe.directPacks,residentPacks:probe.residentPacks,
+          residentOutputs:probe.residentOutputs,unpacks:probe.unpacks,layouts:probe.layouts,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -555,6 +566,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       const unpaired=threaded==="worker-unpaired";
       assert.equal(density.inputPairs,unpaired?0:result.steps-density.directPacks,"pressure input pair count");
       result.directPacks=density.directPacks;
+      result.residentPacks=density.residentPacks;
+      result.residentOutputs=density.residentOutputs;
+      result.unpacks=density.unpacks;
       result.layouts=density.layouts.join("");
       if(unpaired)assert.equal(density.smokePairs,0);
       else if(scene==="broad")assert.equal(density.smokePairs,result.steps);
@@ -582,10 +596,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert(Number.isInteger(result.packedClips));
       result.staggered=density.staggered;
       result.twoWide=density.twoWide/25;
-      const pairExperiment=["worker-paired-pressure","worker-direct-pressure"].includes(threaded);
+      const pairExperiment=["worker-paired-pressure","worker-direct-pressure","worker-resident-pressure"].includes(threaded);
       assert.equal(density.twoWide,pairExperiment?25*(result.steps-result.packedClips):0,
         "paired pressure did not run for every full solve");
-      assert.equal(density.directPacks,threaded==="worker-direct-pressure"?result.twoWide:0,
+      assert.equal(density.directPacks,["worker-direct-pressure","worker-resident-pressure"].includes(threaded)?result.twoWide:0,
         "direct MRT pack did not replace exactly one scalar preparation and gather per full solve");
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
@@ -704,7 +718,28 @@ function checkSmoke(size,scene,rgba,compact){
     "density",compact.state.density,"image",compact.image);
 }
 
-module.exports=async (browser,url,{pairedOnly=false,directOnly=false}={})=>{
+module.exports=async (browser,url,{pairedOnly=false,directOnly=false,residentOnly=false}={})=>{
+  if(residentOnly){
+    for(const [size,scene] of [[300,"corner"],[450,"center"],[300,"transition"],[450,"transition"],[300,"broad"],[450,"broad"]]){
+      const a=await trial(browser,url,size,false,scene,false,"worker-direct-pressure");
+      const b=await trial(browser,url,size,false,scene,false,"worker-resident-pressure");
+      assert.deepEqual(b.state,a.state,"resident pressure changed wind, smoke or world "+size+" "+scene);
+      for(const field of ["pressure","velocity","image","burnHash","readPixels","packedClips","layouts"])
+        assert.equal(b[field],a[field],"resident pressure differed on "+field);
+      const beforeClip=(b.layouts.match(/FC/g)||[]).length;
+      const consecutiveFull=[...b.layouts].filter((v,i)=>i>0&&v==="F"&&b.layouts[i-1]==="F").length;
+      assert.equal(b.residentOutputs,b.twoWide);
+      assert.equal(b.residentPacks,consecutiveFull);
+      assert.equal(a.unpacks-b.unpacks,b.residentOutputs-beforeClip);
+      if(scene==="transition")assert.match(b.layouts,/F+C+F+/,"need full → clip → full");
+      if(scene==="broad")assert.equal(b.residentOutputs,b.steps);
+      console.log("WIND_PRESSURE_RESIDENT",JSON.stringify({size,scene,steps:b.steps,layouts:b.layouts,
+        residentOutputs:b.residentOutputs,residentPacks:b.residentPacks,
+        clipMaterializations:beforeClip,unpackDrawsRemoved:a.unpacks-b.unpacks,
+        pressure:b.pressure,velocity:b.velocity}));
+    }
+    return;
+  }
   if(directOnly){
     for(const [size,scene] of [[300,"corner"],[450,"center"],[300,"transition"],[450,"transition"],[300,"broad"],[450,"broad"]]){
       const pair=await trial(browser,url,size,false,scene,false,"worker-paired-pressure");

@@ -9,6 +9,7 @@ let curlShaderString = require("./glsl/curl.glsl");
 let vorticityShaderString = require("./glsl/vorticity.glsl");
 let pressureShaderString = require("./glsl/pressure.glsl");
 let gradientSubtractShaderString = require("./glsl/gradientSubtract.glsl");
+const packedPressureSample = require("./glsl/packed-pressure-sample.glsl");
 let velocityOutShaderString = require("./glsl/velocityOut.glsl");
 
 function compileShaders(gl,compactSmoke=false) {
@@ -140,16 +141,24 @@ export function pressureInputs(gl,Program,pressure,divergence){
     pairedSource(divergenceShaderString,clearShaderString));
 }
 
-export function windProjection(gl,Program,velocity,output){
-    const gradient=gradientSubtractShaderString
+export function windProjection(gl,Program,velocity,output,size=null){
+    let gradient=gradientSubtractShaderString
       .replace(/\bvarying\b/g,"in").replace(/\btexture2D\b/g,"texture")
       .replace(/\bgl_FragColor\b/g,"nextVelocity").replace(/\bmain\b/g,"projectVelocity");
+    if(size){
+      gradient=gradient.replace("uniform sampler2D uPressure;",packedPressureSample);
+      for(const [name,offset] of [["L","-1,0"],["R","1,0"],["T","0,1"],["B","0,-1"]]){
+        gradient=gradient.replace(`texture(uPressure, boundary(v${name})).x`,
+          `packedAt(ivec2(gl_FragCoord.xy)+ivec2(${offset}))`);
+      }
+    }
+    const center=size?"packedAt(ivec2(gl_FragCoord.xy))":"texture(uPressure,vUv).r";
     const pair=pairedTargets(gl,Program,velocity,output,`
       layout(location=0) out highp vec4 windBytes;
       layout(location=1) out highp vec4 nextVelocity;
       uniform bool uProbe;
       uniform highp sampler2D uRawVelocity;
-      uniform highp sampler2D uRawPressure;
+      ${size?"":"uniform highp sampler2D uRawPressure;"}
       ${gradient}
       void main(){
         // The worker reads attachment zero. Its bytes always describe
@@ -157,13 +166,13 @@ export function windProjection(gl,Program,velocity,output){
         if(uProbe){
           highp ivec2 c=ivec2(gl_FragCoord.xy);
           vec2 v=texture(uRawVelocity,vUv).rg;
-          float p=texelFetch(uRawPressure,c,0).r;
+          float p=${size?"packedAt(c)":"texelFetch(uRawPressure,c,0).r"};
           vec2 raw=texelFetch(uRawVelocity,c,0).rg;
           bool live=any(notEqual(vec3(raw,p),vec3(0.0)));
           vec3 vp=clamp(vec3(v,p),-250.0,250.0)/500.0+vec3(0.5,0.5,0.0);
           windBytes=vec4(vp,live ? 1.0 : 0.0);
         }else{
-          vec3 vp=vec3(texture(uVelocity,vUv).rg,texture(uPressure,vUv).r);
+          vec3 vp=vec3(texture(uVelocity,vUv).rg,${center});
           vp=max(vp,vec3(-250.0));
           vp=min(vp,vec3(250.0));
           windBytes=vec4(vp/500.0+vec3(0.5,0.5,0.0),0.0);
@@ -173,7 +182,11 @@ export function windProjection(gl,Program,velocity,output){
     if(!pair)return null;
     const {program}=pair;
     program.bind();
-    gl.uniform1i(program.uniforms.uRawPressure,1);
+    if(size){
+      gl.uniform1i(program.uniforms.uEvenPressure,1);
+      gl.uniform1i(program.uniforms.uOddPressure,4);
+      gl.uniform2i(program.uniforms.uPressureSize,...size);
+    }else gl.uniform1i(program.uniforms.uRawPressure,1);
     gl.uniform1i(program.uniforms.uRawVelocity,2);
     return pair;
 }

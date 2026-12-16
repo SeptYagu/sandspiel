@@ -1,8 +1,9 @@
 const directInputsSource = require("./glsl/direct-pressure-inputs.glsl");
+const packedAccessor = require("./glsl/packed-pressure-sample.glsl");
 
 // Exact 4x2 Jacobi layout on the opt-in worker. Each pass still rounds
 // to RGBA16F and all 25 passes have the original operation order.
-export function pairedPressure(gl,Program,blit,width,height,direct=false) {
+export function pairedPressure(gl,Program,blit,width,height,direct=false,resident=false) {
   if(width%2 || height%2 || gl.getParameter(gl.MAX_DRAW_BUFFERS)<4 ||
      gl.getParameter(gl.MAX_COLOR_ATTACHMENTS)<4)return null;
   const cols=width/2, w=Math.ceil(cols/2), h=height/2;
@@ -89,6 +90,12 @@ export function pairedPressure(gl,Program,blit,width,height,direct=false) {
         evenDiv=gatherFour(uDivInput,c);
         oddDiv=gatherFour(uDivInput,other);
       }`,["uScalar","uDivInput"]);
+    const residentPack=resident?program(directInputsSource
+      .replace("uniform sampler2D uVelocity,uBurns,uPreviousPressure;",
+        "uniform sampler2D uVelocity,uBurns;\n"+packedAccessor)
+      .replace("texelFetch(uPreviousPressure,p,0).r","packedAt(p)"),
+      ["uEvenPressure","uVelocity","uBurns","uOddPressure"],true):null;
+    if(residentPack)gl.uniform2i(residentPack.uniforms.uPressureSize,width,height);
     const step=program(`
       uniform sampler2D uPressure,uOddPressure,uDivergence,uOddDivergence;
       uniform int uCols;
@@ -125,14 +132,23 @@ export function pairedPressure(gl,Program,blit,width,height,direct=false) {
         vec4 q=(c.x&2)==0?texelFetch(uTiles,pair,0):texelFetch(uOddTiles,pair,0);
         result=vec4(q[(c.x&1)+2*(c.y&1)],0.0,0.0,1.0);
       }`,["uTiles","uOddTiles"]);
-    return function solve(pressure,divergence,iterations,velocity,burns,dissipation){
+    function unpackTo(images,target){
+      gl.viewport(0,0,width,height);
+      unpack.bind();
+      sampler(0,images[0]);
+      sampler(1,images[1]);
+      blit(target);
+    }
+    function solve(pressure,divergence,iterations,velocity,burns,dissipation,prior=null,keepPacked=false){
       gl.viewport(0,0,w,h);
-      pack.bind();
-      sampler(0,pressure.read[0]);
+      const inputs=prior?residentPack:pack;
+      inputs.bind();
+      sampler(0,prior?prior[0]:pressure.read[0]);
+      if(prior)sampler(3,prior[1]);
       if(direct){
         sampler(1,velocity[0]);
         sampler(2,burns[0]);
-        gl.uniform1f(pack.uniforms.value,dissipation);
+        gl.uniform1f(inputs.uniforms.value,dissipation);
       } else sampler(1,divergence[0]);
       blit(packFrame);
       step.bind();
@@ -147,15 +163,20 @@ export function pairedPressure(gl,Program,blit,width,height,direct=false) {
         blit(write.frame);
         const tmp=read;read=write;write=tmp;
       }
-      gl.viewport(0,0,width,height);
-      unpack.bind();
-      sampler(0,read.images[0]);
-      sampler(1,read.images[1]);
+      if(keepPacked){
+        // Odd Jacobi count ends on B. Next step packs into A with no
+        // feedback loop. The caller enables this only for that count.
+        gl.viewport(0,0,width,height);
+        return read.images;
+      }
       // Direct pack already consumed the original read plane. The legacy
       // path swaps once during scalar preparation and once during unpack.
-      blit(direct?pressure.read[1]:pressure.write[1]);
+      unpackTo(read.images,direct?pressure.read[1]:pressure.write[1]);
       if(!direct)pressure.swap();
-    };
+      return null;
+    }
+    solve.unpackTo=unpackTo;
+    return solve;
   } catch(error) {
     for(const f of frames)gl.deleteFramebuffer(f);
     for(const image of images)gl.deleteTexture(image);
