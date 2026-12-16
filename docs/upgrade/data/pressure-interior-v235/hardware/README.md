@@ -1,0 +1,5 @@
+# Driver-specific pressure screening (preview only)
+
+Use this only after this exact read-only Actions job builds the artifact and passes the software parity gates. Verify archive SHA-256 against GitHub artifact metadata; check embedded SHA before running. No actual live player data is used. Both arms use one verified artifact, with a fresh isolated Edge process and shell capture per trial. Abort if the actual Worker renderer is not Intel UHD 630, if an unintended algorithm executes, or if common simulation checkpoints differ.
+
+Run `node hardware.cjs <artifact-source-sha> <dist> <Intel-adapter-luid> screen` to compare A/B and B/A at 450 active wind 10×, 15s native profile warmup and 60s measured each. No diagnostic GPU reads during timing; marker hook is removed before warmup ends. Active fire must remain present and retries zero. If there is a material repeatable gain, use `controls` for 450 at 5× and 1× and 300 at 10×; repeat and verify long-running behavior separately before release. These screens alone do not fulfill public or sustained speed acceptance. Keep the existing shipped defaults regardless of branch artifact results until the formal gates pass.
