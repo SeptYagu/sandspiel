@@ -1,0 +1,300 @@
+{
+  "run": 49904573107,
+  "source": "fb76b8622e13acb1f7974bbcea8097b35f6803eb",
+  "artifacts": [
+    {
+      "id": 17049701257,
+      "name": "full-basin-wood-contact-fb76b8622e13acb1f7974bbcea8097b35f6803eb-2",
+      "digest": "sha256:58bff39a112c3ee829c11fbfc8e589b6fd05f0fb6e7ff1457810cc46303ea56c"
+    },
+    {
+      "id": 17049680073,
+      "name": "full-basin-wood-contact-fb76b8622e13acb1f7974bbcea8097b35f6803eb-1",
+      "digest": "sha256:18538e0f97bb8d9a87f498b49086af2ccaaf934aac5fa2b4f49f878deea8bfeb"
+    },
+    {
+      "id": 17049601265,
+      "name": "full-basin-wood-contact-fb76b8622e13acb1f7974bbcea8097b35f6803eb-3",
+      "digest": "sha256:b68edaf76e7d43d9da445a5a922dbb45065b0d96f1c73771759c9f80ab38b5c3"
+    },
+    {
+      "id": 17048261991,
+      "name": "full-basin-wood-contact-fb76b8622e13acb1f7974bbcea8097b35f6803eb-0",
+      "digest": "sha256:ce74211fa37343a1cfb8c78375830a8698aa2e81378c6406c03a3307c9e76a21"
+    }
+  ],
+  "aggregate": [
+    {
+      "season": 0,
+      "off": false,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 26,
+          "fungus": 1.85007,
+          "censored": 0,
+          "mite": 3.95795,
+          "predator": 5.48167,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 18,
+          "intended": 18,
+          "late": 0,
+          "gain": 390,
+          "fungus": 2.30507,
+          "censored": 0,
+          "mite": 4.39868,
+          "predator": 4.63833,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 0,
+      "off": true,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 26,
+          "fungus": 1.85007,
+          "censored": 0,
+          "mite": 4.62712,
+          "predator": 5.42,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 18,
+          "intended": 18,
+          "late": 0,
+          "gain": 390,
+          "fungus": 2.42823,
+          "censored": 0,
+          "mite": 5.23243,
+          "predator": 4.63833,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 1,
+      "off": false,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 19,
+          "fungus": 1.98434,
+          "censored": 0,
+          "mite": 5.23396,
+          "predator": 3.03167,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 22,
+          "intended": 22,
+          "late": 0,
+          "gain": 484,
+          "fungus": 2.23552,
+          "censored": 0,
+          "mite": 3.74295,
+          "predator": 5.475,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 1,
+      "off": true,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 19,
+          "fungus": 2.02174,
+          "censored": 0,
+          "mite": 5.78,
+          "predator": 3.03167,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 22,
+          "intended": 22,
+          "late": 0,
+          "gain": 484,
+          "fungus": 2.4934,
+          "censored": 0,
+          "mite": 4.02691,
+          "predator": 5.475,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 2,
+      "off": false,
+      "means": [
+        {
+          "near": false,
+          "dose": 2,
+          "intended": 2,
+          "late": 0,
+          "gain": 44,
+          "fungus": 2.23288,
+          "censored": 0,
+          "mite": 4.51267,
+          "predator": 6.01667,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 19,
+          "intended": 19,
+          "late": 0,
+          "gain": 436,
+          "fungus": 2.1659,
+          "censored": 0,
+          "mite": 5.26639,
+          "predator": 3.56667,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 2,
+      "off": true,
+      "means": [
+        {
+          "near": false,
+          "dose": 2,
+          "intended": 2,
+          "late": 0,
+          "gain": 44,
+          "fungus": 2.2458,
+          "censored": 0,
+          "mite": 4.62892,
+          "predator": 6.02833,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 19,
+          "intended": 19,
+          "late": 0,
+          "gain": 436,
+          "fungus": 2.1659,
+          "censored": 0,
+          "mite": 5.43056,
+          "predator": 3.56667,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 3,
+      "off": false,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 24,
+          "fungus": 1.26972,
+          "censored": 0,
+          "mite": 6.125,
+          "predator": 8,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 18,
+          "intended": 18,
+          "late": 0,
+          "gain": 394,
+          "fungus": 1.74677,
+          "censored": 0,
+          "mite": 6.125,
+          "predator": 8,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    },
+    {
+      "season": 3,
+      "off": true,
+      "means": [
+        {
+          "near": false,
+          "dose": 1,
+          "intended": 1,
+          "late": 0,
+          "gain": 24,
+          "fungus": 1.26972,
+          "censored": 0,
+          "mite": 8,
+          "predator": 8,
+          "budgets": [
+            "1440,1737"
+          ]
+        },
+        {
+          "near": true,
+          "dose": 18,
+          "intended": 18,
+          "late": 0,
+          "gain": 394,
+          "fungus": 1.74677,
+          "censored": 0,
+          "mite": 8,
+          "predator": 8,
+          "budgets": [
+            "1440,1737"
+          ]
+        }
+      ]
+    }
+  ]
+}
