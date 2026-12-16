@@ -1,0 +1,30 @@
+name: Winter feeding access observation (no deploy)
+on:
+  push:
+    branches: [dot/winter-moisture-1649]
+permissions:
+  contents: read
+concurrency:
+  group: winter-moisture-1649
+  cancel-in-progress: true
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe actual wood eligibility and compare matched world/RNG state
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib winter_gate_at_day_one_same_state -- --ignored --nocapture | tee proof/full.log
+          grep '^WINTER_GATE ' proof/full.log | cut -d' ' -f2- > proof/winter-gates.jsonl
+          test "$(wc -l < proof/winter-gates.jsonl)" -eq 12
+          sha256sum proof/source.txt proof/winter-gates.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-moisture-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error

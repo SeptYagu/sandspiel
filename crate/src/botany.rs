@@ -176,7 +176,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
         }
     }
 }
-fn fungus_water_source(u:&Universe,j:usize)->bool {
+pub(super) fn fungus_water_source(u:&Universe,j:usize)->bool {
     let c=u.cells[j];
     match c.species {
         Species::Soil=>c.rb>0 && u.temperatures[j]>0,
@@ -403,7 +403,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
             #[cfg(test)]
-            super::lifetime::digestion::observe_winter_gate(u,i,&ns,suitable,wt);
+            super::lifetime::digestion::observe_winter_gate(u,i,&ns,suitable,wt,water(c.rb));
             let cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}

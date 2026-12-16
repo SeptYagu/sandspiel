@@ -493,6 +493,11 @@ fn food_timing_full_basin_matched() {
 struct GateCounts {
     visits:u32, with_wood:u32, with_added:u32, thermal_blocked:u32,
     dry:u32, active:u32, active_first_added:u32, active_other_wood_first:u32,
+    // 0: <=0, 1: 1--2, 2: 3--42, 3: >42. Water: neither,
+    // tissue only, extractable neighbor only, or both.
+    temp_by_water:[[u32;4];4],
+    rejected_temp_by_water:[[u32;4];4],
+    last_temp_by_water:[Option<(i16,u8)>;4],
 }
 
 struct WinterGate {
@@ -503,7 +508,7 @@ thread_local! {
     static WINTER_GATE:RefCell<Option<WinterGate>>=const {RefCell::new(None)};
 }
 
-pub(crate) fn observe_winter_gate(u:&Universe,pos:usize,neighbors:&[Option<usize>;4],suitable:bool,water:u8) {
+pub(crate) fn observe_winter_gate(u:&Universe,pos:usize,neighbors:&[Option<usize>;4],suitable:bool,water:u8,stored_before:u8) {
     WINTER_GATE.with(|ctx| {
         let mut ctx=ctx.borrow_mut();
         let Some(g)=ctx.as_mut() else {return;};
@@ -519,7 +524,16 @@ pub(crate) fn observe_winter_gate(u:&Universe,pos:usize,neighbors:&[Option<usize
         c.with_wood+=1;
         if !wood().any(|j|tiles.contains(&j)) {return;}
         c.with_added+=1;
-        if !suitable {c.thermal_blocked+=1;return;}
+        let temp=u.temperatures[pos];
+        let band=match temp {i16::MIN..=0=>0,1..=2=>1,3..=42=>2,_=>3};
+        let neighbor_water=neighbors.iter().flatten().copied().any(|j|super::super::botany::fungus_water_source(u,j));
+        // Eligibility is evaluated before uptake. If a water unit was
+        // acquired and removed the last source, it was still present then.
+        let source=neighbor_water||water>stored_before;
+        let bucket=usize::from(stored_before>0)+2*usize::from(source);
+        c.temp_by_water[band][bucket]+=1;
+        c.last_temp_by_water[band]=Some((temp,bucket as u8));
+        if !suitable {c.rejected_temp_by_water[band][bucket]+=1;c.thermal_blocked+=1;return;}
         if water==0 {c.dry+=1;return;}
         c.active+=1;
         if tiles.contains(&first) {c.active_first_added+=1;}
@@ -568,6 +582,8 @@ fn winter_gate_at_day_one_same_state() {
                         if let Some(c)=counts {
                             assert_eq!(c.with_added,c.thermal_blocked+c.dry+c.active);
                             assert_eq!(c.active,c.active_first_added+c.active_other_wood_first);
+                            assert_eq!(c.with_added,c.temp_by_water.iter().flatten().sum::<u32>());
+                            assert_eq!(c.thermal_blocked,c.rejected_temp_by_water.iter().flatten().sum::<u32>());
                         }
                         serde_json::json!({"id":id,"counts":counts})
                     }).collect();
