@@ -480,7 +480,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         ((can_digest_temperature(temp)&&cell.rb<super::soil::DECAY_DONE)||
                          (temp>0&&nutrient(cell.ra)>0))
                 });
-                let qualifies=measured&&cool_reserve_eligible(t,active,c.ra)&&!food();
+                let qualifies=measured&&late_reserve_eligible(active,c.ra)&&!food();
                 let period=if !normal_cost_gate {32} else if generous{2}else{1};
                 let forego=qualifies&&cool_reserve_spare(cost,phase+i,period);
                 if let Some(trial)=u.life_trial.as_mut().and_then(|t|t.fungus_cool_trial.as_mut()){
@@ -687,8 +687,9 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
 
 // This is an isolated gameplay fixture, not a production or aging setting.
 #[cfg(test)]
-fn cool_reserve_eligible(t:i16,active:bool,vigour:u8)->bool {
-    active&&(1..TEMP_MIN).contains(&t)&&(1..=30).contains(&vigour)
+fn late_reserve_eligible(active:bool,vigour:u8)->bool {
+    // Do not add another narrow thermal band on top of the existing active gate.
+    active&&(1..=30).contains(&vigour)
 }
 
 #[cfg(test)]
@@ -708,12 +709,10 @@ fn sandbox_cool_reserve_keeps_half_of_each_existing_base_cadence() {
         assert!((0..128).all(|p|!cool_reserve_spare(0,p,period)));
         assert!((0..128).all(|p|!cool_reserve_spare(2,p,period)));
     }
-    assert!(cool_reserve_eligible(1,true,30));
-    assert!(!cool_reserve_eligible(1,false,30));
-    assert!(!cool_reserve_eligible(0,true,30));
-    assert!(!cool_reserve_eligible(TEMP_MIN,true,30));
-    assert!(!cool_reserve_eligible(1,true,31));
-    assert!(!cool_reserve_eligible(1,true,0));
+    assert!(late_reserve_eligible(true,30));
+    assert!(!late_reserve_eligible(false,30));
+    assert!(!late_reserve_eligible(true,31));
+    assert!(!late_reserve_eligible(true,0));
 }
 
 #[cfg(test)]
