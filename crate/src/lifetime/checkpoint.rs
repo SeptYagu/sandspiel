@@ -762,3 +762,81 @@ fn lifetest_basin_fungus_winter_local_litter() {
     }
 }
 
+// This preflight does not move any cells. Count only geometrically available
+// equal-stock relocations on an unmodified baseline, not simulated meals.
+#[test]
+#[ignore]
+fn lifetest_late_stock_preflight() {
+    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Steam,Stone,Wall,Water,Wood};
+    use serde_json::json;
+    let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=match env::var("LIFE_FLUX_OFF").unwrap().as_str(){"0"=>false,"1"=>true,_=>panic!("expiry arm")};
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        let mut w=layout_fixture(seed,off,start,3);
+        let budget=ledger(&w.u);
+        let initial=digest(&bytes(&State::capture(&w.u)));
+        let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
+        advance(&mut w,start+DAY_TICKS/2,&budget);
+        // Same existing cool-litter baseline in every measured world.
+        w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=5;
+        for day in [2,3] {
+            advance(&mut w,start+day*DAY_TICKS,&budget);
+            let before=digest(&bytes(&State::capture(&w.u)));
+            let u=&w.u;
+            let life=u.life_trial.as_ref().unwrap();
+            let (width,height)=(u.width as usize,u.height as usize);
+            let candidates:Vec<_>=ids.iter().zip(FRONT_X).map(|(&id,x)|{
+                let r=&life.records[id];
+                assert!(r.species==Fungus&&r.parent.is_none()&&!r.arrival);
+                let original=w.idx(x+2,18);
+                if r.finish.is_some(){
+                    return json!({"id":id,"alive":false,"site":false,"damp":0,"empty":0,"inert":0,"fixed":false,"donors":0,
+                        "legacy":false,"expand_site":false,"expand_donor":false,"expand_both":false});
+                }
+                let mut local=false;
+                let mut damp=0;
+                let mut empty=std::collections::BTreeSet::new();
+                let mut inert=std::collections::BTreeSet::new();
+                for (i,owner) in life.positions.iter().enumerate(){
+                    if *owner!=Some(id)||u.cells[i].species!=Fungus{continue;}
+                    let [suitable,reserve,water,already_edible,_]=food_water_flags(u,i);
+                    let (ix,iy)=(i/height,i%height);
+                    if ix.abs_diff(x)>3||iy==0||iy+1>=height{continue;}
+                    let local_cold=(-8..super::botany::TEMP_MIN).contains(&u.temperatures[i])&&
+                        !matches!(u.cells[i+1].species,Empty|Water|Steam|Cloud|Gas|Oil|Acid);
+                    if !(suitable||local_cold)||!(reserve||water){continue;}
+                    damp+=1;
+                    if already_edible{local=true;continue;}
+                    for target in soil_contact(i,width,height).iter().flatten().copied(){
+                        let (tx,ty)=(target/height,target%height);
+                        if tx.abs_diff(x)>3||ty==0||ty+1>=height||life.positions[target].is_some(){continue;}
+                        let cell=u.cells[target];
+                        if cell.species==Empty{empty.insert(target);}
+                        if matches!(cell.species,Stone|Wall)&&
+                            cell.ra==0&&cell.rb==0&&life.positions[target-1].is_none(){
+                            // Same solid contact, outside boundary walls, with
+                            // no living actor on the target or immediately above.
+                            inert.insert(target);
+                        }
+                    }
+                }
+                let donor=|j:usize|u.cells[j].species==Wood&&life.positions[j].is_none()&&
+                    !soil_contact(j,width,height).iter().flatten().copied().any(|q|life.positions[q].is_some());
+                let fixed=donor(original);
+                let donors=(x-3..=x+3).flat_map(|i|(16..=21).map(move |y|i*height+y))
+                    .filter(|&j|donor(j)).count();
+                let site=!empty.is_empty()||!inert.is_empty();
+                json!({"id":id,"alive":true,"site":site,"damp":damp,"already_edible":local,"empty":empty.len(),
+                    "inert":inert.len(),"fixed":fixed,"donors":donors,
+                    "legacy":!empty.is_empty()&&fixed,"expand_site":site&&fixed,
+                    "expand_donor":!empty.is_empty()&&donors>0,"expand_both":site&&donors>0})
+            }).collect();
+            assert_eq!(before,digest(&bytes(&State::capture(&w.u))));
+            assert_eq!(ledger(&w.u),budget);
+            println!("LATE_STOCK_PREFLIGHT {}",json!({"season":season,"off":off,"seed":seed,"day":day,
+                "initial":initial,"checkpoint":before,"stock":budget,"founders":candidates}));
+        }
+    }
+}
