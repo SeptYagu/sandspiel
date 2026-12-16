@@ -632,21 +632,26 @@ pub(crate) fn trial_frost_wood(u:&Universe,i:usize,neighbors:&[Option<usize>;4],
 
 #[test]
 #[ignore]
-fn winter_frost_matched_digestion_assay() {
+fn winter_frost_holdout_factorial_assay() {
     use super::super::Species::{Empty,Wood,Fungus,Mite,Predator};
     for t in [-8,-4,-3,-2,-1,0,1,3,43] {
         assert_eq!(mild_frost_window(t,1,64),(-3..=-1).contains(&t));
         assert!(!mild_frost_window(t,0,64));
         assert!(!mild_frost_window(t,1,63));
     }
+    let shard=std::env::var("FROST_SHARD").unwrap().parse::<usize>().unwrap();
+    assert!(shard<2);
     let start=30*DAY_TICKS;
-    let release=start+DAY_TICKS;
-    let end=start+8*DAY_TICKS;
+    let end=start+15*DAY_TICKS;
     for off in [false,true] {
-        for seed in [257,263,269,271,277,281] {
-            let mut at_release=None;
+        // Pre-registered held-out winter seeds, not the six tuning seeds.
+        for seed in [401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521].into_iter().skip(shard*10).take(10) {
+            let mut initial=None;
             let mut arms=Vec::new();
-            for enabled in [false,true] {
+            for release_day in [1,2] {
+              let release=start+release_day*DAY_TICKS;
+              let mut at_release=None;
+              for enabled in [false,true] {
                 let mut s=fixture(seed,off,start);
                 let mut added=Vec::new();let mut ids=Vec::new();
                 for x in [6,14,22,30] {
@@ -658,6 +663,8 @@ fn winter_frost_matched_digestion_assay() {
                     s.set(x,16,Wood);added.push(j);
                 }
                 let budget=ledger(&s.u);
+                let first=digest(&bytes(&State::capture(&s.u)));
+                if let Some(ref prior)=initial {assert_eq!(prior,&first);}else{initial=Some(first); }
                 TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,added.clone()))).is_none()));
                 advance(&mut s,release,&budget);
                 let mark=digest(&bytes(&State::capture(&s.u)));
@@ -684,12 +691,14 @@ fn winter_frost_matched_digestion_assay() {
                 let consumers=tr.records.iter().enumerate().filter(|(_,f)|!f.arrival&&f.parent.is_none()&&matches!(f.species,Mite|Predator)).map(|(id,_)|report(id)).collect::<Vec<_>>();
                 assert_eq!((founders.len(),consumers.len()),(4,5));
                 let fungus_children=tr.records.iter().filter(|f|f.species==Fungus&&f.parent.is_some()).count();
-                arms.push(serde_json::json!({"enabled":enabled,"aliveAtRelease":alive,"founders":founders,
+                arms.push(serde_json::json!({"enabled":enabled,"releaseDay":release_day,"aliveAtRelease":alive,"founders":founders,
                     "consumers":consumers,"fungusChildren":fungus_children,"coldBites":bites,
                     "coldBitesFromInitial":bites.iter().filter(|(id,_,_,_)|ids.contains(id)).count(),
                     "coldBitesIntoAdded":bites.iter().filter(|(_,j,_,_)|added.contains(j)).count()}));
             }
-            println!("FROST_WOOD {}",serde_json::json!({"seed":seed,"noExpiry":off,"releaseState":at_release.unwrap(),"arms":arms}));
+            }
+            assert_eq!(arms.len(),4);
+            println!("FROST_HOLDOUT {}",serde_json::json!({"seed":seed,"noExpiry":off,"initialState":initial.unwrap(),"arms":arms}));
         }
     }
 }

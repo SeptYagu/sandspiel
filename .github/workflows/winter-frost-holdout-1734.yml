@@ -1,0 +1,36 @@
+name: Independent winter light-frost holdout (no deploy)
+on:
+  push:
+    branches: [dot/winter-frost-holdout-1734]
+permissions:
+  contents: read
+concurrency:
+  group: winter-frost-holdout-1734
+  cancel-in-progress: true
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    env:
+      FROST_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe actual wood eligibility and compare matched world/RNG state
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib winter_frost_holdout_factorial_assay -- --ignored --nocapture | tee proof/full.log
+          grep '^FROST_HOLDOUT ' proof/full.log | cut -d' ' -f2- > proof/winter-frost-holdout.jsonl
+          test "$(wc -l < proof/winter-frost-holdout.jsonl)" -eq 20
+          sha256sum proof/source.txt proof/winter-frost-holdout.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-frost-holdout-${{ github.sha }}-${{ matrix.shard }}
+          path: proof/
+          if-no-files-found: error
