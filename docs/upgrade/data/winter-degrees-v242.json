@@ -1,0 +1,3246 @@
+{
+  "source": "6d56188cae23c660c74c5e424d7b8d8290920cfe",
+  "run": 49916334357,
+  "summary": {
+    "on": {
+      "degrees": {
+        "-1": [
+          12,
+          131,
+          0,
+          0
+        ],
+        "-2": [
+          301,
+          849,
+          0,
+          5
+        ],
+        "-3": [
+          186,
+          453,
+          0,
+          13
+        ],
+        "-4": [
+          97,
+          136,
+          0,
+          0
+        ],
+        "-5": [
+          186,
+          216,
+          0,
+          0
+        ],
+        "-6": [
+          419,
+          265,
+          0,
+          0
+        ],
+        "-7": [
+          376,
+          188,
+          0,
+          0
+        ],
+        "-8": [
+          218,
+          36,
+          0,
+          0
+        ]
+      },
+      "warm": [
+        0,
+        18,
+        0,
+        0
+      ],
+      "bites": 0
+    },
+    "off": {
+      "degrees": {
+        "-1": [
+          12,
+          131,
+          0,
+          0
+        ],
+        "-2": [
+          301,
+          849,
+          0,
+          5
+        ],
+        "-3": [
+          186,
+          453,
+          0,
+          13
+        ],
+        "-4": [
+          97,
+          136,
+          0,
+          0
+        ],
+        "-5": [
+          186,
+          216,
+          0,
+          0
+        ],
+        "-6": [
+          419,
+          265,
+          0,
+          0
+        ],
+        "-7": [
+          376,
+          188,
+          0,
+          0
+        ],
+        "-8": [
+          218,
+          36,
+          0,
+          0
+        ]
+      },
+      "warm": [
+        0,
+        18,
+        0,
+        0
+      ],
+      "bites": 0
+    }
+  },
+  "rows": [
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 3,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                4,
+                0,
+                0,
+                0
+              ],
+              "-2": [
+                163,
+                0,
+                0,
+                0
+              ],
+              "-3": [
+                118,
+                0,
+                0,
+                0
+              ],
+              "-4": [
+                52,
+                0,
+                0,
+                0
+              ],
+              "-5": [
+                95,
+                0,
+                0,
+                0
+              ],
+              "-6": [
+                204,
+                0,
+                0,
+                0
+              ],
+              "-7": [
+                346,
+                0,
+                0,
+                0
+              ],
+              "-8": [
+                218,
+                0,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                0
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                1200,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                1200,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 1200,
+            "visits": 1200,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 1200,
+            "with_wood": 1200
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-2": [
+                0,
+                53,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                124,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                24,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -4,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                202,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                202,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 202,
+            "visits": 202,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 202,
+            "with_wood": 202
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "-2": [
+                138,
+                0,
+                0,
+                0
+              ],
+              "-3": [
+                68,
+                0,
+                0,
+                0
+              ],
+              "-4": [
+                45,
+                0,
+                0,
+                0
+              ],
+              "-5": [
+                91,
+                0,
+                0,
+                0
+              ],
+              "-6": [
+                215,
+                0,
+                0,
+                0
+              ],
+              "-7": [
+                30,
+                0,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                0
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                595,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                595,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 595,
+            "visits": 595,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 595,
+            "with_wood": 595
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 257
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                35,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                158,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                27,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                7,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 227,
+            "visits": 227,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 227,
+            "with_wood": 227
+          },
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                4,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                122,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                89,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                33,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                85,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                114,
+                0,
+                0
+              ],
+              "-7": [
+                0,
+                4,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -5,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                451,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                451,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 451,
+            "visits": 451,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 451,
+            "with_wood": 451
+          },
+          "id": 19
+        },
+        {
+          "counts": null,
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 263
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                9,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                118,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                36,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                163,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                163,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 163,
+            "visits": 163,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 163,
+            "with_wood": 163
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 566,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 269
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 3,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                16,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                136,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                62,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                30,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                106,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                53,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                403,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                403,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 403,
+            "visits": 403,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 403,
+            "with_wood": 403
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-2": [
+                0,
+                2,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 3,
+            "visits": 3,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 3,
+            "with_wood": 3
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 478,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 271
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                3,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                70,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                10,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                83,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                83,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 83,
+            "visits": 83,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 83,
+            "with_wood": 83
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 1163,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 19
+        },
+        {
+          "counts": null,
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 277
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                35,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                126,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                50,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                16,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 227,
+            "visits": 227,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 227,
+            "with_wood": 227
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                29,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                64,
+                0,
+                5
+              ],
+              "-3": [
+                0,
+                54,
+                0,
+                13
+              ],
+              "-4": [
+                0,
+                26,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                24,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                98,
+                0,
+                0
+              ],
+              "-7": [
+                0,
+                184,
+                0,
+                0
+              ],
+              "-8": [
+                0,
+                36,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                515,
+                0,
+                18
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                515,
+                0,
+                18
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 533,
+            "visits": 533,
+            "warm_adjacent_by_water": [
+              0,
+              18,
+              0,
+              0
+            ],
+            "with_added": 533,
+            "with_wood": 533
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": false,
+      "seed": 281
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 3,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                4,
+                0,
+                0,
+                0
+              ],
+              "-2": [
+                163,
+                0,
+                0,
+                0
+              ],
+              "-3": [
+                118,
+                0,
+                0,
+                0
+              ],
+              "-4": [
+                52,
+                0,
+                0,
+                0
+              ],
+              "-5": [
+                95,
+                0,
+                0,
+                0
+              ],
+              "-6": [
+                204,
+                0,
+                0,
+                0
+              ],
+              "-7": [
+                346,
+                0,
+                0,
+                0
+              ],
+              "-8": [
+                218,
+                0,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                0
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                1200,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                1200,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 1200,
+            "visits": 1200,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 1200,
+            "with_wood": 1200
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-2": [
+                0,
+                53,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                124,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                24,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -4,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                202,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                202,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 202,
+            "visits": 202,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 202,
+            "with_wood": 202
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                8,
+                0,
+                0,
+                0
+              ],
+              "-2": [
+                138,
+                0,
+                0,
+                0
+              ],
+              "-3": [
+                68,
+                0,
+                0,
+                0
+              ],
+              "-4": [
+                45,
+                0,
+                0,
+                0
+              ],
+              "-5": [
+                91,
+                0,
+                0,
+                0
+              ],
+              "-6": [
+                215,
+                0,
+                0,
+                0
+              ],
+              "-7": [
+                30,
+                0,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                0
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                595,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                595,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 595,
+            "visits": 595,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 595,
+            "with_wood": 595
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 257
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                35,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                158,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                27,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                7,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 227,
+            "visits": 227,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 227,
+            "with_wood": 227
+          },
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                4,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                122,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                89,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                33,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                85,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                114,
+                0,
+                0
+              ],
+              "-7": [
+                0,
+                4,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -5,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                451,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                451,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 451,
+            "visits": 451,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 451,
+            "with_wood": 451
+          },
+          "id": 19
+        },
+        {
+          "counts": null,
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 263
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                9,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                118,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                36,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                163,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                163,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 163,
+            "visits": 163,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 163,
+            "with_wood": 163
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 566,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 269
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 3,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                16,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                136,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                62,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                30,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                106,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                53,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                403,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                403,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 403,
+            "visits": 403,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 403,
+            "with_wood": 403
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-2": [
+                0,
+                2,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 3,
+            "visits": 3,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 3,
+            "with_wood": 3
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 478,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 271
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                3,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                70,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                10,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -2,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                83,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                83,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 83,
+            "visits": 83,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 83,
+            "with_wood": 83
+          },
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {},
+            "dry": 0,
+            "last_temp_by_water": [
+              null,
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 0,
+            "visits": 1163,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 0,
+            "with_wood": 0
+          },
+          "id": 19
+        },
+        {
+          "counts": null,
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 277
+    },
+    {
+      "actualAddedWoodBites": 0,
+      "aliveAtRelease": 2,
+      "founders": [
+        {
+          "counts": null,
+          "id": 3
+        },
+        {
+          "counts": null,
+          "id": 11
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                35,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                126,
+                0,
+                0
+              ],
+              "-3": [
+                0,
+                50,
+                0,
+                0
+              ],
+              "-4": [
+                0,
+                16,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -3,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                227,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 227,
+            "visits": 227,
+            "warm_adjacent_by_water": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "with_added": 227,
+            "with_wood": 227
+          },
+          "id": 19
+        },
+        {
+          "counts": {
+            "active": 0,
+            "active_first_added": 0,
+            "active_other_wood_first": 0,
+            "degrees_by_water": {
+              "-1": [
+                0,
+                29,
+                0,
+                0
+              ],
+              "-2": [
+                0,
+                64,
+                0,
+                5
+              ],
+              "-3": [
+                0,
+                54,
+                0,
+                13
+              ],
+              "-4": [
+                0,
+                26,
+                0,
+                0
+              ],
+              "-5": [
+                0,
+                24,
+                0,
+                0
+              ],
+              "-6": [
+                0,
+                98,
+                0,
+                0
+              ],
+              "-7": [
+                0,
+                184,
+                0,
+                0
+              ],
+              "-8": [
+                0,
+                36,
+                0,
+                0
+              ]
+            },
+            "dry": 0,
+            "last_temp_by_water": [
+              [
+                -6,
+                1
+              ],
+              null,
+              null,
+              null
+            ],
+            "rejected_temp_by_water": [
+              [
+                0,
+                515,
+                0,
+                18
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "temp_by_water": [
+              [
+                0,
+                515,
+                0,
+                18
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "thermal_blocked": 533,
+            "visits": 533,
+            "warm_adjacent_by_water": [
+              0,
+              18,
+              0,
+              0
+            ],
+            "with_added": 533,
+            "with_wood": 533
+          },
+          "id": 27
+        }
+      ],
+      "noExpiry": true,
+      "seed": 281
+    }
+  ]
+}
