@@ -1,0 +1,728 @@
+{
+  "device": "GTX 1070 Ti, ANGLE D3D11, Edge 145.0.3800.97",
+  "archiveSha256": "2d6488a2893b8713a6c0c1858a7e0a91189c14ba9d0b156f2c77453a9538e01c",
+  "harnessSha256": "e115c20da2461d10158f92ffe1be11731308e9bd4d4e86a3079b3043f91f4f2a",
+  "rawGpuSha256": "80ab755477d882ef297b09322af51beb8d15a8cc5d1982b4f2c385ea9b7835a5",
+  "diagnosticArms": [
+    {
+      "arm": 1,
+      "fileSha256": "cf747cc0e7fba38150aa28c0ee777555567b38d7253f6ad737f363da62f72425",
+      "stage": "result",
+      "version": "v242",
+      "sha": "8e32bb4ad4702917ab574ddf6f09f17b5d025d98",
+      "size": 450,
+      "speed": 10,
+      "seconds": 70,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "edge": "145.0.3800.97",
+      "smoke": false,
+      "elapsedMs": 70007.6,
+      "ticks": 31469,
+      "tps": 449.50833909461255,
+      "worstBucket": 436.84615461476193,
+      "start": {
+        "ts": 16447.6,
+        "tick": 7763
+      },
+      "marks": [
+        {
+          "target": 9000,
+          "tick": 9004,
+          "elapsedMs": 17721.59999998808
+        },
+        {
+          "target": 14000,
+          "tick": 14002,
+          "elapsedMs": 29214.39999998808
+        },
+        {
+          "target": 20000,
+          "tick": 20005,
+          "elapsedMs": 42742.29999998808
+        },
+        {
+          "target": 26000,
+          "tick": 26006,
+          "elapsedMs": 55986.399999988076
+        },
+        {
+          "target": 32000,
+          "tick": 32000,
+          "elapsedMs": 69414.19999998808
+        }
+      ],
+      "bins": [
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 1,
+          "ts": 26455.7,
+          "tick": 12135,
+          "elapsedMs": 10008.100000000002,
+          "ticks": 4372,
+          "tps": 436.84615461476193,
+          "frames": 601,
+          "slow": 0,
+          "fire": 68,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 2,
+          "ts": 36464,
+          "tick": 16540,
+          "elapsedMs": 10008.3,
+          "ticks": 4405,
+          "tps": 440.1346882087867,
+          "frames": 600,
+          "slow": 0,
+          "fire": 13,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 3,
+          "ts": 46455.5,
+          "tick": 21019,
+          "elapsedMs": 9991.5,
+          "ticks": 4479,
+          "tps": 448.2810388830506,
+          "frames": 599,
+          "slow": 0,
+          "fire": 65,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 4,
+          "ts": 56463.9,
+          "tick": 25560,
+          "elapsedMs": 10008.400000000001,
+          "ticks": 4541,
+          "tps": 453.7188761440389,
+          "frames": 600,
+          "slow": 0,
+          "fire": 0,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 5,
+          "ts": 66455.4,
+          "tick": 30036,
+          "elapsedMs": 9991.499999999993,
+          "ticks": 4476,
+          "tps": 447.9807836661165,
+          "frames": 599,
+          "slow": 0,
+          "fire": 77,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 6,
+          "ts": 76463.7,
+          "tick": 34422,
+          "elapsedMs": 10008.300000000003,
+          "ticks": 4386,
+          "tps": 438.23626390096206,
+          "frames": 600,
+          "slow": 0,
+          "fire": 1,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 7,
+          "ts": 86455.2,
+          "tick": 39232,
+          "elapsedMs": 9991.5,
+          "ticks": 4810,
+          "tps": 481.4091978181454,
+          "frames": 599,
+          "slow": 0,
+          "fire": 3,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "arm": 1,
+      "fileSha256": "686b2d73d0bf4dc710e1212db7d1ae664affb71a62409fabc2bd709b99ea75a6",
+      "stage": "result",
+      "version": "v242",
+      "sha": "8e32bb4ad4702917ab574ddf6f09f17b5d025d98",
+      "size": 450,
+      "speed": 10,
+      "seconds": 70,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "edge": "145.0.3800.97",
+      "smoke": false,
+      "elapsedMs": 70007.7,
+      "ticks": 33518,
+      "tps": 478.7759060789028,
+      "worstBucket": 451.37915849313464,
+      "start": {
+        "ts": 16156.5,
+        "tick": 8992
+      },
+      "marks": [
+        {
+          "target": 9000,
+          "tick": 9005,
+          "elapsedMs": 15030.899999994039
+        },
+        {
+          "target": 14000,
+          "tick": 14000,
+          "elapsedMs": 23404.39999999404
+        },
+        {
+          "target": 20000,
+          "tick": 20001,
+          "elapsedMs": 36214.89999999404
+        },
+        {
+          "target": 26000,
+          "tick": 26005,
+          "elapsedMs": 49225.59999999404
+        },
+        {
+          "target": 32000,
+          "tick": 32001,
+          "elapsedMs": 62336.49999999404
+        }
+      ],
+      "bins": [
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 1,
+          "ts": 26164.7,
+          "tick": 14924,
+          "elapsedMs": 10008.2,
+          "ticks": 5932,
+          "tps": 592.7139745408764,
+          "frames": 601,
+          "slow": 0,
+          "fire": 33,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 2,
+          "ts": 36173.1,
+          "tick": 19468,
+          "elapsedMs": 10008.399999999998,
+          "ticks": 4544,
+          "tps": 454.0186243555414,
+          "frames": 600,
+          "slow": 0,
+          "fire": 65,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 3,
+          "ts": 46164.7,
+          "tick": 24051,
+          "elapsedMs": 9991.599999999999,
+          "ticks": 4583,
+          "tps": 458.68529564834466,
+          "frames": 599,
+          "slow": 0,
+          "fire": 76,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 4,
+          "ts": 56172.8,
+          "tick": 28719,
+          "elapsedMs": 10008.100000000006,
+          "ticks": 4668,
+          "tps": 466.42219801960385,
+          "frames": 600,
+          "slow": 0,
+          "fire": 70,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 5,
+          "ts": 66164.4,
+          "tick": 33229,
+          "elapsedMs": 9991.599999999991,
+          "ticks": 4510,
+          "tps": 451.37915849313464,
+          "frames": 599,
+          "slow": 0,
+          "fire": 124,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 6,
+          "ts": 76172.8,
+          "tick": 37883,
+          "elapsedMs": 10008.400000000009,
+          "ticks": 4654,
+          "tps": 465.00939211062666,
+          "frames": 600,
+          "slow": 0,
+          "fire": 5,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        },
+        {
+          "stage": "window",
+          "size": 450,
+          "speed": 10,
+          "version": "v242",
+          "arm": 1,
+          "window": 7,
+          "ts": 86164.2,
+          "tick": 42510,
+          "elapsedMs": 9991.399999999994,
+          "ticks": 4627,
+          "tps": 463.0982645074767,
+          "frames": 599,
+          "slow": 0,
+          "fire": 78,
+          "water": 488,
+          "mineral": 9,
+          "visible": true
+        }
+      ]
+    }
+  ],
+  "sampledWindows": [
+    {
+      "wallWindowSec": [
+        0,
+        10
+      ],
+      "ticks": [
+        8992,
+        14924
+      ],
+      "rate": 592.71,
+      "n": 10,
+      "pst": [
+        "P0"
+      ],
+      "g": [
+        860,
+        1607,
+        1607
+      ],
+      "sm": [
+        860,
+        1607,
+        1607
+      ],
+      "m": [
+        4006,
+        4006,
+        4006
+      ],
+      "t": [
+        52,
+        53,
+        53
+      ],
+      "w": [
+        33.88,
+        43.885000000000005,
+        46.14
+      ],
+      "u": [
+        19,
+        21,
+        34
+      ],
+      "mem": [
+        7,
+        7,
+        8
+      ]
+    },
+    {
+      "wallWindowSec": [
+        10,
+        20
+      ],
+      "ticks": [
+        14924,
+        19468
+      ],
+      "rate": 454.02,
+      "n": 10,
+      "pst": [
+        "P2",
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        3802
+      ],
+      "t": [
+        52,
+        52,
+        53
+      ],
+      "w": [
+        16.67,
+        18.29,
+        33.74
+      ],
+      "u": [
+        34,
+        43.5,
+        55
+      ],
+      "mem": [
+        7,
+        28,
+        36
+      ]
+    },
+    {
+      "wallWindowSec": [
+        20,
+        30
+      ],
+      "ticks": [
+        19468,
+        24051
+      ],
+      "rate": 458.69,
+      "n": 10,
+      "pst": [
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        810
+      ],
+      "t": [
+        52,
+        52,
+        52
+      ],
+      "w": [
+        16.96,
+        17.735,
+        18.94
+      ],
+      "u": [
+        39,
+        45.5,
+        49
+      ],
+      "mem": [
+        25,
+        30,
+        32
+      ]
+    },
+    {
+      "wallWindowSec": [
+        30,
+        40
+      ],
+      "ticks": [
+        24051,
+        28719
+      ],
+      "rate": 466.42,
+      "n": 9,
+      "pst": [
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        810
+      ],
+      "t": [
+        52,
+        52,
+        52
+      ],
+      "w": [
+        17.55,
+        18.07,
+        19.43
+      ],
+      "u": [
+        41,
+        45,
+        47
+      ],
+      "mem": [
+        27,
+        30,
+        31
+      ]
+    },
+    {
+      "wallWindowSec": [
+        40,
+        50
+      ],
+      "ticks": [
+        28719,
+        33229
+      ],
+      "rate": 451.38,
+      "n": 10,
+      "pst": [
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        810
+      ],
+      "t": [
+        52,
+        52,
+        52
+      ],
+      "w": [
+        17.16,
+        17.735,
+        19.77
+      ],
+      "u": [
+        40,
+        44,
+        46
+      ],
+      "mem": [
+        26,
+        29,
+        30
+      ]
+    },
+    {
+      "wallWindowSec": [
+        50,
+        60
+      ],
+      "ticks": [
+        33229,
+        37883
+      ],
+      "rate": 465.01,
+      "n": 10,
+      "pst": [
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        810
+      ],
+      "t": [
+        51,
+        52,
+        52
+      ],
+      "w": [
+        16.48,
+        18.104999999999997,
+        18.57
+      ],
+      "u": [
+        41,
+        44,
+        47
+      ],
+      "mem": [
+        26,
+        29,
+        31
+      ]
+    },
+    {
+      "wallWindowSec": [
+        60,
+        70
+      ],
+      "ticks": [
+        37883,
+        42510
+      ],
+      "rate": 463.1,
+      "n": 10,
+      "pst": [
+        "P5"
+      ],
+      "g": [
+        721,
+        721,
+        721
+      ],
+      "sm": [
+        721,
+        721,
+        721
+      ],
+      "m": [
+        810,
+        810,
+        810
+      ],
+      "t": [
+        51,
+        51,
+        51
+      ],
+      "w": [
+        16.28,
+        17.62,
+        18.61
+      ],
+      "u": [
+        40,
+        44.5,
+        67
+      ],
+      "mem": [
+        26,
+        29,
+        32
+      ]
+    }
+  ],
+  "note": "GPU triples are min/median/max. Window wall alignment uses 15-second warmup origin; phase boundary uncertainty is approximately one display frame plus the one-second sample resolution."
+}
