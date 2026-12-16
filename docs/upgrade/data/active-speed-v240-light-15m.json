@@ -1,0 +1,268 @@
+{
+  "start": "2026-12-16T07:49:18.986Z",
+  "finish": "2026-12-16T08:04:42.4579163Z",
+  "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+  "archive": "0ba35cac2681dacc110790d31183f7dbd52169666661b568d5cdd605eb02d3bc",
+  "raw": "e48df353688a43e38b5c505713aaee6c569c25a75f21cc4109f8cae3764ecfa8",
+  "n": 450,
+  "speed": 10,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "version": "145.0.3800.97",
+  "duration": 900,
+  "ms": 900010.3999999985,
+  "tps": 585.3599025077942,
+  "ticks": 526830,
+  "lostMs": 22000.06666666526,
+  "fps": 29.998542239067508,
+  "gap": {
+    "count": 26999,
+    "p50Ms": 35.5,
+    "p95Ms": 37.5,
+    "p99Ms": 38.5,
+    "maxMs": 65.69999999552965,
+    "over50Fraction": 0.000037038408829956664
+  },
+  "rt": {
+    "count": 526828,
+    "p50Ms": 2,
+    "p95Ms": 3.75,
+    "p99Ms": 4.75,
+    "maxMs": 50.5,
+    "over50Fraction": 0.0000018981527177750614
+  },
+  "long": {
+    "start": 15689.89999999851,
+    "count": 0,
+    "totalMs": 0,
+    "maxMs": 0
+  },
+  "valid": true,
+  "retries": 0,
+  "active": [
+    6,
+    69,
+    62
+  ],
+  "checks": 892,
+  "first": 600,
+  "last": 535200,
+  "minutes": [
+    {
+      "elapsedMs": 60015.69999999553,
+      "ticks": 35181,
+      "tps": 586.1966118866001,
+      "lostMs": 1375.3999999985099,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 21867679
+      },
+      "submittedFps": 29.992152053548224
+    },
+    {
+      "elapsedMs": 59998,
+      "ticks": 35120,
+      "tps": 585.3528450948365,
+      "lostMs": 1466.2666666681557,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 29006459
+      },
+      "submittedFps": 30.001000033334446
+    },
+    {
+      "elapsedMs": 59999.5,
+      "ticks": 35170,
+      "tps": 586.1715514295953,
+      "lostMs": 1415.0999999940336,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 35007453
+      },
+      "submittedFps": 30.00025000208335
+    },
+    {
+      "elapsedMs": 60002.10000000149,
+      "ticks": 34969,
+      "tps": 582.7962687972442,
+      "lostMs": 1698.9666666711391,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 36055609
+      },
+      "submittedFps": 29.998950036747967
+    },
+    {
+      "elapsedMs": 59994.10000000149,
+      "ticks": 34915,
+      "tps": 581.973894099572,
+      "lostMs": 1791.1666666666688,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 37895972
+      },
+      "submittedFps": 30.002950290111116
+    },
+    {
+      "elapsedMs": 59993.70000000298,
+      "ticks": 35312,
+      "tps": 588.5951358225655,
+      "lostMs": 1163.39999999853,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 40171950
+      },
+      "submittedFps": 30.003150330783242
+    },
+    {
+      "elapsedMs": 60005,
+      "ticks": 34942,
+      "tps": 582.3181401549871,
+      "lostMs": 1764.7999999970216,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 48586059
+      },
+      "submittedFps": 29.997500208315973
+    },
+    {
+      "elapsedMs": 59997.29999999702,
+      "ticks": 35157,
+      "tps": 585.9763689366313,
+      "lostMs": 1391.9000000059605,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 49345417
+      },
+      "submittedFps": 30.001350060754223
+    },
+    {
+      "elapsedMs": 60005.70000000298,
+      "ticks": 34895,
+      "tps": 581.5280881649288,
+      "lostMs": 1849.6333333303883,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 62479033
+      },
+      "submittedFps": 29.980485187239058
+    },
+    {
+      "elapsedMs": 59998.19999999553,
+      "ticks": 35359,
+      "tps": 589.3343466971115,
+      "lostMs": 1085.6000000015065,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 54086317
+      },
+      "submittedFps": 30.000900027003045
+    },
+    {
+      "elapsedMs": 60006.60000000149,
+      "ticks": 35517,
+      "tps": 591.8848926617925,
+      "lostMs": 781.1666666666824,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 55955969
+      },
+      "submittedFps": 29.99670036295933
+    },
+    {
+      "elapsedMs": 59994.60000000149,
+      "ticks": 35013,
+      "tps": 583.602524227166,
+      "lostMs": 1643.9999999999782,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 59047933
+      },
+      "submittedFps": 30.002700243021128
+    },
+    {
+      "elapsedMs": 60004,
+      "ticks": 35388,
+      "tps": 589.7606826211586,
+      "lostMs": 1048.699999995537,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 65812829
+      },
+      "submittedFps": 29.998000133324446
+    },
+    {
+      "elapsedMs": 60000.69999999553,
+      "ticks": 34991,
+      "tps": 583.1765296071981,
+      "lostMs": 1652.1333333378025,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 65253487
+      },
+      "submittedFps": 29.99965000408552
+    },
+    {
+      "elapsedMs": 59995.20000000298,
+      "ticks": 34901,
+      "tps": 581.7298717230423,
+      "lostMs": 1871.8333333333467,
+      "memory": {
+        "wasmBytes": 4849664,
+        "undoBytes": 0,
+        "undoDepth": 0,
+        "jsHeapBytes": 67928693
+      },
+      "submittedFps": 30.00240019201387
+    }
+  ],
+  "scene": [
+    "warmup",
+    0,
+    0,
+    245,
+    0,
+    "start",
+    8379,
+    6,
+    245,
+    0,
+    "middle",
+    271681,
+    69,
+    245,
+    0,
+    "end",
+    535209,
+    62,
+    245,
+    0
+  ]
+}
