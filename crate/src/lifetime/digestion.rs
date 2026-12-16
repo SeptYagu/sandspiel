@@ -272,7 +272,8 @@ fn rescue_plan(u:&Universe, obs:&Observer)->Option<FoodMove> {
     let tr=u.life_trial.as_ref().unwrap();
     let all:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Fungus).then_some(i)).collect();
     let far=|j|!all.iter().any(|&i|orth(i,j,h));
-    // Wood is stationary under species::update_wood; no floor is needed.\n    let vacant=|j:usize|u.cells[j].species==Empty;
+    // Wood is stationary under species::update_wood; no floor is needed.
+    let vacant=|j:usize|u.cells[j].species==Empty;
     let donors:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Wood&&far(i)).then_some(i)).collect();
     for (&founder,&last) in &obs.last {
         if tr.records[founder].finish.is_some() || u.simulation_ticks-last<600 {continue;}
