@@ -176,13 +176,13 @@ fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
     let budget=u.habitat.budget;
     #[cfg(not(test))]
     let budget=SEARCH_LIMIT;
-    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset,budget);}
-    search::<7,15,113>(u,x,y,offset,budget)
+    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset,budget,false);}
+    search::<7,15,113>(u,x,y,offset,budget,false)
 }
 
 // A Manhattan ball contains 1 + 2r(r+1) cells. Reject visited positions
 // before testing their temperature and all eight neighbours again.
-fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize,budget:usize)->Option<usize> {
+fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize,budget:usize,allow_supported_escape:bool)->Option<usize> {
     let mut queue=[(0i32,0i32,usize::MAX);CAP];
     let mut visited=[[false;W];W];
     queue[0]=(x,y,usize::MAX);
@@ -197,7 +197,8 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
         }
         let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
         for &(dx,dy) in ADJ.iter().cycle().skip(offset).take(8) {
-            if falling&&(dx!=0||dy!=1){continue;}
+            if falling&&(dx!=0||dy!=1) &&
+                !(allow_supported_escape&&dy==0&&support(u,cx+dx,cy)){continue;}
             let (a,b)=(cx+dx,cy+dy);
             let (rx,ry)=(a-x,b-y);
             if rx.abs()+ry.abs()>R {continue;}
@@ -296,11 +297,24 @@ fn scent_opportunity(u:&Universe,x:i32,y:i32,offset:usize)->[u32;9] {
     let twelve=d<=12;
     let fourteen=d<=14;
     [1,u32::from(twelve),u32::from(!twelve&&fourteen),u32::from(!fourteen),
-     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,48).is_some()),
-     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,48).is_some()),
-     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,72).is_some()),
-     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,72).is_some()),
+     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,48,false).is_some()),
+     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,48,false).is_some()),
+     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,72,false).is_some()),
+     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,72,false).is_some()),
      u32::from(hunt_step(u,x,y,offset).is_some())]
+}
+
+#[cfg(test)]
+fn movement_opportunity(u:&Universe,x:i32,y:i32,offset:usize)->[u32;7] {
+    // Beyond the local scent search, remove the node cap independently.
+    // Counterfactual hop is horizontal to an already supported, safe
+    // neighbour during a falling state. Only the route probe can use it.
+    [1,u32::from(search::<14,29,421>(u,x,y,offset,0,false).is_some()),
+     u32::from(search::<22,45,1013>(u,x,y,offset,0,false).is_some()),
+     u32::from(search::<32,65,2113>(u,x,y,offset,0,false).is_some()),
+     u32::from(search::<14,29,421>(u,x,y,offset,0,true).is_some()),
+     u32::from(search::<22,45,1013>(u,x,y,offset,0,true).is_some()),
+     u32::from(search::<32,65,2113>(u,x,y,offset,0,true).is_some())]
 }
 
 // Contact with a natural bed buffers cold without heating the map.
@@ -413,6 +427,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if state==1 && phase%16==0 && super::lifetime::predator_scent_sample_window(u) {
                 let sample=scent_opportunity(u,x,y,offset);
                 super::lifetime::predator_scent_record(u,sample);
+                let geometry=movement_opportunity(u,x,y,offset);
+                super::lifetime::predator_geometry_record(u,geometry);
             }
         }else if ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite){
             super::lifetime::predator_trace_add(u,11,1);

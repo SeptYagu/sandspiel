@@ -863,7 +863,7 @@ fn lifetest_basin_predator_follow() {
             let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
             let t=w.u.life_trial.as_mut().unwrap();
             let predator=t.records.iter().position(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
-            t.predator_trace=Some(super::PredatorTrace{start,id:predator,days:vec![[0;13];LAYOUT_DAYS as usize],scent:vec![[0;9];LAYOUT_DAYS as usize]});
+            t.predator_trace=Some(super::PredatorTrace{start,id:predator,days:vec![[0;13];LAYOUT_DAYS as usize],scent:vec![[0;9];LAYOUT_DAYS as usize],geometry:vec![[0;7];LAYOUT_DAYS as usize]});
             w.u.life_trial.as_mut().unwrap().fungus_flux=Some(super::FoundersFlux::new(start,ids.to_vec(),LAYOUT_DAYS as usize));
             advance(&mut w,start+DAY_TICKS/2,&budget);
             let half=block(&w);
@@ -904,7 +904,7 @@ fn lifetest_basin_predator_follow() {
                 "initial":initial,"half":half,"one":one,"two":two,"three":at_three,
                 "fungi":fungi,"animals":animals,"coexist":coexist,"offspring":offspring,"days":obs.days,
                 "counts":counts,"untracked":untracked,"ledger":ledger(&w.u),
-                "predator":{"id":pred.id,"days":pred.days},"scent":pred.scent}));
+                "predator":{"id":pred.id,"days":pred.days},"scent":pred.scent,"geometry":pred.geometry}));
         }
     }
 }
