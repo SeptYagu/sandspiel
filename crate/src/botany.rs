@@ -425,7 +425,12 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // colony gains usable energy from the breakdown; the four
                 // mineral units stay in the litter, so nothing is duplicated.
                 if u.rng.gen_range(0..8)==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Wood) {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j| {
+                        if u.cells[j].species!=Species::Wood {return false;}
+                        #[cfg(test)]
+                        if !super::lifetime::digestion::wood_available_in_trial(j,u.simulation_ticks) {return false;}
+                        true
+                    }) {
                         // The unit of water the colony spent ends up in the
                         // fresh litter, so the water budget stays closed and
                         // the next generation finds a damp substrate.

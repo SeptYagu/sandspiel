@@ -34,6 +34,7 @@ struct Observer {
 
 thread_local! {
     static OBS:RefCell<Option<Observer>> = const {RefCell::new(None)};
+    static TRIAL_WOOD_RELEASE:RefCell<Option<(u32,Vec<usize>)>> = const {RefCell::new(None)};
 }
 
 pub(crate) fn observe(u:&Universe,position:usize,substrate:usize,energy:u8,kind:usize,offer:u8,cost:u8) {
@@ -417,6 +418,73 @@ fn full_basin_extra_wood_contact_matched() {
             }
             println!("BASIN_WOOD_CONTACT {}",serde_json::json!({"season":season,"seed":seed,
                 "noExpiry":off,"budget":initial_budget.unwrap(),"arms":arms}));
+        }
+    }
+}
+
+// Test-only eligibility intervention: target Wood stays exactly in the same
+// cells from tick zero and participates in ordinary physics in either arm.
+pub(crate) fn wood_available_in_trial(j:usize,tick:u32)->bool {
+    TRIAL_WOOD_RELEASE.with(|r|r.borrow().as_ref()
+        .map_or(true,|(at,tiles)|tick>=*at||!tiles.contains(&j)))
+}
+
+#[test]
+#[ignore]
+fn food_timing_full_basin_matched() {
+    use super::super::Species::{Empty,Wood};
+    let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<u32>().unwrap();
+    assert!(season<4);
+    let start=season*10*DAY_TICKS;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut exact_initial=None;
+            let mut arms=Vec::new();
+            for days in [0,1,2] {
+                let mut s=fixture(seed,off,start);
+                let base=ledger(&s.u);
+                let mut target=Vec::new();
+                let mut founders=Vec::new();
+                for x in [6,14,22,30] {
+                    let i=s.idx(x,17);
+                    let j=s.idx(x,16);
+                    let trial=s.u.life_trial.as_ref().unwrap();
+                    founders.push(trial.positions[i].unwrap());
+                    assert!(trial.positions[j].is_none());
+                    assert_eq!(s.u.cells[j].species,Empty);
+                    s.set(x,16,Wood);target.push(j);
+                }
+                let snapshot=digest(&bytes(&State::capture(&s.u)));
+                if let Some(ref old)=exact_initial {assert_eq!(old,&snapshot);} else {exact_initial=Some(snapshot);}
+                let budget=ledger(&s.u);
+                assert_eq!(budget[0],base[0]);assert_eq!(budget[1],base[1]+16);
+                let release=start+days*DAY_TICKS;
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,target.clone()))).is_none()));
+                OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+                advance(&mut s,release,&budget);
+                let at_release:Vec<_>=founders.iter().map(|&i|s.u.life_trial.as_ref().unwrap().records[i].finish.is_none()).collect();
+                advance(&mut s,start+8*DAY_TICKS,&budget);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                let obs=OBS.with(|o|o.take().unwrap());
+                let trial=s.u.life_trial.as_ref().unwrap();
+                for (&(_,j),&(t,_)) in &obs.direct_wood {if target.contains(&j) {assert!(t>=release);}}
+                let rows:Vec<_>=founders.iter().zip(target.iter()).zip(at_release.iter()).map(|((&id,&tile),&alive)|{
+                    let f=&trial.records[id];
+                    assert!(f.species==Fungus&&!f.arrival&&f.parent.is_none());
+                    let (end,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    let intended=obs.direct_wood.get(&(id,tile)).map(|&(t,e)|(t-start,e));
+                    let added=target.iter().filter_map(|&j|obs.direct_wood.get(&(id,j))).map(|&(t,e)|(t-start,e)).collect::<Vec<_>>();
+                    serde_json::json!({"id":id,"aliveAtOpen":alive,"ownDose":intended,"addedDoses":added,"ticks":end-f.birth,"cause":cause})
+                }).collect();
+                let consumers:Vec<_>=trial.records.iter().filter(|f|!f.arrival&&f.parent.is_none()&&matches!(f.species,Mite|Predator)).map(|f|{
+                    let (end,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    serde_json::json!({"species":format!("{:?}",f.species),"ticks":end-f.birth,"cause":cause})
+                }).collect();
+                assert_eq!(consumers.len(),5);
+                arms.push(serde_json::json!({"releaseDay":days,"founders":rows,"consumers":consumers}));
+            }
+            println!("BASIN_WOOD_TIMING {}",serde_json::json!({"season":season,"seed":seed,"noExpiry":off,
+                "initialSha":exact_initial.unwrap(),"arms":arms}));
         }
     }
 }

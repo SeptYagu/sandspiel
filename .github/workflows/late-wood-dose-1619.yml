@@ -1,0 +1,36 @@
+name: Full basin delayed wood availability trial (no deploy)
+on:
+  push:
+    branches: [dot/late-wood-dose-1619]
+permissions:
+  contents: read
+concurrency:
+  group: late-wood-dose-1619
+  cancel-in-progress: true
+jobs:
+  seasons:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    env:
+      LIFE_FLUX_SEASON: ${{ matrix.season }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare matched contact and distant supply with recorded dose
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib food_timing_full_basin_matched -- --ignored --nocapture | tee proof/complete.log
+          grep '^BASIN_WOOD_TIMING ' proof/complete.log | cut -d' ' -f2- > proof/basin-wood-timing.jsonl
+          test "$(wc -l < proof/basin-wood-timing.jsonl)" -eq 12
+          sha256sum proof/source.txt proof/basin-wood-timing.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: late-wood-dose-${{ github.sha }}-${{ matrix.season }}
+          path: proof/
+          if-no-files-found: error
