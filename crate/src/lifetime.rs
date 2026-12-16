@@ -864,6 +864,7 @@ pub(super) struct PredatorTrace {
     pub(super) start:u32,
     pub(super) id:usize,
     pub(super) days:Vec<[u32;13]>,
+    pub(super) scent:Vec<[u32;9]>,
 }
 pub(super) fn predator_trace_target(u:&Universe,i:usize)->bool {
     u.life_trial.as_ref().and_then(|t|t.predator_trace.as_ref().map(|p|t.positions[i]==Some(p.id)))
@@ -874,5 +875,17 @@ pub(super) fn predator_trace_add(u:&mut Universe,slot:usize,value:u32) {
     if let Some(p)=u.life_trial.as_mut().and_then(|t|t.predator_trace.as_mut()){
         let day=((stamp-p.start).saturating_sub(1)/DAY_TICKS) as usize;
         p.days[day][slot]+=value;
+    }
+}
+
+pub(super) fn predator_scent_sample_window(u:&Universe)->bool {
+    u.life_trial.as_ref().and_then(|t|t.predator_trace.as_ref())
+        .is_some_and(|p|u.simulation_ticks>p.start+2*DAY_TICKS)
+}
+pub(super) fn predator_scent_record(u:&mut Universe,sample:[u32;9]) {
+    let stamp=u.simulation_ticks;
+    if let Some(p)=u.life_trial.as_mut().and_then(|t|t.predator_trace.as_mut()){
+        let day=((stamp-p.start).saturating_sub(1)/DAY_TICKS) as usize;
+        for (total,value) in p.scent[day].iter_mut().zip(sample){*total+=value;}
     }
 }

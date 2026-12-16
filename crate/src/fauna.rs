@@ -172,23 +172,23 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
 // one-cell motion and gravity/obstacle rules; targets behind a solid barrier
 // must not attract it to a permanently blocked edge.
 fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
-    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset);}
-    search::<7,15,113>(u,x,y,offset)
+    #[cfg(test)]
+    let budget=u.habitat.budget;
+    #[cfg(not(test))]
+    let budget=SEARCH_LIMIT;
+    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset,budget);}
+    search::<7,15,113>(u,x,y,offset,budget)
 }
 
 // A Manhattan ball contains 1 + 2r(r+1) cells. Reject visited positions
 // before testing their temperature and all eight neighbours again.
-fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize,budget:usize)->Option<usize> {
     let mut queue=[(0i32,0i32,usize::MAX);CAP];
     let mut visited=[[false;W];W];
     queue[0]=(x,y,usize::MAX);
     visited[R as usize][R as usize]=true;
     let mut head=0;
     let mut end=1;
-    #[cfg(test)]
-    let budget=u.habitat.budget;
-    #[cfg(not(test))]
-    let budget=SEARCH_LIMIT;
     while head<end {
         if budget>0 && head>=budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
@@ -277,6 +277,30 @@ fn hunger_state(u:&Universe,x:i32,y:i32,offset:usize)->usize {
         return if hunt_step(u,x,y,offset).is_some() {3}else{2};
     }
     usize::from(u.cells.iter().any(|c|c.species==Species::Mite))
+}
+
+// Pure preflight. Apply no movement or new food and draw no randomness.
+#[cfg(test)]
+fn scent_opportunity(u:&Universe,x:i32,y:i32,offset:usize)->[u32;9] {
+    let mut d=15;
+    for dx in -14i32..=14 {
+        let span=14-dx.abs();
+        for dy in -span..=span{
+            let dist=dx.abs()+dy.abs();
+            if dist<d && species(u,x+dx,y+dy)==Species::Mite {d=dist;}
+        }
+    }
+    // This observer only runs when the original radius saw nothing, but
+    // mites were still present in the world.
+    debug_assert!(d>sight(u));
+    let twelve=d<=12;
+    let fourteen=d<=14;
+    [1,u32::from(twelve),u32::from(!twelve&&fourteen),u32::from(!fourteen),
+     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,48).is_some()),
+     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,48).is_some()),
+     u32::from(twelve&&search::<12,25,313>(u,x,y,offset,72).is_some()),
+     u32::from(fourteen&&search::<14,29,421>(u,x,y,offset,72).is_some()),
+     u32::from(hunt_step(u,x,y,offset).is_some())]
 }
 
 // Contact with a natural bed buffers cold without heating the map.
@@ -384,8 +408,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(test)]
     if trace {
         if hungry {
-            let slot=4+hunger_state(u,x,y,offset);
-            super::lifetime::predator_trace_add(u,slot,1);
+            let state=hunger_state(u,x,y,offset);
+            super::lifetime::predator_trace_add(u,4+state,1);
+            if state==1 && phase%16==0 && super::lifetime::predator_scent_sample_window(u) {
+                let sample=scent_opportunity(u,x,y,offset);
+                super::lifetime::predator_scent_record(u,sample);
+            }
         }else if ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite){
             super::lifetime::predator_trace_add(u,11,1);
         }
