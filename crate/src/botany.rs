@@ -402,7 +402,22 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dormant and burns stored energy slowly, so drought kills it over
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
-            let cost=if !suitable {
+            // Isolated research arm: a wet, warm colony at low vigour without an adjacent
+            // energy source rests, rather than gaining energy or growing.
+            #[cfg(test)]
+            let wet_rest=u.habitat.wet_rest_experiment && c.ra<=16 && active && t>=TEMP_MIN &&
+                ns.iter().flatten().copied().all(|j|{
+                    let d=u.cells[j];
+                    d.species!=Species::Wood && !(d.species==Species::Organic && u.temperatures[j]>0 &&
+                        (d.rb<super::soil::DECAY_DONE || nutrient(d.ra)>0))
+                });
+            #[cfg(not(test))]
+            let wet_rest=false;
+            #[cfg(test)]
+            if wet_rest {u.habitat.wet_rest_steps+=1;}
+            let active=active&&!wet_rest;
+            let cost=if wet_rest {if (phase+i)%8==0 {1+u8::from(matches!(stage,Stage::Old))}else{0}}
+            else if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
@@ -566,6 +581,57 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+
+    #[test]
+    fn experimental_wet_rest_survives_a_gap_and_resumes_real_feeding() {
+        fn set(u:&mut Universe,i:usize,s:Species,ra:u8,rb:u8,t:i16) {
+            u.cells[i]=new_cell(s,ra,rb,0);u.temperatures[i]=t;
+        }
+        fn one(u:&mut Universe,n:u32){
+            u.simulation_ticks=n*8;
+            u.generation=u.generation.wrapping_add(2);
+            step_cell(u,2,2,100);
+        }
+        fn init(rest:bool,w:u8,t:i16,energy:u8)->Universe {
+            let mut u=Universe::new(5,5);
+            u.habitat.wet_rest_experiment=rest;
+            u.seed_initial_simulation(16);set(&mut u,12,Species::Fungus,energy,pack(w,1),t);
+            u
+        }
+        let mut baseline=init(false,3,16,16);
+        let mut rests=init(true,3,16,16);
+        let mut dry=init(true,0,16,16);
+        let mut frozen=init(true,3,-3,16);
+        let old=rests.ecology_stats()[25..=26].to_vec();
+        let mut vigorous=init(true,3,16,60);
+        let mut control=init(false,3,16,60);
+        for n in 1..=8 {for u in [&mut baseline,&mut rests,&mut dry,&mut frozen,&mut vigorous,&mut control] {one(u,n);}}
+        assert_eq!(vigorous.habitat.wet_rest_steps,0);
+        assert_eq!(vigorous.cells,control.cells);
+        assert_eq!(vigorous.simulation_random_state(),control.simulation_random_state());
+        assert_eq!(baseline.cells[12].species,Species::Fungus);
+        assert!(baseline.cells[12].ra<rests.cells[12].ra,"short scarcity should retain more stored vigour, not assume the old colony died");
+        assert_eq!(rests.cells[12].species,Species::Fungus);
+        assert!(rests.cells[12].ra>0&&rests.cells[12].ra<16);
+        assert_eq!(rests.habitat.wet_rest_steps,8);
+        assert_eq!(dry.habitat.wet_rest_steps,0);
+        assert_eq!(frozen.habitat.wet_rest_steps,0);
+        assert_eq!(rests.ecology_stats()[25..=26],old);
+        let mut long_gap=init(true,3,16,16);
+        for n in 1..=384 {one(&mut long_gap,n);}
+        assert_ne!(long_gap.cells[12].species,Species::Fungus);
+        set(&mut rests,13,Species::Organic,pack(3,4),0,16);
+        let during=rests.habitat.wet_rest_steps;
+        let before_feed=rests.ecology_stats()[25..=26].to_vec();
+        for n in 9..=40 {
+            one(&mut rests,n);
+            if rests.cells[13].rb>0 {break;}
+        }
+        assert_eq!(rests.habitat.wet_rest_steps,during);
+        assert!(rests.cells[13].rb>0,"no first consumption came from the available organic substrate");
+        assert_eq!(rests.ecology_stats()[25..=26],before_feed);
+    }
+
     #[test]
     fn mild_cold_fungus_readout_matches_real_activity_without_creating_resources(){
         for (t,reserve,adjacent,adj_temp,adj_resources,decay,expected,active) in [

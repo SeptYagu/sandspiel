@@ -1,0 +1,66 @@
+name: Low-vigour fungal scarcity (no deploy)
+on:
+  push:
+    branches: [dot-fungus-low-vigour-1904]
+permissions:
+  contents: read
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        habitat: [0, 1]
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate wet-rest recovery and long scarcity
+        if: matrix.habitat == 0 && matrix.season == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib experimental_wet_rest_survives_a_gap_and_resumes_real_feeding -- --nocapture
+      - name: Compare test-only rest to v234 in matched worlds
+        env:
+          LIFE_FUNGUS_HABITAT: ${{ matrix.habitat }}
+          LIFE_FUNGUS_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib compare_wet_rest_against_v234_holdout -- --ignored --nocapture 2>&1 | tee proof/founders.log
+          test "$(grep -c '^FUNGUS_COLD_HOLDOUT ' proof/founders.log)" -eq 96
+          test "$(grep -c '^FUNGUS_OTHER ' proof/founders.log)" -eq 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wet-rest-witness-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: worlds
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wet-rest-witness-*-${{ github.sha }}
+          path: inputs/
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for marker in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$marker"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/fungus-wet-rest-summary.py founders.log | tee summary.jsonl
+          python3 tests/compare-playable-cold.py untreated-oracle.log
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-wet-rest-summary-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14

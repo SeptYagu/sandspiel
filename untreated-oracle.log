@@ -1,0 +1,480 @@
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 26608}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 9976}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20488}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 13944}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 26608}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 9976}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20488}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 13944}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 6352}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 25544}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 4656}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 26848}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 6352}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 25544}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 4656}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 26848}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20800}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 11984}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Expired", "parts": 0, "season": 0, "seed": 229, "ticks": 33600}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 25360}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20800}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 11984}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 39504}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 25360}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 11424}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 32528}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 23144}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 0, "seed": 233, "ticks": 33600}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 11424}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 32528}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 23144}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 43016}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 21400}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 20080}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 5752}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 23312}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 21400}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 20080}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 5752}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 23312}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Expired", "parts": 0, "season": 0, "seed": 251, "ticks": 33600}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 6040}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 7248}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 0, "seed": 251, "ticks": 33600}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 40528}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 6040}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 7248}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 35656}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 18040}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 22104}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 6920}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 21888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 18040}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 22104}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 6920}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 21888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 8648}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 21680}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 8088}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 26056}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 8648}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 21680}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 8088}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 26056}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 8816}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20088}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 4424}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20296}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 8816}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20088}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 4424}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20296}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20408}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 16400}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 4184}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 15936}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20408}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 16400}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 4184}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 15936}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 23680}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 3496}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 5688}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 22280}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 23680}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 3496}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 5688}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 22280}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 24768}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 22216}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 6256}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 1, "seed": 251, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 24768}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 22216}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 6256}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 32144}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 6472}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 22528}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 16184}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 34336}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 6472}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 22528}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 16184}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 34336}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Expired", "parts": 0, "season": 2, "seed": 223, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Expired", "parts": 0, "season": 2, "seed": 223, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 10184}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 2, "seed": 223, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 42368}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 48720}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 10184}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 38712}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 32800}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 24704}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 28120}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 26864}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 32800}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 24704}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 28120}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 26864}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 14984}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 13648}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 6680}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 2, "seed": 233, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 14984}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 13648}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 6680}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 48352}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 24152}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Expired", "parts": 0, "season": 2, "seed": 239, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 9472}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 28448}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 24152}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 38816}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 9472}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 28448}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 22632}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 16384}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 8888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 2, "seed": 251, "ticks": 34800}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 22632}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 16384}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 8888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 73536}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 25736}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 20336}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 23408}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 21864}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 25736}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 20336}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 23408}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 21864}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 29552}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 23400}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 20104}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 28864}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 29552}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 23400}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 20104}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 28864}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 22912}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 22664}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 29056}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 3, "seed": 229, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 22912}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 22664}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 29056}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 43136}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 26224}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 25960}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Expired", "parts": 0, "season": 3, "seed": 233, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 3, "seed": 233, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 26224}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 25960}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 30336}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 31336}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 25200}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 22384}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 24952}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Expired", "parts": 0, "season": 3, "seed": 239, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 25200}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 22384}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 24952}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 34432}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 23168}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 23400}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 22408}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 29296}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 0, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 23168}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 1, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 23400}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 22408}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 0, "id": 3, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 29296}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 0, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 0, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 20944}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 1088}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 20944}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 1088}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 223, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 0, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20616}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 1184}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 0, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 20616}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 229, "ticks": 1184}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 1808}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 1808}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 233, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 2824}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 20944}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 856}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Expired", "parts": 0, "season": 0, "seed": 239, "ticks": 33600}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 2824}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 20944}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 856}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 239, "ticks": 34160}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 18504}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 18504}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 0, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 1, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Expired", "parts": 0, "season": 1, "seed": 211, "ticks": 30000}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 21072}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 1, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 68752}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 21144}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 808}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 20856}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 21144}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 808}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 223, "ticks": 20856}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 1, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 1016}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 23568}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 1, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 1016}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 229, "ticks": 23568}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20560}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 2144}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20856}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20560}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 2144}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 233, "ticks": 20856}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20600}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 20600}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 239, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 1464}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 20808}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 1, "seed": 251, "ticks": 1464}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 1232}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 21272}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 1232}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 211, "ticks": 21272}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 223, "ticks": 21152}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 20936}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 20992}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 223, "ticks": 21152}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 20936}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 20992}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 223, "ticks": 21064}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 20880}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 2264}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 9824}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 20880}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 2, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 2264}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 229, "ticks": 9824}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20896}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 1960}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20896}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20760}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 1960}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 233, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 20400}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 21024}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 944}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 20400}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 21024}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 239, "ticks": 944}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20560}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 2696}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20560}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 2696}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 2, "seed": 251, "ticks": 20888}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 15000}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 3, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 6008}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 14368}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 15000}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 3, "seed": 211, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 6008}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 211, "ticks": 14368}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14616}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 12832}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14416}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14616}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 12832}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 223, "ticks": 14416}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 3, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 15312}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 14616}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Eaten", "parts": 0, "season": 3, "seed": 229, "ticks": 8}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 15312}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 229, "ticks": 14616}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 14360}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 4104}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 11592}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 14360}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 4104}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 233, "ticks": 11592}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14160}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14176}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14160}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 239, "ticks": 14176}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14160}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14536}
+FUNGUS_COLD_HOLDOUT {"arm": 2, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14320}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 2, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14744}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 10, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14160}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 18, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14536}
+FUNGUS_COLD_HOLDOUT {"arm": 3, "censored": false, "habitat": 1, "id": 26, "outcome": "Exhausted", "parts": 0, "season": 3, "seed": 251, "ticks": 14320}
+FUNGUS_OTHER {"arm": 2, "arrivals": 2, "habitat": 0, "offspring": 38, "season": 0, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 3, "habitat": 0, "offspring": 38, "season": 0, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 7, "habitat": 0, "offspring": 29, "season": 0, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 9, "habitat": 0, "offspring": 29, "season": 0, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 4, "habitat": 0, "offspring": 32, "season": 0, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 4, "habitat": 0, "offspring": 32, "season": 0, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 25, "season": 0, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 0, "offspring": 25, "season": 0, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 19, "season": 0, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 0, "offspring": 19, "season": 0, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 4, "habitat": 0, "offspring": 22, "season": 0, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 4, "habitat": 0, "offspring": 22, "season": 0, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 23, "season": 1, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 0, "offspring": 23, "season": 1, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 7, "habitat": 0, "offspring": 34, "season": 1, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 33, "season": 1, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 4, "habitat": 0, "offspring": 29, "season": 1, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 0, "offspring": 29, "season": 1, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 6, "habitat": 0, "offspring": 18, "season": 1, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 18, "season": 1, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 12, "habitat": 0, "offspring": 33, "season": 1, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 33, "season": 1, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 2, "habitat": 0, "offspring": 29, "season": 1, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 3, "habitat": 0, "offspring": 27, "season": 1, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 46, "season": 2, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 9, "habitat": 0, "offspring": 46, "season": 2, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 6, "habitat": 0, "offspring": 31, "season": 2, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 0, "offspring": 31, "season": 2, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 6, "habitat": 0, "offspring": 36, "season": 2, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 0, "offspring": 36, "season": 2, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 7, "habitat": 0, "offspring": 31, "season": 2, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 0, "offspring": 31, "season": 2, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 9, "habitat": 0, "offspring": 23, "season": 2, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 8, "habitat": 0, "offspring": 23, "season": 2, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 4, "habitat": 0, "offspring": 32, "season": 2, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 4, "habitat": 0, "offspring": 32, "season": 2, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 11, "habitat": 0, "offspring": 21, "season": 3, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 10, "habitat": 0, "offspring": 23, "season": 3, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 7, "habitat": 0, "offspring": 13, "season": 3, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 13, "season": 3, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 9, "season": 3, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 19, "season": 3, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 2, "habitat": 0, "offspring": 1, "season": 3, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 0, "offspring": 1, "season": 3, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 5, "habitat": 0, "offspring": 10, "season": 3, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 4, "habitat": 0, "offspring": 10, "season": 3, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 6, "habitat": 0, "offspring": 18, "season": 3, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 6, "habitat": 0, "offspring": 18, "season": 3, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 0, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 5, "habitat": 1, "offspring": 0, "season": 0, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 3, "habitat": 1, "offspring": 0, "season": 0, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 0, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 0, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 0, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 0, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 0, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 3, "habitat": 1, "offspring": 0, "season": 0, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 0, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 0, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 0, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 1, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 1, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 1, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 1, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 1, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 1, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 1, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 2, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 2, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 2, "habitat": 1, "offspring": 0, "season": 2, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 2, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 2, "seed": 251}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 211}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 211}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 3, "seed": 223}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 223}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 229}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 229}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 233}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 233}
+FUNGUS_OTHER {"arm": 2, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 3, "seed": 239}
+FUNGUS_OTHER {"arm": 3, "arrivals": 1, "habitat": 1, "offspring": 0, "season": 3, "seed": 239}
+FUNGUS_OTHER {"arm": 2, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 251}
+FUNGUS_OTHER {"arm": 3, "arrivals": 0, "habitat": 1, "offspring": 0, "season": 3, "seed": 251}
