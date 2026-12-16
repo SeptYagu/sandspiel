@@ -8,6 +8,107 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 
+pub(super) const FLUX_DIM:usize=18;
+// Test-only: count entry visits and distinct usable founder ticks separately.
+#[derive(Clone,Debug,PartialEq,Eq,Serialize)]
+struct ContactTrace {
+    masks: Vec<[u32; 16]>,
+    joint_ticks: Vec<u32>,
+    wood_eligible: Vec<u32>,
+    litter_eligible: Vec<u32>,
+    first: Option<u32>,
+    last: Option<u32>,
+    peak_missing: u32,
+}
+impl ContactTrace {
+    fn new(days: usize) -> Self {
+        Self {masks:vec![[0;16];days],joint_ticks:vec![0;days],
+            wood_eligible:vec![0;days],litter_eligible:vec![0;days],
+            first:None,last:None,peak_missing:0}
+    }
+    fn record(&mut self, day:usize, tick:u32, mask:usize, eligible:[bool;2]) {
+        self.masks[day][mask]+=1;
+        self.wood_eligible[day]+=u32::from(eligible[0]);
+        self.litter_eligible[day]+=u32::from(eligible[1]);
+        let joint=(mask&3)==3 && mask&12!=0;
+        if joint && self.last!=Some(tick) {
+            if self.first.is_none(){self.first=Some(tick);}
+            let gap=match self.last {Some(prev)=>tick.checked_sub(prev).expect("ordered contact updates")-1,None=>tick.saturating_sub(1)};
+            self.peak_missing=self.peak_missing.max(gap);
+            self.last=Some(tick);
+            self.joint_ticks[day]+=1;
+        }
+    }
+    fn gap_including_tail(&self, age:u32)->u32{
+        match self.last {
+            Some(last)=>self.peak_missing.max(age.checked_sub(last).expect("contact after endpoint")),
+            None=>age,
+        }
+    }
+}
+
+#[test]
+fn lifetest_contact_observer_only_counts_same_cell_distinct_ticks() {
+    let mut t=ContactTrace::new(2);
+    t.record(0,5,3,[false,false]); // warm and wet in one fragment
+    t.record(0,5,4,[false,false]); // separate dry food contact is not joint
+    assert_eq!(t.joint_ticks[0],0);
+    t.record(0,7,7,[true,false]);
+    t.record(0,7,11,[false,true]); // same founder and tick counts once
+    t.record(1,9607,15,[true,true]);
+    assert_eq!(t.first,Some(7));
+    assert_eq!(t.last,Some(9607));
+    assert_eq!(t.joint_ticks,[1,1]);
+    assert_eq!(t.wood_eligible,[1,1]);
+    assert_eq!(t.litter_eligible,[1,1]);
+    assert_eq!(t.gap_including_tail(10000),9599);
+    assert_eq!(ContactTrace::new(1).gap_including_tail(18),18);
+}
+
+#[derive(Clone,Debug,PartialEq,Eq)]
+struct FoundersFlux {
+    start:u32,
+    ids:Vec<usize>,
+    days:Vec<Vec<[u32;FLUX_DIM]>>,
+    first_last_feed:Vec<[Option<u32>;2]>,
+    contact:Vec<ContactTrace>,
+}
+impl FoundersFlux {
+    fn new(start:u32,ids:Vec<usize>,days:usize)->Self {
+        assert_eq!(ids.len(),4);
+        let n=ids.len();
+        Self {start,ids,days:vec![vec![[0;FLUX_DIM];days];n],first_last_feed:vec![[None;2];n],contact:vec![ContactTrace::new(days);n]}
+    }
+    fn record(&mut self,owner:usize,tick:u32,values:[u32;FLUX_DIM],mask:usize,eligible:[bool;2]) {
+        let elapsed=tick.checked_sub(self.start).expect("observer before fixture");
+        if let Some(k)=self.ids.iter().position(|&id|id==owner) {
+            // The last simulation step belongs to the last completed day.
+            let d=(elapsed.saturating_sub(1)/DAY_TICKS) as usize;
+            assert!(values[10]==0||eligible[0], "wood receipt without eligible visit");
+            assert!(values[12]==0||eligible[1], "litter receipt without eligible visit");
+            self.contact[k].record(d,elapsed,mask,eligible);
+            let row=&mut self.days[k][d];
+            for (r,v) in row.iter_mut().zip(values) {*r+=v;}
+            if values[10]!=0||values[12]!=0 {
+                if self.first_last_feed[k][0].is_none(){self.first_last_feed[k][0]=Some(elapsed);}
+                self.first_last_feed[k][1]=Some(elapsed);
+            }
+        }
+    }
+}
+pub(super) fn fungus_flux_owner(u:&Universe,i:usize)->Option<usize>{
+    let t=u.life_trial.as_ref()?;
+    let f=t.fungus_flux.as_ref()?;
+    let owner=t.positions[i]?;
+    f.ids.contains(&owner).then_some(owner)
+}
+pub(super) fn fungus_flux_record(u:&mut Universe,owner:usize,values:[u32;FLUX_DIM],mask:usize,eligible:[bool;2]) {
+    let tick=u.simulation_ticks;
+    if let Some(observer)=u.life_trial.as_mut().and_then(|t|t.fungus_flux.as_mut()){
+        observer.record(owner,tick,values,mask,eligible);
+    }
+}
+
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
 }
@@ -50,6 +151,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_flux:Option<FoundersFlux>,
 }
 
 impl Trial {
@@ -61,7 +164,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -734,3 +837,4 @@ fn lifetime_basin_diagnostic() {
         }
     }
 }
+
