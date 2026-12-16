@@ -65,7 +65,13 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
                     // litter cell advancing on the same tick.
                     if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
-                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
+                        #[cfg(test)]
+                        let slow_background = fungal && u.habitat.ambient_litter_experiment;
+                        #[cfg(not(test))]
+                        let slow_background = false;
+                        #[cfg(test)]
+                        if slow_background {u.habitat.ambient_litter_pulses+=1;}
+                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal && !slow_background {3} else {1});
                     }
                     if u.cells[i].rb >= DECAY_DONE {
                         u.cells[i].species = Species::Soil;
@@ -214,6 +220,38 @@ mod tests {
         step(&mut r);
         assert!(r.cells.iter().any(|c|c.species==Species::Water));
         assert_eq!(water_total(&r),total);
+    }
+
+    #[test]
+    fn experimental_ambient_decay_reduces_only_unfed_fungal_bonus() {
+        fn litter(neighbour:Species,experiment:bool,rb:u8,t:i16,w:u8)->Universe {
+            let mut u=Universe::new(2,2);
+            u.cells.fill(cell(Species::Wall,0,0));
+            u.cells[0]=cell(Species::Organic,super::super::botany::pack(w,7),rb);
+            u.cells[1]=cell(neighbour,0,0);
+            u.temperatures.fill(t);
+            u.habitat.ambient_litter_experiment=experiment;
+            u
+        }
+        for (neighbour,t,w,baseline,candidate) in [
+            (Species::Fungus,16,3,3,1),
+            (Species::Wall,16,3,1,1),
+            (Species::Fungus,0,3,0,0),
+            (Species::Fungus,16,0,0,0),
+        ] {
+            let mut a=litter(neighbour,false,0,t,w);
+            let mut b=litter(neighbour,true,0,t,w);
+            step(&mut a);
+            step(&mut b);
+            assert_eq!(a.cells[0].rb,baseline);
+            assert_eq!(b.cells[0].rb,candidate);
+            assert_eq!((baseline!=candidate) as u32,b.habitat.ambient_litter_pulses);
+            assert_eq!(a.cells[0].ra,b.cells[0].ra);
+        }
+        let mut finished=litter(Species::Fungus,true,DECAY_DONE-1,16,3);
+        step(&mut finished);
+        assert_eq!(finished.cells[0].species,Species::Soil);
+        assert_eq!((finished.cells[0].ra,finished.cells[0].rb),(7,3));
     }
 
     #[test]
