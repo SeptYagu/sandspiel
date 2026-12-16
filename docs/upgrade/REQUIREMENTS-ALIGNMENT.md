@@ -1,6 +1,6 @@
 # Sandspiel · 需求对齐与当前验收（2026-12-16）
  
-本页只汇总当前交付差距，以 [REQUIREMENTS](../REQUIREMENTS.md)、[UPGRADE-PLAN](../UPGRADE-PLAN.md) 和各专项验收条款为准。不修改既定验收门槛，也不把诊断或本页文档提交当作游戏交付。当前公网为 v0.1.240，最终[源码 `966ce0c`](https://github.com/SeptYagu/sandspiel/commit/966ce0ca613d0f18db062e91e149b2b10522f02d) 的[正式 Actions #240](https://github.com/SeptYagu/sandspiel/actions/runs/49734927101) 通过；`uz801-dist` 为 `15809680cc8d8f7116203771e19856d4060025a3`，公网标记、入口与 55 个静态文件逐字节一致。最近仅文档的提交不改变公网版本。
+本页只汇总当前交付差距，以 [REQUIREMENTS](../REQUIREMENTS.md)、[UPGRADE-PLAN](../UPGRADE-PLAN.md) 和各专项验收条款为准。不修改既定验收门槛，也不把诊断或本页文档提交当作游戏交付。当前公网为 v0.1.242，[正式源码 `8e32bb4`](https://github.com/SeptYagu/sandspiel/commit/8e32bb4ad4702917ab574ddf6f09f17b5d025d98) 的 [Actions #242](https://github.com/SeptYagu/sandspiel/actions/runs/49859022609) 通过；`uz801-dist` 为 `33db4d2622a3f4123859b6ddad8b2609053a5b80`，公网标记、入口与 55 个静态文件逐字节一致，实机 Edge 验收了存档恢复，不包括本页其余未完成项。最近仅文档的提交不改变公网版本。
  
 | 原清单 | 已有证据 | 不得提前签收的下一步 |
 |---|---|---|
@@ -12,6 +12,8 @@
 | ECO-07、WORLD-02、ECO-01–05、EVO-01 | 已有地形、气候与部分物种规则。 | 食物网扩充和初始群落按物种验收；跨季演替、地貌反馈、灾后恢复和可遗传选择分别验证。尚未完成这批要求。 |
  
 ## 最新证据（区分上线与只读诊断）
+
+- [v242 冬季邻木温度和水分](data/winter-moisture-v242.md)：在测试窗口，4,087 次邻木步骤全部处于冰点或以下；2,292 次已储水，也没有进食。只读诊断，未发布或通过 LIFE-120。
 
 - [GTX 风场分段](data/active-speed-v240-gtx-phase.md)：实机 450 格压力 GPU P50 0.191 ms、同步读回 P50 1.1 ms；与 UHD 630 的主要限制不同。完整倍率仍待验收。
 
