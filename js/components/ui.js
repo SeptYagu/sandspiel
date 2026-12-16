@@ -103,6 +103,7 @@ class Index extends React.Component {
       ecologyMenuOpen: false,
       ecologyDocked: shouldDockEcology(),
       worldStorage: worlds.state,
+      undoReady: universe.undo_depth()>0,
       submitting: false,
       size: 2,
       dataURL: {},
@@ -747,8 +748,10 @@ class Index extends React.Component {
           ))}
         </span>}
         <button
-          onClick={undo}
+          type="button" onClick={undo}
+          disabled={!this.state.undoReady}
           aria-label={t("Undo", "撤销")}
+          title={this.state.undoReady ? t("Undo the previous edit","撤销上一次编辑") : t("No edits to undo","没有可撤销的编辑")}
           style={{ fontSize: 27 }}
         >
           ↜

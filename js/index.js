@@ -267,8 +267,8 @@ export function syncEditHistory() {
   for(const key of graphHistory.keys()){
     if(!universe.has_edit_checkpoint(key))graphHistory.delete(key);
   }
-  const ui=window.UI,redoReady=universe.redo_depth()>0;
-  if(ui && !!ui.state.redoReady!==redoReady)ui.setState({redoReady});
+  const ui=window.UI,undoReady=universe.undo_depth()>0,redoReady=universe.redo_depth()>0;
+  if(ui && (!!ui.state.undoReady!==undoReady || !!ui.state.redoReady!==redoReady))ui.setState({undoReady,redoReady});
 }
 function checkpoint() {
   const id=universe.push_undo();
