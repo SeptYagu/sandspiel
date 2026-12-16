@@ -908,3 +908,106 @@ fn lifetest_basin_predator_follow() {
         }
     }
 }
+// Fictional-grid preflight only. Nothing is placed or consumed by this probe.
+#[test]
+#[ignore]
+fn lifetest_early_stock_sham_preflight() {
+    use super::super::Species::{Acid,Cloud,Empty,Fungus,Gas,Oil,Organic,Steam,Stone,Wall,Water,Wood};
+    use serde_json::json;
+    let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=match env::var("LIFE_FLUX_OFF").unwrap().as_str(){"0"=>false,"1"=>true,_=>panic!("expiry arm")};
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    let solid=|s| !matches!(s,Empty|Water|Steam|Cloud|Gas|Oil|Acid);
+    for seed in LAYOUT_SEEDS {
+        let mut w=layout_fixture(seed,off,start,3);
+        let stock=ledger(&w.u);
+        let initial=digest(&bytes(&State::capture(&w.u)));
+        let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
+        advance(&mut w,start+DAY_TICKS/2,&stock);
+        let half=digest(&bytes(&State::capture(&w.u)));
+        w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=5;
+        for quarter in [4u32,5,6,7,8] {
+            advance(&mut w,start+quarter*DAY_TICKS/4,&stock);
+            let checkpoint=digest(&bytes(&State::capture(&w.u)));
+            let u=&w.u;
+            let life=u.life_trial.as_ref().unwrap();
+            let (width,height)=(u.width as usize,u.height as usize);
+            let dist=|a:usize,b:usize|(a/height).abs_diff(b/height)+(a%height).abs_diff(b%height);
+            let interior=|j:usize|j/height>0&&j/height+1<width&&j%height>0&&j%height+1<height;
+            let unclaimed=|j:usize|life.positions[j].is_none();
+            let isolated=|j:usize|unclaimed(j)&&soil_contact(j,width,height).iter().flatten().copied().all(unclaimed);
+            let valid_slot=|j:usize| {
+                if !interior(j)||!unclaimed(j)||!unclaimed(j-1)||!unclaimed(j+1)||!solid(u.cells[j+1].species){return false;}
+                let cell=u.cells[j];
+                (cell.species==Empty||matches!(cell.species,Stone|Wall))&&cell.ra==0&&cell.rb==0
+            };
+            // One stock donor and geometrically comparable far slot; in a
+            // later act both moves can keep the temperature grid unchanged.
+            let materials=[Wood,Organic];
+            let all_slots=(0..u.cells.len()).filter(|&j|valid_slot(j)).collect::<Vec<_>>();
+            let donors=materials.map(|kind|(0..u.cells.len()).filter(|&j| {
+                if !interior(j)||!isolated(j)||u.cells[j].species!=kind{return false;}
+                kind==Wood||u.cells[j].rb<super::super::soil::DECAY_DONE
+            }).collect::<Vec<_>>());
+            let restore_ids=if quarter==8 {Vec::new()} else {ids.iter().map(|&id|{
+                let r=&life.records[id];
+                assert!(r.species==Fungus&&r.parent.is_none()&&!r.arrival);
+                let fragments=life.positions.iter().enumerate().filter_map(|(i,&owner)|
+                    (owner==Some(id)&&u.cells[i].species==Fungus).then_some(i)).collect::<Vec<_>>();
+                if r.finish.is_some(){assert!(fragments.is_empty());}
+                let mut active=0;
+                let mut needy=0;
+                let mut near=[0u32;2];
+                let mut paired=[0u32;2];
+                let mut example=[None;2];
+                for &i in &fragments {
+                    let [suitable,reserve,water,_,_]=food_water_flags(u,i);
+                    let relaxed=(!suitable)&&(-8..super::botany::TEMP_MIN).contains(&u.temperatures[i])&&
+                        i%height+1<height&&solid(u.cells[i+1].species);
+                    if !(suitable||relaxed)||!(reserve||water){continue;}
+                    active+=1;
+                    let ns=soil_contact(i,width,height);
+                    let food_t=|j:usize|u.temperatures[j]>0||(relaxed&&u.temperatures[j]>=-8);
+                    if ns.iter().flatten().copied().any(|j|u.cells[j].species==Wood||
+                        (u.cells[j].species==Organic&&food_t(j)&&u.cells[j].rb<super::super::soil::DECAY_DONE)){continue;}
+                    // A real empty stomach, not a full fragment with nothing near it.
+                    if u.cells[i].ra>74 {continue;}
+                    needy+=1;
+                    let allowed=|to:usize| valid_slot(to)&&soil_contact(to,width,height).iter().flatten().copied()
+                        .all(|j|unclaimed(j)||life.positions[j]==Some(id));
+                    for (k,&kind) in materials.iter().enumerate(){
+                        let mut contact=false;
+                        let mut sham_found=false;
+                        for to in ns.iter().flatten().copied().filter(|&j|allowed(j)){
+                            if kind==Organic&&!food_t(to){continue;}
+                            for take in donors[k].iter().copied().filter(|&j|dist(j,to)<=8) {
+                                contact=true;
+                                let sham=all_slots.iter().copied().find(|&q|
+                                    q!=to&&q%height==to%height&&dist(q,take)<=8&&
+                                    dist(q,i)>=3&&isolated(q)&&u.temperatures[q]==u.temperatures[to]&&
+                                    u.cells[q].species==u.cells[to].species&&u.cells[q+1].species==u.cells[to+1].species);
+                                if let Some(sham)=sham {
+                                    assert!(soil_contact(i,width,height).contains(&Some(to)));
+                                    assert!(!soil_contact(i,width,height).contains(&Some(sham)));
+                                    sham_found=true;
+                                    example[k].get_or_insert([i,take,to,sham]);
+                                    break;
+                                }
+                            }
+                            if sham_found {break;}
+                        }
+                        near[k]+=u32::from(contact);
+                        paired[k]+=u32::from(sham_found);
+                    }
+                }
+                json!({"id":id,"alive":r.finish.is_none(),"fragments":fragments.len(),
+                    "active":active,"needy":needy,"near":near,"paired":paired,"example":example})
+            }).collect::<Vec<_>>()};
+            assert_eq!(checkpoint,digest(&bytes(&State::capture(&w.u))));
+            assert_eq!(ledger(&w.u),stock);
+            println!("EARLY_STOCK_PREFLIGHT {}",json!({"season":season,"off":off,"seed":seed,"quarter":quarter,
+                "initial":initial,"half":half,"checkpoint":checkpoint,"stock":stock,"founders":restore_ids}));
+        }
+    }
+}
