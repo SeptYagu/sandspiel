@@ -1,0 +1,287 @@
+{
+  "aggregateSha256": "e33ea84fbe7ebc2df8299f23c91310d19adfc56d971ae055dfdc85570ec75106",
+  "platform": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "source": "95c7c7c091eb220fe4c447e3488ddc6ec82f909f",
+  "rows": [
+    {
+      "file": "trace-worker-aligned-forward.json",
+      "checksum": "BAF3D2A2FF6BE319E76E7DDE9880D99CEF5F581BD5DEA377F1270091EF768477",
+      "wind": "worker-aligned",
+      "reverse": false,
+      "boards": 20,
+      "winds": 20,
+      "fullboxes": 36,
+      "phase": {
+        "earlierStepHandling": [
+          6.4,
+          7.9
+        ],
+        "earlierPresentHandling": [
+          0,
+          0.1
+        ],
+        "otherWorkerHandling": [
+          0,
+          0
+        ],
+        "admissionUnattributed": [
+          0.1,
+          0.4
+        ],
+        "mainCall": [
+          0,
+          0.1
+        ],
+        "gateToWorker": [
+          6.5,
+          8.3
+        ],
+        "workerUntilRead": [
+          0.2,
+          0.4
+        ],
+        "workerReadPixels": [
+          6.9,
+          8.5
+        ],
+        "workerAfterReadReturn": [
+          0,
+          0.1
+        ],
+        "workerSendCall": [
+          0,
+          0.1
+        ],
+        "workerReplyToMain": [
+          0.1,
+          0.2
+        ],
+        "totalTrip": [
+          13.8,
+          16.9
+        ],
+        "mainWasmAdjacentTick": [
+          0.5,
+          1.1
+        ]
+      },
+      "elapsed": {
+        "unhooked": 2487.10000000149,
+        "recorded": 2558.60000000149
+      },
+      "sample": 36,
+      "device": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "145.0.3800.97"
+    },
+    {
+      "file": "trace-worker-interior-forward.json",
+      "checksum": "BAB2637C7B0F919CAF252D9AB8BA97C98FCBC3E3DDA6B8D15FC4A74E447F238B",
+      "wind": "worker-interior",
+      "reverse": false,
+      "boards": 20,
+      "winds": 20,
+      "fullboxes": 36,
+      "phase": {
+        "earlierStepHandling": [
+          5.7,
+          7.8
+        ],
+        "earlierPresentHandling": [
+          0,
+          0.1
+        ],
+        "otherWorkerHandling": [
+          0,
+          0
+        ],
+        "admissionUnattributed": [
+          0.1,
+          0.4
+        ],
+        "mainCall": [
+          0,
+          0.1
+        ],
+        "gateToWorker": [
+          5.8,
+          7.9
+        ],
+        "workerUntilRead": [
+          0.2,
+          0.5
+        ],
+        "workerReadPixels": [
+          6.1,
+          7.4
+        ],
+        "workerAfterReadReturn": [
+          0,
+          0.1
+        ],
+        "workerSendCall": [
+          0.1,
+          0.1
+        ],
+        "workerReplyToMain": [
+          0.1,
+          0.2
+        ],
+        "totalTrip": [
+          12.2,
+          15.8
+        ],
+        "mainWasmAdjacentTick": [
+          0.4,
+          1.4
+        ]
+      },
+      "elapsed": {
+        "unhooked": 2369.699999999255,
+        "recorded": 2265.800000000745
+      },
+      "sample": 36,
+      "device": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "145.0.3800.97"
+    },
+    {
+      "file": "trace-worker-interior-reverse.json",
+      "checksum": "FEEA5BB73D1D12D20501090082FFB16DEAB1B051AB22CED94D3E073859FAA2B3",
+      "wind": "worker-interior",
+      "reverse": true,
+      "boards": 20,
+      "winds": 20,
+      "fullboxes": 36,
+      "phase": {
+        "earlierStepHandling": [
+          5.7,
+          6.6
+        ],
+        "earlierPresentHandling": [
+          0,
+          0.1
+        ],
+        "otherWorkerHandling": [
+          0,
+          0
+        ],
+        "admissionUnattributed": [
+          0.1,
+          0.4
+        ],
+        "mainCall": [
+          0,
+          0.1
+        ],
+        "gateToWorker": [
+          5.7,
+          6.7
+        ],
+        "workerUntilRead": [
+          0.2,
+          0.6
+        ],
+        "workerReadPixels": [
+          6.1,
+          7.2
+        ],
+        "workerAfterReadReturn": [
+          0,
+          0.1
+        ],
+        "workerSendCall": [
+          0.1,
+          0.2
+        ],
+        "workerReplyToMain": [
+          0.2,
+          1.3
+        ],
+        "totalTrip": [
+          12.4,
+          14.1
+        ],
+        "mainWasmAdjacentTick": [
+          0.4,
+          0.8
+        ]
+      },
+      "elapsed": {
+        "unhooked": 2231.199999999255,
+        "recorded": 2223.900000002235
+      },
+      "sample": 36,
+      "device": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "145.0.3800.97"
+    },
+    {
+      "file": "trace-worker-aligned-reverse.json",
+      "checksum": "7489AA986ADC24F91E6C890FA0F1325F00316BB15585DCC79204FE60FA985F62",
+      "wind": "worker-aligned",
+      "reverse": true,
+      "boards": 20,
+      "winds": 20,
+      "fullboxes": 36,
+      "phase": {
+        "earlierStepHandling": [
+          6.5,
+          8.7
+        ],
+        "earlierPresentHandling": [
+          0,
+          0.1
+        ],
+        "otherWorkerHandling": [
+          0,
+          0
+        ],
+        "admissionUnattributed": [
+          0.1,
+          0.5
+        ],
+        "mainCall": [
+          0,
+          0.1
+        ],
+        "gateToWorker": [
+          6.5,
+          9.2
+        ],
+        "workerUntilRead": [
+          0.2,
+          0.8
+        ],
+        "workerReadPixels": [
+          6.9,
+          9.6
+        ],
+        "workerAfterReadReturn": [
+          0,
+          0.1
+        ],
+        "workerSendCall": [
+          0,
+          0.2
+        ],
+        "workerReplyToMain": [
+          0,
+          0.3
+        ],
+        "totalTrip": [
+          13.9,
+          19.9
+        ],
+        "mainWasmAdjacentTick": [
+          0.5,
+          1.6
+        ]
+      },
+      "elapsed": {
+        "unhooked": 2509,
+        "recorded": 2557.5
+      },
+      "sample": 36,
+      "device": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "145.0.3800.97"
+    }
+  ]
+}
