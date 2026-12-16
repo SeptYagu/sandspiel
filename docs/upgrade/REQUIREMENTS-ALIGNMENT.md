@@ -28,6 +28,7 @@
 - [被动落叶分解](data/fungus-ambient-litter-v235.md)：林地四季后代增加，但初代秋季退步，盆地近乎不变；未达全局门槛，不发布。
 
 - [v235 风压内区快路](data/pressure-interior-v235.md)：300／450 格隔离对照一致；[集显初筛](data/pressure-interior-hardware-v235.md) 450 活动 10× 两对提高 5.5%–11.7%，仍约 144 步/秒，450 格 10× 各 15 分钟为 135.07→150.14 步/秒，447 ms 未复现；300 格 5× 为 246.44→265.08，档位门槛仍未过，不发布。
+- [v235 风压 WebGPU／WebGL 同夹具对照](data/pressure-webgpu-v235/README.md#同输入-webgl-对照与同步读回筛查)：UHD 630 在 450 格的 25 轮打包 WebGL 约 3.04 ms，WebGPU 内区约 10.16 ms，结果逐位一致但不采用。等量同步读回微基准未支持改成 PBO。整步倍率仍待验收。
 
 ## 生态回到游戏目标
  
