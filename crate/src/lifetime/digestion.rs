@@ -488,3 +488,96 @@ fn food_timing_full_basin_matched() {
         }
     }
 }
+
+#[derive(Default,serde::Serialize)]
+struct GateCounts {
+    visits:u32, with_wood:u32, with_added:u32, thermal_blocked:u32,
+    dry:u32, active:u32, active_first_added:u32, active_other_wood_first:u32,
+}
+
+struct WinterGate {
+    tiles:Vec<usize>,
+    counts:BTreeMap<usize,GateCounts>,
+}
+thread_local! {
+    static WINTER_GATE:RefCell<Option<WinterGate>>=const {RefCell::new(None)};
+}
+
+pub(crate) fn observe_winter_gate(u:&Universe,pos:usize,neighbors:&[Option<usize>;4],suitable:bool,water:u8) {
+    WINTER_GATE.with(|ctx| {
+        let mut ctx=ctx.borrow_mut();
+        let Some(g)=ctx.as_mut() else {return;};
+        let Some(t)=u.life_trial.as_ref() else {return;};
+        let id=t.positions[pos].expect("observed fungus identity");
+        let f=&t.records[id];
+        if f.parent.is_some()||f.arrival||f.finish.is_some(){return;}
+        let tiles=&g.tiles;
+        let c=g.counts.entry(id).or_default();c.visits+=1;
+        let wood=||neighbors.iter().flatten().copied().filter(|&j|
+            u.cells[j].species==Species::Wood&&wood_available_in_trial(j,u.simulation_ticks));
+        let Some(first)=wood().next() else {return;};
+        c.with_wood+=1;
+        if !wood().any(|j|tiles.contains(&j)) {return;}
+        c.with_added+=1;
+        if !suitable {c.thermal_blocked+=1;return;}
+        if water==0 {c.dry+=1;return;}
+        c.active+=1;
+        if tiles.contains(&first) {c.active_first_added+=1;}
+        else {c.active_other_wood_first+=1;}
+    });
+}
+
+#[test]
+#[ignore]
+fn winter_gate_at_day_one_same_state() {
+    use super::super::Species::{Empty,Wood};
+    let start=30*DAY_TICKS;
+    let release=start+DAY_TICKS;
+    let end=release+DAY_TICKS;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut exact=None;
+            let mut report=None;
+            for observed in [false,true] {
+                let mut s=fixture(seed,off,start);
+                let mut added=Vec::new();let mut ids=Vec::new();
+                for x in [6,14,22,30] {
+                    let i=s.idx(x,17);let j=s.idx(x,16);
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    ids.push(t.positions[i].unwrap());
+                    assert!(t.positions[j].is_none());
+                    assert_eq!(s.u.cells[j].species,Empty);
+                    s.set(x,16,Wood);added.push(j);
+                }
+                let budget=ledger(&s.u);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,added.clone()))).is_none()));
+                advance(&mut s,release,&budget);
+                let t=s.u.life_trial.as_ref().unwrap();
+                let alive=ids.iter().filter(|&&id|t.records[id].finish.is_none()).count();
+                if observed {
+                    WINTER_GATE.with(|r|assert!(r.replace(Some(WinterGate{tiles:added.clone(),counts:BTreeMap::new()})).is_none()));
+                    OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+                }
+                advance(&mut s,end,&budget);
+                if observed {
+                    let g=WINTER_GATE.with(|r|r.take().unwrap());
+                    let obs=OBS.with(|o|o.take().unwrap());
+                    let dose=obs.direct_wood.iter().filter(|&(&(_,j),_)|added.contains(&j)).count();
+                    let rows:Vec<_>=ids.iter().map(|id|{
+                        let counts=g.counts.get(id);
+                        if let Some(c)=counts {
+                            assert_eq!(c.with_added,c.thermal_blocked+c.dry+c.active);
+                            assert_eq!(c.active,c.active_first_added+c.active_other_wood_first);
+                        }
+                        serde_json::json!({"id":id,"counts":counts})
+                    }).collect();
+                    report=Some(serde_json::json!({"seed":seed,"noExpiry":off,"aliveAtRelease":alive,"actualAddedWoodBites":dose,"founders":rows}));
+                }
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                let sha=digest(&bytes(&State::capture(&s.u)));
+                if let Some(ref a)=exact {assert_eq!(a,&sha,"gate observation changed world or RNG");}else{exact=Some(sha);}
+            }
+            println!("WINTER_GATE {}",report.unwrap());
+        }
+    }
+}

@@ -402,6 +402,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dormant and burns stored energy slowly, so drought kills it over
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
+            #[cfg(test)]
+            super::lifetime::digestion::observe_winter_gate(u,i,&ns,suitable,wt);
             let cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
