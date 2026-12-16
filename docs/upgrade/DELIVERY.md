@@ -11,6 +11,8 @@
 
 ### 2026-12-16 UTC 核对
 
+- **LIFE-120 · v239 盆地供给与养护账**：[四季初代逐事件诊断](data/basin-founder-flux-v239.md)。改造布局后首日实际进食的初代从 7/96 增至 81/96，但冬组第 0.253 日后不再进食，均寿命仍未通过。未改定殖、数值或正式产物。
+
 - **v0.1.239 重开后空撤销**：存档没有本次会话编辑时，单步不会被撤销。[正式 Actions #239](https://github.com/SeptYagu/sandspiel/actions/runs/49723582362)和 55 个公网文件校验通过；300／450 格 Windows Edge 真机复验画笔、撤销／重做和重载。[详细验收](../REQUIREMENTS.md#v01239重开存档后只撤销本次会话内的编辑)。手机、持续倍速和 LIFE-120 不计入。
 
 - **v0.1.235 画笔撤销**：普通画笔编辑的撤销现在恢复编辑前真实保留的生态历史采样，即使继续模拟曾把这些采样合并。重做恢复之后的状态，清空、快捷键和历史上限不变。最终[源码 `46af4ac`](https://github.com/SeptYagu/sandspiel/commit/46af4acbc57b4aa86c6b70a82e15fb527edc22e5) 的[正式 Actions #235](https://github.com/SeptYagu/sandspiel/actions/runs/49683073240) 通过；`uz801-dist` 为 `15074b585d5e2028393260979e8065958ba8caa0`，公网标记、入口与 55 个静态文件逐字节一致。预览以及正式构建验证了 300／450 的跨日采样压缩，公网发布字节另复测同两种地图。只验收 STATE-01／OBS-03 的此项；真实触屏、倍速和 LIFE-120 门槛不变。 [独立预览](https://github.com/SeptYagu/sandspiel/actions/runs/49682797509)。
