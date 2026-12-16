@@ -498,6 +498,8 @@ struct GateCounts {
     temp_by_water:[[u32;4];4],
     rejected_temp_by_water:[[u32;4];4],
     last_temp_by_water:[Option<(i16,u8)>;4],
+    degrees_by_water:BTreeMap<i16,[u32;4]>,
+    warm_adjacent_by_water:[u32;4],
 }
 
 struct WinterGate {
@@ -532,6 +534,10 @@ pub(crate) fn observe_winter_gate(u:&Universe,pos:usize,neighbors:&[Option<usize
         let source=neighbor_water||water>stored_before;
         let bucket=usize::from(stored_before>0)+2*usize::from(source);
         c.temp_by_water[band][bucket]+=1;
+        c.degrees_by_water.entry(temp).or_default()[bucket]+=1;
+        if neighbors.iter().flatten().any(|&j|u.temperatures[j]>0){
+            c.warm_adjacent_by_water[bucket]+=1;
+        }
         c.last_temp_by_water[band]=Some((temp,bucket as u8));
         if !suitable {c.rejected_temp_by_water[band][bucket]+=1;c.thermal_blocked+=1;return;}
         if water==0 {c.dry+=1;return;}
@@ -583,6 +589,7 @@ fn winter_gate_at_day_one_same_state() {
                             assert_eq!(c.with_added,c.thermal_blocked+c.dry+c.active);
                             assert_eq!(c.active,c.active_first_added+c.active_other_wood_first);
                             assert_eq!(c.with_added,c.temp_by_water.iter().flatten().sum::<u32>());
+                            assert_eq!(c.with_added,c.degrees_by_water.values().flatten().sum::<u32>());
                             assert_eq!(c.thermal_blocked,c.rejected_temp_by_water.iter().flatten().sum::<u32>());
                         }
                         serde_json::json!({"id":id,"counts":counts})
