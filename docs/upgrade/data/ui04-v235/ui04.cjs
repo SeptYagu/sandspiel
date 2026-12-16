@@ -1,11 +1,22 @@
 'use strict';
-const assert=require('node:assert/strict'),path=require('node:path');
-const {chromium}=require('/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const origin='https://sandspiel.yagu1.us.ci/';
 const SHA='46af4acbc57b4aa86c6b70a82e15fb527edc22e5';
-const artefact=require('../sandspiel-pressure-convergence-1634/artifact.cjs')('../sandspiel-observation-undo-1919/validated-public',SHA);
+assert(process.argv[2],'Usage: node ui04.cjs <verified-v235-static-directory>');
+const root=path.resolve(process.argv[2]);
+assert.equal(fs.readFileSync(path.join(root,'build-commit.txt'),'utf8').trim(),SHA);
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
+  '.wasm':'application/wasm','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+async function serveExact(route){
+ const req=route.request();const u=new URL(req.url());
+ if(u.origin+'/'!==origin||req.method()!=='GET')return route.abort();
+ const file=path.resolve(root,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+ await route.fulfill({path:file,contentType:types[path.extname(file)]||'application/octet-stream'});
+}
 (async()=>{
- const b=await chromium.launch({executablePath:path.resolve('../round1214-1739/browser/tmp/chromium'),args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  async function one(size){
   const c=await b.newContext({locale:'en-US',viewport:{width:1280,height:800},hasTouch:true,serviceWorkers:'block'});
   try {
@@ -13,7 +24,7 @@ const artefact=require('../sandspiel-pressure-convergence-1634/artifact.cjs')('.
    await c.route('**/*',r=>{
      const req=r.request();
      if(req.method()!=='GET')out.push([req.method(),new URL(req.url()).pathname]);
-     return artefact.serve(r);
+     return serveExact(r);
    });
    await c.addInitScript(()=>{localStorage.setItem('sandspiel-language','en');window.stopboot=true;});
    const p=await c.newPage();p.on('pageerror',e=>errors.push(String(e)));
