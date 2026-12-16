@@ -434,8 +434,9 @@ export function attachWorld(u, snapshot) {
   if(snapshot.format<5)dirty=true;
   if (snapshot.heat) heatView().set(snapshot.heat);
   else u.initialize_temperatures();
+  // Loading a saved world is not an edit. The next real paint or clear
+  // creates its own pre-edit checkpoint (including the observation rows).
   u.flush_undos();
-  u.push_undo();
   window.stopboot = true;
   window.paused = true;
   const canvas = document.getElementById("sand-canvas");
