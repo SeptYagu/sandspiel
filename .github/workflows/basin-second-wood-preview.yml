@@ -1,0 +1,66 @@
+name: Redistribute existing second wood in sandbox basins (no deploy)
+on:
+  push:
+    branches: [dot-basin-second-wood-0334]
+permissions:
+  contents: read
+jobs:
+  season-expiry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify unchanged stock and test distinct founder-tick observer
+        if: matrix.season == 0 && matrix.off == 0
+        run: |
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_food_water_layout_preserves_stock_and_initial_contact
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_contact_observer_only_counts_same_cell_distinct_ticks
+      - name: Compare same-stock original and second wood access
+        env:
+          LIFE_FLUX_SEASON: ${{ matrix.season }}
+          LIFE_FLUX_OFF: ${{ matrix.off }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_basin_fungus_second_wood -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c '^BASIN_SECOND_WOOD ' proof/founders.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-second-wood-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: season-expiry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: founder-second-wood-*-${{ github.sha }}
+          path: inputs/
+      - name: Require exact joint-contact control and compare each life-history arm
+        run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/basin-founder-second-wood-report.py founders.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-second-wood-aggregate-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14
