@@ -256,3 +256,102 @@ fn fungal_founder_contact_after_feeding(){
         }
     }
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize)]
+struct FoodMove { founder:usize, donor:usize, near:usize, sham:usize }
+
+fn orth(i:usize,j:usize,h:usize)->bool {
+    (i/h).abs_diff(j/h)+(i%h).abs_diff(j%h)==1
+}
+
+// Feasibility is determined on the shared untreated snapshot, before
+// following any trajectory. Only the same existing grid cell is moved.
+fn rescue_plan(u:&Universe, obs:&Observer)->Option<FoodMove> {
+    use super::super::Species::{Empty,Soil,Wood};
+    let h=u.height as usize;
+    let tr=u.life_trial.as_ref().unwrap();
+    let all:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Fungus).then_some(i)).collect();
+    let far=|j|!all.iter().any(|&i|orth(i,j,h));
+    let supported_empty=|j:usize|u.cells[j].species==Empty&&j%h+1<h&&u.cells[j+1].species==Soil;
+    let donors:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Wood&&far(i)).then_some(i)).collect();
+    for (&founder,&last) in &obs.last {
+        if tr.records[founder].finish.is_some() || u.simulation_ticks-last<600 {continue;}
+        let parts:Vec<_>=all.iter().copied().filter(|&j|tr.positions[j]==Some(founder)).collect();
+        if parts.is_empty() || u.cells.iter().enumerate().any(|(j,c)|current_site(*c,u.temperatures[j])==Site::Ready&&parts.iter().any(|&i|orth(i,j,h))) {continue;}
+        for near in 0..u.cells.len() {
+            if !supported_empty(near) || !parts.iter().any(|&i|orth(i,near,h)&&u.temperatures[i]>0&&botany::water(u.cells[i].rb)>0) {continue;}
+            // Both placements have the same depth and soil floor; the
+            // sham is not adjacent to any current fungal tissue.
+            let sham=(near%h..u.cells.len()).step_by(h).filter(|&j|supported_empty(j)&&far(j))
+                .min_by_key(|&j|(j/h).abs_diff(near/h));
+            if let (Some(sham),Some(&donor))=(sham,donors.iter().min_by_key(|&&j|(j/h).abs_diff(near/h))) {
+                return Some(FoodMove{founder,donor,near,sham});
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn rescue_orthogonal_topology() {
+    assert!(orth(27,28,26));
+    assert!(orth(27,53,26));
+    assert!(!orth(27,54,26));
+    assert!(!orth(25,26,26));
+}
+
+#[test]
+#[ignore]
+fn matched_winter_existing_wood_rescue() {
+    use super::super::Species::{Empty,Wood};
+    let start=30*DAY_TICKS;
+    let contact=start+3*DAY_TICKS/8;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut shared=None;
+            let mut delivered_plan:Option<Option<FoodMove>>=None;
+            let mut results=Vec::new();
+            for arm in ["baseline","near","sham"] {
+                let mut s=fixture(seed,off,start);
+                let budget=ledger(&s.u);
+                OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+                advance(&mut s,contact,&budget);
+                let control=digest(&bytes(&State::capture(&s.u)));
+                let plan=OBS.with(|o|rescue_plan(&s.u,o.borrow().as_ref().unwrap()));
+                if let Some(ref old)=shared {assert_eq!(&control,old);} else {shared=Some(control);}
+                if let Some(old)=delivered_plan {assert_eq!(plan,old);} else {delivered_plan=Some(plan);}
+                if let Some(p)=plan {
+                    if arm!="baseline" {
+                        let target=if arm=="near"{p.near}else{p.sham};
+                        assert_eq!(s.u.cells[p.donor].species,Wood);
+                        assert_eq!(s.u.cells[target].species,Empty);
+                        let tr=s.u.life_trial.as_ref().unwrap();
+                        assert!(tr.positions[p.donor].is_none()&&tr.positions[target].is_none());
+                        let rnd=s.u.simulation_random_state();
+                        s.u.cells.swap(p.donor,target);
+                        s.u.temperatures.swap(p.donor,target);
+                        assert_eq!(s.u.simulation_random_state(),rnd);
+                        assert_eq!(ledger(&s.u),budget);
+                        tr.audit(&s.u);
+                    }
+                }
+                advance(&mut s,start+8*DAY_TICKS,&budget);
+                let obs=OBS.with(|o|o.take().unwrap());
+                let tr=s.u.life_trial.as_ref().unwrap();
+                let pair=plan.and_then(|p|obs.sites.get(&p.founder).and_then(|sites|sites.get(&if arm=="sham"{p.sham}else{p.near})))
+                    .copied().filter(|&tick|tick>=contact).map(|t|t-start);
+                let founders:Vec<_>=tr.records.iter().enumerate().filter_map(|(id,f)|{
+                    if f.parent.is_some()||f.arrival{return None;}
+                    let (end,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    Some(serde_json::json!({"id":id,"species":format!("{:?}",f.species),
+                        "end":end-f.birth,"cause":cause,"last":obs.last.get(&id).map(|&t|t-start)}))
+                }).collect();
+                assert_eq!(founders.iter().filter(|x|x["species"]=="Fungus").count(),4);
+                results.push(serde_json::json!({"arm":arm,"biteAtTarget":pair,"founders":founders,
+                    "state":digest(&bytes(&State::capture(&s.u)))}));
+            }
+            println!("FOUNDER_RESCUE {}",serde_json::json!({"seed":seed,"noExpiry":off,
+                "plan":delivered_plan.unwrap(),"at":contact-start,"stateBefore":shared.unwrap(),"arms":results}));
+        }
+    }
+}

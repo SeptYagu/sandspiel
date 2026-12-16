@@ -1,0 +1,32 @@
+name: Existing wood relocation after founders stop feeding (no deploy)
+on:
+  push:
+    branches: [dot/founder-rescue-1449]
+permissions:
+  contents: read
+concurrency:
+  group: founder-rescue-1449
+  cancel-in-progress: true
+jobs:
+  intervention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check the same orthogonal topology as fungal feeding
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib rescue_orthogonal_topology
+      - name: Run matched winter basin controls
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib matched_winter_existing_wood_rescue -- --ignored --nocapture | tee proof/founders.log
+          python3 tests/founder-rescue-1449.py proof/founders.log | tee proof/summary.jsonl
+          sha256sum proof/source.txt proof/founders.log proof/summary.jsonl | tee proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-rescue-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
