@@ -429,6 +429,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // The unit of water the colony spent ends up in the
                         // fresh litter, so the water budget stays closed and
                         // the next generation finds a damp substrate.
+                        #[cfg(test)]
+                        super::lifetime::digestion::observe(u,i,e,0,26,if wt>0 {1}else{0});
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e=(e+26).min(100);
@@ -464,6 +466,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
+                        #[cfg(test)]
+                        super::lifetime::digestion::observe(u,i,e,1,8,4.min(super::soil::DECAY_DONE-u.cells[j].rb));
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
                         e=(e+8).min(100);
                     }

@@ -1,0 +1,63 @@
+name: Founder wood and litter digestion ledger (no deploy)
+on:
+  push:
+    branches: [dot/founder-digestion-1304]
+concurrency:
+  group: founder-digestion-1304
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prove retained energy and substrate counters
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib fungal_digestion_counts_only_applied_energy_and_resource_spent
+      - name: Measure founder feeding without modifying the simulation
+        env:
+          LIFE_FLUX_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fungal_founder_digestion_ledger_matched -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c '^FOUNDER_DIGESTION ' proof/founders.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-digestion-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: season
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: founder-digestion-*-${{ github.sha }}
+          path: inputs/
+      - name: Check four-season data completeness and digest the matched cohorts
+        run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 4
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/founder-digestion-1304.py founders.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-digestion-aggregate-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14

@@ -11,7 +11,7 @@ const ENDS:[u32;7]=[137, DAY_TICKS+137, 10*DAY_TICKS, 20*DAY_TICKS,
 pub(super) const SEEDS:[[u32;5];4]=[[16,73,191,1,2],[3,4,5,6,7],[8,9,10,11,12],[13,14,15,17,18]];
 
 #[derive(Serialize,Deserialize)]
-struct State {
+pub(super) struct State {
     ticks:u32,
     rng:Vec<u32>,
     weather:Vec<i32>,
@@ -29,7 +29,7 @@ struct State {
 }
 
 impl State {
-    fn capture(u:&Universe)->Self {
+    pub(super) fn capture(u:&Universe)->Self {
         let trial=u.life_trial.as_ref().unwrap();
         trial.audit(u);
         assert_eq!(u.thermal_tick,u.simulation_ticks as u8);
@@ -90,9 +90,9 @@ struct Run {
 struct Segment {
     run:Run, index:usize, previous:String, state:State,
 }
-fn digest(bytes:&[u8])->String {format!("{:x}",Sha256::digest(bytes))}
-fn bytes<T:Serialize>(x:&T)->Vec<u8> {serde_json::to_vec(x).unwrap()}
-fn ledger(u:&Universe)->Vec<u32> {u.ecology_stats()[25..=26].to_vec()}
+pub(super) fn digest(bytes:&[u8])->String {format!("{:x}",Sha256::digest(bytes))}
+pub(super) fn bytes<T:Serialize>(x:&T)->Vec<u8> {serde_json::to_vec(x).unwrap()}
+pub(super) fn ledger(u:&Universe)->Vec<u32> {u.ecology_stats()[25..=26].to_vec()}
 
 fn checked(data:&[u8],expected:&Run,index:usize,previous:&str)->Segment {
     let item:Segment=serde_json::from_slice(data).expect("invalid segment");
@@ -104,7 +104,7 @@ fn checked(data:&[u8],expected:&Run,index:usize,previous:&str)->Segment {
     item
 }
 
-fn advance(s:&mut Scenario,end:u32,resources:&[u32]) {
+pub(super) fn advance(s:&mut Scenario,end:u32,resources:&[u32]) {
     while s.u.simulation_ticks<end {
         s.run(120.min(end-s.u.simulation_ticks));
         assert_eq!(ledger(&s.u),resources);
