@@ -1,0 +1,258 @@
+//! Native litter/wood feeding diagnostic. No mutation of an active world or its RNG.
+use super::{checkpoint::{advance,bytes,digest,ledger,State},*};
+use std::{cell::RefCell,collections::BTreeMap};
+
+#[derive(Default, serde::Serialize, Debug)]
+struct Bite {
+    count:u32,
+    gained:u32,
+    lost:u32,
+    full_waste:u32,
+    // Wood: water moved into the newly made litter. Litter: decay units spent.
+    substrate_cost:u32,
+}
+
+impl Bite {
+    fn record(&mut self,energy:u8,offer:u8,cost:u8) {
+        assert!(energy<=100);
+        let gained=offer.min(100-energy);
+        self.count+=1;
+        self.gained+=gained as u32;
+        self.lost+=(offer-gained) as u32;
+        self.full_waste+=u32::from(gained==0);
+        self.substrate_cost+=cost as u32;
+    }
+}
+
+#[derive(Default)]
+struct Observer {
+    counts:BTreeMap<(usize,u32),[Bite;2]>,
+    sites:BTreeMap<usize,BTreeMap<usize,u32>>,
+    last:BTreeMap<usize,u32>,
+}
+
+thread_local! {
+    static OBS:RefCell<Option<Observer>> = const {RefCell::new(None)};
+}
+
+pub(crate) fn observe(u:&Universe,position:usize,substrate:usize,energy:u8,kind:usize,offer:u8,cost:u8) {
+    OBS.with(|store| {
+        let mut store=store.borrow_mut();
+        let Some(obs)=store.as_mut() else {return;};
+        let Some(t)=u.life_trial.as_ref() else {return;};
+        let id=t.positions[position].expect("fungal tissue should have an identity");
+        let founder=&t.records[id];
+        assert_eq!(founder.species,Fungus);
+        if founder.parent.is_some() || founder.arrival {return;}
+        assert!(founder.finish.is_none());
+        let day=(u.simulation_ticks-founder.birth)/DAY_TICKS;
+        obs.counts.entry((id,day)).or_default()[kind].record(energy,offer,cost);
+        obs.sites.entry(id).or_default().insert(substrate,u.simulation_ticks);
+        obs.last.insert(id,u.simulation_ticks);
+    });
+}
+
+fn fixture(seed:u32,off:bool,start:u32)->Scenario {
+    // Same matched food + water layout as prior founder contact diagnostics.
+    use super::super::Species::{Empty,Plant,Soil,Wood};
+    let mut s=seasonal_basin(seed,off,start);
+    s.u.life_trial=None;
+    let locations=[(6,7),(14,15),(22,23),(30,29)];
+    for (x,_) in locations {
+        assert_eq!(s.u.cells[s.idx(x,17)].species,Empty);
+        s.set(x,17,Fungus);
+    }
+    let before=ledger(&s.u);
+    let rng=s.u.simulation_random_state();
+    let weather=s.u.weather_checkpoint();
+    for (x,near_water) in locations {
+        for ((x0,y0),(x1,y1),a,b) in [
+            ((x-2,18),(x,18),Wood,Plant),
+            ((x+2,19),(near_water,17),Soil,Empty)
+        ] {
+            let (i,j)=(s.idx(x0,y0),s.idx(x1,y1));
+            assert_eq!((s.u.cells[i].species,s.u.cells[j].species),(a,b));
+            s.u.cells.swap(i,j);
+            s.u.temperatures.swap(i,j);
+        }
+    }
+    assert_eq!(ledger(&s.u),before,"relocation must keep the initial budget");
+    assert_eq!(s.u.simulation_random_state(),rng);
+    assert_eq!(s.u.weather_checkpoint(),weather);
+    Trial::start(&mut s.u,off);
+    s
+}
+
+#[test]
+fn fungal_digestion_counts_only_applied_energy_and_resource_spent() {
+    let mut b=Bite::default();
+    b.record(30,26,1);
+    b.record(95,26,1);
+    b.record(100,26,0);
+    assert_eq!([b.count,b.gained,b.lost,b.full_waste,b.substrate_cost],[3,31,47,1,2]);
+}
+
+#[test]
+#[ignore]
+fn fungal_founder_digestion_ledger_matched() {
+    let season:usize=std::env::var("LIFE_FLUX_SEASON").unwrap().parse().unwrap();
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut measured=fixture(seed,off,start);
+            let mut control=fixture(seed,off,start);
+            let budget=ledger(&control.u);
+            assert_eq!(digest(&bytes(&State::capture(&measured.u))),digest(&bytes(&State::capture(&control.u))));
+            OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+            advance(&mut measured,start+8*DAY_TICKS,&budget);
+            let mut observed=OBS.with(|o|o.take().unwrap());
+            advance(&mut control,start+8*DAY_TICKS,&budget);
+            let exact=digest(&bytes(&State::capture(&measured.u)));
+            assert_eq!(exact,digest(&bytes(&State::capture(&control.u))),"observer changed state");
+            let trial=measured.u.life_trial.as_ref().unwrap();
+            let founders:Vec<_>=trial.records.iter().enumerate().filter_map(|(id,f)| {
+                if f.species!=Fungus || f.parent.is_some() || f.arrival {return None;}
+                let (end,cause)=f.finish.map_or((measured.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                let days:Vec<_>=(0..=8).filter_map(|d|observed.counts.remove(&(id,d))
+                    .map(|day|serde_json::json!({"day":d,"wood":day[0],"litter":day[1]}))).collect();
+                Some(serde_json::json!({"id":id,"ticks":end-f.birth,"cause":cause,"days":days}))
+            }).collect();
+            assert_eq!(founders.len(),4);
+            assert!(observed.counts.is_empty(),"descendant or out-of-window tally");
+            println!("FOUNDER_DIGESTION {}",serde_json::json!({"seed":seed,"season":season,
+                "noExpiry":off,"state":exact,"fungi":founders}));
+        }
+    }
+}
+
+const STRIDE:u32=1200;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+enum Site {
+    Ready,
+    Frozen,
+    Spent,
+    Soil,
+    Fungal,
+    Other,
+}
+
+fn current_site(cell:Cell,temp:i16)->Site {
+    use super::super::Species::{Wood,Organic,Soil};
+    if cell.species==Wood {return Site::Ready;}
+    match cell.species {
+        Organic if cell.rb>=super::super::soil::DECAY_DONE=>Site::Spent,
+        Organic if temp<=0=>Site::Frozen,
+        Organic=>Site::Ready,
+        Soil=>Site::Soil,
+        Fungus=>Site::Fungal,
+        _=>Site::Other,
+    }
+}
+
+fn adjacent(i:usize,j:usize,h:usize)->bool {
+    i!=j&&(i/h).abs_diff(j/h)<=1&&(i%h).abs_diff(j%h)<=1
+}
+
+#[derive(serde::Serialize)]
+struct Contact {
+    tick:u32,
+    last:u32,
+    parts:usize,
+    hydrated:usize,
+    above_ice:usize,
+    adj_ready:usize,
+    adj_frozen:usize,
+    used_near:[usize;6],
+    used_far:[usize;6],
+    used_total:usize,
+}
+
+fn snapshots(u:&Universe,trial:&Trial,start:u32)->Vec<(usize,Contact)>{
+    OBS.with(|observer|{
+        let guard=observer.borrow();
+        let obs=guard.as_ref().expect("active observer");
+        obs.sites.iter().filter_map(|(&id,sites)|{
+            if trial.records[id].finish.is_some() {return None;}
+            let parts:Vec<_>=trial.positions.iter().enumerate().filter_map(|(i,p)|
+                (*p==Some(id)&&u.cells[i].species==Fungus).then_some(i)).collect();
+            assert!(!parts.is_empty());
+            let near=|x|parts.iter().any(|&i|adjacent(i,x,u.height as usize));
+            let mut used_near=[0;6];
+            let mut used_far=[0;6];
+            for &x in sites.keys(){
+                let kind=current_site(u.cells[x],u.temperatures[x]) as usize;
+                if near(x){used_near[kind]+=1;}else{used_far[kind]+=1;}
+            }
+            let (mut adj_ready,mut adj_frozen)=(0,0);
+            for x in 0..u.cells.len(){
+                match current_site(u.cells[x],u.temperatures[x]){
+                    Site::Ready if near(x)=>adj_ready+=1,
+                    Site::Frozen if near(x)=>adj_frozen+=1,
+                    _=>{}
+                }
+            }
+            Some((id,Contact{tick:u.simulation_ticks-start,last:obs.last[&id]-start,parts:parts.len(),
+                hydrated:parts.iter().filter(|&&i|botany::water(u.cells[i].rb)>0).count(),
+                above_ice:parts.iter().filter(|&&i|u.temperatures[i]>0).count(),
+                adj_ready,adj_frozen,used_near,used_far,used_total:sites.len()}))
+        }).collect()
+    })
+}
+
+#[test]
+fn fungal_contact_distinguishes_ice_litter_and_grid_edge(){
+    use super::super::Species::{Wood,Organic,Soil};
+    let s=fixture(257,true,0);
+    let t=super::super::soil::DECAY_DONE;
+    let cell=|species,rb|Cell{species,rb,..s.u.cells[0]};
+    assert_eq!(current_site(cell(Wood,0),-1),Site::Ready);
+    assert_eq!(current_site(cell(Organic,0),0),Site::Frozen);
+    assert_eq!(current_site(cell(Organic,t),-1),Site::Spent);
+    assert_eq!(current_site(cell(Soil,0),9),Site::Soil);
+    assert!(!adjacent(25,26,26));
+    assert!(adjacent(26,53,26));
+    assert!(!adjacent(27,27,26));
+}
+
+#[test]
+#[ignore]
+fn fungal_founder_contact_after_feeding(){
+    let season:usize=std::env::var("LIFE_FLUX_SEASON").unwrap().parse().unwrap();
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for off in [false,true]{
+        for seed in [257,263,269,271,277,281]{
+            let mut seen=fixture(seed,off,start);
+            let mut base=fixture(seed,off,start);
+            let budget=ledger(&base.u);
+            let initial=digest(&bytes(&State::capture(&base.u)));
+            assert_eq!(initial,digest(&bytes(&State::capture(&seen.u))));
+            OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+            let mut samples:BTreeMap<usize,Vec<Contact>>=BTreeMap::new();
+            for tick in (STRIDE..=8*DAY_TICKS).step_by(STRIDE as usize){
+                advance(&mut seen,start+tick,&budget);
+                let tr=seen.u.life_trial.as_ref().unwrap();
+                for (id,row) in snapshots(&seen.u,tr,start){samples.entry(id).or_default().push(row);}
+            }
+            let obs=OBS.with(|o|o.take().unwrap());
+            advance(&mut base,start+8*DAY_TICKS,&budget);
+            let state=digest(&bytes(&State::capture(&seen.u)));
+            assert_eq!(state,digest(&bytes(&State::capture(&base.u))));
+            let tr=seen.u.life_trial.as_ref().unwrap();
+            let founders:Vec<_>=tr.records.iter().enumerate().filter_map(|(id,f)|{
+                if f.species!=Fungus||f.parent.is_some()||f.arrival{return None;}
+                let (end,cause)=f.finish.map_or((seen.u.simulation_ticks,"censored".into()),|(x,c)|(x,format!("{c:?}")));
+                let last=obs.last.get(&id).map(|x|x-start);
+                let all=samples.remove(&id).unwrap_or_default();
+                let tail:Vec<_>=all.into_iter().filter(|s|Some(s.last)==last&&last.is_some_and(|t|s.tick>t)).take(3).collect();
+                Some(serde_json::json!({"id":id,"last":last,"end":end-start,"cause":cause,"tail":tail}))
+            }).collect();
+            assert_eq!(founders.len(),4);
+            assert!(samples.is_empty());
+            println!("FOUNDER_CONTACT {}",serde_json::json!({"season":season,"seed":seed,"noExpiry":off,
+                "initial":initial,"state":state,"fungi":founders}));
+        }
+    }
+}

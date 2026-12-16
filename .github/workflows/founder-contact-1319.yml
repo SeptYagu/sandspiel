@@ -1,0 +1,63 @@
+name: Founder food contact after last feeding (no deploy)
+on:
+  push:
+    branches: [dot/founder-contact-1319]
+concurrency:
+  group: founder-contact-1319
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prove retained energy and substrate counters
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib fungal_contact_distinguishes_ice_litter_and_grid_edge
+      - name: Measure founder feeding without modifying the simulation
+        env:
+          LIFE_FLUX_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fungal_founder_contact_after_feeding -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c '^FOUNDER_CONTACT ' proof/founders.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-contact-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: season
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: founder-contact-*-${{ github.sha }}
+          path: inputs/
+      - name: Check four-season data completeness and digest the matched cohorts
+        run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 4
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/founder-contact-1319.py founders.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-contact-aggregate-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14
