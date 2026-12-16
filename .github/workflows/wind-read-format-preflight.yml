@@ -1,0 +1,32 @@
+name: Wind transfer representation preflight (no deploy)
+on:
+  push:
+    branches: [dot/wind-read-format-1049]
+permissions:
+  contents: read
+jobs:
+  byte-oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the isolated test browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/probe" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/probe/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare direct RGBA8 and packed integer bytes
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          export DOT_PLAYWRIGHT="$RUNNER_TEMP/probe/node_modules/playwright"
+          node tests/wind-read-format-preflight.cjs | tee proof/synthetic.jsonl
+          test "$(wc -l < proof/synthetic.jsonl)" -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wind-read-format-synthetic-${{ github.sha }}
+          path: proof/
+          retention-days: 14
