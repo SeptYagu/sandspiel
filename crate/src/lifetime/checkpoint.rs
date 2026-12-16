@@ -537,3 +537,109 @@ fn lifetest_basin_fungus_second_wood() {
     }
 }
 
+
+// A scheduled transfer cannot add inventory or displace living game cells.
+// Unavailable donors/receivers are logged, not resampled or excluded from survival.
+fn timing_move_wood(w:&mut Scenario)->Vec<&'static str> {
+    use super::super::Species::{Empty,Fungus,Wood};
+    let stock=inventory(w);
+    let budget=ledger(&w.u);
+    let rng=w.u.simulation_random_state();
+    let weather=w.u.weather_checkpoint();
+    let mut outcomes=vec![];
+    for x in FRONT_X {
+        let (from,to,founder)=(w.idx(x+2,18),w.idx(x,16),w.idx(x,17));
+        let trial=w.u.life_trial.as_ref().unwrap();
+        let founder_present=trial.positions[founder].is_some_and(|i| {
+            let r=&trial.records[i];
+            r.species==Fungus && r.parent.is_none() && !r.arrival && r.finish.is_none()
+        });
+        if !founder_present {outcomes.push("no_founder");continue;}
+        if w.u.cells[from].species!=Wood || trial.positions[from].is_some() {
+            outcomes.push("donor_gone");continue;
+        }
+        if w.u.cells[to].species!=Empty || trial.positions[to].is_some() {
+            outcomes.push("target_filled");continue;
+        }
+        w.u.cells.swap(from,to);
+        w.u.temperatures.swap(from,to);
+        assert!(food_water_flags(&w.u,founder)[3]);
+        outcomes.push("moved");
+    }
+    assert_eq!(inventory(w),stock);
+    assert_eq!(ledger(&w.u),budget);
+    assert_eq!(w.u.simulation_random_state(),rng);
+    assert_eq!(w.u.weather_checkpoint(),weather);
+    w.u.life_trial.as_ref().unwrap().audit(&w.u);
+    outcomes
+}
+
+#[test]
+#[ignore]
+fn lifetest_basin_fungus_wood_timing() {
+    use super::super::Species::{Fungus,Mite,Predator};
+    use serde_json::json;
+    let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=std::env::var("LIFE_FLUX_OFF").unwrap()=="1";
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        let baseline=layout_fixture(seed,off,start,3);
+        let initial=digest(&bytes(&State::capture(&baseline.u)));
+        let ledger0=ledger(&baseline.u);
+        for arm in [0u8,1,2,3] {
+            let mut w=layout_fixture(seed,off,start,3);
+            assert_eq!(digest(&bytes(&State::capture(&w.u))),initial);
+            assert_eq!(ledger(&w.u),ledger0);
+            let mut transfer=vec![];
+            let mut pre_transfer=None;
+            if arm==1 {
+                pre_transfer=Some(digest(&bytes(&State::capture(&w.u))));
+                transfer=timing_move_wood(&mut w);
+                assert_eq!(transfer,["moved";4]);
+            }
+            let initial=digest(&bytes(&State::capture(&w.u)));
+            let t=w.u.life_trial.as_mut().unwrap();
+            let fungal_ids:Vec<_>=t.records.iter().enumerate()
+                .filter_map(|(i,r)|(r.species==Fungus&&r.parent.is_none()&&!r.arrival).then_some(i)).collect();
+            t.fungus_flux=Some(super::FoundersFlux::new(start,fungal_ids.clone(),LAYOUT_DAYS as usize));
+            let mut coexist=Vec::new();
+            let checkpoint=|w:&Scenario|digest(&bytes(&State::capture(&w.u)));
+            advance(&mut w,start+DAY_TICKS/2,&ledger0);
+            let half=checkpoint(&w);
+            if arm==2 {
+                pre_transfer=Some(half.clone());
+                transfer=timing_move_wood(&mut w);
+            }
+            advance(&mut w,start+DAY_TICKS,&ledger0);
+            let one=checkpoint(&w);
+            if arm==3 {
+                pre_transfer=Some(one.clone());
+                transfer=timing_move_wood(&mut w);
+            }
+            for d in 1..=LAYOUT_DAYS {
+                advance(&mut w,start+d*DAY_TICKS,&ledger0);
+                if [5,10,18].contains(&d) {
+                    coexist.push([Fungus,Mite,Predator].iter().all(|&spec|w.u.cells.iter().any(|c|c.species==spec)));
+                }
+            }
+            let t=w.u.life_trial.as_ref().unwrap();
+            let obs=t.fungus_flux.as_ref().unwrap();
+            let sample=|i:usize| {
+                let r=&t.records[i];
+                let (end,cause)=r.finish.map_or((w.u.simulation_ticks,"censored".to_string()),|(t,c)|(t,format!("{c:?}")));
+                assert!(!off||cause!="Expired");
+                json!({"id":i,"species":format!("{:?}",r.species),"ticks":end-r.birth,"cause":cause})
+            };
+            let fungi:Vec<_>=fungal_ids.iter().copied().map(|i|sample(i)).collect();
+            let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
+            assert_eq!(animals.len(),5);
+            println!("BASIN_WOOD_TIMING {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
+                "initial":initial,"half":half,"one":one,"pre_transfer":pre_transfer,"transfer":transfer,"fungi":fungi,"animals":animals,"coexist":coexist,
+                "days":obs.days,"first_last_feed":obs.first_last_feed,
+                "contact":obs.contact,
+                "peak_gap_with_tail":obs.contact.iter().zip(&fungi).map(|(c,f)|c.gap_including_tail(f["ticks"].as_u64().unwrap() as u32)).collect::<Vec<_>>() }));
+        }
+    }
+}
+
