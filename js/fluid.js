@@ -24,6 +24,7 @@ import { compileShaders, windProjection, smokeCurl, pressureInputs } from "./flu
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
+import { pairedPressure } from "./paired-pressure";
 import { sourceBox } from "./wind-pipeline.mjs";
 import { pressureDomain } from "./pressure-domain.mjs";
 
@@ -451,6 +452,8 @@ function startFluid({ grids, context, asynchronous, mode }) {
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
       mode==="worker-triangle");
+  const paired=packed && mode==="worker-paired-pressure"
+    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight) : null;
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
@@ -697,7 +700,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
     pressure.swap();
 
     // The unpacked result replaces exactly the same plane as 25 swaps.
-    if (packed && (!clip || mode!=="worker-full")) {
+    if(paired && !clip){
+      paired(pressure,divergence,config.PRESSURE_ITERATIONS);
+    } else if (packed && (!clip || mode!=="worker-full")) {
       packed(pressure,divergence,config.PRESSURE_ITERATIONS,clip);
     } else {
       const program=clip ? local.pressure : fullPressureProgram;
