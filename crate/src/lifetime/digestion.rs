@@ -645,7 +645,7 @@ fn winter_frost_holdout_factorial_assay() {
     let end=start+15*DAY_TICKS;
     for off in [false,true] {
         // Pre-registered held-out winter seeds, not the six tuning seeds.
-        for seed in [401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521].into_iter().skip(shard*10).take(10) {
+        for seed in [401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521].iter().copied().skip(shard*10).take(10) {
             let mut initial=None;
             let mut arms=Vec::new();
             for release_day in [1,2] {
