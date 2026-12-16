@@ -2,9 +2,9 @@
 // orthogonal contact with an already tracked founder differs.
 use super::*;
 
-fn assay(seed:u64,off:bool,near:bool)->(Option<u32>,u8,u8) {
+fn assay(seed:u32,off:bool,near:bool)->(Option<u32>,u8,u8) {
     let mut s=Scenario::new(7,5);
-    s.u.seed_initial_simulation(seed as u32);
+    s.u.seed_initial_simulation(seed);
     for x in 0..7 {
         for y in [0,4] {s.set(x,y,Species::Wall);}
     }
@@ -22,7 +22,7 @@ fn assay(seed:u64,off:bool,near:bool)->(Option<u32>,u8,u8) {
     let mut after=35;
     let mut before=35;
     let mut feed=None;
-    for phase in 0..16 {
+    for phase in 0..24 {
         assert_eq!(s.u.life_trial.as_ref().unwrap().positions[i],Some(0));
         before=s.u.cells[i].ra;
         botany::step_cell(&mut s.u,3,2,100);
