@@ -92,6 +92,12 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {PREY_ENERGY}else{30}).min(100);
     #[cfg(test)]
+    if a.species==Species::Predator&&super::lifetime::predator_trace_target(u,i){
+        let gain=u32::from(u.cells[i].ra.saturating_sub(a.ra));
+        super::lifetime::predator_trace_add(u,9,1);
+        super::lifetime::predator_trace_add(u,10,gain);
+    }
+    #[cfg(test)]
     if u.habitat.measure_hunger && a.species==Species::Predator {
         u.habitat.meals.push((u.simulation_ticks,a.ra,u.cells[i].ra));
     }
@@ -316,6 +322,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
     #[cfg(test)]
+    let trace=c.species==Species::Predator&&super::lifetime::predator_trace_target(u,i);
+    #[cfg(test)]
+    if trace {
+        super::lifetime::predator_trace_add(u,0,1);
+        super::lifetime::predator_trace_add(u,1,u32::from(resting));
+        super::lifetime::predator_trace_add(u,2,u32::from(water(c.rb)==0));
+        super::lifetime::predator_trace_add(u,3,u32::from(cost.min(c.ra.min(100))));
+    }
+    #[cfg(test)]
     if u.habitat.measure_hunger && cost>0 {
         let flux=&mut u.habitat.water_flux[consumer];
         flux[2]+=1;
@@ -366,6 +381,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(test)]
     let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
     let hungry=u.cells[i].ra<=meal_limit;
+    #[cfg(test)]
+    if trace {
+        if hungry {
+            let slot=4+hunger_state(u,x,y,offset);
+            super::lifetime::predator_trace_add(u,slot,1);
+        }else if ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite){
+            super::lifetime::predator_trace_add(u,11,1);
+        }
+    }
     if hungry {
         #[cfg(test)]
         if u.habitat.measure_hunger && c.species==Species::Predator {
@@ -455,6 +479,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let use_route=true;
     let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
         if let Some(j)=hunt_step(u,x,y,offset) {
+            #[cfg(test)]
+            if trace{super::lifetime::predator_trace_add(u,12,1);}
             #[cfg(test)]
             {
                 u.habitat.routed+=1;

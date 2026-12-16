@@ -162,6 +162,8 @@ pub struct Trial {
     pub(super) fungus_cold_food_arm:u8,
     #[serde(skip)]
     pub(super) fungus_cool_trial:Option<FungusCoolTrial>,
+    #[serde(skip)]
+    pub(super) predator_trace:Option<PredatorTrace>,
 }
 
 impl Trial {
@@ -173,7 +175,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,fungus_cold_food_arm:0,fungus_cool_trial:None,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,fungus_cold_food_arm:0,fungus_cool_trial:None,predator_trace:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -853,4 +855,24 @@ fn lifetime_basin_diagnostic() {
 pub(super) struct FungusCoolTrial {
     pub(super) enabled:bool,
     pub(super) counts:std::collections::BTreeMap<Option<usize>,[u64;3]>,
+}
+
+// Test-only day bins attributed to a single original predator. No random draw,
+// movement, ecological rule or checkpoint state is changed by this observer.
+#[derive(Clone,Debug,PartialEq,Eq)]
+pub(super) struct PredatorTrace {
+    pub(super) start:u32,
+    pub(super) id:usize,
+    pub(super) days:Vec<[u32;13]>,
+}
+pub(super) fn predator_trace_target(u:&Universe,i:usize)->bool {
+    u.life_trial.as_ref().and_then(|t|t.predator_trace.as_ref().map(|p|t.positions[i]==Some(p.id)))
+        .unwrap_or(false)
+}
+pub(super) fn predator_trace_add(u:&mut Universe,slot:usize,value:u32) {
+    let stamp=u.simulation_ticks;
+    if let Some(p)=u.life_trial.as_mut().and_then(|t|t.predator_trace.as_mut()){
+        let day=((stamp-p.start).saturating_sub(1)/DAY_TICKS) as usize;
+        p.days[day][slot]+=value;
+    }
 }

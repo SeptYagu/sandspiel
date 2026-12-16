@@ -847,7 +847,7 @@ fn lifetest_late_stock_preflight() {
 
 #[test]
 #[ignore]
-fn lifetest_basin_cool_reserve() {
+fn lifetest_basin_predator_follow() {
     use super::super::Species::{Fungus,Mite,Predator};
     use serde_json::json;
     let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
@@ -861,6 +861,9 @@ fn lifetest_basin_cool_reserve() {
             let budget=ledger(&w.u);
             let initial=block(&w);
             let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
+            let t=w.u.life_trial.as_mut().unwrap();
+            let predator=t.records.iter().position(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
+            t.predator_trace=Some(super::PredatorTrace{start,id:predator,days:vec![[0;13];LAYOUT_DAYS as usize]});
             w.u.life_trial.as_mut().unwrap().fungus_flux=Some(super::FoundersFlux::new(start,ids.to_vec(),LAYOUT_DAYS as usize));
             advance(&mut w,start+DAY_TICKS/2,&budget);
             let half=block(&w);
@@ -882,6 +885,8 @@ fn lifetest_basin_cool_reserve() {
             let t=w.u.life_trial.as_ref().unwrap();
             let rest=t.fungus_cool_trial.as_ref().unwrap();
             let obs=t.fungus_flux.as_ref().unwrap();
+            let pred=t.predator_trace.as_ref().unwrap();
+            assert!(pred.days.iter().all(|day|day[8]==day[9]),"hungry and adjacent but no actual bite");
             let sample=|i:usize| {
                 let r=&t.records[i];
                 let (end,cause)=r.finish.map_or((w.u.simulation_ticks,"censored".to_string()),|(t,c)|(t,format!("{c:?}")));
@@ -898,7 +903,8 @@ fn lifetest_basin_cool_reserve() {
             println!("BASIN_COOL_RESERVE {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
                 "initial":initial,"half":half,"one":one,"two":two,"three":at_three,
                 "fungi":fungi,"animals":animals,"coexist":coexist,"offspring":offspring,"days":obs.days,
-                "counts":counts,"untracked":untracked,"ledger":ledger(&w.u)}));
+                "counts":counts,"untracked":untracked,"ledger":ledger(&w.u),
+                "predator":{"id":pred.id,"days":pred.days}}));
         }
     }
 }
