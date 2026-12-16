@@ -1,0 +1,66 @@
+name: Compare active senescent fungus maintenance (no deploy)
+on:
+  push:
+    branches: [dot-senescent-fungus-2234]
+permissions:
+  contents: read
+jobs:
+  worlds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        habitat: [0, 1]
+        season: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify senescence gate, dry and expired controls
+        if: matrix.habitat == 0 && matrix.season == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib experimental_gentle_fungus_old_cost_only_with_damp_substrate -- --nocapture
+      - name: Compare matched weather and food-web worlds
+        env:
+          LIFE_FUNGUS_HABITAT: ${{ matrix.habitat }}
+          LIFE_FUNGUS_SEASON: ${{ matrix.season }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib compare_senescent_fungus_against_existing_oracle -- --ignored --nocapture 2>&1 | tee proof/founders.log
+          test "$(grep -c '^FUNGUS_COLD_HOLDOUT ' proof/founders.log)" -eq 96
+          test "$(grep -c '^FUNGUS_OTHER ' proof/founders.log)" -eq 24
+      - uses: actions/upload-artifact@v4
+        with:
+          name: senescent-fungus-witness-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: worlds
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: senescent-fungus-witness-*-${{ github.sha }}
+          path: inputs/
+      - run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for marker in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$marker"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/senescent-fungus-summary.py founders.log | tee summary.jsonl
+          python3 tests/compare-playable-cold.py untreated-oracle.log
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: senescent-fungus-report-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14

@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod senescent_fungus;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -45,6 +46,10 @@ fn counts(role:Species)->[usize;3] {
 #[derive(Serialize,Deserialize)]
 pub struct Trial {
     pub no_expiry: bool,
+    #[serde(skip)]
+    pub(super) gentle_old_fungus: bool,
+    #[serde(skip)]
+    pub(super) gentle_old_fungus_phases: u64,
     positions: Vec<Option<usize>>,
     records: Vec<Individual>,
     pub(super) moving: bool,
@@ -61,7 +66,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, gentle_old_fungus:false, gentle_old_fungus_phases:0,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {

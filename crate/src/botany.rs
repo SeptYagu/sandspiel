@@ -407,6 +407,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
+            #[cfg(test)]
+            let maintenance=if active&&matches!(stage,Stage::Old)&&wt>=2&&(phase+i)%2!=0
+                &&u.life_trial.as_ref().map_or(false,|trial|trial.gentle_old_fungus)
+                &&fungus_mild_cold_blocker(u,&ns,wt)==0 {
+                u.life_trial.as_mut().unwrap().gentle_old_fungus_phases+=1;
+                maintenance-1
+            }else{maintenance};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
@@ -566,6 +573,45 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn experimental_gentle_fungus_old_cost_only_with_damp_substrate() {
+        use crate::lifecycle::{self,Stage,TICKS_PER_PHASE};
+        let old=(0..32).map(|p|p*TICKS_PER_PHASE+8).find(|&t|
+            matches!(lifecycle::stage(Species::Fungus,t,1),Stage::Old)).unwrap();
+        let expiry=(0..40).map(|p|p*TICKS_PER_PHASE+8).find(|&t|
+            matches!(lifecycle::stage(Species::Fungus,t,1),Stage::Expired)).unwrap();
+        // i=12; the extra 8 ticks selects an odd ecology pulse.
+        for (tick,t,reserve,substrate,expected,alive) in [
+            (old,15,2,Species::Wood,1,true),
+            (old,15,1,Species::Wood,0,true),
+            (old,15,2,Species::Wall,0,true),
+            (old,0,2,Species::Wood,0,true),
+            (8,15,2,Species::Wood,0,true),
+            (expiry,15,2,Species::Wood,0,false),
+        ] {
+            let mut energy=[0,0];
+            for (arm,test) in [false,true].iter().copied().enumerate() {
+                let mut u=Universe::new(5,5);
+                u.seed_initial_simulation(29);
+                u.cells[12]=new_cell(Species::Fungus,15,pack(reserve,0),0);
+                u.cells[13]=new_cell(substrate,0,0,0);
+                u.temperatures[12]=t;u.temperatures[13]=t;
+                crate::lifetime::Trial::start(&mut u,false);
+                u.birth[12]=1;
+                u.restore_simulation_ticks(tick);
+                u.generation=u.generation.wrapping_add(2);
+                u.life_trial.as_mut().unwrap().gentle_old_fungus=test;
+                let ledger=u.ecology_stats()[25..=26].to_vec();
+                step_cell(&mut u,2,2,100);
+                assert_eq!(u.ecology_stats()[25..=26],ledger);
+                assert_eq!(u.cells[12].species==Species::Fungus,alive);
+                assert_eq!(u.life_trial.as_ref().unwrap().gentle_old_fungus_phases,if test{expected}else{0});
+                energy[arm]=u.cells[12].ra;
+            }
+            assert_eq!(energy[1] as i16-energy[0] as i16,expected as i16);
+        }
+    }
+
     #[test]
     fn mild_cold_fungus_readout_matches_real_activity_without_creating_resources(){
         for (t,reserve,adjacent,adj_temp,adj_resources,decay,expected,active) in [
