@@ -1,7 +1,7 @@
-name: Compare active senescent fungus maintenance (no deploy)
+name: Recheck frozen fungus rule on independent seeds (no deploy)
 on:
   push:
-    branches: [dot-senescent-fungus-2234]
+    branches: [dot-senescent-holdout-2249]
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,7 @@ jobs:
           test "$(grep -c '^FUNGUS_OTHER ' proof/founders.log)" -eq 24
       - uses: actions/upload-artifact@v4
         with:
-          name: senescent-fungus-witness-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
+          name: senescent-holdout-witness-${{ matrix.habitat }}-${{ matrix.season }}-${{ github.sha }}
           path: proof/
           if-no-files-found: error
           retention-days: 14
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: senescent-fungus-witness-*-${{ github.sha }}
+          pattern: senescent-holdout-witness-*-${{ github.sha }}
           path: inputs/
       - run: |
           set -euo pipefail
@@ -53,11 +53,10 @@ jobs:
           for marker in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$marker"; done
           cat inputs/*/founders.log > founders.log
           python3 tests/senescent-fungus-summary.py founders.log | tee summary.jsonl
-          python3 tests/compare-playable-cold.py untreated-oracle.log
           printf '%s\n' "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: senescent-fungus-report-${{ github.sha }}
+          name: senescent-holdout-report-${{ github.sha }}
           path: |
             founders.log
             summary.jsonl

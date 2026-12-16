@@ -3,7 +3,7 @@ use super::*;
 use crate::scenarios::forest_floor;
 use serde_json::json;
 
-const MATCHED_SEEDS: [u32; 6] = [211, 223, 229, 233, 239, 251];
+const MATCHED_SEEDS: [u32; 6] = [257, 263, 269, 271, 277, 281];
 const DAYS: u32 = 18;
 const SUBSTEP: u32 = DAY_TICKS / 4;
 
