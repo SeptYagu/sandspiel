@@ -15,8 +15,8 @@ fn assay(seed:u32,off:bool,near:bool)->(Option<u32>,u8,u8) {
     s.set(wood_x,2,Species::Wood);
     let i=3*5+2;
     let j=(wood_x*5+2) as usize;
-    s.u.temperatures[i]=100;
-    s.u.temperatures[j]=100;
+    s.u.temperatures[i]=20;
+    s.u.temperatures[j]=20;
     Trial::start(&mut s.u,off);
     let stock=s.u.ecology_stats()[25..=26].to_vec();
     let mut after=35;
