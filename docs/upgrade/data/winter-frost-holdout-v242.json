@@ -1,0 +1,488 @@
+{
+  "source": "19721e482366fc1ab97d97f659d54bc2782806ec",
+  "run": 49922714138,
+  "summary": {
+    "on_1_base": {
+      "seeds": 20,
+      "alive": 36,
+      "bites": 0,
+      "added": 0,
+      "early": 0,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 741696,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 4660928,
+          "censor": 0
+        },
+        "Predator": {
+          "n": 20,
+          "t": 1956576,
+          "censor": 0
+        }
+      },
+      "changes": {}
+    },
+    "on_1_trial": {
+      "seeds": 20,
+      "alive": 36,
+      "bites": 11,
+      "added": 11,
+      "early": 11,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 812200,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 4660928,
+          "censor": 0
+        },
+        "Predator": {
+          "n": 20,
+          "t": 1984128,
+          "censor": 0
+        }
+      },
+      "changes": {
+        "Fungus": [
+          11,
+          0,
+          69
+        ],
+        "Mite": [
+          0,
+          0,
+          80
+        ],
+        "Predator": [
+          2,
+          1,
+          17
+        ]
+      }
+    },
+    "on_2_base": {
+      "seeds": 20,
+      "alive": 4,
+      "bites": 0,
+      "added": 0,
+      "early": 0,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 741696,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 4660928,
+          "censor": 0
+        },
+        "Predator": {
+          "n": 20,
+          "t": 1956576,
+          "censor": 0
+        }
+      },
+      "changes": {}
+    },
+    "on_2_trial": {
+      "seeds": 20,
+      "alive": 4,
+      "bites": 1,
+      "added": 1,
+      "early": 0,
+      "late": 1,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 748104,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 4660928,
+          "censor": 0
+        },
+        "Predator": {
+          "n": 20,
+          "t": 1963968,
+          "censor": 0
+        }
+      },
+      "changes": {
+        "Fungus": [
+          1,
+          0,
+          79
+        ],
+        "Mite": [
+          0,
+          0,
+          80
+        ],
+        "Predator": [
+          1,
+          0,
+          19
+        ]
+      }
+    },
+    "off_1_base": {
+      "seeds": 20,
+      "alive": 36,
+      "bites": 0,
+      "added": 0,
+      "early": 0,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 741696,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 9081720,
+          "censor": 30
+        },
+        "Predator": {
+          "n": 20,
+          "t": 2402976,
+          "censor": 5
+        }
+      },
+      "changes": {}
+    },
+    "off_1_trial": {
+      "seeds": 20,
+      "alive": 36,
+      "bites": 11,
+      "added": 11,
+      "early": 11,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 812200,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 9435824,
+          "censor": 39
+        },
+        "Predator": {
+          "n": 20,
+          "t": 2285760,
+          "censor": 1
+        }
+      },
+      "changes": {
+        "Fungus": [
+          11,
+          0,
+          69
+        ],
+        "Mite": [
+          13,
+          7,
+          60
+        ],
+        "Predator": [
+          1,
+          7,
+          12
+        ]
+      }
+    },
+    "off_2_base": {
+      "seeds": 20,
+      "alive": 4,
+      "bites": 0,
+      "added": 0,
+      "early": 0,
+      "late": 0,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 741696,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 9081720,
+          "censor": 30
+        },
+        "Predator": {
+          "n": 20,
+          "t": 2402976,
+          "censor": 5
+        }
+      },
+      "changes": {}
+    },
+    "off_2_trial": {
+      "seeds": 20,
+      "alive": 4,
+      "bites": 1,
+      "added": 1,
+      "early": 0,
+      "late": 1,
+      "kids": 0,
+      "totals": {
+        "Fungus": {
+          "n": 80,
+          "t": 748104,
+          "censor": 0
+        },
+        "Mite": {
+          "n": 80,
+          "t": 9081720,
+          "censor": 30
+        },
+        "Predator": {
+          "n": 20,
+          "t": 2402304,
+          "censor": 5
+        }
+      },
+      "changes": {
+        "Fungus": [
+          1,
+          0,
+          79
+        ],
+        "Mite": [
+          0,
+          0,
+          80
+        ],
+        "Predator": [
+          0,
+          1,
+          19
+        ]
+      }
+    }
+  },
+  "caseKeys": [
+    {
+      "seed": 461,
+      "noExpiry": false,
+      "initialState": "95e7e25fba473ea421a2e0740bde8ebb9c06791cbe04a85f560cd1df6dd2ef20"
+    },
+    {
+      "seed": 463,
+      "noExpiry": false,
+      "initialState": "3471ae91f65638d672782f7b694d3fbc7811fd4ef453b2916688631cb1ebfab7"
+    },
+    {
+      "seed": 467,
+      "noExpiry": false,
+      "initialState": "19c38a90d69c82bb0f48a28d12e27883888dca96a9606ad1fc8201d6eb8282fc"
+    },
+    {
+      "seed": 479,
+      "noExpiry": false,
+      "initialState": "902cdeb9dc81c57c86bc9fdd89740f75575fb0146204d1c085697928b2b46b69"
+    },
+    {
+      "seed": 487,
+      "noExpiry": false,
+      "initialState": "c903751b86514034dc480e6a7a6f0c6f6ce6eb6dafed596a12621d2aa51a376f"
+    },
+    {
+      "seed": 491,
+      "noExpiry": false,
+      "initialState": "84d1cb4c2ad9736c9de9a4902c5803776451596afe5b24930a42f25530014fcf"
+    },
+    {
+      "seed": 499,
+      "noExpiry": false,
+      "initialState": "ce03ca224de50eed9c7d12aff7d1d2b152f3a799e736bb69931cad62d05b3f66"
+    },
+    {
+      "seed": 503,
+      "noExpiry": false,
+      "initialState": "8f7af4268151db982238646c4f8fbcfaa8baa273f3015f94c51bb01013e0f3da"
+    },
+    {
+      "seed": 509,
+      "noExpiry": false,
+      "initialState": "0643f05b8f4aa0cda6c7cd2d7057986ed9c1cf342625d49dee9b34fbd83fe088"
+    },
+    {
+      "seed": 521,
+      "noExpiry": false,
+      "initialState": "a41045d6adeeb99d315c96533d1c5ba66085c7e9d964ea92e0b4ba44edd301f8"
+    },
+    {
+      "seed": 461,
+      "noExpiry": true,
+      "initialState": "462c8d8d394641cebfa2c0140f3502244d08334e3b3ae2008d53fb30e48e4cca"
+    },
+    {
+      "seed": 463,
+      "noExpiry": true,
+      "initialState": "d2209a12d78ef2c5e7b0a50b119f40198f9ff611dc873a935796451e6ef492d3"
+    },
+    {
+      "seed": 467,
+      "noExpiry": true,
+      "initialState": "82fc5ed635330d564f5c9b5b5890f18e0388ae4a512541415d00caf7fd0c2c36"
+    },
+    {
+      "seed": 479,
+      "noExpiry": true,
+      "initialState": "537ee9da1e73eef79e0e0405752bc29c4728d6252cd6a3d4dfe302d0e73cbf24"
+    },
+    {
+      "seed": 487,
+      "noExpiry": true,
+      "initialState": "1790c516e51de21c78ab407a6e97522fe0f0e14be97100f5021ce883aff22e84"
+    },
+    {
+      "seed": 491,
+      "noExpiry": true,
+      "initialState": "ec66f3ad512ab57320be1deec72d4e5e08826e778dc1fc8461fdec07c66a61ed"
+    },
+    {
+      "seed": 499,
+      "noExpiry": true,
+      "initialState": "ab3ac5fd57fa1e9dc7e50689c9c5801c6e06dab35fd9fca1eb6ae44cbb9f3f7c"
+    },
+    {
+      "seed": 503,
+      "noExpiry": true,
+      "initialState": "d1eeea6408c6f68ce61740cd547616a42aa75868b0854425552fb3cf548d683d"
+    },
+    {
+      "seed": 509,
+      "noExpiry": true,
+      "initialState": "9bbe8bc385b54d94beb96f41d43f2e77ea27f48af171de4943a909a4a64dfc82"
+    },
+    {
+      "seed": 521,
+      "noExpiry": true,
+      "initialState": "b13045f4a90ffb905562f74aea6e52927ec2694075e631d9fcf0fe931c6ed54e"
+    },
+    {
+      "seed": 401,
+      "noExpiry": false,
+      "initialState": "04d6f3c280d602e121c1bd154bd3fa12e135c8ec796976da6e4fd110702abf70"
+    },
+    {
+      "seed": 409,
+      "noExpiry": false,
+      "initialState": "8a06f78693ff92f27946ac8c96808d55e6a97497401c47dd0cc9ebce10fdff54"
+    },
+    {
+      "seed": 419,
+      "noExpiry": false,
+      "initialState": "2bf600c52c2aa9b7a6335d7f41792450666c446c0a893769947c64dcc0c4f1d3"
+    },
+    {
+      "seed": 421,
+      "noExpiry": false,
+      "initialState": "da226fb283561b96369b759f5f79446a6c38bb6b5847aedb0ef2c5ed167476e6"
+    },
+    {
+      "seed": 431,
+      "noExpiry": false,
+      "initialState": "d6fdfba75075ff7459566086741ab6c9afa93ae3cb18afe50010523b8e5ad654"
+    },
+    {
+      "seed": 433,
+      "noExpiry": false,
+      "initialState": "da8b12ce42d76807ab867f1b01f51d53cd5a1ed0d4d9ed7ec1a20abcf9ab228b"
+    },
+    {
+      "seed": 439,
+      "noExpiry": false,
+      "initialState": "331da6f7786981aa65f892e4f9f39629d7625c74dbe3e125ebded80b884a1c47"
+    },
+    {
+      "seed": 443,
+      "noExpiry": false,
+      "initialState": "b93fa73256bdaf6926514a9adfc9442774e082f8d1aa04b103c6a004dc53beaa"
+    },
+    {
+      "seed": 449,
+      "noExpiry": false,
+      "initialState": "054b3ede8cd92210a6cec55116425f5d3852561af1adf7f7f841b8e93bf8c16e"
+    },
+    {
+      "seed": 457,
+      "noExpiry": false,
+      "initialState": "b59607de3045b1580e2b088d56cc393e7759cdd000e00e13f7f8c3a2e2a9d8a4"
+    },
+    {
+      "seed": 401,
+      "noExpiry": true,
+      "initialState": "62729cc0bbde7ccee9f2ff648a1531652580517228a2e8109af443e67e180b01"
+    },
+    {
+      "seed": 409,
+      "noExpiry": true,
+      "initialState": "0c4fa715667174a23acbe43f49848055ff9a78a4355842441c105b86f40fcfe6"
+    },
+    {
+      "seed": 419,
+      "noExpiry": true,
+      "initialState": "283ac024ec9cbc371238a4b1176b0aabfd2223ee7d91a171b41492f6188a58eb"
+    },
+    {
+      "seed": 421,
+      "noExpiry": true,
+      "initialState": "5e253cc34ec6e353f832a9cd813ccaf792d6498004d9245a0ea53fc57dba9627"
+    },
+    {
+      "seed": 431,
+      "noExpiry": true,
+      "initialState": "fbe92b854b6db551701001a0b22a0aa7384ff4875ba67b918827ad8c83054cab"
+    },
+    {
+      "seed": 433,
+      "noExpiry": true,
+      "initialState": "07d703d2287b1ee47b308719b50b3d968caad0648109da896e00230a9746b950"
+    },
+    {
+      "seed": 439,
+      "noExpiry": true,
+      "initialState": "ac642839559b19d8dfbc66e17a129ba77afc11e7034172ce4f0eb6a599e13dc0"
+    },
+    {
+      "seed": 443,
+      "noExpiry": true,
+      "initialState": "116879a6867f5b28147a9f2fe06088a33c6dc30c4b3ef8962a32d33fcce77969"
+    },
+    {
+      "seed": 449,
+      "noExpiry": true,
+      "initialState": "22fa5d9f3b592113474d8c9a74934d838f402197059d72ec134ce1dad355d067"
+    },
+    {
+      "seed": 457,
+      "noExpiry": true,
+      "initialState": "197d6e5c3dd5a5059c9c694c8461772fd4ff8d5f406a19e0ce8c790f04ab0226"
+    }
+  ]
+}
