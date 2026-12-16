@@ -39,6 +39,8 @@ export default class WorldMenu extends React.Component {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
     const { name, size, busy, error, environment, seed } = this.state;    const current = storage.current;
+    const alternatives = !storage.ready && storage.failedWorldId
+      ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
     const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
@@ -50,6 +52,17 @@ export default class WorldMenu extends React.Component {
             {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code>{current.terrain.seed}</code>
           </p>}
           {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
+          {alternatives.length>0 && <>
+            <p className="world-storage-note">{t("The selected world could not be opened. You can open another saved world without replacing it.", "当前世界打不开。可以打开另一个已有世界，原存档不会被覆盖。")}</p>
+            <div className="world-list">
+              {alternatives.map(w=><div className="world-row" key={w.id}>
+                <button type="button" className="world-open world-open-alternative" data-world-id={w.id}
+                  disabled={busy} onClick={()=>this.run(()=>worlds.openAvailable(w.id))}>
+                  <strong>{w.name}</strong><small>{w.size}×{w.size}</small>
+                </button>
+              </div>)}
+            </div>
+          </>}
           {storage.ready && <>
             <div className="world-list">
               {storage.list.map(w => (
