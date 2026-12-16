@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false,interior=false) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -97,10 +97,26 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         ivec2 last=textureSize(uDivergence,0)-1;
         vec4 q=texelFetch(uPressure,c,0);
         // Clamp to the nearest cell, not the opposite side of the same tile.
+        ${interior ? `
+        // packedPressureInteriorPreview: retain exact edge sampling.
+        vec2 l,r,b,t;
+        if(all(greaterThan(c,ivec2(0))) && all(lessThan(c,last))){
+          l=texelFetch(uPressure,c-ivec2(1,0),0).yw;
+          r=texelFetch(uPressure,c+ivec2(1,0),0).xz;
+          b=texelFetch(uPressure,c-ivec2(0,1),0).zw;
+          t=texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        }else{
+        l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
+        r=c.x==last.x ? q.yw : texelFetch(uPressure,c+ivec2(1,0),0).xz;
+        b=c.y==0 ? q.xy : texelFetch(uPressure,c-ivec2(0,1),0).zw;
+        t=c.y==last.y ? q.zw : texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        }
+        ` : `
         vec2 l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
         vec2 r=c.x==last.x ? q.yw : texelFetch(uPressure,c+ivec2(1,0),0).xz;
         vec2 b=c.y==0 ? q.xy : texelFetch(uPressure,c-ivec2(0,1),0).zw;
         vec2 t=c.y==last.y ? q.zw : texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        `}
         vec4 L=vec4(l.x,q.x,l.y,q.z);
         vec4 R=vec4(q.y,r.x,q.w,r.y);
         vec4 B=vec4(b,q.xy);
@@ -258,6 +274,10 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.deleteTexture(texture);
     }
     for(const p of programs)gl.deleteProgram(p.program);
+    if(interior){
+      console.warn("Using ordinary packed pressure",error);
+      return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,triangle,false);
+    }
     if(triangle){
       console.warn("Using pressure quads",error);
       return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,false);

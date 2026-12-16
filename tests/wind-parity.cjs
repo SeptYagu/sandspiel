@@ -147,6 +147,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         let active;
         self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
+        probe.interior=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
         probe.writesByProgram=new Map();
@@ -229,6 +230,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             staggered:!!this.getUniformLocation(program,"uBlock"),
+            interior:(program?this.getAttachedShaders(program)||[]:[]).some(shader=>
+              this.getShaderSource(shader).includes("packedPressureInteriorPreview")),
             pressure:!!this.getUniformLocation(program,"uDivergence")
           });
           active=programs.get(program);
@@ -277,6 +280,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             probe.tiled=probe.width*2===this.drawingBufferWidth ||
               (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
             if(probe.tiled)probe.packed++;
+            if(active.interior)probe.interior++;
             if(probe.tiled && probe.clipped)probe.clips++;
             probe.pressure=probe.current;
           } else if(active?.unpack){
@@ -500,7 +504,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);
         gl.deleteFramebuffer(burnFbo);
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
-          staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
+          interior:probe.interior,staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
           hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
@@ -552,6 +556,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
       result.staggered=density.staggered;
+      result.interior=density.interior;
+      assert.equal(result.interior,threaded==="worker-interior"?25*result.steps:0,
+        "which packed pressure GLSL actually executed");
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
       if(scalar)assert.equal(result.packedSteps,0);
@@ -776,5 +783,16 @@ module.exports=async (browser,url)=>{
       "upload savings %",local.uploadSaved,"other clipped draws",local.otherClips,
       "read/copy savings %",local.readSaved,local.copySaved,"recovered synchronous reads",local.synchronous,
       "overlap",local.overlap,"polls",local.polls,"signals",local.signals,"early submits",original.flushes,local.flushes,"delivery ms p50/p95/max",original.delivery,local.delivery);
+  }
+};
+
+module.exports.interiorPreview=async (browser,url)=>{
+  for(const [size,scene] of [[300,"corner"],[450,"center"],[450,"broad"]]){
+    const baseline=await trial(browser,url,size,false,scene,false,true);
+    const interior=await trial(browser,url,size,false,scene,false,"worker-interior");
+    assert.deepEqual(interior.state,baseline.state,"interior pressure changed the simulation");
+    for(const key of ["steps","velocity","pressure","image","readPixels","packDraws","packedClips","burnHash"])
+      assert.equal(interior[key],baseline[key],"interior pressure changed "+key);
+    console.log("WIND_INTERIOR_PARITY",size,scene,interior.steps,interior.packedClips,interior.interior);
   }
 };
