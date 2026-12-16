@@ -722,6 +722,7 @@ jobs:
               await require('./tests/recovery-fork.cjs')(browser, url);
               await require('./tests/recovery-fork-damaged.cjs')(browser, url);
               await require('./tests/edit-redo.cjs')(browser, url);
+              await require('./tests/observation-undo.cjs')(browser, url);
               await require('./tests/cloud-and-probe.cjs')(browser, url);
               await require('./tests/navigation.cjs')(browser, url);
               await require('./tests/device-profile.cjs')(browser, url);

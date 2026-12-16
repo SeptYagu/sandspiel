@@ -272,13 +272,15 @@ export function syncEditHistory() {
 }
 function checkpoint() {
   const id=universe.push_undo();
+  // Rewinding the clock cannot recover samples compacted after this edit.
+  // Save them for ordinary strokes as well as for clearing the whole canvas.
+  if(id)rememberGraph(id,observationHistory());
   syncEditHistory();
   return id;
 }
 function clearCanvas() {
   if (!universe) return;
-  const id=checkpoint();
-  rememberGraph(id,observationHistory());
+  checkpoint();
   reset();
   clearObservation(universe);
 }
