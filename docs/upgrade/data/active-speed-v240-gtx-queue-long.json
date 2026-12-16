@@ -1,0 +1,796 @@
+{
+  "probes": {
+    "queue": "4b3597c9a1b2058e699e09883a45d6e6f58881481ecdfb7be8a01c2b519df401",
+    "native": "964f6a925196be480e8b45659ea8d72467fedfdca352cca73f1860e945732348"
+  },
+  "long": {
+    "sha": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+    "rawSha256": "f3eb1f9bf18a3bd4f62a6717a4fa9013401ced80a29ef8ef208df2f95ad1c628",
+    "adapter": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "version": "145.0.3800.97",
+    "tps": 580.1708954232186,
+    "elapsedMs": 900012.4,
+    "total": {
+      "samples": 5169,
+      "stages": {
+        "wasm": [
+          0.7,
+          2.1,
+          2.9
+        ],
+        "submit": [
+          0.2,
+          0.3,
+          0.4
+        ],
+        "workerEntry": [
+          0.4,
+          1,
+          1.7
+        ],
+        "gpuIssue": [
+          0.1,
+          0.2,
+          0.4
+        ],
+        "read": [
+          1.2,
+          1.8,
+          2.4
+        ],
+        "workerAfter": [
+          0,
+          0.5,
+          0.6
+        ],
+        "mainDispatch": [
+          0.2,
+          1.2,
+          2.1
+        ],
+        "rtt": [
+          2.1,
+          3.7,
+          4.8
+        ],
+        "next1FromReply": [
+          -1.4,
+          -1,
+          1.3
+        ],
+        "next2FromReply": [
+          0.1,
+          0.6,
+          3.3
+        ],
+        "tickGap": [
+          1.6,
+          3,
+          4.4
+        ]
+      },
+      "replyAfterNext1": 5062,
+      "replyAfterNext2": 0,
+      "slow": {
+        "n": 259,
+        "gapMedian": 3.6,
+        "gapMs": 1000.597,
+        "beforeReplyMs": 698.499,
+        "afterReplyMs": 302.098,
+        "beforeReplyMajority": 163,
+        "examples": [
+          [
+            66257,
+            10,
+            10,
+            0,
+            9.2001953125,
+            0.7001953125,
+            0.19970703125,
+            2
+          ],
+          [
+            68883,
+            8.599853515625,
+            8.5,
+            0.1,
+            6.800048828125,
+            1.10009765625,
+            0.199951171875,
+            2
+          ],
+          [
+            66459,
+            8.5,
+            8.5,
+            0,
+            1.89990234375,
+            3.900146484375,
+            0.2998046875,
+            2
+          ]
+        ]
+      }
+    },
+    "slowest": {
+      "number": 2,
+      "tps": 548.95,
+      "time": 60000,
+      "stepDeficit": 5731,
+      "fire": 60,
+      "maxGap": 44.59999999999127,
+      "longFrames": 0,
+      "samples": 326,
+      "stages": {
+        "wasm": [
+          0.7,
+          2.2,
+          2.8
+        ],
+        "submit": [
+          0.2,
+          0.3,
+          0.5
+        ],
+        "workerEntry": [
+          0.4,
+          1.4,
+          2.4
+        ],
+        "gpuIssue": [
+          0.1,
+          0.3,
+          0.4
+        ],
+        "read": [
+          1.2,
+          2,
+          5
+        ],
+        "workerAfter": [
+          0,
+          0.5,
+          0.6
+        ],
+        "mainDispatch": [
+          0.2,
+          1.3,
+          1.7
+        ],
+        "rtt": [
+          2.2,
+          4.3,
+          8.5
+        ],
+        "next1FromReply": [
+          -1.6,
+          -1,
+          -0.9
+        ],
+        "next2FromReply": [
+          0.1,
+          0.2,
+          1.9
+        ],
+        "tickGap": [
+          1.7,
+          3.4,
+          5.8
+        ]
+      },
+      "replyAfterNext1": 325,
+      "replyAfterNext2": 0,
+      "slow": {
+        "n": 17,
+        "gapMedian": 3.8,
+        "gapMs": 83.3,
+        "beforeReplyMs": 73.4,
+        "afterReplyMs": 9.9,
+        "beforeReplyMajority": 14,
+        "examples": [
+          [
+            66257,
+            10,
+            10,
+            0,
+            9.2001953125,
+            0.7001953125,
+            0.19970703125,
+            2
+          ],
+          [
+            68883,
+            8.599853515625,
+            8.5,
+            0.1,
+            6.800048828125,
+            1.10009765625,
+            0.199951171875,
+            2
+          ],
+          [
+            66459,
+            8.5,
+            8.5,
+            0,
+            1.89990234375,
+            3.900146484375,
+            0.2998046875,
+            2
+          ]
+        ]
+      }
+    },
+    "windows": [
+      {
+        "number": 1,
+        "tps": 555.5472237636037,
+        "time": 60011.1,
+        "stepDeficit": 2668,
+        "fire": 21,
+        "maxGap": 45.39999999999418,
+        "longFrames": 0,
+        "replyAfterNext1": 323,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 2,
+        "tps": 548.95,
+        "time": 60000,
+        "stepDeficit": 5731,
+        "fire": 60,
+        "maxGap": 44.59999999999127,
+        "longFrames": 0,
+        "replyAfterNext1": 325,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 3,
+        "tps": 552.9801821264084,
+        "time": 59991.29999999999,
+        "stepDeficit": 8551,
+        "fire": 33,
+        "maxGap": 43.30000000001746,
+        "longFrames": 0,
+        "replyAfterNext1": 327,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 4,
+        "tps": 590.2477474099587,
+        "time": 60008.70000000001,
+        "stepDeficit": 9137,
+        "fire": 8,
+        "maxGap": 28.300000000017462,
+        "longFrames": 0,
+        "replyAfterNext1": 342,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 5,
+        "tps": 565.0047996160308,
+        "time": 60004.79999999999,
+        "stepDeficit": 11237,
+        "fire": 61,
+        "maxGap": 36,
+        "longFrames": 0,
+        "replyAfterNext1": 330,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 6,
+        "tps": 598.4370624241532,
+        "time": 59989.600000000035,
+        "stepDeficit": 11330,
+        "fire": 87,
+        "maxGap": 18.400000000023283,
+        "longFrames": 0,
+        "replyAfterNext1": 350,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 7,
+        "tps": 600.2659627652132,
+        "time": 60008.399999999965,
+        "stepDeficit": 11314,
+        "fire": 10,
+        "maxGap": 18.5,
+        "longFrames": 0,
+        "replyAfterNext1": 349,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 8,
+        "tps": 598.5738241049726,
+        "time": 59992.600000000035,
+        "stepDeficit": 11400,
+        "fire": 21,
+        "maxGap": 18.5,
+        "longFrames": 0,
+        "replyAfterNext1": 348,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 9,
+        "tps": 599.6097037448113,
+        "time": 60005.69999999995,
+        "stepDeficit": 11423,
+        "fire": 32,
+        "maxGap": 18.400000000023283,
+        "longFrames": 0,
+        "replyAfterNext1": 342,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 10,
+        "tps": 598.9972263708131,
+        "time": 59993.59999999998,
+        "stepDeficit": 11483,
+        "fire": 68,
+        "maxGap": 18.5,
+        "longFrames": 0,
+        "replyAfterNext1": 343,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 11,
+        "tps": 571.6199843679431,
+        "time": 60004.90000000002,
+        "stepDeficit": 13186,
+        "fire": 4,
+        "maxGap": 44,
+        "longFrames": 0,
+        "replyAfterNext1": 335,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 12,
+        "tps": 571.5647535068664,
+        "time": 60003.70000000007,
+        "stepDeficit": 14893,
+        "fire": 7,
+        "maxGap": 30.599999999976717,
+        "longFrames": 0,
+        "replyAfterNext1": 333,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 13,
+        "tps": 593.434764346244,
+        "time": 59994.79999999993,
+        "stepDeficit": 15287,
+        "fire": 20,
+        "maxGap": 18.399999999906868,
+        "longFrames": 0,
+        "replyAfterNext1": 350,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 14,
+        "tps": 567.6561166808872,
+        "time": 60006.40000000002,
+        "stepDeficit": 17227,
+        "fire": 80,
+        "maxGap": 19.400000000023283,
+        "longFrames": 0,
+        "replyAfterNext1": 331,
+        "replyAfterNext2": 0
+      },
+      {
+        "number": 15,
+        "tps": 589.6814496773156,
+        "time": 59996.80000000005,
+        "stepDeficit": 17846,
+        "fire": 68,
+        "maxGap": 19,
+        "longFrames": 0,
+        "replyAfterNext1": 334,
+        "replyAfterNext2": 0
+      }
+    ]
+  },
+  "native": {
+    "gtx": {
+      "sha": "c25f4b68d0a4306461865d3e08eea0f1b6573a9dc73664935fe5e444a1ab0b31",
+      "rows": [
+        {
+          "side": 300,
+          "x": 0,
+          "y": 0,
+          "w": 300,
+          "h": 300,
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 2328704,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 0,
+            "rgba8": 127,
+            "integer": 128
+          },
+          "n": 40,
+          "rgba": [
+            0.3,
+            0.8,
+            0.3,
+            0.8
+          ],
+          "integer": [
+            0.3,
+            0.6,
+            0.3,
+            0.6
+          ],
+          "deltaMs": [
+            0,
+            0.2
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 0,
+          "y": 0,
+          "w": 450,
+          "h": 450,
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 4952241,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 0,
+            "rgba8": 127,
+            "integer": 128
+          },
+          "n": 40,
+          "rgba": [
+            0.6,
+            0.8,
+            0.6,
+            0.8
+          ],
+          "integer": [
+            0.6,
+            0.9,
+            0.6,
+            0.9
+          ],
+          "deltaMs": [
+            0.1,
+            0.3
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 17,
+          "y": 11,
+          "w": 181,
+          "h": 197,
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 882642,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 0,
+            "rgba8": 127,
+            "integer": 128
+          },
+          "n": 40,
+          "rgba": [
+            0.2,
+            1,
+            0.2,
+            1
+          ],
+          "integer": [
+            0.2,
+            0.5,
+            0.2,
+            0.5
+          ],
+          "deltaMs": [
+            0,
+            0.2
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 137,
+          "y": 122,
+          "w": 270,
+          "h": 310,
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 1976739,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 2,
+            "rgba8": 127,
+            "integer": 128
+          },
+          "n": 40,
+          "rgba": [
+            0.3,
+            0.6,
+            0.3,
+            0.6
+          ],
+          "integer": [
+            0.3,
+            0.6,
+            0.3,
+            0.6
+          ],
+          "deltaMs": [
+            0,
+            0.2
+          ],
+          "valid": false
+        }
+      ]
+    },
+    "uhd": {
+      "sha": "64aa9be8b3227fbaf5cebc86bb9b06eba44cd5038eb732df5bfee06918a8da22",
+      "rows": [
+        {
+          "side": 300,
+          "x": 0,
+          "y": 0,
+          "w": 300,
+          "h": 300,
+          "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 970173,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 9954,
+            "rgba8": 0,
+            "integer": 1
+          },
+          "n": 40,
+          "rgba": [
+            0.9,
+            1.1,
+            0.9,
+            1.1
+          ],
+          "integer": [
+            0.9,
+            1.1,
+            0.9,
+            1.1
+          ],
+          "deltaMs": [
+            0,
+            0.2
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 0,
+          "y": 0,
+          "w": 450,
+          "h": 450,
+          "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 2182704,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 9954,
+            "rgba8": 0,
+            "integer": 1
+          },
+          "n": 40,
+          "rgba": [
+            1.5,
+            1.7,
+            1.5,
+            1.7
+          ],
+          "integer": [
+            1.5,
+            1.8,
+            1.5,
+            1.8
+          ],
+          "deltaMs": [
+            0,
+            0.2
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 17,
+          "y": 11,
+          "w": 181,
+          "h": 197,
+          "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 384705,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 7177,
+            "rgba8": 128,
+            "integer": 129
+          },
+          "n": 40,
+          "rgba": [
+            0.7,
+            0.8,
+            0.7,
+            0.8
+          ],
+          "integer": [
+            0.8,
+            1,
+            0.8,
+            1
+          ],
+          "deltaMs": [
+            0.1,
+            0.3
+          ],
+          "valid": false
+        },
+        {
+          "side": 450,
+          "x": 137,
+          "y": 122,
+          "w": 270,
+          "h": 310,
+          "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "framebuffer": {
+            "rgba": 36053,
+            "integer": 36053
+          },
+          "implementation": {
+            "rgba": [
+              6408,
+              5121
+            ],
+            "integer": [
+              36244,
+              5125
+            ]
+          },
+          "errors": [],
+          "differences": 902349,
+          "badPairs": 48,
+          "first": {
+            "salt": 292,
+            "byte": 5954,
+            "rgba8": 1,
+            "integer": 2
+          },
+          "n": 40,
+          "rgba": [
+            0.9,
+            1,
+            0.9,
+            1
+          ],
+          "integer": [
+            1,
+            1.1,
+            1,
+            1.1
+          ],
+          "deltaMs": [
+            0.1,
+            0.3
+          ],
+          "valid": false
+        }
+      ]
+    }
+  }
+}
