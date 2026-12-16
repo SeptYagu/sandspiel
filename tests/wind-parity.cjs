@@ -294,7 +294,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       u.restore_simulation_ticks(0);
       u.restore_simulation_random_state(16,0,0);
       u.push_undo();
-      document.querySelector('[aria-label="Undo"]').click();
+      // The fixture pushes an engine checkpoint without a toolbar edit.
+      const beforeUndo=u.undo_depth();
+      const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+      document.dispatchEvent(undoKey);
+      if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
       const n=u.width(), count=n*n, s=window.species;
       const offset=scene==="corner"?2:Math.floor(n/2);
       u.paint(offset,offset,7,s.Fire);
@@ -611,7 +615,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         for(let i=0;i<6;i++)await new Promise(requestAnimationFrame);
         UI.pause();
         const advanced=u.simulation_ticks()-initial;
-        document.querySelector('[aria-label="Undo"]').click();
+        // The fixture pushes an engine checkpoint without a toolbar edit.
+        const beforeUndo=u.undo_depth();
+        const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+        document.dispatchEvent(undoKey);
+        if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
         gl.clientWaitSync=wait;
         for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);
         return [advanced,u.simulation_ticks()-initial,metrics.issued-before];
@@ -632,7 +640,11 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const delivered=metrics.issued-before;
         u.push_undo();
         for(let i=0;i<5;i++)button.click();
-        document.querySelector('[aria-label="Undo"]').click();
+        // The fixture pushes an engine checkpoint without a toolbar edit.
+        const beforeUndo=u.undo_depth();
+        const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+        document.dispatchEvent(undoKey);
+        if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
         await new Promise(resolve=>setTimeout(resolve,350));
         return [delivered,u.simulation_ticks()-start,window.paused];
       });

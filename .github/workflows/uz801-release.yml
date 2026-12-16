@@ -170,7 +170,10 @@ jobs:
                 u.paint(80,80,1,window.species.Wall);
                 u.restore_simulation_ticks(9601);
               });
-              await page.locator('button[aria-label="Undo"]').click();
+              // Restore the seeded engine checkpoint through the keyboard; the
+              // later Clear and world editing tests still exercise the toolbar.
+              await page.locator('#sand-canvas').evaluate(el=>document.activeElement?.blur());
+              await page.keyboard.press('Control+z');
               await page.keyboard.press('Control+z');
               const undo=await page.evaluate(()=>[window.u.simulation_ticks(),window.u.species_at(60,60),window.u.species_at(80,80),window.species.Stone]);
               if(undo[0]!==9599||undo[1]!==undo[3]||undo[2]!==0)throw Error('Undo did not rewind time or empty history erased the world '+undo);

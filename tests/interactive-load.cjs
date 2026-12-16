@@ -50,7 +50,11 @@ module.exports=async function interactiveLoad(browser,url){
         u.restore_simulation_ticks(0);
         u.restore_simulation_random_state(16,0,0);
         u.push_undo();
-        document.querySelector('[aria-label="Undo"]').click();
+        // The fixture pushes an engine checkpoint without a toolbar edit.
+        const beforeUndo=u.undo_depth();
+        const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+        document.dispatchEvent(undoKey);
+        if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
         u.flush_undos();
         for(let x=10;x<100;x+=5)u.paint(x,90,6,species.Water);
         u.paint(55,35,6,species.Fire);

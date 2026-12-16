@@ -84,7 +84,11 @@ module.exports=async function checkStartup(browser,url){
     });
     await page.evaluate(()=>{
       u.push_undo();
-      document.querySelector('[aria-label="Undo"]').click();
+      // The fixture pushes an engine checkpoint without a toolbar edit.
+      const beforeUndo=u.undo_depth();
+      const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+      document.dispatchEvent(undoKey);
+      if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
     });
     assert.equal((await backup()).ticks,ticks);
     assert.deepEqual(external,[]);

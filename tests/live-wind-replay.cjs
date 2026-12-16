@@ -43,7 +43,11 @@ async function replay(browser,mode,size,speed,presentation){
       u.restore_simulation_ticks(0);
       u.restore_simulation_random_state(16,0,0);
       u.push_undo();
-      document.querySelector('[aria-label="Undo"]').click();
+      // The fixture pushes an engine checkpoint without a toolbar edit.
+      const beforeUndo=u.undo_depth();
+      const undoKey=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+      document.dispatchEvent(undoKey);
+      if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
       const tick=u.tick.bind(u),n=u.width();
       window.trace={rng:[],wind:[],stats:[],presentation:display,presents:0};
       if(compareRates){

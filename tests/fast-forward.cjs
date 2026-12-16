@@ -203,11 +203,18 @@ module.exports = async (browser,url)=>{
       await page.locator(".ecology-step").click();
       assert.equal(await page.evaluate(()=>u.simulation_ticks()),129);
       // All trials begin from the same undo checkpoint with GPU history cleared.
-      const undo=page.locator('[aria-label="Undo"]');
+      const undoFixture=()=>page.evaluate(()=>{
+        // The seeded checkpoints bypass the toolbar state. Use the normal
+        // keyboard command to restore the engine and reset the wind epoch.
+        const before=u.undo_depth();
+        const key=new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true,cancelable:true});
+        document.dispatchEvent(key);
+        if(!key.defaultPrevented || u.undo_depth()!==before-1)throw Error("Seeded undo checkpoint was not restored");
+      });
       await page.evaluate(()=>u.push_undo());
       let driven;
       for (const rate of [1,5,10]) {
-        await undo.click();
+        await undoFixture();
         await speed.selectOption(String(rate));
         await page.evaluate(()=>{
           u.push_undo();
@@ -223,7 +230,7 @@ module.exports = async (browser,url)=>{
       }
       if(threaded){
         async function prepareActive(rate){
-          await undo.click();
+          await undoFixture();
           await speed.selectOption(String(rate));
           await page.evaluate(()=>{
             u.push_undo();
@@ -256,7 +263,7 @@ module.exports = async (browser,url)=>{
       }
       const fire=await counts();
       assert(fire.reads>warm.reads && fire.uploads>warm.uploads && fire.draws>warm.draws);
-      await page.locator('[aria-label="Undo"]').click();
+      await undoFixture();
       await run(8);
       const calm=await counts();
       await run(10);
@@ -273,7 +280,7 @@ module.exports = async (browser,url)=>{
       if(size===300) {
         await speed.selectOption("1");
         await page.evaluate(()=>{u.push_undo();});
-        await undo.click();
+        await undoFixture();
         await page.evaluate(()=>UI.play());
         for(const [width,height] of [[1280,800],[320,568],[883,387]]){
           await page.setViewportSize({width,height});
