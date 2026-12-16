@@ -1,0 +1,340 @@
+{
+  "testedSource": "966ce0ca613d0f18db062e91e149b2b10522f02d",
+  "instrumentSha256": "4b3597c9a1b2058e699e09883a45d6e6f58881481ecdfb7be8a01c2b519df401",
+  "arms": [
+    {
+      "n": "queue-abba-0.json",
+      "sha": "dd7e604ba26e29685d476c5bdc8ea75ecdd6874e25e047b74fe5761adb3edabe",
+      "mode": "plain",
+      "tps": 599.5137906500509,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "elapsed": 60015.3,
+      "nRows": 0,
+      "summary": null,
+      "windows": [
+        {
+          "tps": 599.9320869287312,
+          "shortfall": 1,
+          "fire": 11,
+          "long": 0,
+          "maxGap": 18.5
+        },
+        {
+          "tps": 599.6696862018917,
+          "shortfall": 4,
+          "fire": 12,
+          "long": 0,
+          "maxGap": 18.399999999997817
+        },
+        {
+          "tps": 600.1559625689833,
+          "shortfall": 2,
+          "fire": 10,
+          "long": 0,
+          "maxGap": 18.30000000000291
+        },
+        {
+          "tps": 597.5386645605688,
+          "shortfall": 27,
+          "fire": 55,
+          "long": 0,
+          "maxGap": 19.19999999999709
+        },
+        {
+          "tps": 598.1239249569984,
+          "shortfall": 46,
+          "fire": 12,
+          "long": 0,
+          "maxGap": 18.299999999995634
+        },
+        {
+          "tps": 601.6607876250335,
+          "shortfall": 29,
+          "fire": 16,
+          "long": 0,
+          "maxGap": 18.5
+        }
+      ]
+    },
+    {
+      "n": "queue-abba-1.json",
+      "sha": "4c84e3697d0db94ce1f24795afdf187937b9b166795fedf15a6c043dea54421e",
+      "mode": "trace",
+      "tps": 599.7416774301072,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "elapsed": 60002.49999999999,
+      "nRows": 357,
+      "summary": {
+        "count": 357,
+        "wasm": [
+          0.7,
+          2.1,
+          2.6
+        ],
+        "submit": [
+          0.2,
+          0.3,
+          0.4
+        ],
+        "workerEntry": [
+          0.4,
+          0.9,
+          1.3
+        ],
+        "gpuIssue": [
+          0.1,
+          0.2,
+          0.3
+        ],
+        "read": [
+          1.1,
+          1.6,
+          1.8
+        ],
+        "workerAfter": [
+          0,
+          0.5,
+          0.5
+        ],
+        "mainDispatch": [
+          0.1,
+          1.2,
+          1.9
+        ],
+        "rtt": [
+          2,
+          3.2,
+          3.9
+        ],
+        "next1FromReply": [
+          -1.4,
+          -0.9,
+          1.7
+        ],
+        "next2FromReply": [
+          0.1,
+          1.7,
+          4
+        ],
+        "replyAfterNext1": 341,
+        "replyAfterNext2": 0,
+        "tickGap": [
+          1.5,
+          3.1,
+          4.7
+        ]
+      },
+      "windows": [
+        {
+          "tps": 600.0199740337561,
+          "shortfall": 0,
+          "fire": 4,
+          "long": 0,
+          "maxGap": 18.200000000000728
+        },
+        {
+          "tps": 599.0529677348311,
+          "shortfall": 9,
+          "fire": 11,
+          "long": 0,
+          "maxGap": 18.399999999997817
+        },
+        {
+          "tps": 599.8040313549833,
+          "shortfall": 11,
+          "fire": 10,
+          "long": 0,
+          "maxGap": 18.400000000001455
+        },
+        {
+          "tps": 599.9680070384513,
+          "shortfall": 12,
+          "fire": 47,
+          "long": 0,
+          "maxGap": 18.400000000001455
+        },
+        {
+          "tps": 598.776048958042,
+          "shortfall": 24,
+          "fire": 12,
+          "long": 0,
+          "maxGap": 18.299999999995634
+        },
+        {
+          "tps": 600.8283147596088,
+          "shortfall": 15,
+          "fire": 13,
+          "long": 0,
+          "maxGap": 18.19999999999709
+        }
+      ]
+    },
+    {
+      "n": "queue-abba-2.json",
+      "sha": "69ae1d2b77cdd8981016164b1a157cd3dbce44628a5b3db0d16b44cef41281e4",
+      "mode": "trace",
+      "tps": 598.437005315515,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "elapsed": 60013,
+      "nRows": 356,
+      "summary": {
+        "count": 356,
+        "wasm": [
+          0.7,
+          2.1,
+          2.7
+        ],
+        "submit": [
+          0.2,
+          0.3,
+          0.5
+        ],
+        "workerEntry": [
+          0.5,
+          1,
+          1.5
+        ],
+        "gpuIssue": [
+          0.1,
+          0.2,
+          0.3
+        ],
+        "read": [
+          1.2,
+          1.7,
+          1.9
+        ],
+        "workerAfter": [
+          0,
+          0.5,
+          0.6
+        ],
+        "mainDispatch": [
+          0.1,
+          1.2,
+          1.8
+        ],
+        "rtt": [
+          2,
+          3.2,
+          4
+        ],
+        "next1FromReply": [
+          -1.4,
+          -1,
+          1.7
+        ],
+        "next2FromReply": [
+          0.1,
+          1.5,
+          3.3
+        ],
+        "replyAfterNext1": 348,
+        "replyAfterNext2": 0,
+        "tickGap": [
+          1.5,
+          2.9,
+          4.4
+        ]
+      },
+      "windows": [
+        {
+          "tps": 599.1685986090015,
+          "shortfall": 8,
+          "fire": 16,
+          "long": 0,
+          "maxGap": 18.200000000000728
+        },
+        {
+          "tps": 599.2737893989256,
+          "shortfall": 16,
+          "fire": 17,
+          "long": 0,
+          "maxGap": 18.400000000001455
+        },
+        {
+          "tps": 600.7773237283565,
+          "shortfall": 8,
+          "fire": 10,
+          "long": 0,
+          "maxGap": 18.30000000000291
+        },
+        {
+          "tps": 592.9873324068426,
+          "shortfall": 78,
+          "fire": 96,
+          "long": 0,
+          "maxGap": 18.30000000000291
+        },
+        {
+          "tps": 598.1871298223144,
+          "shortfall": 96,
+          "fire": 61,
+          "long": 0,
+          "maxGap": 18.5
+        },
+        {
+          "tps": 600.2259344790015,
+          "shortfall": 94,
+          "fire": 61,
+          "long": 0,
+          "maxGap": 18.30000000000291
+        }
+      ]
+    },
+    {
+      "n": "queue-abba-3.json",
+      "sha": "cabb6767c5734ddddb1fb475423d2dafaeea9a2b797b3db8d779291f8c843d09",
+      "mode": "plain",
+      "tps": 573.5431853103617,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "elapsed": 60004.2,
+      "nRows": 0,
+      "summary": null,
+      "windows": [
+        {
+          "tps": 589.8032325370124,
+          "shortfall": 102,
+          "fire": 60,
+          "long": 0,
+          "maxGap": 18.299999999999272
+        },
+        {
+          "tps": 567.5256442331751,
+          "shortfall": 427,
+          "fire": 71,
+          "long": 0,
+          "maxGap": 18.400000000001455
+        },
+        {
+          "tps": 590.4586678932473,
+          "shortfall": 522,
+          "fire": 22,
+          "long": 0,
+          "maxGap": 18.400000000001455
+        },
+        {
+          "tps": 553.3201209136589,
+          "shortfall": 988,
+          "fire": 22,
+          "long": 2,
+          "maxGap": 339.59999999999854
+        },
+        {
+          "tps": 598.3213429256595,
+          "shortfall": 1005,
+          "fire": 9,
+          "long": 0,
+          "maxGap": 17.200000000004366
+        },
+        {
+          "tps": 541.7437847031164,
+          "shortfall": 1588,
+          "fire": 30,
+          "long": 2,
+          "maxGap": 158.60000000000582
+        }
+      ]
+    }
+  ]
+}
