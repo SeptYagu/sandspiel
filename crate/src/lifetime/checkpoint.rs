@@ -251,7 +251,7 @@ fn layout_fixture(seed:u32,off:bool,start:u32,layout:usize)->Scenario {
     let budget=ledger(&s.u);
     let rng=s.u.simulation_random_state();
     let weather=s.u.weather_checkpoint();
-    let apply=|s:&mut Scenario,from,to,a,b|{
+    let apply=|s:&mut Scenario,from:usize,to:usize,a:super::super::Species,b:super::super::Species|{
         assert_eq!(s.u.cells[from].species,a);
         assert_eq!(s.u.cells[to].species,b);
         s.u.cells.swap(from,to);
