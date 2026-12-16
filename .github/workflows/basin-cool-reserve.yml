@@ -1,0 +1,70 @@
+name: Cool / damp no-food reserve screen (no deploy)
+on:
+  push:
+    branches: [dot/basin-cool-recovery-0834]
+concurrency:
+  group: cool-reserve-0749
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  season-expiry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify unchanged stock and test distinct founder-tick observer
+        if: matrix.season == 0 && matrix.off == 0
+        run: |
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_food_water_layout_preserves_stock_and_initial_contact
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_contact_observer_only_counts_same_cell_distinct_ticks
+          cargo test --release --manifest-path crate/Cargo.toml --lib sandbox_cool_reserve_keeps_half_of_each_existing_base_cadence
+      - name: Compare half base upkeep after the common day-two checkpoint
+        env:
+          LIFE_FLUX_SEASON: ${{ matrix.season }}
+          LIFE_FLUX_OFF: ${{ matrix.off }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_basin_cool_reserve -- --ignored --nocapture | tee proof/founders.log
+          test "$(grep -c '^BASIN_COOL_RESERVE ' proof/founders.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-cool-reserve-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: season-expiry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: founder-cool-reserve-*-${{ github.sha }}
+          path: inputs/
+      - name: Verify unchanged controls, realized exposure and founder outcomes
+        run: |
+          set -euo pipefail
+          test "$(find inputs -name source.txt | wc -l)" -eq 8
+          for f in inputs/*/source.txt; do grep -Fx "$GITHUB_SHA" "$f"; done
+          cat inputs/*/founders.log > founders.log
+          python3 tests/basin-cool-reserve.py founders.log | tee summary.jsonl
+          printf '%s\n' "$GITHUB_SHA" > source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-cool-reserve-aggregate-${{ github.sha }}
+          path: |
+            founders.log
+            summary.jsonl
+            source.txt
+          if-no-files-found: error
+          retention-days: 14

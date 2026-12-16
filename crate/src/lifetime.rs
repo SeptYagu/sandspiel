@@ -160,6 +160,8 @@ pub struct Trial {
     fungus_flux:Option<FoundersFlux>,
     #[serde(skip)]
     pub(super) fungus_cold_food_arm:u8,
+    #[serde(skip)]
+    pub(super) fungus_cool_trial:Option<FungusCoolTrial>,
 }
 
 impl Trial {
@@ -171,7 +173,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,fungus_cold_food_arm:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,fungus_cold_food_arm:0,fungus_cool_trial:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -845,3 +847,10 @@ fn lifetime_basin_diagnostic() {
     }
 }
 
+
+
+#[derive(Clone,Debug,PartialEq,Eq)]
+pub(super) struct FungusCoolTrial {
+    pub(super) enabled:bool,
+    pub(super) counts:std::collections::BTreeMap<Option<usize>,[u64;3]>,
+}

@@ -453,6 +453,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dormant and burns stored energy slowly, so drought kills it over
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
+            // Test-only: allow the same local litter already present at a
+            // qualifying cold colony, down to the same mild-cold floor.
+            let can_digest_temperature=|local_temp| {
+                if local_temp>0{return true;}
+                #[cfg(test)]
+                if arm&4!=0 && relaxed && local_temp>=-8 {return true;}
+                false
+            };
             let normal_cost_gate=suitable;
             #[cfg(test)]
             let normal_cost_gate=original_suitable;
@@ -460,6 +468,33 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+            // Test-only intervention: reduce alternate, real base charges.
+            // Never bypass fire, dehydration, senescence, or the old surcharge.
+            #[cfg(test)]
+            let cost={
+                let measured=u.life_trial.as_ref().and_then(|t|t.fungus_cool_trial.as_ref()).is_some();
+                let food=||ns.iter().flatten().copied().any(|j|{
+                    let cell=u.cells[j];
+                    let temp=u.temperatures[j];
+                    cell.species==Species::Wood || cell.species==Species::Organic &&
+                        ((can_digest_temperature(temp)&&cell.rb<super::soil::DECAY_DONE)||
+                         (temp>0&&nutrient(cell.ra)>0))
+                });
+                let qualifies=measured&&cool_reserve_eligible(t,active,c.ra)&&!food();
+                let period=if !normal_cost_gate {32} else if generous{2}else{1};
+                let forego=qualifies&&cool_reserve_spare(cost,phase+i,period);
+                if let Some(trial)=u.life_trial.as_mut().and_then(|t|t.fungus_cool_trial.as_mut()){
+                    if qualifies {
+                        // Split direct founder fragments from other colonies.
+                        let owner=flux.as_ref().map(|(id,_)|*id);
+                        let bucket=trial.counts.entry(owner).or_default();
+                        bucket[0]+=1;
+                        bucket[1]+=u64::from(forego);
+                        bucket[2]+=u64::from(forego&&trial.enabled);
+                    }
+                    if forego&&trial.enabled {0}else{cost}
+                }else{cost}
+            };
             // Test-only entry sample after the legitimate uptake. This
             // makes joint conditions belong to a single cell visit.
             #[cfg(test)]
@@ -529,14 +564,6 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Slow in-place digestion advances decay without removing the
                 // litter outright: a colony does not swallow the floor at once
                 // and the minerals still return to the soil.
-                // Test-only: allow the same local litter already present at a
-                // qualifying cold colony, down to the same mild-cold floor.
-                let can_digest_temperature=|local_temp| {
-                    if local_temp>0{return true;}
-                    #[cfg(test)]
-                    if arm&4!=0 && relaxed && local_temp>=-8 {return true;}
-                    false
-                };
                 let near_litter=|u:&Universe|ns.iter().flatten().copied().find(|&j|
                     u.cells[j].species==Species::Organic&&can_digest_temperature(u.temperatures[j])&&u.cells[j].rb<super::soil::DECAY_DONE);
                 #[cfg(test)]
@@ -656,6 +683,37 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
         },
         _=>0
     }
+}
+
+// This is an isolated gameplay fixture, not a production or aging setting.
+#[cfg(test)]
+fn cool_reserve_eligible(t:i16,active:bool,vigour:u8)->bool {
+    active&&(1..TEMP_MIN).contains(&t)&&(1..=30).contains(&vigour)
+}
+
+#[cfg(test)]
+fn cool_reserve_spare(cost:u8, phase:usize, charged_every:usize)->bool {
+    cost==1&&phase%(2*charged_every)==charged_every
+}
+
+#[cfg(test)]
+#[test]
+fn sandbox_cool_reserve_keeps_half_of_each_existing_base_cadence() {
+    for period in [1,2,32] {
+        // Include the cold baseline that only charges once every 32 phases.
+        let phases=(0..128).filter(|p|p%period==0);
+        let charges=phases.clone().count();
+        let spared=phases.filter(|&p|cool_reserve_spare(1,p,period)).count();
+        assert_eq!(spared*2,charges);
+        assert!((0..128).all(|p|!cool_reserve_spare(0,p,period)));
+        assert!((0..128).all(|p|!cool_reserve_spare(2,p,period)));
+    }
+    assert!(cool_reserve_eligible(1,true,30));
+    assert!(!cool_reserve_eligible(1,false,30));
+    assert!(!cool_reserve_eligible(0,true,30));
+    assert!(!cool_reserve_eligible(TEMP_MIN,true,30));
+    assert!(!cool_reserve_eligible(1,true,31));
+    assert!(!cool_reserve_eligible(1,true,0));
 }
 
 #[cfg(test)]

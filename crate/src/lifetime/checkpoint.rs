@@ -843,3 +843,62 @@ fn lifetest_late_stock_preflight() {
         }
     }
 }
+
+
+#[test]
+#[ignore]
+fn lifetest_basin_cool_reserve() {
+    use super::super::Species::{Fungus,Mite,Predator};
+    use serde_json::json;
+    let season=env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=match env::var("LIFE_FLUX_OFF").unwrap().as_str() {"0"=>false,"1"=>true,_=>panic!("expiry arm")};
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    let block=|w:&Scenario|digest(&bytes(&State::capture(&w.u)));
+    for seed in LAYOUT_SEEDS {
+        for arm in [0,1] {
+            let mut w=layout_fixture(seed,off,start,3);
+            let budget=ledger(&w.u);
+            let initial=block(&w);
+            let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
+            w.u.life_trial.as_mut().unwrap().fungus_flux=Some(super::FoundersFlux::new(start,ids.to_vec(),LAYOUT_DAYS as usize));
+            advance(&mut w,start+DAY_TICKS/2,&budget);
+            let half=block(&w);
+            w.u.life_trial.as_mut().unwrap().fungus_cold_food_arm=5;
+            advance(&mut w,start+DAY_TICKS,&budget);
+            let one=block(&w);
+            advance(&mut w,start+2*DAY_TICKS,&budget);
+            let two=block(&w);
+            w.u.life_trial.as_mut().unwrap().fungus_cool_trial=Some(super::FungusCoolTrial{
+                enabled:arm==1,counts:Default::default(),
+            });
+            let mut coexist=Vec::new();
+            let mut at_three=None;
+            for day in [3,5,10,18] {
+                advance(&mut w,start+day*DAY_TICKS,&budget);
+                if day==3 {at_three=Some(block(&w));}
+                else {coexist.push([Fungus,Mite,Predator].iter().all(|&sp|w.u.cells.iter().any(|c|c.species==sp)));}
+            }
+            let t=w.u.life_trial.as_ref().unwrap();
+            let rest=t.fungus_cool_trial.as_ref().unwrap();
+            let obs=t.fungus_flux.as_ref().unwrap();
+            let sample=|i:usize| {
+                let r=&t.records[i];
+                let (end,cause)=r.finish.map_or((w.u.simulation_ticks,"censored".to_string()),|(t,c)|(t,format!("{c:?}")));
+                assert!(!off||cause!="Expired");
+                json!({"id":i,"species":format!("{:?}",r.species),"ticks":end-r.birth,"cause":cause})
+            };
+            let fungi:Vec<_>=ids.iter().copied().map(|i|sample(i)).collect();
+            let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
+            assert_eq!(animals.len(),5);
+            let counts=ids.iter().map(|id|rest.counts.get(&Some(*id)).copied().unwrap_or_default()).collect::<Vec<_>>();
+            let untracked=rest.counts.get(&None).copied().unwrap_or_default();
+            assert!(counts.iter().chain(std::iter::once(&untracked)).all(|a|a[0]>=a[1]&&a[1]>=a[2]&&(arm==1||a[2]==0)));
+            let offspring= [Fungus,Mite,Predator].map(|sp|t.records.iter().filter(|r|r.species==sp&&r.parent.is_some()).count());
+            println!("BASIN_COOL_RESERVE {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
+                "initial":initial,"half":half,"one":one,"two":two,"three":at_three,
+                "fungi":fungi,"animals":animals,"coexist":coexist,"offspring":offspring,"days":obs.days,
+                "counts":counts,"untracked":untracked,"ledger":ledger(&w.u)}));
+        }
+    }
+}
