@@ -187,3 +187,281 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+fn soil_contact(i:usize,w:usize,h:usize)->[Option<usize>;4] {
+    let (x,y)=(i/h,i%h);
+    [
+        (y>0).then(||i-1),
+        (y+1<h).then(||i+1),
+        (x>0).then(||i-h),
+        (x+1<w).then(||i+h),
+    ]
+}
+fn food_water_flags(u:&Universe,i:usize)->[bool;5] {
+    use super::super::Species::{Organic,Soil,Water,Wood};
+    let (w,h)=(u.width as usize,u.height as usize);
+    let near=soil_contact(i,w,h);
+    let wet=|j:usize|match u.cells[j].species {
+        Soil=>u.temperatures[j]>0&&u.cells[j].rb>0,
+        Organic=>u.temperatures[j]>0&&super::botany::water(u.cells[j].ra)>0,
+        Water=>true,
+        _=>false,
+    };
+    let reser=super::botany::water(u.cells[i].rb)>0;
+    let edible=near.iter().flatten().copied().any(|j|u.cells[j].species==Wood ||
+        (u.cells[j].species==Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::super::soil::DECAY_DONE));
+    let adjacent=near.iter().flatten().copied().any(wet);
+    // One warm face-connected soil cell may separate a real water unit
+    // from the colony. No air, frozen cell or wall is an admissible bridge.
+    let soil_water_two=near.iter().flatten().copied()
+        .filter(|&j|u.cells[j].species==Soil&&u.temperatures[j]>0)
+        .any(|j|soil_contact(j,w,h).iter().flatten().copied()
+            .any(|k|k!=i&&u.cells[k].species==Soil&&wet(k)));
+    let t=u.temperatures[i];
+    let cold_eligible=near.iter().flatten().copied().any(|j|u.cells[j].species==Wood ||
+        (u.cells[j].species==Organic&&u.temperatures[j]>0&&
+         (u.cells[j].rb<super::super::soil::DECAY_DONE||super::botany::nutrient(u.cells[j].ra)>0)));
+    let temp=(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)
+        || ((1..super::botany::TEMP_MIN).contains(&t)&&(reser||adjacent)&&cold_eligible);
+    [temp,reser,adjacent,edible,soil_water_two]
+}
+
+
+// Test-only factorial arrangement. Existing cells and attached reservoirs
+// are swapped, never split, topped up, or converted.
+const LAYOUT_SEEDS:[u32;6]=[257,263,269,271,277,281];
+const FRONT_X:[usize;4]=[6,14,22,30];
+const MOIST_X:[usize;4]=[7,15,23,29];
+const LAYOUT_DAYS:u32=18;
+fn inventory(s:&Scenario)->Vec<[i16;5]> {
+    let mut inv:Vec<_>=s.u.cells.iter().zip(&s.u.temperatures).map(|(c,&t)|
+        [c.species as i16,c.ra as i16,c.rb as i16,c.clock as i16,t]).collect();
+    inv.sort_unstable();inv
+}
+fn layout_fixture(seed:u32,off:bool,start:u32,layout:usize)->Scenario {
+    use super::super::Species::{Empty,Fungus,Mite,Plant,Predator,Soil,Wood};
+    let mut s=seasonal_basin(seed,off,start);
+    s.u.life_trial=None;
+    for x in FRONT_X {
+        let i=s.idx(x,17);
+        assert_eq!(s.u.cells[i].species,Empty);
+        s.set(x,17,Fungus);
+    }
+    let before=inventory(&s);
+    let budget=ledger(&s.u);
+    let rng=s.u.simulation_random_state();
+    let weather=s.u.weather_checkpoint();
+    let apply=|s:&mut Scenario,from:usize,to:usize,a:super::super::Species,b:super::super::Species|{
+        assert_eq!(s.u.cells[from].species,a);
+        assert_eq!(s.u.cells[to].species,b);
+        s.u.cells.swap(from,to);
+        s.u.temperatures.swap(from,to);
+    };
+    for (i,x) in FRONT_X.iter().copied().enumerate() {
+        if layout&1!=0 {
+            let (from,to)=(s.idx(x-2,18),s.idx(x,18));
+            apply(&mut s,from,to,Wood,Plant);
+        }
+        if layout&2!=0 {
+            let (from,to)=(s.idx(x+2,19),s.idx(MOIST_X[i],17));
+            assert!(s.u.cells[from].rb>0&&s.u.temperatures[from]>0);
+            apply(&mut s,from,to,Soil,Empty);
+        }
+    }
+    for x in [13,19,25,31] {assert_eq!(s.u.cells[s.idx(x,17)].species,Mite);}
+    assert_eq!(s.u.cells[s.idx(37,18)].species,Predator);
+    assert_eq!(inventory(&s),before);
+    assert_eq!(ledger(&s.u),budget);
+    assert_eq!(s.u.simulation_random_state(),rng);
+    assert_eq!(s.u.weather_checkpoint(),weather);
+    assert!(s.u.birth.iter().all(|&v|v==0));
+    for x in FRONT_X {
+        let [_,reserve,adjacent,edible,_]=food_water_flags(&s.u,s.idx(x,17));
+        assert!(!reserve);
+        assert_eq!(edible,layout&1!=0);
+        assert_eq!(adjacent,layout&2!=0);
+    }
+    Trial::start(&mut s.u,off);
+    assert!(s.u.life_trial.as_ref().unwrap().no_expiry==off);
+    s
+}
+
+#[test]
+fn lifetest_food_water_layout_preserves_stock_and_initial_contact() {
+    for off in [false,true] {
+        for layout in 0..4 {
+            let _=layout_fixture(257,off,0,layout);
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn lifetest_basin_matched_food_and_water_layout() {
+    use super::super::Species::{Fungus,Mite,Predator};
+    use serde_json::json;
+    let season=std::env::var("LIFE_BASIN_SEASON").expect("matrix season").parse::<usize>().unwrap();
+    let off=match std::env::var("LIFE_BASIN_OFF").expect("matrix expiry").as_str() {
+        "0"=>false,"1"=>true,_=>panic!("invalid expiry mode"),
+    };
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        for layout in 0..4 {
+            let mut s=layout_fixture(seed,off,start,layout);
+            let budget=ledger(&s.u);
+            let initial=s.u.life_trial.as_ref().unwrap();
+            let ids:Vec<_>=initial.records.iter().enumerate()
+                .filter_map(|(i,r)|(r.species==Fungus&&r.parent.is_none()&&!r.arrival).then_some(i)).collect();
+            assert_eq!(ids.len(),4);
+            let mut observe=[[0u32;5];4]; // alive; suitable; hydrated; edible; food + water on same suitable fragment
+            let mut coexist=[false;4];
+            let update_coexist=|s:&Scenario|[Fungus,Mite,Predator].iter()
+                .all(|&spec|s.u.cells.iter().any(|c|c.species==spec));
+            for elapsed in (0..5*DAY_TICKS).step_by(120) {
+                let world=&s.u;
+                let trial=world.life_trial.as_ref().unwrap();
+                let mut current=[[false;4];4];
+                for (i,o) in trial.positions.iter().enumerate() {
+                    let Some(owner)=o else {continue;};
+                    let Some(k)=ids.iter().position(|id|id==owner) else {continue;};
+                    let [suitable,stored,water,food,_]=food_water_flags(world,i);
+                    let wet=stored||water;
+                    current[k][0]|=suitable;current[k][1]|=suitable&&wet;
+                    current[k][2]|=suitable&&food;current[k][3]|=suitable&&wet&&food;
+                }
+                for (k,id) in ids.iter().copied().enumerate() {
+                    if trial.records[id].finish.is_some(){continue;}
+                    observe[k][0]+=1;
+                    for j in 0..4{observe[k][j+1]+=u32::from(current[k][j]);}
+                }
+                s.run(120);
+                assert_eq!(ledger(&s.u),budget);
+                if elapsed+120==2*DAY_TICKS {coexist[0]=update_coexist(&s);}
+            }
+            coexist[1]=update_coexist(&s);
+            for day in 5..LAYOUT_DAYS {
+                for _ in 0..4 {
+                    s.run(DAY_TICKS/4);
+                    assert_eq!(ledger(&s.u),budget);
+                    s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                }
+                if day+1==10 {coexist[2]=update_coexist(&s);}
+            }
+            coexist[3]=update_coexist(&s);
+            assert_eq!(s.u.simulation_ticks,start+LAYOUT_DAYS*DAY_TICKS);
+            let trial=s.u.life_trial.as_ref().unwrap();
+            let out=|i:usize,ordinal:usize,early:Option<[u32;5]>|{
+                let r=&trial.records[i];
+                let (end,cause)=r.finish.map_or((s.u.simulation_ticks,"censored".to_string()),
+                    |(t,why)|(t,format!("{why:?}")));
+                assert!(!off||cause!="Expired");
+                json!({"id":i,"ord":ordinal,"species":format!("{:?}",r.species),
+                       "ticks":end-r.birth,"cause":cause,"early":early})
+            };
+            let fungi:Vec<_>=ids.into_iter().enumerate().map(|(k,i)|out(i,k,Some(observe[k]))).collect();
+            let animals:Vec<_>=trial.records.iter().enumerate()
+                .filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival)
+                .map(|(i,_)|out(i,0,None)).collect();
+            assert_eq!(animals.len(),5);
+            let offspring=trial.records.iter().filter(|r|r.species==Fungus&&r.parent.is_some()).count();
+            let natural=trial.records.iter().filter(|r|r.species==Fungus&&r.arrival).count();
+            println!("BASIN_LAYOUT {}",json!({"season":season,"seed":seed,"off":off,"layout":layout,
+                "fungus":fungi,"animals":animals,"offspring":offspring,"arrivals":natural,"coexist":coexist}));
+        }
+    }
+}
+
+
+#[test]
+#[ignore]
+fn lifetest_basin_food_water_flux_on_old_and_matched_contact() {
+    use super::super::Species::Fungus;
+    use serde_json::json;
+    let season=std::env::var("LIFE_FLUX_SEASON").expect("matrix season").parse::<usize>().unwrap();
+    let off=match std::env::var("LIFE_FLUX_OFF").expect("matrix age mode").as_str(){
+        "0"=>false, "1"=>true, _=>panic!("invalid age flag"),
+    };
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        for layout in [0,3] {
+            let mut ctrl=layout_fixture(seed,off,start,layout);
+            let mut witness=layout_fixture(seed,off,start,layout);
+            let ids:Vec<_>=witness.u.life_trial.as_ref().unwrap().records.iter().enumerate()
+                .filter_map(|(i,r)|(r.species==Fungus&&r.parent.is_none()&&!r.arrival).then_some(i)).collect();
+            let expected=ledger(&ctrl.u);
+            witness.u.life_trial.as_mut().unwrap().fungus_flux=Some(super::FoundersFlux::new(start,ids.clone(),LAYOUT_DAYS as usize));
+            for d in 0..=LAYOUT_DAYS {
+                let target=start+d*DAY_TICKS;
+                advance(&mut ctrl,target,&expected);
+                advance(&mut witness,target,&expected);
+                assert_eq!(digest(&bytes(&State::capture(&ctrl.u))),
+                           digest(&bytes(&State::capture(&witness.u))),"observer parity {season} {seed} {layout} {d}");
+            }
+            let preserved=digest(&bytes(&State::capture(&ctrl.u)));
+            let trial=witness.u.life_trial.as_ref().unwrap();
+            let history=trial.fungus_flux.as_ref().unwrap();
+            for (x,id) in ids.into_iter().enumerate() {
+                let r=&trial.records[id];
+                let (end,cause)=r.finish.map_or((witness.u.simulation_ticks,"censored".to_string()),
+                    |(t,why)|(t,format!("{why:?}")));
+                assert!(!off||cause!="Expired");
+                println!("BASIN_FUNGUS_FLUX {}",json!({"season":season,"seed":seed,"off":off,"layout":layout,
+                    "ord":x,"id":id,"ticks":end-r.birth,"cause":cause,"state":preserved,
+                    "first_last_feed":history.first_last_feed[x],"days":history.days[x]}));
+            }
+        }
+    }
+}
+
+
+#[test]
+#[ignore]
+fn lifetest_basin_fungus_cold_food_factorial() {
+    use super::super::Species::{Fungus,Mite,Predator};
+    use serde_json::json;
+    let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=std::env::var("LIFE_FLUX_OFF").unwrap()=="1";
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        let baseline=layout_fixture(seed,off,start,3);
+        let initial=digest(&bytes(&State::capture(&baseline.u)));
+        let ledger0=ledger(&baseline.u);
+        for arm in [0u8,1,2,3] {
+            let mut w=layout_fixture(seed,off,start,3);
+            assert_eq!(digest(&bytes(&State::capture(&w.u))),initial);
+            assert_eq!(ledger(&w.u),ledger0);
+            let t=w.u.life_trial.as_mut().unwrap();
+            t.fungus_cold_food_arm=arm;
+            let fungal_ids:Vec<_>=t.records.iter().enumerate()
+                .filter_map(|(i,r)|(r.species==Fungus&&r.parent.is_none()&&!r.arrival).then_some(i)).collect();
+            t.fungus_flux=Some(super::FoundersFlux::new(start,fungal_ids.clone(),LAYOUT_DAYS as usize));
+            let mut coexist=Vec::new();
+            for d in 1..=LAYOUT_DAYS {
+                advance(&mut w,start+d*DAY_TICKS,&ledger0);
+                if [5,10,18].contains(&d) {
+                    coexist.push([Fungus,Mite,Predator].iter().all(|&spec|w.u.cells.iter().any(|c|c.species==spec)));
+                }
+            }
+            let t=w.u.life_trial.as_ref().unwrap();
+            let obs=t.fungus_flux.as_ref().unwrap();
+            let sample=|i:usize| {
+                let r=&t.records[i];
+                let (end,cause)=r.finish.map_or((w.u.simulation_ticks,"censored".to_string()),|(t,c)|(t,format!("{c:?}")));
+                assert!(!off||cause!="Expired");
+                json!({"id":i,"species":format!("{:?}",r.species),"ticks":end-r.birth,"cause":cause})
+            };
+            let fungi:Vec<_>=fungal_ids.iter().copied().map(|i|sample(i)).collect();
+            let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
+            assert_eq!(animals.len(),5);
+            println!("BASIN_COLD_FOOD {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
+                "initial":initial,"fungi":fungi,"animals":animals,"coexist":coexist,
+                "days":obs.days,"first_last_feed":obs.first_last_feed,
+                "contact":obs.contact,
+                "peak_gap_with_tail":obs.contact.iter().zip(&fungi).map(|(c,f)|c.gap_including_tail(f["ticks"].as_u64().unwrap() as u32)).collect::<Vec<_>>() }));
+        }
+    }
+}
+
