@@ -268,8 +268,21 @@ async function recover(meta) {
   await recoveredPeer(meta);
   return meta;
 }
+function snapshotForOpen(meta,snapshot) {
+  if (!meta || ![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+  if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
+  validate(snapshot.bytes, meta.size);
+  validateBiology(snapshot.bytes, snapshot.format);
+  if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
+  const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
+  const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
+  const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
+  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather };
+}
+
 export async function prepareWorld(requestedSize) {
   if (location.pathname !== "/" || location.hash) return null;
+  let failedWorldId = null;
   try {
     db = await openDB();
     await migrate();
@@ -283,18 +296,12 @@ export async function prepareWorld(requestedSize) {
       const size = supportedSize(requestedSize) ? requestedSize : 450;
       meta = await putNew(tr("World " + (list.length + 1), "世界 " + (list.length + 1)), size);
     }
+    failedWorldId = meta.id;
     meta = await recover(meta);
     const pair = await readWorld(meta.id);
     meta = pair.meta;
     const snapshot = pair.snapshot;
-    if (![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
-    if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
-    validate(snapshot.bytes, meta.size);
-    validateBiology(snapshot.bytes, snapshot.format);
-    if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
-    const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
-    const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
-    const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
+    const prepared = snapshotForOpen(meta, snapshot);
     current = meta;
     setLocal(ACTIVE, meta.id);
     // Keep the current world explicit in the URL so refresh and multiple tabs
@@ -305,8 +312,9 @@ export async function prepareWorld(requestedSize) {
     history.replaceState(null, "", url.toString());
     await refresh();
     emit({ ready: true, status: "saved", error: "" });
-    return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather };
+    return prepared;
   } catch (e) {
+    emit({ failedWorldId });
     fail(e);
     // Never silently replace an unreadable persistent world with a blank save.
     return null;
@@ -524,6 +532,20 @@ export const worlds = {
   get state() { return state; },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   async save() { return exclusive(() => save(true)); },
+  async openAvailable(worldId) {
+    // No saving, recovery-log promotion or other writes in this path:
+    // only navigate after the player explicitly selects a readable world.
+    if(busy||stopped||state.ready||!db||!state.failedWorldId||
+       worldId===state.failedWorldId||!state.list.some(meta=>meta.id===worldId))return;
+    busy=true;
+    try {
+      const {meta,snapshot}=await readWorld(worldId);
+      snapshotForOpen(meta,snapshot);
+      navigate(meta);
+    }catch{
+      throw Error(tr("This saved world could not be opened. No save was changed.","无法打开这个世界，已有存档没有被改动。"));
+    }finally{busy=false;}
+  },
   async open(worldId) {
     return exclusive(async () => {
       if (worldId === current.id) return;
