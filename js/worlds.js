@@ -142,10 +142,12 @@ async function refresh() {
   emit({ list, current });
   return list;
 }
-function sameDraft({meta, snapshot}, draft) {
-  return meta?.format === draft.format && snapshot?.format === draft.format &&
+function sameDraft({meta, snapshot}, draft, size) {
+  return meta?.size === size && meta.format === draft.format && snapshot?.format === draft.format &&
     (snapshot.ticks ?? 0) === draft.ticks && snapshot.bytes instanceof Uint8Array &&
-    snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]);
+    snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]) &&
+    snapshot.heat instanceof Int16Array && snapshot.heat.length === draft.heat.length &&
+    snapshot.heat.every((temperature,i) => temperature === draft.heat[i]);
 }
 
 async function migrateDraft(key, size) {
@@ -153,12 +155,20 @@ async function migrateDraft(key, size) {
   if (!raw) return;
   const draft = decodeDraft(JSON.parse(raw), size);
   const base = "legacy-" + size;
-  // Preserve both same-size drafts. Retrying after a crash must not clone
-  // an already committed draft or clear another key that failed validation.
+  // Compare the full migrated data, including regenerated temperature,
+  // before discarding the only remaining readable legacy draft.
+  const temp = Universe.new(size, size);
+  try {
+    new Uint8Array(wasm.memory.buffer, temp.cells(), draft.bytes.length).set(draft.bytes);
+    temp.initialize_temperatures();
+    draft.heat = validateHeat(new Int16Array(wasm.memory.buffer, temp.temperatures(), size * size).slice(),size);
+  } finally { temp.free(); }
+  // Retrying after a crash must not clone a verified copy. A damaged
+  // previous migration is kept unchanged; it is not a readable duplicate.
   const candidates = (await read("worlds")).filter(w => w.id === base || w.id.startsWith(base + "-"));
   let found = false;
   for (const entry of candidates) {
-    if (sameDraft(await readWorld(entry.id), draft)) { found = true; break; }
+    if (sameDraft(await readWorld(entry.id), draft, size)) { found = true; break; }
   }
   if (!found) {
     const worldId = candidates.length ? base + "-" + id() : base;
@@ -168,18 +178,11 @@ async function migrateDraft(key, size) {
       : tr("Recovered draft ", "恢复草稿 ");
     const meta = { id:worldId, name:label + size,
       size, format:draft.format, revision:1, createdAt:now, updatedAt:now, writer };
-    // Recreate heat with the engine rather than guessing material temperatures.
-    const temp = Universe.new(size, size);
-    try {
-      new Uint8Array(wasm.memory.buffer, temp.cells(), draft.bytes.length).set(draft.bytes);
-      temp.initialize_temperatures();
-      draft.heat = new Int16Array(wasm.memory.buffer, temp.temperatures(), size * size).slice();
-    } finally { temp.free(); }
     await transact(["worlds","snapshots"], "readwrite", tx => {
       tx.objectStore("worlds").add(meta);
       tx.objectStore("snapshots").add({id:worldId, ...draft, history:[]});
     });
-    if (!sameDraft(await readWorld(worldId), draft)) throw Error("Draft verification failed");
+    if (!sameDraft(await readWorld(worldId), draft, size)) throw Error("Draft verification failed");
   }
   if (sessionStorage.getItem(key) === raw) sessionStorage.removeItem(key);
 }
