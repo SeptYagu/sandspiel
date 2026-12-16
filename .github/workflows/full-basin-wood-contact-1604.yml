@@ -1,0 +1,36 @@
+name: Full basin equal-stock wood contact trial (no deploy)
+on:
+  push:
+    branches: [dot/full-basin-wood-contact-1604]
+permissions:
+  contents: read
+concurrency:
+  group: full-basin-wood-contact-1604
+  cancel-in-progress: true
+jobs:
+  seasons:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    env:
+      LIFE_FLUX_SEASON: ${{ matrix.season }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare matched contact and distant supply with recorded dose
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib full_basin_extra_wood_contact_matched -- --ignored --nocapture | tee proof/complete.log
+          grep '^BASIN_WOOD_CONTACT ' proof/complete.log | cut -d' ' -f2- > proof/basin-wood-contact.jsonl
+          test "$(wc -l < proof/basin-wood-contact.jsonl)" -eq 12
+          sha256sum proof/source.txt proof/basin-wood-contact.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-basin-wood-contact-${{ github.sha }}-${{ matrix.season }}
+          path: proof/
+          if-no-files-found: error

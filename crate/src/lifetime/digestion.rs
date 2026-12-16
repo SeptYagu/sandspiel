@@ -28,6 +28,7 @@ impl Bite {
 struct Observer {
     counts:BTreeMap<(usize,u32),[Bite;2]>,
     sites:BTreeMap<usize,BTreeMap<usize,u32>>,
+    direct_wood:BTreeMap<(usize,usize),(u32,u8)>,
     last:BTreeMap<usize,u32>,
 }
 
@@ -48,6 +49,9 @@ pub(crate) fn observe(u:&Universe,position:usize,substrate:usize,energy:u8,kind:
         let day=(u.simulation_ticks-founder.birth)/DAY_TICKS;
         obs.counts.entry((id,day)).or_default()[kind].record(energy,offer,cost);
         obs.sites.entry(id).or_default().insert(substrate,u.simulation_ticks);
+        if kind==0 {
+            obs.direct_wood.entry((id,substrate)).or_insert((u.simulation_ticks,offer.min(100-energy)));
+        }
         obs.last.insert(id,u.simulation_ticks);
     });
 }
@@ -353,6 +357,66 @@ fn matched_winter_existing_wood_rescue() {
             }
             println!("FOUNDER_RESCUE {}",serde_json::json!({"seed":seed,"noExpiry":off,
                 "plan":delivered_plan.unwrap(),"at":contact-start,"stateBefore":shared.unwrap(),"arms":results}));
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn full_basin_extra_wood_contact_matched() {
+    use super::super::Species::{Empty,Wood};
+    let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<u32>().unwrap();
+    assert!(season<4);
+    let start=season*10*DAY_TICKS;
+    for off in [false,true] {
+        for seed in [257,263,269,271,277,281] {
+            let mut initial_budget=None;
+            let mut arms=Vec::new();
+            for near in [false,true] {
+                let mut s=fixture(seed,off,start);
+                let base=ledger(&s.u);
+                let mut target=Vec::new();
+                let mut founders=Vec::new();
+                for x in [6,14,22,30] {
+                    let i=s.idx(x,17);
+                    let supply_x=if near{x}else{x+3};
+                    let j=s.idx(supply_x,16);
+                    let trial=s.u.life_trial.as_ref().unwrap();
+                    let id=trial.positions[i].expect("initial founder");
+                    assert_eq!(s.u.cells[j].species,Empty);
+                    assert!(trial.positions[j].is_none());
+                    s.set(supply_x,16,Wood);
+                    target.push(j);
+                    founders.push(id);
+                }
+                let budget=ledger(&s.u);
+                assert_eq!(budget[0],base[0]);
+                assert_eq!(budget[1],base[1]+16);
+                if let Some(ref b)=initial_budget {assert_eq!(b,&budget);} else {initial_budget=Some(budget.clone());}
+                OBS.with(|o|assert!(o.replace(Some(Observer::default())).is_none()));
+                advance(&mut s,start+8*DAY_TICKS,&budget);
+                let obs=OBS.with(|o|o.take().unwrap());
+                let trial=s.u.life_trial.as_ref().unwrap();
+                let cohort:Vec<_>=founders.iter().zip(target.iter()).map(|(&id,&j)|{
+                    let f=&trial.records[id];
+                    assert!(f.species==Fungus&&!f.arrival&&f.parent.is_none());
+                    let (end,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    let intended=obs.direct_wood.get(&(id,j)).map(|&(t,e)|(t-start,e));
+                    let any_added=target.iter().filter_map(|&jj|obs.direct_wood.get(&(id,jj)))
+                        .map(|&(t,e)|(t-start,e)).collect::<Vec<_>>();
+                    serde_json::json!({"id":id,"intended":intended,"anyAdded":any_added,"ticks":end-f.birth,"cause":cause})
+                }).collect();
+                let consumers:Vec<_>=trial.records.iter().filter(|f|!f.arrival&&f.parent.is_none()&&matches!(f.species,Mite|Predator)).map(|f|{
+                    let (end,cause)=f.finish.map_or((s.u.simulation_ticks,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                    serde_json::json!({"species":format!("{:?}",f.species),"ticks":end-f.birth,"cause":cause})
+                }).collect();
+                assert_eq!(cohort.len(),4);
+                assert_eq!(consumers.len(),5);
+                arms.push(serde_json::json!({"near":near,"cohort":cohort,"consumers":consumers,
+                    "state":digest(&bytes(&State::capture(&s.u)))}));
+            }
+            println!("BASIN_WOOD_CONTACT {}",serde_json::json!({"season":season,"seed":seed,
+                "noExpiry":off,"budget":initial_budget.unwrap(),"arms":arms}));
         }
     }
 }
