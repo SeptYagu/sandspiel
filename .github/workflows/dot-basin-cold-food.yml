@@ -20,6 +20,7 @@ jobs:
       - name: Verify unchanged stock and test distinct founder-tick observer
         if: matrix.season == 0 && matrix.off == 0
         run: |
+          cargo check --release --manifest-path crate/Cargo.toml --lib
           cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_food_water_layout_preserves_stock_and_initial_contact
           cargo test --release --manifest-path crate/Cargo.toml --lib lifetest_contact_observer_only_counts_same_cell_distinct_ticks
       - name: Compare original, relaxed cold activity, litter reach and both

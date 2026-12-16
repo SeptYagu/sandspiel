@@ -426,7 +426,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             #[cfg(test)]
             let relaxed=arm&1!=0&&!original_suitable&&(-8..TEMP_MIN).contains(&t)&&
                 (wt>0||ns.iter().flatten().copied().any(|j|fungus_water_source(u,j)))&&
-                y+1<h&&solid(u.cells[i+1]);
+                y+1<h&&solid(u.cells[i+1].species);
             #[cfg(test)]
             let suitable=original_suitable||relaxed;
             #[cfg(test)]
@@ -529,17 +529,17 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Slow in-place digestion advances decay without removing the
                 // litter outright: a colony does not swallow the floor at once
                 // and the minerals still return to the soil.
-                let near_litter=||ns.iter().flatten().copied().find(|&j|
+                let near_litter=|u:&Universe|ns.iter().flatten().copied().find(|&j|
                     u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE);
                 #[cfg(test)]
-                let local=near_litter();
+                let local=near_litter(u);
                 #[cfg(test)]
                 let distant=if arm&2!=0&&local.is_none()&&wt>0{test_existing_litter_reach(u,x,y,w,h)}else{None};
                 #[cfg(test)]
                 if let Some((_,flags))=contact.as_mut(){flags[1]=local.or(distant).is_some();}
                 if u.rng.gen_range(0..4)==0 {
                     #[cfg(not(test))]
-                    let target=near_litter();
+                    let target=near_litter(u);
                     #[cfg(test)]
                     let target=local.or(distant);
                     if let Some(j)=target {
