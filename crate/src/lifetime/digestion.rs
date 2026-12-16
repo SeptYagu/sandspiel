@@ -267,22 +267,22 @@ fn orth(i:usize,j:usize,h:usize)->bool {
 // Feasibility is determined on the shared untreated snapshot, before
 // following any trajectory. Only the same existing grid cell is moved.
 fn rescue_plan(u:&Universe, obs:&Observer)->Option<FoodMove> {
-    use super::super::Species::{Empty,Soil,Wood};
+    use super::super::Species::{Empty,Wood};
     let h=u.height as usize;
     let tr=u.life_trial.as_ref().unwrap();
     let all:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Fungus).then_some(i)).collect();
     let far=|j|!all.iter().any(|&i|orth(i,j,h));
-    let supported_empty=|j:usize|u.cells[j].species==Empty&&j%h+1<h&&u.cells[j+1].species==Soil;
+    // Wood is stationary under species::update_wood; no floor is needed.\n    let vacant=|j:usize|u.cells[j].species==Empty;
     let donors:Vec<_>=u.cells.iter().enumerate().filter_map(|(i,c)|(c.species==Wood&&far(i)).then_some(i)).collect();
     for (&founder,&last) in &obs.last {
         if tr.records[founder].finish.is_some() || u.simulation_ticks-last<600 {continue;}
         let parts:Vec<_>=all.iter().copied().filter(|&j|tr.positions[j]==Some(founder)).collect();
         if parts.is_empty() || u.cells.iter().enumerate().any(|(j,c)|current_site(*c,u.temperatures[j])==Site::Ready&&parts.iter().any(|&i|orth(i,j,h))) {continue;}
         for near in 0..u.cells.len() {
-            if !supported_empty(near) || !parts.iter().any(|&i|orth(i,near,h)&&u.temperatures[i]>0&&botany::water(u.cells[i].rb)>0) {continue;}
-            // Both placements have the same depth and soil floor; the
+            if !vacant(near) || !parts.iter().any(|&i|orth(i,near,h)&&u.temperatures[i]>0&&botany::water(u.cells[i].rb)>0) {continue;}
+            // Both placements have the same depth and unchanged inventory; the
             // sham is not adjacent to any current fungal tissue.
-            let sham=(near%h..u.cells.len()).step_by(h).filter(|&j|supported_empty(j)&&far(j))
+            let sham=(near%h..u.cells.len()).step_by(h).filter(|&j|vacant(j)&&far(j))
                 .min_by_key(|&j|(j/h).abs_diff(near/h));
             if let (Some(sham),Some(&donor))=(sham,donors.iter().min_by_key(|&&j|(j/h).abs_diff(near/h))) {
                 return Some(FoodMove{founder,donor,near,sham});
