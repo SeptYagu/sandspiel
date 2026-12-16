@@ -384,12 +384,30 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // moisture by itself -- a real unit has to be absorbed, so dry
             // ground cannot feed a colony for free.
             let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
+            // Test-only event observer: snapshot before mutation and never draw RNG.
+            #[cfg(test)]
+            let mut flux=super::lifetime::fungus_flux_owner(u,i).map(|owner|{
+                let mut row=[0u32;super::lifetime::FLUX_DIM];
+                row[0]=1;row[2]=u32::from(wt>0);
+                row[3]=u32::from(ns.iter().flatten().copied().any(|j|fungus_water_source(u,j)));
+                row[4]=u32::from(ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Wood));
+                row[5]=u32::from(ns.iter().flatten().copied().any(|j|
+                    u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE));
+                (owner,row)
+            });
             let suitable=suitable||((1..TEMP_MIN).contains(&t)&&fungus_mild_cold_blocker(u,&ns,wt)==0);
+            #[cfg(test)]
+            if let Some((_,r))=flux.as_mut(){r[1]=u32::from(suitable);}
             if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
                 // no water appears from nowhere.
                 if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_water_source(u,j)) {
+                    #[cfg(test)]
+                    if let Some((_,r))=flux.as_mut(){
+                        let k=match u.cells[j].species {Species::Soil=>6,Species::Organic=>7,_=>8};
+                        r[k]+=1;
+                    }
                     match u.cells[j].species {
                         Species::Soil=>{u.cells[j].rb-=1;}
                         Species::Organic=>{let p=u.cells[j].ra;u.cells[j].ra=pack(water(p)-1,nutrient(p));}
@@ -416,6 +434,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     if let Some(j)=around(x,y,w,h).iter().flatten().copied()
                         .find(|&j|u.cells[j].species==Species::Empty) {
                         wt-=1;
+                        #[cfg(test)]
+                        if let Some((_,r))=flux.as_mut(){r[9]=1;}
                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;
                     }
@@ -431,7 +451,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
-                        u.temperatures[j]=t;e=(e+26).min(100);
+                        u.temperatures[j]=t;
+                        #[cfg(test)]
+                        if let Some((_,r))=flux.as_mut(){r[10]=1;r[11]=u32::from((100-e).min(26));}
+                        e=(e+26).min(100);
                     }
                 }
                 // Colonising litter inherits its water and minerals, so the
@@ -452,6 +475,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         u.marks.write(j);
                         u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e-=10;
+                        #[cfg(test)]
+                        if let Some((_,r))=flux.as_mut(){r[16]=10;}
                     }
                 }
                 // Slow in-place digestion advances decay without removing the
@@ -465,6 +490,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+                        #[cfg(test)]
+                        if let Some((_,r))=flux.as_mut(){r[12]=1;r[13]=u32::from((100-e).min(8));}
                         e=(e+8).min(100);
                     }
                 }
@@ -476,6 +503,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         u.cells[j].species==Species::Empty&&j%h+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;
                         #[cfg(test)]
+                        if let Some((_,r))=flux.as_mut(){r[17]=20;}
+                        #[cfg(test)]
                         super::lifetime::grow(u,i,j,Species::Fungus,matches!(stage,Stage::Mature));
                         if matches!(stage,Stage::Mature){lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
                         u.marks.write(j);
@@ -483,6 +512,11 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         u.temperatures[j]=t;
                     }
                 }
+            }
+            #[cfg(test)]
+            if let Some((owner,mut r))=flux{
+                r[14]=u32::from(maintenance);r[15]=u32::from(c.ra.min(100).min(maintenance));
+                super::lifetime::fungus_flux_record(u,owner,r);
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(wt,nt);
             if e==0 {die(u,i,Outcome::Exhausted);}
@@ -955,3 +989,4 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
 }
+

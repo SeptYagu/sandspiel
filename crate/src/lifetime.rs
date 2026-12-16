@@ -8,6 +8,47 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 
+pub(super) const FLUX_DIM:usize=18;
+#[derive(Clone,Debug,PartialEq,Eq)]
+struct FoundersFlux {
+    start:u32,
+    ids:Vec<usize>,
+    days:Vec<Vec<[u32;FLUX_DIM]>>,
+    first_last_feed:Vec<[Option<u32>;2]>,
+}
+impl FoundersFlux {
+    fn new(start:u32,ids:Vec<usize>,days:usize)->Self {
+        assert_eq!(ids.len(),4);
+        let n=ids.len();
+        Self {start,ids,days:vec![vec![[0;FLUX_DIM];days];n],first_last_feed:vec![[None;2];n]}
+    }
+    fn record(&mut self,owner:usize,tick:u32,values:[u32;FLUX_DIM]) {
+        let elapsed=tick.checked_sub(self.start).expect("observer before fixture");
+        if let Some(k)=self.ids.iter().position(|&id|id==owner) {
+            // The last simulation step belongs to the last completed day.
+            let d=(elapsed.saturating_sub(1)/DAY_TICKS) as usize;
+            let row=&mut self.days[k][d];
+            for (r,v) in row.iter_mut().zip(values) {*r+=v;}
+            if values[10]!=0||values[12]!=0 {
+                if self.first_last_feed[k][0].is_none(){self.first_last_feed[k][0]=Some(elapsed);}
+                self.first_last_feed[k][1]=Some(elapsed);
+            }
+        }
+    }
+}
+pub(super) fn fungus_flux_owner(u:&Universe,i:usize)->Option<usize>{
+    let t=u.life_trial.as_ref()?;
+    let f=t.fungus_flux.as_ref()?;
+    let owner=t.positions[i]?;
+    f.ids.contains(&owner).then_some(owner)
+}
+pub(super) fn fungus_flux_record(u:&mut Universe,owner:usize,values:[u32;FLUX_DIM]) {
+    let tick=u.simulation_ticks;
+    if let Some(observer)=u.life_trial.as_mut().and_then(|t|t.fungus_flux.as_mut()){
+        observer.record(owner,tick,values);
+    }
+}
+
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
 }
@@ -50,6 +91,8 @@ pub struct Trial {
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
+    #[serde(skip)]
+    fungus_flux:Option<FoundersFlux>,
 }
 
 impl Trial {
@@ -61,7 +104,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, fungus_flux:None,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -734,3 +777,4 @@ fn lifetime_basin_diagnostic() {
         }
     }
 }
+
