@@ -1,0 +1,29 @@
+name: Fungal food contact positive control (no deploy)
+on:
+  push:
+    branches: [dot/food-positive-control-1534]
+permissions:
+  contents: read
+concurrency:
+  group: food-positive-control-1534
+  cancel-in-progress: true
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify equal wood stock, initial cohort, and actual energy delivery
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib ordinary_wood_contact_feeds_existing_founder_positive_control -- --nocapture | tee proof/result.log
+          sha256sum proof/source.txt proof/result.log > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: food-positive-control-${{ github.sha }}
+          path: proof/
+          if-no-files-found: error
+          retention-days: 14
