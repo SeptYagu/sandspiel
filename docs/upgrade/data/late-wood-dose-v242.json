@@ -1,0 +1,340 @@
+{
+  "run": 49907997692,
+  "source": "b9205d7921895d9be08c649a5f55ac2d340ef756",
+  "artifacts": [
+    {
+      "id": 17050526187,
+      "digest": "sha256:518a967f671e83de9c8e9b278d3393d11d636733cad09f1692c10229f3970f47",
+      "name": "late-wood-dose-b9205d7921895d9be08c649a5f55ac2d340ef756-1"
+    },
+    {
+      "id": 17049364519,
+      "digest": "sha256:fcdf51226216d1b074f7ea8f5601fd92968f824f2f35558ff3109c18f5801e72",
+      "name": "late-wood-dose-b9205d7921895d9be08c649a5f55ac2d340ef756-2"
+    },
+    {
+      "id": 17048423305,
+      "digest": "sha256:f8ceaef46664fe212dc82cb6619e19e95bddc74821d562671fc42731c3ec0c03",
+      "name": "late-wood-dose-b9205d7921895d9be08c649a5f55ac2d340ef756-0"
+    },
+    {
+      "id": 17048299694,
+      "digest": "sha256:b4ebc1d1eb81983374123ecf03f1b38761d78a3e2304eaec58c127cade1c9d85",
+      "name": "late-wood-dose-b9205d7921895d9be08c649a5f55ac2d340ef756-3"
+    }
+  ],
+  "aggregate": [
+    {
+      "season": 0,
+      "off": false,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 18,
+          "late": 0,
+          "gain": 390,
+          "fungus": 2.3051,
+          "fungiCensored": 0,
+          "mite": 4.3987,
+          "predator": 4.6383
+        },
+        {
+          "d": 1,
+          "alive": 21,
+          "intake": 17,
+          "late": 17,
+          "gain": 442,
+          "fungus": 2.1791,
+          "fungiCensored": 0,
+          "mite": 4.4546,
+          "predator": 3.9933
+        },
+        {
+          "d": 2,
+          "alive": 21,
+          "intake": 18,
+          "late": 18,
+          "gain": 468,
+          "fungus": 2.2187,
+          "fungiCensored": 0,
+          "mite": 4.2739,
+          "predator": 4.37
+        }
+      ]
+    },
+    {
+      "season": 0,
+      "off": true,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 18,
+          "late": 0,
+          "gain": 390,
+          "fungus": 2.4282,
+          "fungiCensored": 0,
+          "mite": 5.2324,
+          "predator": 4.6383
+        },
+        {
+          "d": 1,
+          "alive": 21,
+          "intake": 17,
+          "late": 17,
+          "gain": 442,
+          "fungus": 2.1986,
+          "fungiCensored": 0,
+          "mite": 5.1183,
+          "predator": 3.9933
+        },
+        {
+          "d": 2,
+          "alive": 21,
+          "intake": 18,
+          "late": 18,
+          "gain": 468,
+          "fungus": 2.3293,
+          "fungiCensored": 0,
+          "mite": 5.0614,
+          "predator": 4.37
+        }
+      ]
+    },
+    {
+      "season": 1,
+      "off": false,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 22,
+          "late": 0,
+          "gain": 484,
+          "fungus": 2.2355,
+          "fungiCensored": 0,
+          "mite": 3.743,
+          "predator": 5.475
+        },
+        {
+          "d": 1,
+          "alive": 20,
+          "intake": 17,
+          "late": 17,
+          "gain": 417,
+          "fungus": 1.8095,
+          "fungiCensored": 0,
+          "mite": 4.5091,
+          "predator": 3.44
+        },
+        {
+          "d": 2,
+          "alive": 9,
+          "intake": 5,
+          "late": 5,
+          "gain": 130,
+          "fungus": 1.7975,
+          "fungiCensored": 0,
+          "mite": 4.6956,
+          "predator": 4.1533
+        }
+      ]
+    },
+    {
+      "season": 1,
+      "off": true,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 22,
+          "late": 0,
+          "gain": 484,
+          "fungus": 2.4934,
+          "fungiCensored": 0,
+          "mite": 4.0269,
+          "predator": 5.475
+        },
+        {
+          "d": 1,
+          "alive": 20,
+          "intake": 17,
+          "late": 17,
+          "gain": 417,
+          "fungus": 1.8451,
+          "fungiCensored": 0,
+          "mite": 4.983,
+          "predator": 3.44
+        },
+        {
+          "d": 2,
+          "alive": 9,
+          "intake": 5,
+          "late": 5,
+          "gain": 130,
+          "fungus": 1.892,
+          "fungiCensored": 0,
+          "mite": 5.1331,
+          "predator": 4.1533
+        }
+      ]
+    },
+    {
+      "season": 2,
+      "off": false,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 19,
+          "late": 0,
+          "gain": 436,
+          "fungus": 2.1659,
+          "fungiCensored": 0,
+          "mite": 5.2664,
+          "predator": 3.5667
+        },
+        {
+          "d": 1,
+          "alive": 20,
+          "intake": 16,
+          "late": 16,
+          "gain": 416,
+          "fungus": 2.089,
+          "fungiCensored": 0,
+          "mite": 5.621,
+          "predator": 3.2983
+        },
+        {
+          "d": 2,
+          "alive": 20,
+          "intake": 16,
+          "late": 16,
+          "gain": 416,
+          "fungus": 2.155,
+          "fungiCensored": 0,
+          "mite": 5.729,
+          "predator": 2.7267
+        }
+      ]
+    },
+    {
+      "season": 2,
+      "off": true,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 19,
+          "late": 0,
+          "gain": 436,
+          "fungus": 2.1659,
+          "fungiCensored": 0,
+          "mite": 5.4306,
+          "predator": 3.5667
+        },
+        {
+          "d": 1,
+          "alive": 20,
+          "intake": 16,
+          "late": 16,
+          "gain": 416,
+          "fungus": 2.0946,
+          "fungiCensored": 0,
+          "mite": 5.7346,
+          "predator": 3.2983
+        },
+        {
+          "d": 2,
+          "alive": 20,
+          "intake": 16,
+          "late": 16,
+          "gain": 416,
+          "fungus": 2.2012,
+          "fungiCensored": 0,
+          "mite": 5.9067,
+          "predator": 2.7267
+        }
+      ]
+    },
+    {
+      "season": 3,
+      "off": false,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 18,
+          "late": 0,
+          "gain": 394,
+          "fungus": 1.7468,
+          "fungiCensored": 0,
+          "mite": 6.125,
+          "predator": 8
+        },
+        {
+          "d": 1,
+          "alive": 14,
+          "intake": 0,
+          "late": 0,
+          "gain": 0,
+          "fungus": 1.0318,
+          "fungiCensored": 0,
+          "mite": 6.1102,
+          "predator": 8
+        },
+        {
+          "d": 2,
+          "alive": 1,
+          "intake": 0,
+          "late": 0,
+          "gain": 0,
+          "fungus": 1.0318,
+          "fungiCensored": 0,
+          "mite": 6.1102,
+          "predator": 8
+        }
+      ]
+    },
+    {
+      "season": 3,
+      "off": true,
+      "arms": [
+        {
+          "d": 0,
+          "alive": 24,
+          "intake": 18,
+          "late": 0,
+          "gain": 394,
+          "fungus": 1.7468,
+          "fungiCensored": 0,
+          "mite": 8,
+          "predator": 8
+        },
+        {
+          "d": 1,
+          "alive": 14,
+          "intake": 0,
+          "late": 0,
+          "gain": 0,
+          "fungus": 1.0318,
+          "fungiCensored": 0,
+          "mite": 7.9071,
+          "predator": 8
+        },
+        {
+          "d": 2,
+          "alive": 1,
+          "intake": 0,
+          "late": 0,
+          "gain": 0,
+          "fungus": 1.0318,
+          "fungiCensored": 0,
+          "mite": 7.9071,
+          "predator": 8
+        }
+      ]
+    }
+  ]
+}
