@@ -856,14 +856,14 @@ fn lifetest_basin_predator_follow() {
     let start=season as u32*10*DAY_TICKS;
     let block=|w:&Scenario|digest(&bytes(&State::capture(&w.u)));
     for seed in LAYOUT_SEEDS {
-        for arm in [0,1] {
+        for arm in [0,1,2,3] {
             let mut w=layout_fixture(seed,off,start,3);
             let budget=ledger(&w.u);
             let initial=block(&w);
             let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)].unwrap());
             let t=w.u.life_trial.as_mut().unwrap();
             let predator=t.records.iter().position(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
-            t.predator_trace=Some(super::PredatorTrace{start,id:predator,days:vec![[0;13];LAYOUT_DAYS as usize],scent:vec![[0;9];LAYOUT_DAYS as usize],geometry:vec![[0;7];LAYOUT_DAYS as usize],guided:vec![[0;5];LAYOUT_DAYS as usize]});
+            t.predator_trace=Some(super::PredatorTrace{start,id:predator,days:vec![[0;13];LAYOUT_DAYS as usize],scent:vec![[0;9];LAYOUT_DAYS as usize],geometry:vec![[0;7];LAYOUT_DAYS as usize],guided:vec![[0;5];LAYOUT_DAYS as usize],route_on:arm>=2,active_route:vec![[0;4];LAYOUT_DAYS as usize]});
             w.u.life_trial.as_mut().unwrap().fungus_flux=Some(super::FoundersFlux::new(start,ids.to_vec(),LAYOUT_DAYS as usize));
             advance(&mut w,start+DAY_TICKS/2,&budget);
             let half=block(&w);
@@ -873,7 +873,7 @@ fn lifetest_basin_predator_follow() {
             advance(&mut w,start+2*DAY_TICKS,&budget);
             let two=block(&w);
             w.u.life_trial.as_mut().unwrap().fungus_cool_trial=Some(super::FungusCoolTrial{
-                enabled:arm==1,counts:Default::default(),
+                enabled:arm%2==1,counts:Default::default(),
             });
             let mut coexist=Vec::new();
             let mut at_three=None;
@@ -898,13 +898,13 @@ fn lifetest_basin_predator_follow() {
             assert_eq!(animals.len(),5);
             let counts=ids.iter().map(|id|rest.counts.get(&Some(*id)).copied().unwrap_or_default()).collect::<Vec<_>>();
             let untracked=rest.counts.get(&None).copied().unwrap_or_default();
-            assert!(counts.iter().chain(std::iter::once(&untracked)).all(|a|a[0]>=a[1]&&a[1]>=a[2]&&(arm==1||a[2]==0)));
+            assert!(counts.iter().chain(std::iter::once(&untracked)).all(|a|a[0]>=a[1]&&a[1]>=a[2]&&(arm%2==1||a[2]==0)));
             let offspring= [Fungus,Mite,Predator].map(|sp|t.records.iter().filter(|r|r.species==sp&&r.parent.is_some()).count());
             println!("BASIN_COOL_RESERVE {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
                 "initial":initial,"half":half,"one":one,"two":two,"three":at_three,
                 "fungi":fungi,"animals":animals,"coexist":coexist,"offspring":offspring,"days":obs.days,
                 "counts":counts,"untracked":untracked,"ledger":ledger(&w.u),
-                "predator":{"id":pred.id,"days":pred.days},"scent":pred.scent,"geometry":pred.geometry,"guided":pred.guided}));
+                "predator":{"id":pred.id,"days":pred.days},"scent":pred.scent,"geometry":pred.geometry,"guided":pred.guided,"activeRoute":pred.active_route}));
         }
     }
 }

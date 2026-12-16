@@ -627,6 +627,22 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         if let Some((tx,ty))=target {value+=4*((x-tx).abs()+(y-ty).abs()-(a-tx).abs()-(b-ty).abs());}
         if value>score {best=index(u,a,b);score=value;}
     }
+    // Test-only intervention, enabled from the exact shared day-two snapshot.
+    // Existing water pursuit and all local bites, drinking and falling win.
+    #[cfg(test)]
+    if hungry && c.species==Species::Predator && food_target.is_none() && target.is_none()
+        && phase%4==0 && super::lifetime::predator_guided_active(u) {
+        let guided=guided_scent(u,x,y,offset,14,48);
+        let stats=[1,u32::from(guided.is_some()),
+            u32::from(guided.is_some_and(|j|u.cells[j].species==Species::Plant)),
+            u32::from(trace&&guided.is_some())];
+        super::lifetime::predator_active_record(u,stats);
+        if let Some(j)=guided {
+            // Preserve the draw the displaced idle decision would have used.
+            if best.is_some(){let _=u.rng.gen_range(0..3);}
+            move_to(u,i,j);return;
+        }
+    }
     if let Some(j)=best {
         if target.is_some()||u.rng.gen_range(0..3)==0 {
             #[cfg(test)]
