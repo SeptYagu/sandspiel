@@ -643,3 +643,125 @@ fn lifetest_basin_fungus_wood_timing() {
     }
 }
 
+
+// Test-only: target a face-adjacent empty site that the same living founder
+// can actually use. No reroll, no offspring target, no creation or displacement.
+// Prefer a wet contact without other edible stock, then the fixed coordinate order.
+fn reachable_move_wood(w:&mut Scenario,initial:&[usize;4])->Vec<&'static str> {
+    use super::super::Species::{Empty,Fungus,Wood};
+    let stock=inventory(w);
+    let budget=ledger(&w.u);
+    let rng=w.u.simulation_random_state();
+    let weather=w.u.weather_checkpoint();
+    let (width,height)=(w.u.width as usize,w.u.height as usize);
+    let mut outcomes=vec![];
+    for (n,x) in FRONT_X.into_iter().enumerate() {
+        let id=initial[n];
+        let from=w.idx(x+2,18);
+        let anchor=w.idx(x,17);
+        let trial=w.u.life_trial.as_ref().unwrap();
+        let founder=&trial.records[id];
+        assert!(founder.species==Fungus && founder.parent.is_none() && !founder.arrival);
+        if founder.finish.is_some() {outcomes.push("no_founder");continue;}
+        if w.u.cells[from].species!=Wood || trial.positions[from].is_some() {
+            outcomes.push("donor_gone");continue;
+        }
+        let mut best=None;
+        for (i,label) in trial.positions.iter().enumerate() {
+            if *label!=Some(id)||w.u.cells[i].species!=Fungus{continue;}
+            let [_,reserve,water,edible,_]=food_water_flags(&w.u,i);
+            for to in soil_contact(i,width,height).iter().flatten().copied() {
+                if w.u.cells[to].species!=Empty || trial.positions[to].is_some(){continue;}
+                let distance=(i/height).abs_diff(anchor/height)+(i%height).abs_diff(anchor%height);
+                let score=(!(reserve||water),edible,distance,i,to);
+                if best.is_none_or(|current|score<current){best=Some(score);}
+            }
+        }
+        let Some((_,_,_,i,to))=best else {outcomes.push("target_filled");continue;};
+        let trial=w.u.life_trial.as_ref().unwrap();
+        assert_eq!(trial.positions[i],Some(id));
+        assert!(soil_contact(i,width,height).contains(&Some(to)));
+        w.u.cells.swap(from,to);
+        w.u.temperatures.swap(from,to);
+        assert!(food_water_flags(&w.u,i)[3]);
+        outcomes.push("moved");
+    }
+    assert_eq!(inventory(w),stock);
+    assert_eq!(ledger(&w.u),budget);
+    assert_eq!(w.u.simulation_random_state(),rng);
+    assert_eq!(w.u.weather_checkpoint(),weather);
+    w.u.life_trial.as_ref().unwrap().audit(&w.u);
+    outcomes
+}
+
+#[test]
+#[ignore]
+fn lifetest_basin_fungus_wood_reachable() {
+    use super::super::Species::{Fungus,Mite,Predator};
+    use serde_json::json;
+    let season=std::env::var("LIFE_FLUX_SEASON").unwrap().parse::<usize>().unwrap();
+    let off=std::env::var("LIFE_FLUX_OFF").unwrap()=="1";
+    assert!(season<4);
+    let start=season as u32*10*DAY_TICKS;
+    for seed in LAYOUT_SEEDS {
+        let baseline=layout_fixture(seed,off,start,3);
+        let initial=digest(&bytes(&State::capture(&baseline.u)));
+        let ledger0=ledger(&baseline.u);
+        for arm in [0u8,1,2,3] {
+            let mut w=layout_fixture(seed,off,start,3);
+            assert_eq!(digest(&bytes(&State::capture(&w.u))),initial);
+            assert_eq!(ledger(&w.u),ledger0);
+            let mut transfer=vec![];
+            let mut pre_transfer=None;
+            if arm==1 {
+                pre_transfer=Some(digest(&bytes(&State::capture(&w.u))));
+                transfer=timing_move_wood(&mut w);
+                assert_eq!(transfer,["moved";4]);
+            }
+            let initial=digest(&bytes(&State::capture(&w.u)));
+            let ids=FRONT_X.map(|x|w.u.life_trial.as_ref().unwrap().positions[w.idx(x,17)]
+                .expect("initial founder position"));
+            let t=w.u.life_trial.as_mut().unwrap();
+            let fungal_ids:Vec<_>=t.records.iter().enumerate()
+                .filter_map(|(i,r)|(r.species==Fungus&&r.parent.is_none()&&!r.arrival).then_some(i)).collect();
+            t.fungus_flux=Some(super::FoundersFlux::new(start,fungal_ids.clone(),LAYOUT_DAYS as usize));
+            let mut coexist=Vec::new();
+            let checkpoint=|w:&Scenario|digest(&bytes(&State::capture(&w.u)));
+            advance(&mut w,start+DAY_TICKS/2,&ledger0);
+            let half=checkpoint(&w);
+            if arm==2 {
+                pre_transfer=Some(half.clone());
+                transfer=reachable_move_wood(&mut w,&ids);
+            }
+            advance(&mut w,start+DAY_TICKS,&ledger0);
+            let one=checkpoint(&w);
+            if arm==3 {
+                pre_transfer=Some(one.clone());
+                transfer=reachable_move_wood(&mut w,&ids);
+            }
+            for d in 1..=LAYOUT_DAYS {
+                advance(&mut w,start+d*DAY_TICKS,&ledger0);
+                if [5,10,18].contains(&d) {
+                    coexist.push([Fungus,Mite,Predator].iter().all(|&spec|w.u.cells.iter().any(|c|c.species==spec)));
+                }
+            }
+            let t=w.u.life_trial.as_ref().unwrap();
+            let obs=t.fungus_flux.as_ref().unwrap();
+            let sample=|i:usize| {
+                let r=&t.records[i];
+                let (end,cause)=r.finish.map_or((w.u.simulation_ticks,"censored".to_string()),|(t,c)|(t,format!("{c:?}")));
+                assert!(!off||cause!="Expired");
+                json!({"id":i,"species":format!("{:?}",r.species),"ticks":end-r.birth,"cause":cause})
+            };
+            let fungi:Vec<_>=fungal_ids.iter().copied().map(|i|sample(i)).collect();
+            let animals:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|matches!(r.species,Mite|Predator)&&r.parent.is_none()&&!r.arrival).map(|(i,_)|sample(i)).collect();
+            assert_eq!(animals.len(),5);
+            println!("BASIN_WOOD_REACHABLE {}",json!({"season":season,"seed":seed,"off":off,"arm":arm,
+                "initial":initial,"half":half,"one":one,"pre_transfer":pre_transfer,"transfer":transfer,"fungi":fungi,"animals":animals,"coexist":coexist,
+                "days":obs.days,"first_last_feed":obs.first_last_feed,
+                "contact":obs.contact,
+                "peak_gap_with_tail":obs.contact.iter().zip(&fungi).map(|(c,f)|c.gap_including_tail(f["ticks"].as_u64().unwrap() as u32)).collect::<Vec<_>>() }));
+        }
+    }
+}
+
