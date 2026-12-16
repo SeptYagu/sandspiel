@@ -1,0 +1,41 @@
+{
+  "source": "d0d53123b07de0bf5385eedeff0dad23511e285c",
+  "run": 49910793389,
+  "job": 153823124373,
+  "artifact": {
+    "id": 17050512935,
+    "digest": "sha256:f2fcfd4210cab7eb9a0ac3bd78132b854d19576ec7262d85821b89e992ab53e5"
+  },
+  "aggregate": [
+    {
+      "off": false,
+      "alive": 14,
+      "woodBites": 0,
+      "visitedFounders": 14,
+      "anyAdjacentAdded": 11,
+      "visits": 6294,
+      "with_wood": 4087,
+      "with_added": 4087,
+      "thermal_blocked": 4087,
+      "dry": 0,
+      "active": 0,
+      "active_first_added": 0,
+      "active_other_wood_first": 0
+    },
+    {
+      "off": true,
+      "alive": 14,
+      "woodBites": 0,
+      "visitedFounders": 14,
+      "anyAdjacentAdded": 11,
+      "visits": 6294,
+      "with_wood": 4087,
+      "with_added": 4087,
+      "thermal_blocked": 4087,
+      "dry": 0,
+      "active": 0,
+      "active_first_added": 0,
+      "active_other_wood_first": 0
+    }
+  ]
+}
