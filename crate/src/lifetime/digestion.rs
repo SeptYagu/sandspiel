@@ -964,3 +964,127 @@ fn winter_frost_predator_chase_trace() {
         }
     }
 }
+
+#[derive(Default,serde::Serialize)]
+struct FocusCount { retained:u32, switched:u32, dropped:u32, acquired:u32 }
+struct Focus {
+    founder:usize,
+    previous:Option<(usize,u32)>,
+    stats:FocusCount,
+}
+thread_local! {
+    static FOCUS:RefCell<Option<Focus>>=const {RefCell::new(None)};
+}
+// Short commitment to a living mite ID, not a fixed position. If the
+// current bounded search cannot reach it, immediately do the old search.
+const FOCUS_TICKS:u32=192;
+fn keep_focus(now:u32,until:u32,dist:usize)->bool {
+    now<until&&dist<=fauna::SIGHT as usize
+}
+#[test]
+fn chase_focus_is_strictly_bounded() {
+    assert!(keep_focus(191,192,fauna::SIGHT as usize));
+    assert!(!keep_focus(192,192,0));
+    assert!(!keep_focus(191,192,fauna::SIGHT as usize+1));
+}
+pub(crate) fn focus_step(u:&Universe,i:usize,x:i32,y:i32,offset:usize)->Option<usize>{
+    let normal=||fauna::hunt_route(u,x,y,offset,|_|true);
+    FOCUS.with(|f|{
+        let mut f=f.borrow_mut();
+        let Some(f)=f.as_mut() else{return normal().map(|(step,_)|step);};
+        if chase_id(u,i)!=Some(f.founder){return normal().map(|(step,_)|step);}
+        let now=u.simulation_ticks;
+        let tr=u.life_trial.as_ref().unwrap();
+        let previous=f.previous.take();
+        if let Some((id,until))=previous{
+            if now<until{
+                if let Some(prey)=tr.positions.iter().position(|&p|p==Some(id)){
+                    let (a,b)=chase_distance(u,i,prey);
+                    if keep_focus(now,until,a+b){
+                        assert_eq!(u.cells[prey].species,Mite);
+                        if let Some((step,selected))=fauna::hunt_route(u,x,y,offset,|target|prey==target){
+                            assert_eq!(prey,selected);
+                            f.previous=Some((id,until));f.stats.retained+=1;
+                            return Some(step);
+                        }
+                    }
+                }
+                f.stats.dropped+=1;
+            }
+        }
+        let (step,p)=normal()?;
+        let id=chase_id(u,p).unwrap();
+        if previous.map_or(false,|(old,_)|old!=id){f.stats.switched+=1;}
+        f.stats.acquired+=1;f.previous=Some((id,now+FOCUS_TICKS));
+        Some(step)
+    })
+}
+
+#[test]
+#[ignore]
+fn winter_frost_focus_factorial() {
+    use super::super::Species::{Empty,Wood,Fungus,Mite,Predator};
+    let shard:usize=std::env::var("FROST_SHARD").unwrap().parse().unwrap();
+    assert!(shard<2);
+    let start=30*DAY_TICKS;
+    let release=start+DAY_TICKS;
+    let gate=start+46*DAY_TICKS/4;
+    let end=start+15*DAY_TICKS;
+    for seed in [491,461,439,421].iter().copied().skip(shard*2).take(2){
+        let mut first=None;
+        for frost_enabled in [false,true] {
+            let mut gate_hash=None;
+            for focused in [false,true] {
+                let mut expected=None;
+                for measured in [false,true] {
+                    let mut s=fixture(seed,true,start);
+                    let mut tiles=Vec::new();
+                    for x in [6,14,22,30]{
+                        let i=s.idx(x,16);assert_eq!(s.u.cells[i].species,Empty);
+                        s.set(x,16,Wood);tiles.push(i);
+                    }
+                    let budget=ledger(&s.u);
+                    TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,tiles))).is_none()));
+                    advance(&mut s,release,&budget);
+                    let now=digest(&bytes(&State::capture(&s.u)));
+                    if let Some(ref old)=first{assert_eq!(old,&now);}
+                    else{first=Some(now);}
+                    if frost_enabled{FROST_TRIAL.with(|r|assert!(r.replace(Some(FrostTrial::default())).is_none()));}
+                    advance(&mut s,gate,&budget);
+                    let now=digest(&bytes(&State::capture(&s.u)));
+                    if let Some(ref old)=gate_hash{assert_eq!(old,&now);}
+                    else{gate_hash=Some(now);}
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let id=tr.records.iter().position(|r|r.species==Predator&&!r.arrival&&r.parent.is_none()).unwrap();
+                    if focused{FOCUS.with(|f|assert!(f.replace(Some(Focus{founder:id,previous:None,stats:FocusCount::default()})).is_none()));}
+                    if measured{CHASE.with(|c|assert!(c.replace(Some(Chase{from:gate,founder:id,..Chase::default()})).is_none()));}
+                    let mut states=Vec::new();
+                    for q in 47..=60{
+                        advance(&mut s,start+q*DAY_TICKS/4,&budget);
+                        states.push(digest(&bytes(&State::capture(&s.u))));
+                    }
+                    let focus=FOCUS.with(|f|f.take()).map(|f|f.stats);
+                    let frost=FROST_TRIAL.with(|r|r.take()).map_or_else(Vec::new,|r|r.bites);
+                    TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                    if !measured{expected=Some(states);continue;}
+                    assert_eq!(s.u.simulation_ticks,end);
+                    assert_eq!(states,expected.take().unwrap(),"observer changed gated pursuit or RNG");
+                    let c=CHASE.with(|x|x.take().unwrap());
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let outcomes=tr.records.iter().enumerate().filter_map(|(id,r)|{
+                        if r.parent.is_some()||r.arrival||!matches!(r.species,Mite|Fungus|Predator){return None;}
+                        let (at,reason)=r.finish.map_or((end,"censored".into()),|(t,c)|(t,format!("{c:?}")));
+                        Some((id,format!("{:?}",r.species),at-r.birth,reason))
+                    }).collect::<Vec<_>>();
+                    assert_eq!(outcomes.len(),9);
+                    let brood=[Mite,Fungus,Predator].iter().map(|&spec|tr.records.iter().filter(|r|r.species==spec&&r.parent.is_some()).count()).collect::<Vec<_>>();
+                    let checks:u32=c.windows.values().map(|w|w.adjacent_hungry).sum();
+                    assert_eq!(checks as usize,c.meals.len());
+                    println!("FROST_FOCUS {}",serde_json::json!({"seed":seed,"frostEnabled":frost_enabled,"focused":focused,
+                        "parity":true,"focus":focus,"frost":frost,"window":c.windows,"meals":c.meals,"fatal":c.fatal,
+                        "outcomes":outcomes,"brood":brood}));
+                }
+            }
+        }
+    }
+}

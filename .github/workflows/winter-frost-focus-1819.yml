@@ -1,0 +1,37 @@
+name: Winter fixed-target pursuit prescreen (no deploy)
+on:
+  push:
+    branches: [dot/winter-frost-focus-1819]
+permissions:
+  contents: read
+concurrency:
+  group: winter-frost-focus-1819
+  cancel-in-progress: true
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    env:
+      FROST_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe bounded pursuit in matched worlds and verify exact observer parity
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib winter_frost_focus_factorial -- --ignored --nocapture | tee proof/full.log
+          cargo test --release --manifest-path crate/Cargo.toml --lib chase_focus_is_strictly_bounded
+          grep '^FROST_FOCUS ' proof/full.log | cut -d' ' -f2- > proof/winter-frost-focus.jsonl
+          test "$(wc -l < proof/winter-frost-focus.jsonl)" -eq 8
+          sha256sum proof/source.txt proof/winter-frost-focus.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winter-frost-focus-${{ github.sha }}-${{ matrix.shard }}
+          path: proof/
+          if-no-files-found: error

@@ -170,13 +170,16 @@ fn nearest(u:&Universe,x:i32,y:i32,s:Species,threat:bool)->Option<(i32,i32)> {
 // one-cell motion and gravity/obstacle rules; targets behind a solid barrier
 // must not attract it to a permanently blocked edge.
 fn hunt_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
-    if sight(u)==9 {return search::<9,19,181>(u,x,y,offset);}
-    search::<7,15,113>(u,x,y,offset)
+    hunt_route(u,x,y,offset,|_|true).map(|(first,_)|first)
+}
+pub(super) fn hunt_route<F:Fn(usize)->bool>(u:&Universe,x:i32,y:i32,offset:usize,accept:F)->Option<(usize,usize)> {
+    if sight(u)==9 {return search::<9,19,181,F>(u,x,y,offset,accept);}
+    search::<7,15,113,F>(u,x,y,offset,accept)
 }
 
 // A Manhattan ball contains 1 + 2r(r+1) cells. Reject visited positions
 // before testing their temperature and all eight neighbours again.
-fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+fn search<const R:i32,const W:usize,const CAP:usize,F:Fn(usize)->bool>(u:&Universe,x:i32,y:i32,offset:usize,accept:F)->Option<(usize,usize)> {
     let mut queue=[(0i32,0i32,usize::MAX);CAP];
     let mut visited=[[false;W];W];
     queue[0]=(x,y,usize::MAX);
@@ -190,13 +193,16 @@ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,off
     while head<end {
         if budget>0 && head>=budget {break;}
         let (cx,cy,first)=queue[head];head+=1;
-        if first!=usize::MAX&&ADJ.iter().any(|&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite) {
-            #[cfg(test)]
-            if super::lifetime::digestion::chase_targets_enabled(){
-                let &(dx,dy)=ADJ.iter().find(|&&(dx,dy)|species(u,cx+dx,cy+dy)==Species::Mite).unwrap();
-                super::lifetime::digestion::chase_target(u.get_index(cx+dx,cy+dy));
+        if first!=usize::MAX {
+            let target=ADJ.iter().find_map(|&(dx,dy)|index(u,cx+dx,cy+dy)
+                .filter(|&p|u.cells[p].species==Species::Mite&&accept(p)));
+            if let Some(prey)=target{
+                #[cfg(test)]
+                if super::lifetime::digestion::chase_targets_enabled(){
+                    super::lifetime::digestion::chase_target(prey);
+                }
+                return Some((first,prey));
             }
-            return Some(first);
         }
         let falling=safe(u,cx,cy+1)&&!support(u,cx,cy);
         for &(dx,dy) in ADJ.iter().cycle().skip(offset).take(8) {
@@ -469,6 +475,9 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let target=if use_route&&c.species==Species::Predator&&food_target.is_some() {
         #[cfg(test)]
         super::lifetime::digestion::chase_begin(u,i);
+        #[cfg(test)]
+        let step=super::lifetime::digestion::focus_step(u,i,x,y,offset);
+        #[cfg(not(test))]
         let step=hunt_step(u,x,y,offset);
         #[cfg(test)]
         super::lifetime::digestion::chase_end(u,i,step);
