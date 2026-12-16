@@ -27,7 +27,7 @@
 
 - [被动落叶分解](data/fungus-ambient-litter-v235.md)：林地四季后代增加，但初代秋季退步，盆地近乎不变；未达全局门槛，不发布。
 
-- [v235 风压内区快路](data/pressure-interior-v235.md)：300／450 格隔离对照一致；[集显初筛](data/pressure-interior-hardware-v235.md) 450 活动 10× 两对提高 5.5%–11.7%，仍约 144 步/秒，一次 447 ms 提交间隔待复验，不发布。
+- [v235 风压内区快路](data/pressure-interior-v235.md)：300／450 格隔离对照一致；[集显初筛](data/pressure-interior-hardware-v235.md) 450 活动 10× 两对提高 5.5%–11.7%，仍约 144 步/秒，450 格 5× 和 300 格 10× 一对补测仍欠速，450 格 1× 保持 60；一次 447 ms 提交间隔待复验，不发布。
 
 ## 生态回到游戏目标
  
