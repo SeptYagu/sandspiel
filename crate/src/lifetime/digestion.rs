@@ -702,3 +702,78 @@ fn winter_frost_holdout_factorial_assay() {
         }
     }
 }
+
+#[test]
+#[ignore]
+fn winter_frost_predator_observer_parity() {
+    use super::super::Species::{Empty,Wood,Fungus,Mite,Predator};
+    // Four lost horizon survivors, a positive contrast, a no-bite control,
+    // and two contrasting non-censored pairs. No new gameplay parameters.
+    let shard:usize=std::env::var("FROST_SHARD").unwrap().parse().unwrap();
+    assert!(shard<2);
+    let start=30*DAY_TICKS;
+    let release=start+DAY_TICKS;
+    let end=start+15*DAY_TICKS;
+    let schedule=(5..=12).map(|i|i*DAY_TICKS/4)
+        .chain((4..=15).map(|i|i*DAY_TICKS)).collect::<Vec<_>>();
+    let state=|u:&mut Universe| {
+        let enabled=std::mem::replace(&mut u.habitat.measure_hunger,false);
+        let hash=digest(&bytes(&State::capture(u)));
+        u.habitat.measure_hunger=enabled;
+        hash
+    };
+    for seed in [421,433,439,491,463,461,499,419].iter().copied().skip(shard*4).take(4) {
+        let mut base_at_release=None;
+        for enabled in [false,true] {
+            let mut expected=Vec::new();
+            for measured in [false,true] {
+                let mut s=fixture(seed,true,start);
+                let mut added=Vec::new();
+                for x in [6,14,22,30] {
+                    let j=s.idx(x,16);
+                    assert_eq!(s.u.cells[j].species,Empty);
+                    s.set(x,16,Wood);added.push(j);
+                }
+                let budget=ledger(&s.u);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.replace(Some((release,added))).is_none()));
+                advance(&mut s,release,&budget);
+                let hash=state(&mut s.u);
+                if let Some(ref prior)=base_at_release {assert_eq!(prior,&hash);}
+                else {base_at_release=Some(hash);}
+                s.u.habitat.measure_hunger=measured;
+                if enabled { FROST_TRIAL.with(|x|assert!(x.replace(Some(FrostTrial::default())).is_none())); }
+                if measured { OBS.with(|x|assert!(x.replace(Some(Observer::default())).is_none())); }
+                let mut marks=Vec::new();
+                for (n,&relative) in schedule.iter().enumerate() {
+                    advance(&mut s,start+relative,&budget);
+                    let hash=state(&mut s.u);
+                    if !measured {expected.push(hash);continue;}
+                    assert_eq!(hash,expected[n],"diagnostics changed state/RNG");
+                    let tr=s.u.life_trial.as_ref().unwrap();
+                    let count=|species|tr.records.iter().filter(|r|r.species==species&&r.finish.is_none()).count();
+                    let p=tr.records.iter().find(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
+                    let pcell=tr.positions.iter().enumerate().find(|(_,id)|id.map_or(false,|id|std::ptr::eq(p,&tr.records[id])))
+                        .map(|(i,_)|(i,s.u.cells[i].ra,botany::water(s.u.cells[i].rb)));
+                    marks.push(serde_json::json!({"tick":relative,"mite":count(Mite),"fungus":count(Fungus),"predator":count(Predator),
+                        "founderCell":pcell,"steps":s.u.habitat.hunger_steps,"meals":s.u.habitat.meals.len(),"flux":s.u.habitat.water_flux[1]}));
+                }
+                assert_eq!(s.u.simulation_ticks,end);
+                let frost=FROST_TRIAL.with(|x|x.take()).map_or_else(Vec::new,|g|g.bites);
+                TRIAL_WOOD_RELEASE.with(|r|assert!(r.take().is_some()));
+                if !measured {continue;}
+                let obs=OBS.with(|x|x.take().unwrap());
+                for &(id,j,t,_) in &frost {assert_eq!(obs.direct_wood.get(&(id,j)).map(|v|v.0),Some(t));}
+                let tr=s.u.life_trial.as_ref().unwrap();
+                let p=tr.records.iter().find(|r|r.species==Predator&&r.parent.is_none()&&!r.arrival).unwrap();
+                let pred_count=tr.records.iter().filter(|r|r.species==Predator).count();
+                let mite=tr.records.iter().enumerate().filter(|(_,r)|r.species==Mite).map(|(id,r)|{
+                    serde_json::json!([id,r.parent,r.birth-start,r.finish.map(|(t,c)|(t-start,format!("{c:?}")))])
+                }).collect::<Vec<_>>();
+                let fungi=obs.counts.iter().map(|(&(id,day),bite)| (id,day,[bite[0].count,bite[1].count])).collect::<Vec<_>>();
+                println!("FROST_PREDATOR {}",serde_json::json!({"seed":seed,"enabled":enabled,"observedParity":true,
+                    "predRecords":pred_count,"founderEnd":p.finish.map(|(t,c)|(t-start,format!("{c:?}"))),
+                    "meals":s.u.habitat.meals,"terminalRoutes":s.u.habitat.last_routes,"marks":marks,"frostBites":frost,"fungalMeals":fungi,"miteRecords":mite}));
+            }
+        }
+    }
+}
