@@ -29,6 +29,8 @@
 
 [源码 `ac9b4b7`](https://github.com/SeptYagu/sandspiel/commit/ac9b4b7006800eceb3813275ac565ba931d96388) 的[正式 Actions #244](https://github.com/SeptYagu/sandspiel/actions/runs/49952394242)通过。对应 `uz801-dist` 为 `80a80e86dcebc65180f887cb37c2b2598f7dbb33`，[公网版本](https://sandspiel.yagu1.us.ci/build-commit.txt)、入口和全部 55 个文件逐字节一致；同一发行文件通过 450 英文／300 中文的隔离浏览器基础操作复验。见[生态对照](upgrade/data/predator-mild-dormancy-evidence.md)和[完整上线验收证据](upgrade/data/release-evidence-v243-v244.md)。
 
+另做 GTX 1070 Ti 同机交叉短测：450 格活动风场的 v244 5× 为 299.73 步/秒；两次有效 10× 分别为 406.38 与 348.58。v240 反向对照的一轮未通过火焰检查，不能归因于版本。持续 10× 仍未验收。见[四轮对照及失效说明](upgrade/data/active-speed-v244-v240-gtx-abba.md)。
+
 ### v0.1.243：Intel UHD 630 风场吞吐增量
 
 仅在识别到 Windows Edge ANGLE Direct3D11 的 UHD 630 时默认使用等效风压快路，其余设备（含 GTX 1070 Ti）继续旧路。实际 UHD 630 的 450 格重活动风场、10× 设定各 15 分钟，129.116→148.404 步/秒（+14.9%），39 个相同步数检查点一致；确切发行候选短复测也为正。一次最长显示停顿变长的情况未能复现，不声称尾部改善。不等于达到 600 步/秒或实体触屏验收。
