@@ -886,3 +886,111 @@ fn predator_dormancy_target_enriched_worlds() {
         }
     }
 }
+#[test]
+#[ignore]
+fn audit_initial_woodland_establishment() {
+    use std::io::Write;
+    const SEEDS:[[u32;5];4]=[
+        [1301,1303,1307,1319,1321],[1327,1361,1367,1373,1381],
+        [1399,1409,1423,1427,1429],[1433,1439,1447,1451,1453],
+    ];
+    let season:usize=std::env::var("WOOD_SEASON").unwrap().parse().unwrap();
+    let bed=std::env::var("WOOD_BED").unwrap();
+    let sha=std::env::var("GITHUB_SHA").unwrap();
+    assert_eq!(sha.len(),40);
+    let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("WOOD_OUT").unwrap()).unwrap());
+    let start=season as u32*10*DAY_TICKS;
+    let threshold=lifecycle::design_mean_ticks(TreeStem)*6/5;
+    assert_eq!(threshold,5068080);
+    fn root_to_stem(u:&Universe,t:&Trial,id:usize)->bool {
+        let w=u.width as usize;let h=u.height as usize;
+        let mut seen=vec![false;w*h];
+        let mut pending=t.positions.iter().enumerate().filter_map(|(i,&owner)|
+            (owner==Some(id) && u.cells[i].species==TreeRoot).then_some(i)).collect::<Vec<_>>();
+        for &i in &pending {seen[i]=true;}
+        while let Some(i)=pending.pop(){
+            if u.cells[i].species==TreeStem {return true;}
+            let x=i/h;let y=i%h;
+            for j in [i.checked_sub(h).filter(|_|x>0),i.checked_sub(1).filter(|_|y>0),
+                      (x+1<w).then_some(i+h),(y+1<h).then_some(i+1)].into_iter().flatten() {
+                if !seen[j] && t.positions[j]==Some(id) && woodland::tissue(u.cells[j].species) {
+                    seen[j]=true;pending.push(j);
+                }
+            }
+        }
+        false
+    }
+    for seed in SEEDS[season] {
+        let mut matched=None;
+        for no_expiry in [false,true] {
+            let mut s=Scenario::new(28,24);
+            s.u.seed_initial_simulation(seed);
+            for x in 0..28 {s.set(x,23,Species::Wall);}
+            match bed.as_str(){
+                "upland"=>s.soil(0,15,28,23,3,6),
+                "shore"=>{
+                    s.soil(0,15,28,23,6,6);
+                    // An initial finite puddle away from planted shoots.
+                    for y in 12..15 {
+                        s.set(0,y,Species::Wall);s.set(4,y,Species::Wall);
+                    }
+                    for x in 1..4 {s.set(x,14,Species::Water);}
+                },
+                _=>panic!("unsupported fixture"),
+            }
+            for x in [7,13,19,25] {s.set(x,14,TreeSeed);}
+            s.u.restore_simulation_ticks(start);
+            Trial::start(&mut s.u,no_expiry);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let sig=(s.u.cells.clone(),s.u.temperatures.clone(),s.u.birth.clone(),
+                s.u.simulation_random_state(),s.u.weather_checkpoint(),ledger.clone());
+            if no_expiry {assert!(matched.as_ref()==Some(&sig));}else{matched=Some(sig);}
+            let t=s.u.life_trial.as_ref().unwrap();
+            let originals:Vec<_>=t.records.iter().enumerate()
+                .filter(|(_,a)|a.species==TreeSeed && !a.arrival && a.parent.is_none()).map(|(id,_)|id).collect();
+            assert_eq!(originals.len(),4);
+            let mut checks=vec![[0u32;4];originals.len()];
+            for _ in 0..12*DAY_TICKS/1200 {
+                s.run(1200);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                let trial=s.u.life_trial.as_ref().unwrap();
+                trial.audit(&s.u);
+                for (k,&id) in originals.iter().enumerate(){
+                    let a=trial.records.iter().enumerate().find(|(_,a)|a.species==TreeStem && a.parent==Some(id));
+                    if let Some((stem_id,tree))=a {
+                        if tree.living() {
+                            checks[k][0]+=1;
+                            let connected=root_to_stem(&s.u,trial,stem_id);
+                            checks[k][1]+=u32::from(connected);
+                            checks[k][2]+=u32::from(!connected);
+                            if connected {checks[k][3]=s.u.simulation_ticks;}
+                        }
+                    }
+                }
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let mut rows=Vec::new();
+            for (k,&id) in originals.iter().enumerate(){
+                let seedling=t.records.iter().enumerate().filter(|(_,a)|a.species==TreeStem && a.parent==Some(id)).collect::<Vec<_>>();
+                assert!(seedling.len()<=1);
+                let seed_record=&t.records[id];
+                let woody=seedling.first().map(|&(stem_id,tree)|{
+                    assert_eq!(seed_record.finish,Some((tree.birth,Outcome::Germinated)));
+                    let end=tree.finish.map_or(s.u.simulation_ticks,|f|f.0);
+                    serde_json::json!({
+                        "id":stem_id,"birth":tree.birth,"observedTicks":end-tree.birth,
+                        "censored":tree.finish.is_none(),"cause":tree.finish.map(|f|f.1),
+                        "assignedLimit":lifecycle::assigned_limit_ticks(TreeStem,tree.birth),
+                        "parts":tree.parts,"connectedAtEnd":tree.living()&&root_to_stem(&s.u,t,stem_id),
+                    })
+                });
+                rows.push(serde_json::json!({"seedId":id,"seedFinish":seed_record.finish,"wood":woody,
+                    "sampleCounts":checks[k]}));
+            }
+            let v=serde_json::json!({"sha":sha,"season":season,"bed":bed,"seed":seed,"noExpiry":no_expiry,
+                "begin":start,"end":s.u.simulation_ticks,"minAverageTicks":threshold,"ledger":ledger,"rows":rows});
+            writeln!(out,"{v}").unwrap();
+        }
+    }
+    out.flush().unwrap();
+}
