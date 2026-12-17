@@ -1,0 +1,28 @@
+name: Critical predator rest screen (no deploy)
+on:
+  push:
+    branches: [dot/critical-rest-v252-2019]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Matched warm, independent and seasonal control worlds
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib matched_critical_predator_rest_screen -- --ignored --nocapture | tee evidence/matched.log
+          grep '^CRITICAL_REST ' evidence/matched.log | cut -d ' ' -f 2- > evidence/matched.jsonl
+          test "$(wc -l < evidence/matched.jsonl)" -eq 28
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: critical-rest-screen-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14

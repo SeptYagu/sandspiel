@@ -330,6 +330,20 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             {u.test_dry_grace_payments+=1;}
         }
     }
+    // Matched-world diagnostic only: a critical dry predator can wait
+    // without chasing. It still pays at least one each ordinary interval.
+    #[cfg(test)]
+    let critical_rest=u.habitat.critical_rest && c.species==Species::Predator
+        && generous && !resting && (1..=12).contains(&c.ra) && water(c.rb)==0
+        && (10..=42).contains(&t) && phase/stride%2==0
+        && winter_bed(species(u,x,y+1))
+        && !ADJ.iter().any(|&(dx,dy)|index(u,x+dx,y+dy).map_or(false,|j|drinkable(u,j)))
+        && nearby_water(u,x,y).is_none() && nearest(u,x,y,c.species,false).is_none();
+    #[cfg(test)]
+    if critical_rest && cost>1 {
+        cost-=1;
+        u.habitat.critical_rest_savings+=1;
+    }
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
     #[cfg(test)]
@@ -362,6 +376,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // skip() accepts usize, but sampling usize consumes a different
     // random stream on a native 64-bit runner than in wasm32.
     let offset=u.rng.gen_range(0u32..8) as usize;
+    #[cfg(test)]
+    if critical_rest {
+        u.habitat.critical_rest_actions+=1;
+        return;
+    }
     let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
     let flee=c.species==Species::Mite;
     #[cfg(test)]
