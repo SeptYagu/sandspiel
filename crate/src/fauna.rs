@@ -216,6 +216,17 @@ fn drinkable(u:&Universe,i:usize)->bool {
     c.species==Species::Water||(c.species==Species::Soil&&c.rb>0&&u.temperatures[i]>0)
 }
 
+// Transfer one actual unit; both ordinary drinking and the critical
+// maintenance edge use the same accounting.
+fn take_drink(u:&mut Universe,i:usize,j:usize) {
+    debug_assert!(drinkable(u,j));
+    let p=u.cells[j];
+    if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
+    else {u.cells[j].rb-=1;}
+    let a=u.cells[i].rb;
+    u.cells[i].rb=pack(water(a)+1,nutrient(a));
+}
+
 fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     let mut nearest=None;
     let mut best=5;
@@ -307,7 +318,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
     let resting=bed && rest;
-    let cost=if resting {
+    let mut cost=if resting {
         lifecycle::dormant_cost(&stage,phase)
     } else if phase%stride==0 {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
@@ -315,11 +326,34 @@ fn update(u:&mut Universe,x:i32,y:i32) {
 
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
+    // At ordinary temperatures, a dry predator that can still pay the
+    // hydrated cost gets one chance to drink before the fatal surcharge.
+    // No free reserve, search radius, or second drink on the same turn.
+    let allow_rescue=c.species==Species::Predator && generous;
+    #[cfg(test)]
+    let allow_rescue=allow_rescue && u.test_predator_water_before_exhaustion;
+    let mut drank_early=false;
+    if allow_rescue && !resting && c.ra>0 && c.ra<=cost && water(c.rb)==0
+        && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) {
+        let hydrated=maintenance(t,true,matches!(stage,Stage::Old),phase/stride);
+        if c.ra>hydrated {
+            if let Some(j)=ADJ.iter().filter_map(|&(dx,dy)|index(u,x+dx,y+dy)).find(|&j|drinkable(u,j)) {
+                take_drink(u,i,j);
+                drank_early=true;
+                cost=hydrated;
+                #[cfg(test)]
+                {
+                    u.test_predator_water_rescues+=1;
+                    if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
+                }
+            }
+        }
+    }
     #[cfg(test)]
     if u.habitat.measure_hunger && cost>0 {
         let flux=&mut u.habitat.water_flux[consumer];
         flux[2]+=1;
-        flux[3]+=u32::from(water(c.rb)==0);
+        flux[3]+=u32::from(water(u.cells[i].rb)==0);
     }
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
@@ -378,16 +412,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             }
         }
     }
-    if water(u.cells[i].rb)<2 {
+    if !drank_early && water(u.cells[i].rb)<2 {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
-                let p=u.cells[j];
                 if drinkable(u,j) {
                     #[cfg(test)]
                     if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
-                    if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
-                    else {u.cells[j].rb-=1;}
-                    let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
+                    take_drink(u,i,j);break;
                 }
             }
         }
@@ -508,6 +539,42 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn reserve_water_before_predator_exhaustion() {
+        for (kind,energy,soil_water,soil_temp,enabled,expected) in [
+            (Species::Predator,3,2,12,true,true),
+            (Species::Predator,3,2,12,false,false),
+            (Species::Predator,3,0,12,true,false),
+            (Species::Predator,3,2,0,true,false),
+            (Species::Predator,2,2,12,true,false),
+            (Species::Mite,3,2,12,true,false),
+        ] {
+            let mut u=Universe::new(3,3);
+            u.cells.fill(cell(Species::Wall,0,0,0));
+            let i=u.get_index(1,1);let j=u.get_index(1,2);
+            u.cells[i]=cell(kind,energy,0,0);
+            u.cells[j]=cell(Species::Soil,5,soil_water,0);
+            u.temperatures[i]=12;u.temperatures[j]=soil_temp;
+            u.simulation_ticks=8*MAINTENANCE_STRIDE;
+            u.generation=2;
+            u.test_predator_water_before_exhaustion=enabled;
+            let before=totals(&u);
+            update(&mut u,1,1);
+            assert_eq!(u.cells[i].species==kind,expected);
+            assert_eq!(u.test_predator_water_rescues,u32::from(expected));
+            assert_eq!(u.cells[j].rb,soil_water-u8::from(expected));
+            assert_eq!(totals(&u),before);
+            if expected {
+                assert_eq!(u.cells[i].ra,1);
+                assert_eq!(water(u.cells[i].rb),1);
+                u.simulation_ticks+=8*MAINTENANCE_STRIDE;
+                update(&mut u,1,1);
+                assert_eq!(u.cells[i].species,Species::Organic,"drinking alone cannot prevent starvation");
+                assert_eq!(totals(&u),before);
+            }
+        }
+    }
+
     #[test]
     fn natural_beds_protect_cold_animals_without_freezing_age_or_reserves() {
         for s in [Species::Mite,Species::Predator] {
