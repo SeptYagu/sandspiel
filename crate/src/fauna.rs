@@ -307,12 +307,29 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
     let resting=bed && rest;
-    let cost=if resting {
+    let mut cost=if resting {
         lifecycle::dormant_cost(&stage,phase)
     } else if phase%stride==0 {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
+    // For a critically weak dry predator already dormant on a natural
+    // bed in mild cold, ease alternate dormant payments. This doesn't
+    // change rest entry, wake time, any movement/attack, severe cold,
+    // or the expiry/hazard checks above. No RNG is consumed while dormant.
+    let ease_mild_dormancy=c.species==Species::Predator && generous;
+    #[cfg(test)]
+    let ease_mild_dormancy=ease_mild_dormancy && u.test_dry_cost_grace;
+    if ease_mild_dormancy && resting && cost>0 && (1..=12).contains(&c.ra)
+        && water(c.rb)==0 && (-4..=2).contains(&t) {
+        let daily=if matches!(stage,Stage::Old) {5} else {4};
+        let period=super::climate::DAY_TICKS/8/daily;
+        if phase/period%2==0 {
+            cost=0;
+            #[cfg(test)]
+            {u.test_dry_grace_payments+=1;}
+        }
+    }
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
     #[cfg(test)]
@@ -508,6 +525,42 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn mild_dry_dormancy_saves_alternate_payment_without_rng_or_free_resources() {
+        for (kind,bed,temp,interval,wet,on,extended) in [
+            (Species::Predator,Species::Soil,2,2,false,true,true),
+            (Species::Predator,Species::Soil,-4,2,false,true,true),
+            (Species::Predator,Species::Soil,2,2,false,false,false),
+            (Species::Predator,Species::Soil,2,1,false,true,false),
+            (Species::Predator,Species::Soil,2,2,true,true,false),
+            (Species::Predator,Species::Soil,-5,2,false,true,false),
+            (Species::Predator,Species::Wall,2,2,false,true,false),
+            (Species::Mite,Species::Soil,2,2,false,true,false),
+        ] {
+            let mut u=Universe::new(1,2);
+            u.cells[0]=cell(kind,1,u8::from(wet),0);
+            u.cells[1]=cell(bed,0,0,0);
+            u.temperatures[0]=temp;
+            let dormant_period=super::climate::DAY_TICKS/8/4;
+            u.generation=2;u.simulation_ticks=8*dormant_period*interval;
+            u.test_dry_cost_grace=on;
+            let before=totals(&u);
+            let random=u.simulation_random_state();
+            update(&mut u,0,0);
+            assert_eq!(u.test_dry_grace_payments,u32::from(extended));
+            if extended {
+                assert_eq!(u.cells[0].species,kind);
+                assert_eq!(u.cells[0].ra,1);
+                assert_eq!(u.simulation_random_state(),random);
+                u.generation=4;
+                u.simulation_ticks+=8*dormant_period;
+                update(&mut u,0,0);
+                assert_eq!(u.cells[0].species,Species::Organic,"unsheltered hunger is not turned off");
+            }
+            assert_eq!(totals(&u),before);
+        }
+    }
+
     #[test]
     fn natural_beds_protect_cold_animals_without_freezing_age_or_reserves() {
         for s in [Species::Mite,Species::Predator] {
