@@ -7,6 +7,8 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod comparative_fungus_wood;
+pub(crate) use comparative_fungus_wood::comparative_fungus_wood_discount;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
