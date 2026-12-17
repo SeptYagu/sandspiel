@@ -567,14 +567,14 @@ mod tests {
 
     #[test]
     fn naturally_critical_predator_uses_original_random_and_movement_path() {
-        let run=|grace| {
+        let run=|grace,seed| {
             let mut u=Universe::new(3,3);
             u.cells.fill(cell(Species::Wall,0,0,0));
             let i=u.get_index(1,1);let j=u.get_index(2,1);
             u.cells[i]=cell(Species::Predator,1,0,0);
             u.cells[i+1]=cell(Species::Soil,0,0,0);
             u.cells[j]=EMPTY_CELL;
-            u.seed_initial_simulation(131);
+            u.seed_initial_simulation(seed);
             u.temperatures.fill(12);
             // In an even dry-grace interval, but not on a payment.
             u.simulation_ticks=8*(2*MAINTENANCE_STRIDE+1);
@@ -583,12 +583,19 @@ mod tests {
             let before=u.simulation_random_state();
             update(&mut u,1,1);
             assert_eq!((u.test_dry_grace_payments,u.test_dry_rest_steps),(0,0));
-            assert_eq!(u.cells[j].species,Species::Predator);
             assert_ne!(u.simulation_random_state(),before,"normal movement still consumes its original RNG");
             let random=u.simulation_random_state();
-            (u.cells,random)
+            let moved=u.cells[j].species==Species::Predator;
+            (u.cells,random,moved)
         };
-        assert_eq!(run(true),run(false));
+        let mut observed_move=false;
+        for seed in 131..147 {
+            let baseline=run(false,seed);
+            let candidate=run(true,seed);
+            assert_eq!(baseline,candidate,"naturally low energy must keep exact behavior");
+            observed_move|=baseline.2;
+        }
+        assert!(observed_move,"control should exercise a successful normal move");
     }
 
     #[test]
