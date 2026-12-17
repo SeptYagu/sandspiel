@@ -1,0 +1,37 @@
+name: Separate root and shoot mild cold screening (no deploy)
+on:
+  push:
+    branches: [dot/wood-organ-modes-v253-2304]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        habitat: [upland, shore]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify actual founders, matched age control and resource ledger
+        env:
+          WOOD_SEASON: ${{ matrix.season }}
+          WOOD_BED: ${{ matrix.habitat }}
+        run: |
+          set -euo pipefail
+          for arm in off roots shoots both; do
+            export WOOD_INTERVENTION="$arm"
+            export WOOD_OUT="$RUNNER_TEMP/wood-dormancy-$arm.ndjson"
+            cargo test --release --manifest-path crate/Cargo.toml --lib audit_initial_woodland_establishment -- --ignored --nocapture
+            test "$(wc -l < "$WOOD_OUT")" -eq 10
+          done
+          cat "$RUNNER_TEMP/wood-dormancy-off.ndjson" "$RUNNER_TEMP/wood-dormancy-roots.ndjson" "$RUNNER_TEMP/wood-dormancy-shoots.ndjson" "$RUNNER_TEMP/wood-dormancy-both.ndjson" > "$RUNNER_TEMP/wood-dormancy.ndjson"
+          sha256sum "$RUNNER_TEMP/wood-dormancy.ndjson"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wood-dormancy-${{ matrix.season }}-${{ matrix.habitat }}-${{ github.sha }}
+          path: ${{ runner.temp }}/wood-dormancy.ndjson
+          if-no-files-found: error

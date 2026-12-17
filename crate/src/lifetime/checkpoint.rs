@@ -42,7 +42,7 @@ impl State {
         assert!(!u.habitat.roam_grass && !u.habitat.prey_brood && !u.habitat.closed);
         assert!(u.habitat.retain_water.is_none() && u.habitat.winter.is_none());
         assert!(!u.habitat.early_kill && !u.habitat.pause_pursuit && !u.habitat.measure_hunger);
-        assert!(!u.habitat.young_wood_dormancy && u.habitat.young_wood_saved==0);
+        assert_eq!((u.habitat.young_wood_dormancy,u.habitat.young_wood_saved,u.habitat.young_wood_saved_role),(0,0,[0;2]));
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);
         Self {

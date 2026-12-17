@@ -146,8 +146,8 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let dormant=t<2;
     let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
     #[cfg(test)]
-    let mild_young=u.habitat.young_wood_dormancy && generous &&
-        matches!(stage,Stage::Young) && (-4..2).contains(&t);
+    let mild_young=generous && matches!(stage,Stage::Young) && (-4..2).contains(&t) &&
+        (u.habitat.young_wood_dormancy & (if c.species==Species::TreeRoot {1}else{2}))!=0;
     #[cfg(not(test))]
     let mild_young=false;
     let cost=if mild_young {
@@ -160,6 +160,7 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     #[cfg(test)]
     if mild_young && ordinary_cost>cost {
         u.habitat.young_wood_saved+=1;
+        u.habitat.young_wood_saved_role[usize::from(c.species!=Species::TreeRoot)]+=1;
         u.habitat.young_wood_temperature[0]=u.habitat.young_wood_temperature[0].min(t);
         u.habitat.young_wood_temperature[1]=u.habitat.young_wood_temperature[1].max(t);
     }

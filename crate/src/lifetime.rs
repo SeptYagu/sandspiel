@@ -520,7 +520,8 @@ pub(super) struct Habitat {
     pub growth:bool,
     pub brood:bool,
     pub unpaced:bool,
-    pub young_wood_dormancy:bool,
+    pub young_wood_dormancy:u8,
+    pub young_wood_saved_role:[u32;2],
     pub young_wood_saved:u32,
     pub young_wood_temperature:[i16;2],
     pub early_kill:bool,
@@ -899,7 +900,8 @@ fn audit_initial_woodland_establishment() {
     ];
     let season:usize=std::env::var("WOOD_SEASON").unwrap().parse().unwrap();
     let bed=std::env::var("WOOD_BED").unwrap();
-    let treatment=std::env::var("WOOD_INTERVENTION").map_or(false,|v|v=="on");
+    let mode=std::env::var("WOOD_INTERVENTION").unwrap_or_else(|_|"off".into());
+    let treatment=match mode.as_str(){"off"=>0,"roots"=>1,"shoots"=>2,"both"=>3,_=>panic!("arm")};
     let sha=std::env::var("GITHUB_SHA").unwrap();
     assert_eq!(sha.len(),40);
     let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("WOOD_OUT").unwrap()).unwrap());
@@ -988,6 +990,7 @@ fn audit_initial_woodland_establishment() {
                         "censored":tree.finish.is_none(),"cause":tree.finish.map(|f|f.1),
                         "assignedLimit":lifecycle::assigned_limit_ticks(TreeStem,tree.birth),
                         "parts":tree.parts,"connectedAtEnd":tree.living()&&root_to_stem(&s.u,t,stem_id),
+                        "terminalOrgan":tree.endpoint.map(|(_,c,temp)|(c.species,c.ra,botany::water(c.rb),temp)),
                     })
                 });
                 rows.push(serde_json::json!({"seedId":id,"seedFinish":seed_record.finish,"wood":woody,
@@ -995,7 +998,8 @@ fn audit_initial_woodland_establishment() {
             }
             let v=serde_json::json!({"sha":sha,"season":season,"bed":bed,"seed":seed,"noExpiry":no_expiry,
                 "begin":start,"end":s.u.simulation_ticks,"minAverageTicks":threshold,"ledger":ledger,"rows":rows,
-                "treatment":treatment,"saved":s.u.habitat.young_wood_saved,"activeTemperature":s.u.habitat.young_wood_temperature,
+                "treatment":mode,"saved":s.u.habitat.young_wood_saved,"savedByOrgan":s.u.habitat.young_wood_saved_role,
+                "activeTemperature":s.u.habitat.young_wood_temperature,
                 "livingWoodCells":s.count(TreeStem)+s.count(TreeRoot)+s.count(Species::TreeLeaf)});
             writeln!(out,"{v}").unwrap();
         }
