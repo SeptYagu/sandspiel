@@ -753,9 +753,9 @@ fn predator_terminal_dry_grace_holdout() {
     let season=["spring","summer","autumn","winter"][shard];
     let start=shard as u32*10*DAY_TICKS;
     let mut improvements=0;
-    for seed in [47,73,191,389,421,439,461,491] {
+    for seed in [47,73,191,389,421,439,461,491,503,509,523,541] {
         for no_expiry in [false,true] {
-            let mixed=seed%3!=2;
+            let mixed=seed>=500 || seed%3!=2;
             let run=|enabled| {
                 let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
                 s.u.test_dry_cost_grace=enabled;
@@ -790,7 +790,7 @@ fn predator_terminal_dry_grace_holdout() {
             if br==0 && br_steps==0 {assert_eq!((&a,&af,at),(&b,&bf,bt),"non-respite path changed");}
             improvements+=u32::from(b[0][1]>a[0][1]);
             println!("HYDRATION_HOLDOUT {}",serde_json::json!({
-                "season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
+                "season":season,"seed":seed,"mixed":mixed,"independentSeed":seed>=500,"noExpiry":no_expiry,
                 "fields":["n","ticks","censored","offspring"],"kinds":["predator","mite","fungus","plant"],
                 "before":a,"after":b,"beforeFounders":af,"afterFounders":bf,
                 "gracePayments":br,"restSteps":br_steps,"beforeFauna":at,"afterFauna":bt

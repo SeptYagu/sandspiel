@@ -25,7 +25,7 @@ jobs:
           cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests
           cargo test --release --manifest-path crate/Cargo.toml --lib predator_terminal_dry_grace_holdout -- --ignored --nocapture | tee proof/full.log
           grep '^HYDRATION_HOLDOUT ' proof/full.log | cut -d' ' -f2- > proof/holdout.jsonl
-          test "$(wc -l < proof/holdout.jsonl)" -eq 16
+          test "$(wc -l < proof/holdout.jsonl)" -eq 24
           sha256sum proof/source.txt proof/holdout.jsonl > proof/sha256.txt
       - uses: actions/upload-artifact@v4
         with:
