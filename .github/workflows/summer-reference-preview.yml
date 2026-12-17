@@ -23,7 +23,7 @@ jobs:
               let start=10*DAY_TICKS;
               let seeds=SEEDS[1];
               let ref_end=[63_936,24_960,24_960,23_616,24_288];
-              for (case,seed) in seeds.into_iter().enumerate() {
+              for (case,seed) in seeds.iter().copied().enumerate() {
                   let mut baseline=seasonal_basin(seed,true,start);
                   let mut trace=seasonal_basin(seed,true,start);
                   trace.u.habitat.measure_hunger=true;
@@ -52,7 +52,10 @@ jobs:
                           let other=living.saturating_sub(usize::from(active));
                           competing_hunter|=other>0;
                           for &(tick,before,after) in &u.habitat.meals[prior_meals..] {
-                              if !competing_hunter && tr.records[founder].finish
+                              let other_at_meal=tr.records.iter().enumerate().any(|(id,r)|
+                                  id!=founder && r.species==super::Predator && r.birth<=tick &&
+                                  r.finish.map_or(true,|(end,_)|tick<=end));
+                              if !other_at_meal && tr.records[founder].finish
                                   .map_or(true,|(end,_)|tick<=end) {
                                   first.get_or_insert(tick);
                                   founder_meals.push((tick-start,before,after));
