@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
-import {windPipeline,sourceBox,copySources} from "../js/wind-pipeline.mjs";
+import {windPipeline,sourceBox,copySources,copyWindSpeciesBand} from "../js/wind-pipeline.mjs";
 import {makeFrameStepper,makePlaybackBatch} from "../js/simulation-speed.mjs";
+
+// Reused RGBA packets can contain arbitrary bytes outside the new upload.
+{
+  const w=17,h=11,n=w*h, source=Uint8Array.from({length:n},(_,i)=>(i*19+5)%251);
+  const target=new Uint8Array(n*4);
+  for(const box of [null,[0,0,w,h],[16,10,1,1],[3,2,4,5],[0,1,w,4]]) {
+    target.fill(255);
+    const expected=new Uint8Array(target);
+    if(box){
+      const [x,y,cols,rows]=box, start=y*w+x,end=start+(rows-1)*w+cols;
+      expected.set(source.subarray(start,end),start);
+      assert.equal(copyWindSpeciesBand(target,source,w,box),end-start);
+    }else assert.equal(copyWindSpeciesBand(target,source,w,box),0);
+    assert.deepEqual(target,expected);
+  }
+}
 
 // Advance the same inputs with replies arriving before or after the next
 // CPU tick. Check the bytes visible at the tick boundary, not just order.
