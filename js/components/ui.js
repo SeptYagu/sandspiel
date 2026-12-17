@@ -668,7 +668,7 @@ class Index extends React.Component {
         ? `#${currentSubmission.id}`
         : "";
     const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
-    const ecologyPanel = <EcologyMenu language={language} universe={universe} observationRevision={getObservationRevision} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={stepSimulation} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
+    const ecologyPanel = <EcologyMenu language={language} universe={universe} observationRevision={getObservationRevision} worldIdentity={worldStorage.current?.id || location.hash || "initial"} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={stepSimulation} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
         {this.state.ecologyDocked && createPortal(ecologyPanel, document.getElementById("ecology-dock"))}
