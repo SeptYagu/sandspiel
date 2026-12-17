@@ -5,9 +5,13 @@ use serde_json::json;
 
 const MATCHED_SEEDS: [u32; 6] = [257, 263, 269, 271, 277, 281];
 thread_local!{
+    static TREATMENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static DISCOUNTS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static TRACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static GATES: std::cell::RefCell<[u32;64]> = const { std::cell::RefCell::new([0;64]) };
 }
+pub(crate) fn comparative_fungus_litter_enabled()->bool{TREATMENT.with(|t|t.get())}
+pub(crate) fn comparative_fungus_litter_discount(){DISCOUNTS.with(|t|t.set(t.get()+1));}
 pub(crate) fn comparative_fungus_gate_tracing()->bool{TRACE.with(|t|t.get())}
 pub(crate) fn comparative_fungus_gate_record(active:bool,wet:bool,wood:bool,litter:bool,low:bool,odd:bool){
     let mask=usize::from(active)|(usize::from(wet)<<1)|(usize::from(wood)<<2)|
@@ -85,6 +89,8 @@ fn compare_wood_access_respite_v244() {
                 }
                 for (arm, s) in worlds.iter_mut().enumerate() {
                     TRACE.with(|t|t.set(arm<2));
+                    TREATMENT.with(|t|t.set(arm>=2));
+                    DISCOUNTS.with(|t|t.set(0));
                     GATES.with(|t|*t.borrow_mut()=[0;64]);
                     assert_eq!(s.u.simulation_ticks, start);
                     for _ in 0..DAYS * 4 {
@@ -114,7 +120,7 @@ fn compare_wood_access_respite_v244() {
                     }
                     let living=[Fungus,Mite,Predator].map(|sp|trial.records.iter().filter(|r|r.species==sp&&r.living()&&r.finish.is_none()).count());
                     println!("SENESCENT_FUNGUS_OTHER {}",json!({"arm":arm+2,"habitat":habitat,"season":season,"seed":seed,
-                        "discounted_pulses":0,"living":living,"founders":other}));
+                        "discounted_pulses":DISCOUNTS.with(|t|t.get()),"living":living,"founders":other}));
                     if arm<2 {
                         let counts=GATES.with(|t|t.borrow().to_vec());
                         println!("FUNGUS_GATE {}",json!({"arm":arm+2,"habitat":habitat,"season":season,

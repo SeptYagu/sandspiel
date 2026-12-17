@@ -8,7 +8,8 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 mod comparative_fungus_wood;
-pub(crate) use self::comparative_fungus_wood::{comparative_fungus_gate_tracing,comparative_fungus_gate_record};
+pub(crate) use self::comparative_fungus_wood::{comparative_fungus_gate_tracing,comparative_fungus_gate_record,
+    comparative_fungus_litter_enabled,comparative_fungus_litter_discount};
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}

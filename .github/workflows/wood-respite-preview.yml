@@ -1,4 +1,4 @@
-name: Trace normal v244 fungus reprieve blockers (no deploy)
+name: Compare v244 low-reserve fungus with ripe litter (no deploy)
 on:
   push:
     branches: [dot-fungus-wood-respite-0234]

@@ -415,6 +415,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 super::lifetime::comparative_fungus_gate_record(active,wt>=2,wood,litter,
                     (1..=12).contains(&c.ra),(phase+i)%2!=0);
             }
+            #[cfg(test)]
+            let maintenance=if generous && active && matches!(stage,Stage::Old) && (1..=12).contains(&c.ra)
+                && wt>=2 && (phase+i)%2!=0 && super::lifetime::comparative_fungus_litter_enabled()
+                && ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Organic
+                     && u.temperatures[j]>0 && nutrient(u.cells[j].ra)>0) {
+                super::lifetime::comparative_fungus_litter_discount();
+                maintenance-1
+            } else { maintenance };
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
