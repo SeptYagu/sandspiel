@@ -1,0 +1,17 @@
+substrate,season,kind,n,normalDays,observedDays,thresholdDays,normalDeathCauses,deathCauses,alive,normalProbeFailures,activeProbeFailures,activeProbes,verifiedAtHorizon,possibleLowerBoundPass
+stone,0,grass-seed,10,82.5,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+stone,0,tree-seed,10,202.5,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+stone,1,grass-seed,10,93.125,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+stone,1,tree-seed,10,193.125,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+stone,2,grass-seed,10,95.625,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+stone,2,tree-seed,10,215.625,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+stone,3,grass-seed,10,86.125,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+stone,3,tree-seed,10,206.125,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+sand,0,grass-seed,10,82.5,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+sand,0,tree-seed,10,202.5,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+sand,1,grass-seed,10,93.125,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+sand,1,tree-seed,10,193.125,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+sand,2,grass-seed,10,95.625,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+sand,2,tree-seed,10,215.625,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
+sand,3,grass-seed,10,86.125,107.925,107.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,230,10,True
+sand,3,tree-seed,10,206.125,239.925,239.925,{'Expired': 10},{'ObservedAlive': 10},10,0,0,500,10,True
