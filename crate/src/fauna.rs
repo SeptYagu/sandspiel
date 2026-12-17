@@ -216,6 +216,20 @@ fn drinkable(u:&Universe,i:usize)->bool {
     c.species==Species::Water||(c.species==Species::Soil&&c.rb>0&&u.temperatures[i]>0)
 }
 
+// A dry, hungry predator without a pursuit step may approach an
+// immediately reachable drink. Never walk through a fungus for water;
+// a player can still isolate an animal from both water and prey.
+fn adjacent_drink_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    ADJ.iter().cycle().skip(offset).take(8).find_map(|&(dx,dy)|{
+        let (a,b)=(x+dx,y+dy);
+        let j=index(u,a,b)?;
+        if u.cells[j].species!=Species::Empty || !safe(u,a,b) || !support(u,a,b) {return None;}
+        if ADJ.iter().filter_map(|&(sx,sy)|index(u,a+sx,b+sy)).any(|i|drinkable(u,i)) {
+            Some(j)
+        } else {None}
+    })
+}
+
 fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     let mut nearest=None;
     let mut best=5;
@@ -466,6 +480,21 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
     };
+    let seek_damp=c.species==Species::Predator && generous;
+    #[cfg(test)]
+    let seek_damp=seek_damp && u.test_predator_seek_damp_refuge;
+    // Existing real hunt steps have already returned. Never change the
+    // behavior of hydrated or well-fed animals, extreme temperatures,
+    // or the ordinary higher-energy water search.
+    if seek_damp && target.is_none() && water(a.rb)==0 && (1..=25).contains(&a.ra)
+        && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) {
+        if let Some(j)=adjacent_drink_step(u,x,y,offset) {
+            #[cfg(test)]
+            { u.test_predator_damp_steps+=1; }
+            move_to(u,i,j);
+            return;
+        }
+    }
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -508,6 +537,36 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn critically_dry_predator_can_approach_one_reachable_drink() {
+        let mut u=Universe::new(5,3);
+        u.cells.fill(cell(Species::Wall,0,0,0));
+        let i=u.get_index(1,1); let step=u.get_index(2,1); let j=u.get_index(3,2);
+        u.cells[i]=cell(Species::Predator,12,0,0);
+        u.cells[step]=EMPTY_CELL;
+        u.cells[j]=cell(Species::Soil,5,2,0);
+        u.temperatures.fill(12);
+        assert_eq!(adjacent_drink_step(&u,1,1,0),Some(step));
+        u.cells[j].rb=0;
+        assert_eq!(adjacent_drink_step(&u,1,1,0),None);
+        u.cells[j].rb=2;
+        u.cells[step]=cell(Species::Fungus,40,0,0);
+        assert_eq!(adjacent_drink_step(&u,1,1,0),None);
+        u.cells[step]=EMPTY_CELL;
+        u.temperatures[j]=0;
+        assert_eq!(adjacent_drink_step(&u,1,1,0),None);
+        u.temperatures[j]=12;
+        u.generation=2;u.simulation_ticks=8;
+        let before=totals(&u);
+        update(&mut u,1,1);
+        assert_eq!(u.test_predator_damp_steps,1);
+        assert_eq!(u.cells[step].species,Species::Predator);
+        u.generation=4;u.simulation_ticks=16;u.marks.clear();
+        update(&mut u,2,1);
+        assert_eq!(u.cells[j].rb,1,"the next ordinary action took one real drink");
+        assert_eq!(totals(&u),before);
+    }
+
     #[test]
     fn natural_beds_protect_cold_animals_without_freezing_age_or_reserves() {
         for s in [Species::Mite,Species::Predator] {

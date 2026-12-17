@@ -163,6 +163,10 @@ pub struct Universe {
     #[cfg(test)]
     test_animal_cost_stride: u32,
     #[cfg(test)]
+    test_predator_seek_damp_refuge: bool,
+    #[cfg(test)]
+    test_predator_damp_steps: u32,
+    #[cfg(test)]
     test_generous_ecology: bool,
     #[cfg(test)]
     test_partial_leaf_grazing: bool,
@@ -917,6 +921,10 @@ impl Universe {
             life_trial: None,
             #[cfg(test)]
             test_animal_cost_stride:0, // use the same maintenance interval as play
+            #[cfg(test)]
+            test_predator_seek_damp_refuge:true,
+            #[cfg(test)]
+            test_predator_damp_steps:0,
             #[cfg(test)]
             test_generous_ecology:true,
             #[cfg(test)]

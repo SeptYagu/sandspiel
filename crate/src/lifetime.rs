@@ -280,6 +280,10 @@ fn basin(seed: u32, no_expiry: bool) -> Scenario {
 }
 
 fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
+    seasonal_basin_layout(seed,no_expiry,start,false)
+}
+
+fn seasonal_basin_layout(seed:u32,no_expiry:bool,start:u32,fungi:bool)->Scenario {
     let mut s = Scenario::new(40,26);
     s.u.seed_initial_simulation(seed);
     s.soil(0,19,40,25,6,7);
@@ -293,6 +297,11 @@ fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
     }
     for x in [13,19,25,31] { s.set(x,17,Mite); }
     s.set(37,18,Predator);
+    if fungi {
+        for x in [4,12,20,28] {
+            s.set_with(x,17,Fungus,52,botany::pack(2,1));
+        }
+    }
     s.u.restore_simulation_ticks(start);
     Trial::start(&mut s.u,no_expiry);
     s
@@ -733,4 +742,60 @@ fn lifetime_basin_diagnostic() {
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
         }
     }
+}
+
+
+#[test]
+#[ignore]
+fn predator_damp_refuge_holdout() {
+    let shard:usize=std::env::var("HYDRATION_SHARD").unwrap().parse().unwrap();
+    assert!(shard<4);
+    let season=["spring","summer","autumn","winter"][shard];
+    let start=shard as u32*10*DAY_TICKS;
+    let mut improvements=0;
+    for seed in [47,73,191,389,421,439,461,491] {
+        for no_expiry in [false,true] {
+            let mixed=seed%3!=2;
+            let run=|enabled| {
+                let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+                s.u.test_predator_seek_damp_refuge=enabled;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                for day in 1..=15 {
+                    s.run(DAY_TICKS);
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    t.audit(&s.u);
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger,"resource drift {season} seed={seed} day={day}");
+                }
+                let t=s.u.life_trial.as_ref().unwrap();
+                let mut cohort:[[u64;4];4]=[[0;4];4];
+                let mut founder=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+                for a in &t.records {
+                    if a.arrival {continue;}
+                    let kind=match a.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                    if a.parent.is_some(){cohort[kind][3]+=1;continue;}
+                    let life=a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth;
+                    founder[kind].push((life,a.finish.is_none()));
+                    cohort[kind][0]+=1;
+                    cohort[kind][1]+=u64::from(life);
+                    cohort[kind][2]+=u64::from(a.finish.is_none());
+                }
+                assert_eq!(cohort[0][0],1);
+                assert_eq!(cohort[1][0],4);
+                assert_eq!(cohort[2][0],4*u64::from(mixed));
+                (cohort,founder,s.u.test_predator_damp_steps,s.u.test_fauna_tally)
+            };
+            let (a,af,ar,at)=run(false);
+            let (b,bf,br,bt)=run(true);
+            assert_eq!(ar,0);
+            if br==0 {assert_eq!((&a,&af,at),(&b,&bf,bt),"non-refuge path changed");}
+            improvements+=u32::from(b[0][1]>a[0][1]);
+            println!("HYDRATION_HOLDOUT {}",serde_json::json!({
+                "season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
+                "fields":["n","ticks","censored","offspring"],"kinds":["predator","mite","fungus","plant"],
+                "before":a,"after":b,"beforeFounders":af,"afterFounders":bf,
+                "actualDampSteps":br,"beforeFauna":at,"afterFauna":bt
+            }));
+        }
+    }
+    println!("HYDRATION_SHARD {} predator_improved_pairs={}",season,improvements);
 }
