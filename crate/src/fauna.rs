@@ -102,6 +102,23 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
 }
+// Native paired preview only: one unit of existing nutrient buys a small
+// emergency meal. Leave at least one unit in the litter; no free water,
+// distant sensing, extra RNG draw, or contribution to the full prey meal.
+#[cfg(test)]
+fn preview_litter_bite(u:&mut Universe,i:usize,j:usize)->bool {
+    let a=u.cells[i];
+    let b=u.cells[j];
+    if a.species!=Species::Predator || !(1..=12).contains(&a.ra)
+        || nutrient(a.rb)>=MAX_RESERVE || b.species!=Species::Organic
+        || nutrient(b.ra)<2 {return false;}
+    u.cells[i].ra=a.ra+10;
+    u.cells[i].rb=pack(water(a.rb),nutrient(a.rb)+1);
+    u.cells[j].ra=pack(water(b.ra),nutrient(b.ra)-1);
+    u.habitat.preview_litter_bites+=1;
+    true
+}
+
 // Reproduction is costly. Give each adult cohort one opportunity per
 // interval instead of rolling again on every eight-tick movement update.
 // Offset by the stored birth stamp, never position or render time. This
@@ -393,6 +410,18 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
             }
+        }
+    }
+    #[cfg(test)]
+    if u.habitat.preview_litter && t>=super::botany::TEMP_MIN
+        && c.species==Species::Predator && (1..=12).contains(&u.cells[i].ra)
+        && nutrient(u.cells[i].rb)<MAX_RESERVE {
+        // Prioritize living prey: do not scavenge when existing vision
+        // can see a mite. No changes to falling or route-search logic.
+        let donor=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy))
+            .find(|&j|u.cells[j].species==Species::Organic && nutrient(u.cells[j].ra)>=2);
+        if let Some(j)=donor {
+            if nearest(u,x,y,c.species,false).is_none() && preview_litter_bite(u,i,j) {return;}
         }
     }
     if water(u.cells[i].rb)<2 {
@@ -834,6 +863,25 @@ mod tests {
         assert_eq!(totals(&u),total);die(&mut u,2,Outcome::Exhausted);assert_eq!(u.cells[2].species,Species::Organic);
         assert_eq!(totals(&u),total);
     }
+    #[test]
+    fn preview_litter_bite_conserves_existing_minerals_and_water() {
+        let mut u=Universe::new(2,1);
+        u.cells[0]=cell(Species::Predator,12,pack(0,0),0);
+        u.cells[1]=cell(Species::Organic,pack(2,2),0,0);
+        let total=totals(&u);
+        assert!(preview_litter_bite(&mut u,0,1));
+        assert_eq!(u.cells[0].ra,22);
+        assert_eq!(u.cells[0].rb,pack(0,1));
+        assert_eq!(u.cells[1].ra,pack(2,1));
+        assert_eq!(total,totals(&u));
+        u.cells[0].ra=12;
+        assert!(!preview_litter_bite(&mut u,0,1),"cannot empty the donor");
+        u.cells[1].ra=pack(2,2);
+        u.cells[0].rb=pack(0,MAX_RESERVE);
+        assert!(!preview_litter_bite(&mut u,0,1),"a full reserve cannot accept the transfer");
+        assert_eq!(u.habitat.preview_litter_bites,1);
+    }
+
     #[test]
     fn full_reserves_leave_litter_and_reproduction_costs_resources(){
         let mut u=Universe::new(3,1);

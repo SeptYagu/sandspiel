@@ -1,0 +1,36 @@
+name: Emergency litter nutrition pilot (no deploy)
+on:
+  push:
+    branches: [dot/v247-litter-nutrition-1134]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        fungi: [0, 1]
+    env:
+      LITTER_SEASON: ${{ matrix.season }}
+      LITTER_FUNGI: ${{ matrix.fungi }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test resource transfer and matched founder trajectories
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests
+          cargo test --release --manifest-path crate/Cargo.toml --lib preview_litter_matched_open_basins -- --ignored --nocapture | tee proof/full.log
+          grep '^LITTER_PREVIEW ' proof/full.log | cut -d' ' -f2- > proof/worlds.jsonl
+          test "$(wc -l < proof/worlds.jsonl)" -eq 10
+          sha256sum proof/source.txt proof/worlds.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litter-nutrition-${{ github.sha }}-${{ matrix.season }}-${{ matrix.fungi }}
+          path: proof/
+          if-no-files-found: error
