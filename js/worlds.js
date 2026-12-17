@@ -244,6 +244,10 @@ async function recoveredPeer(meta) {
   }
 }
 
+function recoveryApplies(journal,meta) {
+  return journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer);
+}
+
 async function recover(meta) {
   const key = RECOVERY + meta.id;
   const raw = getLocal(key);
@@ -261,7 +265,7 @@ async function recover(meta) {
   }
   // A journal is valid only for the revision it captured or a subsequent save
   // by the same tab. Never overwrite a newer change from another tab.
-  if (journal.at > meta.updatedAt && (journal.revision === meta.revision || journal.writer === meta.writer)) {
+  if (recoveryApplies(journal,meta)) {
     meta = await updateSnapshot(meta, bytes, heat, meta.revision, journal.at, journal.writer, format, observation);
   }
   if (getLocal(key) === raw) removeLocal(key);
@@ -278,6 +282,19 @@ function snapshotForOpen(meta,snapshot) {
   const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
   const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
   return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather };
+}
+
+// Check an inactive world without promoting a checkpoint, touching the
+// current world, or consuming the other tab's recovery data. A recoverable
+// world still takes the usual prepareWorld path after explicit navigation.
+function canOpenInactive(meta,snapshot) {
+  try { snapshotForOpen(meta,snapshot); return true; }
+  catch { /* A newer applicable journal may supply the entire snapshot. */ }
+  if(!meta)return false;
+  const journal=parse(getLocal(RECOVERY + meta.id));
+  if(!journal || !recoveryApplies(journal,meta))return false;
+  try { decodeRecovery(journal,meta); return true; }
+  catch { return false; }
 }
 
 export async function prepareWorld(requestedSize) {
@@ -547,13 +564,19 @@ export const worlds = {
     }finally{busy=false;}
   },
   async open(worldId) {
-    return exclusive(async () => {
+    const rejected=await exclusive(async () => {
       if (worldId === current.id) return;
+      const {meta,snapshot}=await readWorld(worldId);
+      if (!meta) return tr("World not found.", "世界不存在。");
+      if (!canOpenInactive(meta,snapshot))return tr(
+        "This saved world could not be opened. The current world is still open.",
+        "无法打开这个世界，当前世界仍保持打开。");
       await save(true);
-      const meta = await read("worlds", worldId);
-      if (!meta) throw Error(tr("World not found.", "世界不存在。"));
       navigate(meta);
     });
+    // Report a target-specific problem in the dialog without marking the
+    // healthy active world's storage as failed.
+    if(rejected)throw Error(rejected);
   },
   async create(name, size, options = null) {
     return exclusive(async () => {
