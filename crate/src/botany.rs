@@ -412,7 +412,14 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             let active=suitable&&wt>0;
             let cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
-            } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
+            } else if active {
+                    // When resources are scarce, a hydrated low-reserve colony
+                    // conserves energy without creating food or becoming immortal.
+                    let resting=t>=TEMP_MIN&&c.ra<=32&&!matches!(stage,Stage::Old)&&
+                        fungus_habitat_blocker(u,&ns,wt)==6;
+                    if resting {u8::from((phase+i)%3==0)}
+                    else if !generous||(phase+i)%2==0 {1}else{0}
+                }
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);

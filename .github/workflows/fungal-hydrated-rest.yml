@@ -1,0 +1,42 @@
+name: Matched hydrated fungal rest GAME candidate (no deploy)
+on:
+  push:
+    branches: [dot/v250-hydrated-fungus-rest-1534]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        habitat: [mixed, forest]
+        arm: [baseline, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Sample matched worlds, age arms and resource ledger
+        env:
+          FUNGAL_SEASON: ${{ matrix.season }}
+          FUNGAL_HABITAT: ${{ matrix.habitat }}
+          FUNGAL_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "10b97abe9fdf1ba2c7967f37650426af05010e84"
+          if [ "$FUNGAL_ARM" = baseline ]; then
+            git show HEAD^:crate/src/botany.rs > crate/src/botany.rs
+          fi
+          git diff --name-only
+          export FUNGAL_OUT="$RUNNER_TEMP/fungal-founder.ndjson"
+          cargo test --release --manifest-path crate/Cargo.toml --lib fungal_founder_life_reference -- --ignored --nocapture
+          test "$(wc -l < "$FUNGAL_OUT")" -eq 40
+          sha256sum "$FUNGAL_OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-rest-${{ matrix.arm }}-${{ matrix.season }}-${{ matrix.habitat }}-${{ github.sha }}
+          path: ${{ runner.temp }}/fungal-founder.ndjson
+          if-no-files-found: error

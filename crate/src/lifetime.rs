@@ -886,3 +886,5 @@ fn predator_dormancy_target_enriched_worlds() {
         }
     }
 }
+#[path = "lifetime/fungal_founder.rs"]
+mod fungal_founder;
