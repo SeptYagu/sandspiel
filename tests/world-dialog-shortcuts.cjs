@@ -55,4 +55,45 @@ module.exports=async function checkWorldDialogShortcuts(browser,base,{baseline=f
    console.log("PASS",size,lang,"dialog input undo, background isolation, normal edit undo/redo, save/reload");
   }finally{await c.close();}
  }
+ if(!baseline){
+ // This subtest uses new isolated worlds; verify focus independently of
+ // history and storage behavior in the shortcut cases above.
+ for(const [size,lang] of [[300,"en"],[450,"zh"]]){
+  const context=await browser.newContext({viewport:lang==="en"?{width:1280,height:800}:{width:390,height:844}, serviceWorkers:"block"});
+  try{
+   await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+   await context.addInitScript(()=>{window.stopboot=true;});
+   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+   await page.goto(base+"?size="+size+"&lang="+lang);
+   await page.waitForFunction(size=>window.UI?.state?.worldStorage?.ready&&window.u?.width()===size,size);
+   const open=page.locator(".world-manager-button"),dialog=page.getByRole("dialog",{name:lang==="en"?"Worlds":"世界管理"});
+   const close=dialog.getByRole("button",{name:lang==="en"?"Close":"关闭",exact:true});
+   const before=await page.evaluate(()=>({tick:u.simulation_ticks(),rev:UI.state.worldStorage.current.revision,id:UI.state.worldStorage.current.id,undo:u.undo_depth()}));
+   await open.press("Enter");
+   await dialog.waitFor();
+   await page.waitForFunction(()=>document.activeElement.matches(".world-menu-heading button"));
+   await page.keyboard.press("Shift+Tab");
+   assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);
+   await page.keyboard.press("Tab");
+   assert.equal(await close.evaluate(e=>e===document.activeElement),true);
+   for(let i=0;i<24;i++){
+    await page.keyboard.press("Tab");
+    assert.equal(await dialog.evaluate(e=>e.contains(document.activeElement)),true);
+   }
+   const name=dialog.locator(".world-name");
+   await name.fill(lang==="en"?"Temporary":"临时改名");
+   await name.evaluate(el=>el.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,isComposing:true,cancelable:true})));
+   assert.equal(await dialog.isVisible(),true);
+   await page.keyboard.press("Escape");
+   await dialog.waitFor({state:"hidden"});
+   await page.waitForFunction(()=>document.activeElement.matches(".world-manager-button"));
+   assert.deepEqual(await page.evaluate(()=>({tick:u.simulation_ticks(),rev:UI.state.worldStorage.current.revision,id:UI.state.worldStorage.current.id,undo:u.undo_depth()})),before);
+   await open.press("Enter");await dialog.waitFor();
+   await close.click();await dialog.waitFor({state:"hidden"});
+   await page.waitForFunction(()=>document.activeElement.matches(".world-manager-button"));
+   assert.deepEqual(errors,[]);
+   console.log("PASS",size,lang,"world dialog autofocus, tab wrap, IME Escape, normal Escape, focus return, unchanged world");
+  }finally{await context.close();}
+ }
+ }
 };
