@@ -8,7 +8,33 @@ export default class WorldMenu extends React.Component {
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
+  dialog = null;
+  opener = null;
+  focusable = () => Array.from(this.dialog?.querySelectorAll(
+    'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,a[href],[tabindex]'
+  ) || []).filter(node => node.tabIndex >= 0 && !node.matches(":disabled") &&
+    !node.closest("[hidden],[inert]") && node.getClientRects().length);
+  onDialogKey = event => {
+    if (!this.dialog || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+        event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (!this.state.busy) this.props.close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const targets = this.focusable();
+    const focused = document.activeElement;
+    const index = targets.indexOf(focused);
+    if (index < 0 || (event.shiftKey ? index === 0 : index === targets.length - 1)) {
+      event.preventDefault();
+      (targets[event.shiftKey ? targets.length - 1 : 0] || this.dialog).focus({preventScroll:true});
+    }
+  };
   componentDidMount() {
+    this.opener = document.activeElement;
+    document.addEventListener("keydown",this.onDialogKey);
+    (this.focusable()[0] || this.dialog)?.focus({preventScroll:true});
     // The document keeps the queue alive after this view closes.
     cloudAvailable().then(ok => {
       if (!ok || this.cloudCancelled) return;
@@ -20,6 +46,17 @@ export default class WorldMenu extends React.Component {
     });
   }
   componentWillUnmount() {
+    document.removeEventListener("keydown",this.onDialogKey);
+    const opener = this.opener;
+    const focused = document.activeElement;
+    if (focused === document.body || this.dialog?.contains(focused)) {
+      requestAnimationFrame(()=>{
+        if (document.activeElement !== document.body || document.querySelector(".world-menu")) return;
+        const target = opener?.isConnected && opener !== document.body && !opener.matches?.(":disabled")
+          ? opener : document.querySelector(".world-manager-button");
+        if (target?.getClientRects().length) target.focus({preventScroll:true});
+      });
+    }
     this.cloudCancelled = true;
     if (this.cloudStop) { this.cloudStop(); this.cloudStop = null; }
   }
@@ -45,7 +82,7 @@ export default class WorldMenu extends React.Component {
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
-        <section className="menu world-menu" role="dialog" aria-modal="true" aria-label={t("Worlds", "世界管理")}>
+        <section className="menu world-menu" ref={node=>{this.dialog=node;}} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("Worlds", "世界管理")}>
           <header className="world-menu-heading"><strong>{t("Worlds", "世界管理")}</strong><button type="button" onClick={close} disabled={busy} aria-label={t("Close", "关闭")}>×</button></header>
           <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
           {current?.terrain && <p className="world-storage-note world-terrain-info">
