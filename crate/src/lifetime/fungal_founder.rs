@@ -35,7 +35,7 @@ fn fungal_founder_life_reference() {
             if arm!="stock" {
                 s.u.life_trial=None;
                 let targets=if arm=="adjacent" {[5,11,21,29]}else{[8,16,24,32]};
-                for (from,to) in [8,16,24,32].into_iter().zip(targets) {
+                for (&from,&to) in [8,16,24,32].iter().zip(targets.iter()) {
                     let a=s.idx(from,18);
                     let b=s.idx(to,17);
                     assert_eq!(s.u.cells[a].species,Species::Wood);
