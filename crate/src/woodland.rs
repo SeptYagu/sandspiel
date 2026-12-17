@@ -114,6 +114,17 @@ pub(super) fn transport_at(u:&mut Universe,positions:&[usize]) {
     u.rooted_plants=connected;
 }
 
+fn mild_winter_young_root(species:Species,stage:&Stage,t:i16,ticks:u32,birth:u16,generous:bool)->bool {
+    use super::climate::{season_at,Season};
+    if !generous || species!=Species::TreeRoot || !matches!(stage,Stage::Young) ||
+        !(-4..2).contains(&t) || season_at(ticks)!=Season::Winter {return false;}
+    // Recover the cohort's phase on the current calendar, including across
+    // the birth stamp wrap. A fall-born sapling keeps its original upkeep.
+    let birth_phase=(ticks/lifecycle::TICKS_PER_PHASE)
+        .saturating_sub(u32::from(lifecycle::age(ticks,birth)));
+    season_at(birth_phase*lifecycle::TICKS_PER_PHASE)==Season::Winter
+}
+
 pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
@@ -144,9 +155,14 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     // Below the stem growth threshold, stop investing in new roots,
     // shoots or fruit. Seedlings still have the normal upkeep burden.
     let dormant=t<2;
-    let cost=if dormant && !matches!(stage,Stage::Young) {
+    let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
+    let cost=if mild_winter_young_root(c.species,&stage,t,u.simulation_ticks,u.birth[i],generous) {
+        // Preserve the finite root reserve in mild winter dormancy.
+        // Charge only on an existing maintenance tick, one payment in twelve.
+        ordinary_cost*u8::from(phase%(24*12)==0)
+    } else if dormant && !matches!(stage,Stage::Young) {
         lifecycle::dormant_cost(&stage,phase)
-    } else {u8::from(phase%(if generous{24}else{16})==0)};
+    } else {ordinary_cost};
     let mut e=c.ra.min(100).saturating_sub(cost);
     if e==0{dead(u,i,Outcome::Exhausted);return;}
     if dormant {u.cells[i].ra=e;return;}
@@ -223,6 +239,28 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn mild_winter_relief_preserves_other_organs_seasons_and_cold_limits() {
+        let day=super::super::climate::DAY_TICKS;
+        let born=lifecycle::stamp(30*day);
+        for t in -6..=3 {
+            assert_eq!(mild_winter_young_root(Species::TreeRoot,&Stage::Young,t,30*day,born,true),(-4..2).contains(&t));
+        }
+        for species in [Species::TreeSeed,Species::TreeStem,Species::TreeLeaf] {
+            assert!(!mild_winter_young_root(species,&Stage::Young,0,30*day,born,true));
+        }
+        for when in [0,10,20,40] {
+            assert!(!mild_winter_young_root(Species::TreeRoot,&Stage::Young,0,when*day,lifecycle::stamp(when*day),true));
+        }
+        assert!(!mild_winter_young_root(Species::TreeRoot,&Stage::Old,0,30*day,born,true));
+        assert!(!mild_winter_young_root(Species::TreeRoot,&Stage::Young,0,30*day,born,false));
+        let autumn=lifecycle::stamp(29*day);
+        assert!(!mild_winter_young_root(Species::TreeRoot,&Stage::Young,0,30*day,autumn,true));
+        let before=(u16::MAX as u32-1)*lifecycle::TICKS_PER_PHASE;
+        let after=before+2*lifecycle::TICKS_PER_PHASE;
+        assert!(mild_winter_young_root(Species::TreeRoot,&Stage::Young,0,after,lifecycle::stamp(before),true));
+    }
+
     fn world() -> Universe {
         let mut u=Universe::new(22,22);
         for x in 0..22 {
