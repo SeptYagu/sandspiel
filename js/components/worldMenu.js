@@ -28,7 +28,8 @@ export default class WorldMenu extends React.Component {
     const index = targets.indexOf(focused);
     if (index < 0 || (event.shiftKey ? index === 0 : index === targets.length - 1)) {
       event.preventDefault();
-      (targets[event.shiftKey ? targets.length - 1 : 0] || this.dialog).focus({preventScroll:true});
+      // A wrapped target can sit outside the scrollable dialog viewport.
+      (targets[event.shiftKey ? targets.length - 1 : 0] || this.dialog).focus();
     }
   };
   componentDidMount() {
