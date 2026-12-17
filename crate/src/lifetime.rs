@@ -520,6 +520,9 @@ pub(super) struct Habitat {
     pub growth:bool,
     pub brood:bool,
     pub unpaced:bool,
+    pub young_wood_dormancy:bool,
+    pub young_wood_saved:u32,
+    pub young_wood_temperature:[i16;2],
     pub early_kill:bool,
     pub pause_pursuit:bool,
     pub measure_hunger:bool,
@@ -896,6 +899,7 @@ fn audit_initial_woodland_establishment() {
     ];
     let season:usize=std::env::var("WOOD_SEASON").unwrap().parse().unwrap();
     let bed=std::env::var("WOOD_BED").unwrap();
+    let treatment=std::env::var("WOOD_INTERVENTION").map_or(false,|v|v=="on");
     let sha=std::env::var("GITHUB_SHA").unwrap();
     assert_eq!(sha.len(),40);
     let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("WOOD_OUT").unwrap()).unwrap());
@@ -942,6 +946,8 @@ fn audit_initial_woodland_establishment() {
             s.u.restore_simulation_ticks(start);
             Trial::start(&mut s.u,no_expiry);
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            s.u.habitat.young_wood_dormancy=treatment;
+            s.u.habitat.young_wood_temperature=[i16::MAX,i16::MIN];
             let sig=(s.u.cells.clone(),s.u.temperatures.clone(),s.u.birth.clone(),
                 s.u.simulation_random_state(),s.u.weather_checkpoint(),ledger.clone());
             if no_expiry {assert!(matched.as_ref()==Some(&sig));}else{matched=Some(sig);}
@@ -988,7 +994,9 @@ fn audit_initial_woodland_establishment() {
                     "sampleCounts":checks[k]}));
             }
             let v=serde_json::json!({"sha":sha,"season":season,"bed":bed,"seed":seed,"noExpiry":no_expiry,
-                "begin":start,"end":s.u.simulation_ticks,"minAverageTicks":threshold,"ledger":ledger,"rows":rows});
+                "begin":start,"end":s.u.simulation_ticks,"minAverageTicks":threshold,"ledger":ledger,"rows":rows,
+                "treatment":treatment,"saved":s.u.habitat.young_wood_saved,"activeTemperature":s.u.habitat.young_wood_temperature,
+                "livingWoodCells":s.count(TreeStem)+s.count(TreeRoot)+s.count(Species::TreeLeaf)});
             writeln!(out,"{v}").unwrap();
         }
     }

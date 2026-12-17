@@ -144,9 +144,25 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     // Below the stem growth threshold, stop investing in new roots,
     // shoots or fruit. Seedlings still have the normal upkeep burden.
     let dormant=t<2;
-    let cost=if dormant && !matches!(stage,Stage::Young) {
+    let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
+    #[cfg(test)]
+    let mild_young=u.habitat.young_wood_dormancy && generous &&
+        matches!(stage,Stage::Young) && (-4..2).contains(&t);
+    #[cfg(not(test))]
+    let mild_young=false;
+    let cost=if mild_young {
+        // Keep one of every twelve existing young maintenance payments.
+        // Do not introduce a new payment on a previously free tick.
+        ordinary_cost*u8::from(phase%(24*12)==0)
+    } else if dormant && !matches!(stage,Stage::Young) {
         lifecycle::dormant_cost(&stage,phase)
-    } else {u8::from(phase%(if generous{24}else{16})==0)};
+    } else {ordinary_cost};
+    #[cfg(test)]
+    if mild_young && ordinary_cost>cost {
+        u.habitat.young_wood_saved+=1;
+        u.habitat.young_wood_temperature[0]=u.habitat.young_wood_temperature[0].min(t);
+        u.habitat.young_wood_temperature[1]=u.habitat.young_wood_temperature[1].max(t);
+    }
     let mut e=c.ra.min(100).saturating_sub(cost);
     if e==0{dead(u,i,Outcome::Exhausted);return;}
     if dormant {u.cells[i].ra=e;return;}
