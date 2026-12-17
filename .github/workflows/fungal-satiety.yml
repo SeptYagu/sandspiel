@@ -1,0 +1,33 @@
+name: Matched fictional fungus litter satiety screen (no deploy)
+on:
+  push:
+    branches: [dot/fungal-litter-satiety-v253-2219]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        habitat: [mixed, forest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify actual founders, matched age control and resource ledger
+        env:
+          FUNGAL_SEASON: ${{ matrix.season }}
+          FUNGAL_HABITAT: ${{ matrix.habitat }}
+        run: |
+          set -euo pipefail
+          export FUNGAL_OUT="$RUNNER_TEMP/fungal-satiety.ndjson"
+          cargo test --release --manifest-path crate/Cargo.toml --lib compare_fungal_litter_satiety -- --ignored --nocapture
+          test "$(wc -l < "$FUNGAL_OUT")" -eq 10
+          sha256sum "$FUNGAL_OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-satiety-${{ matrix.season }}-${{ matrix.habitat }}-${{ github.sha }}
+          path: ${{ runner.temp }}/fungal-satiety.ndjson
+          if-no-files-found: error

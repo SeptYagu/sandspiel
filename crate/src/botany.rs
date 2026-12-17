@@ -470,8 +470,16 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
-                        u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
-                        e=(e+8).min(100);
+                        #[cfg(test)]
+                        let spare=generous && u.habitat.fungal_litter_satiety && e==100;
+                        #[cfg(not(test))]
+                        let spare=false;
+                        if !spare {
+                            u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+                            e=(e+8).min(100);
+                        }
+                        #[cfg(test)]
+                        if spare {u.habitat.fungal_litter_saved+=1;}
                     }
                 }
                 // Hyphae can also extend onto nearby open ground. Only

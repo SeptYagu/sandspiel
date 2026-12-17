@@ -532,6 +532,8 @@ pub(super) struct Habitat {
     pub prey_brood:bool,
     pub hunger_steps:[u32;5],
     pub deferred_broods:u32,
+    pub fungal_litter_satiety:bool,
+    pub fungal_litter_saved:u32,
     pub roam_steps:u32,
     pub meals:Vec<(u32,u8,u8)>,
     pub last_routes:Vec<(u32,bool,bool)>,
@@ -885,4 +887,73 @@ fn predator_dormancy_target_enriched_worlds() {
             }));
         }
     }
+}
+#[test]
+#[ignore]
+fn compare_fungal_litter_satiety() {
+    use crate::scenarios::forest_floor;
+    use std::io::Write;
+    let season:usize=std::env::var("FUNGAL_SEASON").unwrap().parse().unwrap();
+    let habitat=std::env::var("FUNGAL_HABITAT").unwrap();
+    let sha=std::env::var("GITHUB_SHA").unwrap();
+    assert_eq!(sha.len(),40);
+    let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("FUNGAL_OUT").unwrap()).unwrap());
+    let start=season as u32*10*DAY_TICKS;
+    const SEEDS:[[u32;5];4]=[
+        [1151,1153,1163,1171,1181],[1187,1193,1201,1213,1217],
+        [1223,1229,1231,1237,1249],[1259,1277,1279,1283,1289],
+    ];
+    for seed in SEEDS[season] {
+        for no_expiry in [false,true] {
+            let run=|conserve| {
+                let mut s=match habitat.as_str(){
+                    "mixed"=>seasonal_basin_layout(seed,no_expiry,start,true),
+                    "forest"=>{
+                        let mut bed=forest_floor(2,8);
+                        bed.u.seed_initial_simulation(seed);
+                        bed.u.restore_simulation_ticks(start);
+                        Trial::start(&mut bed.u,no_expiry);
+                        bed
+                    }
+                    _=>panic!("unsupported habitat"),
+                };
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                let signature=(s.u.cells.clone(),s.u.birth.clone(),s.u.temperatures.clone(),
+                    s.u.simulation_random_state(),s.u.weather_checkpoint(),ledger.clone());
+                assert_eq!(s.u.life_trial.as_ref().unwrap().surviving_founders(Fungus),4);
+                s.u.habitat.fungal_litter_satiety=conserve;
+                let mut daily=Vec::new();
+                for day in 1..=8 {
+                    for _ in 0..DAY_TICKS/1200 {
+                        s.run(1200);
+                        s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    }
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    let live_offspring=t.records.iter().filter(|a|a.species==Fungus&&a.parent.is_some()&&a.living()).count();
+                    daily.push((day,t.surviving_founders(Fungus),live_offspring,s.count(Species::Organic)));
+                }
+                let t=s.u.life_trial.as_ref().unwrap();
+                let cohort=t.records.iter().enumerate().filter(|(_,a)|!a.arrival && a.parent.is_none())
+                    .map(|(id,a)| (id,a.species,a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth,a.finish.is_none(),a.finish.map(|v|v.1))).collect::<Vec<_>>();
+                assert_eq!(cohort.iter().filter(|a|a.1==Fungus).count(),4);
+                assert!(!no_expiry||cohort.iter().all(|a|a.4!=Some(Outcome::Expired)));
+                let offspring=[Fungus,Mite,Predator,Plant,Seed].map(|species|
+                    t.records.iter().filter(|a|a.species==species && a.parent.is_some()).count());
+                let end=(s.u.cells.clone(),s.u.birth.clone(),s.u.temperatures.clone(),s.u.simulation_random_state(),s.u.weather_checkpoint(),s.u.ecology_stats());
+                (signature,cohort,offspring,daily,s.u.habitat.fungal_litter_saved,end)
+            };
+            let (a,aa,ab,ad,ac,ae)=run(false);
+            let (b,ba,bb,bd,bc,be)=run(true);
+            assert_eq!(ac,0);
+            assert!(a==b,"starting states must be paired");
+            if bc==0 {assert!((&aa,&ab,&ad,&ae)==(&ba,&bb,&bd,&be),"no-effect arm diverged");}
+            assert_eq!(aa.iter().map(|a|(a.0,a.1)).collect::<Vec<_>>(),ba.iter().map(|a|(a.0,a.1)).collect::<Vec<_>>());
+            let row=serde_json::json!({"sha":sha,"season":season,"habitat":habitat,"seed":seed,"noExpiry":no_expiry,
+                "before":aa,"after":ba,"beforeOffspring":ab,"afterOffspring":bb,"beforeDaily":ad,"afterDaily":bd,
+                "savedDigestActions":bc,"waterMineral":a.5});
+            writeln!(out,"{row}").unwrap();
+        }
+    }
+    out.flush().unwrap();
 }
