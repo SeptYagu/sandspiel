@@ -15,7 +15,12 @@ export async function showRecovery(lost) {
     parent.appendChild(el);
     return el;
   };
-  add("h2",lost?t("Graphics interrupted","图形连接中断"):t("Cannot start the sandbox","沙盒无法启动"));
+  const heading=add("h2",lost?t("Graphics interrupted","图形连接中断"):t("Cannot start the sandbox","沙盒无法启动"));
+  heading.id="graphics-recovery-title";
+  heading.tabIndex=-1;
+  panel.setAttribute("aria-labelledby",heading.id);
+  document.documentElement.lang=zh?"zh-CN":"en";
+  heading.focus();
   add("p",t("Check WebGL and hardware acceleration, then reload. You can download saved worlds here.","请检查浏览器的 WebGL 和硬件加速设置后重新加载。可在这里下载已保存的世界。"));
   const retry=add("button",t("Reload","重新加载"));
   retry.disabled=true;
