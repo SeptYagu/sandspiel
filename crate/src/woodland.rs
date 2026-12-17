@@ -147,7 +147,9 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
     #[cfg(test)]
     let mild_young=generous && matches!(stage,Stage::Young) && (-4..2).contains(&t) &&
-        (u.habitat.young_wood_dormancy & (if c.species==Species::TreeRoot {1}else{2}))!=0;
+        (u.habitat.young_wood_dormancy & (if c.species==Species::TreeRoot {1}else{2}))!=0 &&
+        (u.habitat.young_wood_dormancy & 4==0 ||
+            super::climate::season_at(u.simulation_ticks)==super::climate::Season::Winter);
     #[cfg(not(test))]
     let mild_young=false;
     let cost=if mild_young {

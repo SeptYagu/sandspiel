@@ -1,0 +1,42 @@
+name: Independent 24-day winter-only root release screening (no deploy)
+on:
+  push:
+    branches: [dot/wood-root-winter-v253-2310]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        habitat: [upland, shore]
+        include:
+          - season: 2
+            habitat: rocky
+          - season: 3
+            habitat: rocky
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify actual founders, matched age control and resource ledger
+        env:
+          WOOD_SEASON: ${{ matrix.season }}
+          WOOD_BED: ${{ matrix.habitat }}
+        run: |
+          set -euo pipefail
+          for arm in off winter; do
+            export WOOD_INTERVENTION="$arm"
+            export WOOD_OUT="$RUNNER_TEMP/wood-dormancy-$arm.ndjson"
+            cargo test --release --manifest-path crate/Cargo.toml --lib audit_initial_woodland_establishment -- --ignored --nocapture
+            test "$(wc -l < "$WOOD_OUT")" -eq 14
+          done
+          cat "$RUNNER_TEMP/wood-dormancy-off.ndjson" "$RUNNER_TEMP/wood-dormancy-winter.ndjson" > "$RUNNER_TEMP/wood-dormancy.ndjson"
+          sha256sum "$RUNNER_TEMP/wood-dormancy.ndjson"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wood-dormancy-${{ matrix.season }}-${{ matrix.habitat }}-${{ github.sha }}
+          path: ${{ runner.temp }}/wood-dormancy.ndjson
+          if-no-files-found: error
