@@ -4,7 +4,7 @@ import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -61,6 +61,26 @@ export default class WorldMenu extends React.Component {
     this.cloudCancelled = true;
     if (this.cloudStop) { this.cloudStop(); this.cloudStop = null; }
   }
+  seedLabel = null;
+  copySeed = async (seed,worldId) => {
+    const label = this.seedLabel;
+    try {
+      await navigator.clipboard.writeText(seed);
+      if (this.seedLabel === label && label?.isConnected && this.props.storage.current?.id === worldId) {
+        this.setState({seedCopy:"copied"});
+      }
+    } catch {
+      if (this.seedLabel !== label || !label?.isConnected || this.props.storage.current?.id !== worldId) return;
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      this.setState({seedCopy:selection ? "selected" : "unavailable"});
+    }
+  };
   backupInput = null;
   async downloadBackup() {
     const result=await worlds.exportBackup();
@@ -76,7 +96,8 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed } = this.state;    const current = storage.current;
+    const { name, size, busy, error, environment, seed, seedCopy } = this.state;
+    const current = storage.current;
     const alternatives = !storage.ready && storage.failedWorldId
       ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
     const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
@@ -87,7 +108,13 @@ export default class WorldMenu extends React.Component {
           <header className="world-menu-heading"><strong>{t("Worlds", "世界管理")}</strong><button type="button" onClick={close} disabled={busy} aria-label={t("Close", "关闭")}>×</button></header>
           <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
           {current?.terrain && <p className="world-storage-note world-terrain-info">
-            {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code>{current.terrain.seed}</code>
+            {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code ref={node=>{this.seedLabel=node;}}>{current.terrain.seed}</code>{" "}
+            <button className="world-seed-copy" type="button" disabled={busy} onClick={()=>this.copySeed(current.terrain.seed,current.id)}>{t("Copy seed","复制种子")}</button>
+            <span className="world-seed-status" role="status">{{
+              copied:t("Seed copied.","已复制地图种子。"),
+              selected:t("Seed selected. Copy it manually.","已选中地图种子，请手动复制。"),
+              unavailable:t("Copy is unavailable. Select the seed to copy it.","无法自动复制，请选中地图种子后手动复制。"),
+            }[seedCopy] || ""}</span>
           </p>}
           {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
           {alternatives.length>0 && <>

@@ -790,6 +790,7 @@ button.element-button.selected {
 .world-terrain-options summary { cursor: pointer; }
 .world-terrain-options label { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
 .world-terrain-info { overflow-wrap: anywhere; }
+.world-seed-status:not(:empty) { display: block; }
 
 .ecology-speed-row { display:flex; align-items:center; justify-content:space-between; gap:5px; font-size:11px; margin-block:3px; }
 #graphics-recovery {
