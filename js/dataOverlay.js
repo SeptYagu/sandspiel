@@ -92,24 +92,27 @@ export function createDataOverlay(u,sand){
   canvas.id="data-overlay";canvas.setAttribute("aria-hidden","true");
   canvas.style.display="none";sand.parentElement.appendChild(canvas);
   const w=u.width(),h=u.height(),scale=2;
-  canvas.width=w*scale;canvas.height=h*scale;
-  const ctx=canvas.getContext("2d");
-  const scratch=document.createElement("canvas");scratch.width=w;scratch.height=h;
-  const sc=scratch.getContext("2d"),pixels=sc.createImageData(w,h);
-  const field=new Float32Array(w*h);
-  const points=new Float64Array(8);
+  let resources=null;
+  function allocate() {
+    canvas.width=w*scale;canvas.height=h*scale;
+    const ctx=canvas.getContext("2d");
+    const scratch=document.createElement("canvas");scratch.width=w;scratch.height=h;
+    const sc=scratch.getContext("2d"),pixels=sc.createImageData(w,h);
+    return {ctx,scratch,sc,pixels,field:new Float32Array(w*h),points:new Float64Array(8)};
+  }
   // Resize the displayed layer without re-scanning the simulation grid.
   const fit = () => {
     const rect = (sand.closest?.("#world-view") || sand).getBoundingClientRect();
     canvas.style.width = rect.width + "px";
     canvas.style.height = rect.height + "px";
   };
-  if (typeof ResizeObserver !== "undefined") {
-    const observer = new ResizeObserver(fit);
-    observer.observe(sand);
-  } else {
-    window.addEventListener("resize", fit);
-    window.addEventListener("deviceorientation", fit);
+  function watchResize() {
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(fit);
+      observer.observe(sand);
+    } else {
+      window.addEventListener("resize",fit);
+    }
   }
 
   let active="",last=-Infinity,previousSummary="",lastRevision=-1;
@@ -117,6 +120,10 @@ export function createDataOverlay(u,sand){
     const m=metricById(id);
     if(!m){if(active){canvas.style.display="none";canvas.dataset.metric="";active="";previousSummary="";}return;}
     if(active!==id||(revision!==lastRevision && now-last>=250)){
+      // Keep the normal sandbox path free of 2D analysis backing stores.
+      // Allocate once on the first real selection, then reuse across metrics.
+      if(!resources){resources=allocate();watchResize();}
+      const {ctx,scratch,sc,pixels,field,points}=resources;
       if(active!==id){
         previousSummary="";
         fit();
