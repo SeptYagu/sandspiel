@@ -886,3 +886,5 @@ fn predator_dormancy_target_enriched_worlds() {
         }
     }
 }
+#[path = "lifetime/seed_bank.rs"]
+mod seed_bank;

@@ -1,0 +1,33 @@
+name: Seasonal GAME seed-bank audit (no deploy)
+on:
+  push:
+    branches: [dot/v250-seed-bank-audit-1449]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        substrate: [stone, sand]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Record exact starting cohorts and destructive germination probes on copies
+        env:
+          SEED_BANK_SEASON: ${{ matrix.season }}
+          SEED_BANK_SUBSTRATE: ${{ matrix.substrate }}
+        run: |
+          set -euo pipefail
+          export SEED_BANK_OUT="$RUNNER_TEMP/seed-bank.ndjson"
+          cargo test --release --manifest-path crate/Cargo.toml --lib seasonal_dormant_seed_bank -- --ignored --nocapture
+          test "$(wc -l < "$SEED_BANK_OUT")" -eq 40
+          sha256sum "$SEED_BANK_OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed-bank-${{ matrix.season }}-${{ matrix.substrate }}-${{ github.sha }}
+          path: ${{ runner.temp }}/seed-bank.ndjson
+          if-no-files-found: error
