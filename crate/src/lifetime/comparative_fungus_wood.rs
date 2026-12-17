@@ -5,14 +5,14 @@ use serde_json::json;
 
 const MATCHED_SEEDS: [u32; 6] = [257, 263, 269, 271, 277, 281];
 thread_local!{
-    static DISCOUNT: std::cell::Cell<(bool,u32)> = const { std::cell::Cell::new((false,0)) };
+    static TRACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static GATES: std::cell::RefCell<[u32;64]> = const { std::cell::RefCell::new([0;64]) };
 }
-pub(crate) fn comparative_fungus_wood_discount()->bool{
-    DISCOUNT.with(|v|{
-        let (enabled,hits)=v.get();
-        if enabled {v.set((true,hits+1));}
-        enabled
-    })
+pub(crate) fn comparative_fungus_gate_tracing()->bool{TRACE.with(|t|t.get())}
+pub(crate) fn comparative_fungus_gate_record(active:bool,wet:bool,wood:bool,litter:bool,low:bool,odd:bool){
+    let mask=usize::from(active)|(usize::from(wet)<<1)|(usize::from(wood)<<2)|
+      (usize::from(litter)<<3)|(usize::from(low)<<4)|(usize::from(odd)<<5);
+    GATES.with(|t|t.borrow_mut()[mask]+=1);
 }
 const DAYS: u32 = 18;
 const SUBSTEP: u32 = DAY_TICKS / 4;
@@ -84,7 +84,8 @@ fn compare_wood_access_respite_v244() {
                     assert_eq!(world.u.ecology_stats()[25..=26],ledger);
                 }
                 for (arm, s) in worlds.iter_mut().enumerate() {
-                    DISCOUNT.with(|v| v.set((arm>=2,0)));
+                    TRACE.with(|t|t.set(arm<2));
+                    GATES.with(|t|*t.borrow_mut()=[0;64]);
                     assert_eq!(s.u.simulation_ticks, start);
                     for _ in 0..DAYS * 4 {
                         s.run(SUBSTEP);
@@ -113,7 +114,12 @@ fn compare_wood_access_respite_v244() {
                     }
                     let living=[Fungus,Mite,Predator].map(|sp|trial.records.iter().filter(|r|r.species==sp&&r.living()&&r.finish.is_none()).count());
                     println!("SENESCENT_FUNGUS_OTHER {}",json!({"arm":arm+2,"habitat":habitat,"season":season,"seed":seed,
-                        "discounted_pulses":DISCOUNT.with(|v| v.get().1),"living":living,"founders":other}));
+                        "discounted_pulses":0,"living":living,"founders":other}));
+                    if arm<2 {
+                        let counts=GATES.with(|t|t.borrow().to_vec());
+                        println!("FUNGUS_GATE {}",json!({"arm":arm+2,"habitat":habitat,"season":season,
+                          "seed":seed,"hist":counts}));
+                    }
                     let species_broods=[Fungus,Mite,Predator,Plant,Seed,TreeStem].map(|sp|
                         trial.records.iter().filter(|r|r.species==sp&&r.parent.is_some()).count());
                     println!("FUNGUS_WEB {}",json!({"arm":arm+2,"habitat":habitat,"season":season,"seed":seed,

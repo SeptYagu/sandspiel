@@ -1,4 +1,4 @@
-name: Compare v244 old-fungus wood access reprieve (no deploy)
+name: Trace normal v244 fungus reprieve blockers (no deploy)
 on:
   push:
     branches: [dot-fungus-wood-respite-0234]
@@ -51,6 +51,8 @@ jobs:
           cat inputs/*/founders.log > founders.log
           python3 tests/wood-respite-summary.py founders.log | tee summary.jsonl
           test "$(grep -c '^FUNGUS_WEB ' founders.log)" -eq 192
+          test "$(grep -c '^FUNGUS_GATE ' founders.log)" -eq 96
+          python3 tests/fungus-gate-summary.py founders.log | tee gate-summary.jsonl
           printf '%s\n' "$GITHUB_SHA" > source.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -58,6 +60,7 @@ jobs:
           path: |
             founders.log
             summary.jsonl
+            gate-summary.jsonl
             source.txt
           if-no-files-found: error
           retention-days: 14

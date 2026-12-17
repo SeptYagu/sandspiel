@@ -408,10 +408,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             #[cfg(test)]
-            let maintenance=if generous && active && matches!(stage,Stage::Old) && (1..=12).contains(&c.ra)
-                && wt>=2 && (phase+i)%2!=0
-                && ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Wood)
-                && super::lifetime::comparative_fungus_wood_discount() { maintenance-1 } else { maintenance };
+            if generous && matches!(stage,Stage::Old) && super::lifetime::comparative_fungus_gate_tracing() {
+                let wood=ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Wood);
+                let litter=ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Organic
+                    && u.temperatures[j]>0 && nutrient(u.cells[j].ra)>0);
+                super::lifetime::comparative_fungus_gate_record(active,wt>=2,wood,litter,
+                    (1..=12).contains(&c.ra),(phase+i)%2!=0);
+            }
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
                 // Slow transpiration: mycelium loses moisture to the air, so a
