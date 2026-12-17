@@ -417,7 +417,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             }
             #[cfg(test)]
             let maintenance=if generous && active && matches!(stage,Stage::Old) && (1..=12).contains(&c.ra)
-                && wt>=2 && (phase+i)%2!=0 && super::lifetime::comparative_fungus_litter_enabled()
+                && (TEMP_MIN..=TEMP_MIN+2).contains(&t) && wt>=2 && (phase+i)%2!=0
+                && super::lifetime::comparative_fungus_litter_enabled()
                 && ns.iter().flatten().copied().any(|j|u.cells[j].species==Species::Organic
                      && u.temperatures[j]>0 && nutrient(u.cells[j].ra)>0) {
                 super::lifetime::comparative_fungus_litter_discount();
