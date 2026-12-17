@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+mod dry_grace_preview;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -516,6 +517,8 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub preview_warm_dry:bool,
+    pub preview_warm_payments:u32,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,

@@ -246,6 +246,18 @@ fn maintenance(t:i16,hydrated:bool,old:bool,payment:u32)->u8 {
     (base+(p+1)*tenth/10-p*tenth/10) as u8
 }
 
+// Preview only: alternate warm/dry payments for a critically weak predator.
+// The hydrated base and old-age cost are always paid. Existing hunt,
+// drinking, movement, natural expiry and hazard paths remain unchanged.
+#[cfg(test)]
+fn preview_warm_dry_payment(
+    c:Cell,t:i16,resting:bool,generous:bool,cost:u8,payment:u32
+)->bool {
+    generous && c.species==Species::Predator && !resting && cost>=3 && payment%2==0
+        && water(c.rb)==0 && (1..=12).contains(&c.ra)
+        && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)
+}
+
 // Test-only paired habitat interventions. Neither observer draws RNG.
 #[cfg(test)]
 fn enough_prey(u:&Universe,x:i32,y:i32)->bool {
@@ -329,6 +341,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             #[cfg(test)]
             {u.test_dry_grace_payments+=1;}
         }
+    }
+    #[cfg(test)]
+    if u.habitat.preview_warm_dry
+        && preview_warm_dry_payment(c,t,resting,generous,cost,phase/stride)
+        && nearest(u,x,y,c.species,false).is_none() {
+        cost-=1;
+        u.habitat.preview_warm_payments+=1;
     }
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
@@ -525,6 +544,24 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn preview_warm_dry_maintains_baseline_and_excludes_unrelated_conditions() {
+        let dry=cell(Species::Predator,12,0,0);
+        let check=|a,t,rest,g,c,p|preview_warm_dry_payment(a,t,rest,g,c,p);
+        assert!(check(dry,20,false,true,3,2));
+        assert!(check(dry,20,false,true,4,2));
+        assert!(!check(dry,20,false,true,3,3));
+        assert!(!check(dry,20,false,true,2,2));
+        assert!(!check(dry,20,false,true,0,2));
+        assert!(!check(dry,20,true,true,3,2));
+        assert!(!check(dry,20,false,false,3,2));
+        assert!(!check(dry,0,false,true,3,2));
+        assert!(!check(dry,50,false,true,3,2));
+        assert!(!check(cell(Species::Predator,13,0,0),20,false,true,3,2));
+        assert!(!check(cell(Species::Predator,12,pack(1,0),0),20,false,true,3,2));
+        assert!(!check(cell(Species::Mite,12,0,0),20,false,true,3,2));
+    }
+
     #[test]
     fn mild_dry_dormancy_saves_alternate_payment_without_rng_or_free_resources() {
         for (kind,bed,temp,interval,wet,on,extended) in [

@@ -1,0 +1,38 @@
+name: Warm dry predator conservation pilot (no deploy)
+on:
+  push:
+    branches: [dot/v247-warm-dry-grace-1204]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        fungi: [0, 1]
+    env:
+      GRACE_SEASON: ${{ matrix.season }}
+      GRACE_FUNGI: ${{ matrix.fungi }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check minimum maintenance, resources, founders and reproduction
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests
+          cargo test --release --manifest-path crate/Cargo.toml --lib preview_dry_grace_matched_open_basins -- --ignored --nocapture | tee proof/full.log
+          grep '^DRY_GRACE_PREVIEW ' proof/full.log | cut -d' ' -f2- > proof/worlds.jsonl
+          wanted=10
+          if [[ "$GRACE_SEASON" =~ ^[13]$ ]]; then wanted=24; fi
+          test "$(wc -l < proof/worlds.jsonl)" -eq "$wanted"
+          sha256sum proof/source.txt proof/worlds.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warm-dry-grace-${{ github.sha }}-${{ matrix.season }}-${{ matrix.fungi }}
+          path: proof/
+          if-no-files-found: error
