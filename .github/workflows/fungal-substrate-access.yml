@@ -1,0 +1,35 @@
+name: Game fungal substrate access and founder trace (no deploy)
+on:
+  push:
+    branches: [dot/v250-fungal-substrate-access-1549]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        habitat: [mixed, forest]
+        seeds: [original, independent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe original and independent game-world cohorts
+        env:
+          FUNGAL_SEASON: ${{ matrix.season }}
+          FUNGAL_HABITAT: ${{ matrix.habitat }}
+          FUNGAL_SEED_SET: ${{ matrix.seeds }}
+        run: |
+          set -euo pipefail
+          export FUNGAL_OUT="$RUNNER_TEMP/fungal-founder.ndjson"
+          cargo test --release --manifest-path crate/Cargo.toml --lib fungal_founder_life_reference -- --ignored --nocapture
+          test "$(wc -l < "$FUNGAL_OUT")" -eq 40
+          sha256sum "$FUNGAL_OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-access-${{ matrix.seeds }}-${{ matrix.season }}-${{ matrix.habitat }}-${{ github.sha }}
+          path: ${{ runner.temp }}/fungal-founder.ndjson
+          if-no-files-found: error
