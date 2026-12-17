@@ -24,6 +24,7 @@ import { compileShaders, windProjection, smokeCurl, pressureInputs } from "./flu
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
+import { pairedPressure } from "./paired-pressure";
 import { allowDefaultPackedClamp } from "./packed-clamp-policy.mjs";
 import { sourceBox } from "./wind-pipeline.mjs";
 import { pressureDomain } from "./pressure-domain.mjs";
@@ -450,7 +451,7 @@ function startFluid({ grids, context, asynchronous, mode }) {
   // for compatibility and same-device comparisons.
   // Keep the default scoped to the measured adapter/backend. A missing
   // diagnostic extension or any unknown renderer keeps the old shader.
-  let usePackedClamp=mode==="worker-packed-clamp";
+  let usePackedClamp=mode==="worker-packed-clamp"||mode==="worker-paired-clamp";
   if(mode===null && local && grids.onRows && ext.formatR.internalFormat===gl.R16F){
     try{
       const info=gl.getExtension("WEBGL_debug_renderer_info");
@@ -460,7 +461,10 @@ function startFluid({ grids, context, asynchronous, mode }) {
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
-      mode==="worker-triangle",usePackedClamp);
+      mode==="worker-triangle",usePackedClamp,mode==="worker-packed-interior");
+  // Alternative whole-field solver; the clip fallback stays separately measurable.
+  const paired=packed&&(mode==="worker-paired-pressure"||mode==="worker-paired-clamp")
+    ? pairedPressure(gl,GLProgram,blit,texWidth,texHeight) : null;
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";
@@ -707,7 +711,9 @@ function startFluid({ grids, context, asynchronous, mode }) {
     pressure.swap();
 
     // The unpacked result replaces exactly the same plane as 25 swaps.
-    if (packed && (!clip || mode!=="worker-full")) {
+    if(paired && !clip){
+      paired(pressure,divergence,config.PRESSURE_ITERATIONS);
+    } else if (packed && (!clip || mode!=="worker-full")) {
       packed(pressure,divergence,config.PRESSURE_ITERATIONS,clip);
     } else {
       const program=clip ? local.pressure : fullPressureProgram;

@@ -1,0 +1,74 @@
+name: Restore prior pressure variants (no deploy)
+on:
+  push:
+    branches: [dot/pressure-rescue-0028]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install WASM packaging tool
+        if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build and validate exact preview
+        run: |
+          set -euo pipefail
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          node tests/wind-pipeline.mjs
+          node tests/pressure-domain.mjs
+          pnpm run build
+          test -s dist/index.html
+          grep -Fq "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
+          find dist -type f -name '*.map' -delete
+      - name: Exact worker pressure, projection and state comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/pressure-http.txt" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          mkdir -p evidence
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS' | tee evidence/wind-pressure-rescue.txt
+          const { chromium } = require('playwright');
+          (async()=>{
+            const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              const url='http://127.0.0.1:8080/';
+              const p=await b.newPage();
+              await p.goto(url);
+              await p.waitForFunction(sha=>document.querySelector('#ui')?.dataset.buildCommit===sha,process.env.GITHUB_SHA);
+              await p.close();
+              await require('./tests/wind-parity.cjs')(b,url,{rescueOnly:true});
+            }finally{await b.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^WIND_PRESSURE_RESCUE ' evidence/wind-pressure-rescue.txt)" -eq 15
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pressure-rescue-preview-${{ github.sha }}
+          path: |
+            dist/
+            evidence/
+          if-no-files-found: error
+          retention-days: 7

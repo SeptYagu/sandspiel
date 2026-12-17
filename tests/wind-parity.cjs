@@ -145,7 +145,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,clamped:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,clamped:0,interior:0,twoWide:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
@@ -229,6 +229,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             staggered:!!this.getUniformLocation(program,"uBlock"),
+            twoWide:!!this.getUniformLocation(program,"uOddPressure"),
+            interior:!!program&&this.getAttachedShaders(program).some(s=>this.getShaderSource(s).includes("packedPressureInteriorPreview")),
             pressure:!!this.getUniformLocation(program,"uDivergence"),
             packedClamp:!!program&&this.getAttachedShaders(program).some(s=>this.getShaderSource(s).includes("packedClampLo"))
           });
@@ -276,7 +278,14 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             probe.draws++;
             if(active.staggered)probe.staggered++;
             if(active.packedClamp)probe.clamped++;
-            probe.tiled=probe.width*2===this.drawingBufferWidth ||
+            if(active.interior)probe.interior++;
+            probe.lastTwoWide=active.twoWide;
+            if(active.twoWide){
+              if(probe.clipped || probe.width!==Math.ceil(this.drawingBufferWidth/4))
+                throw Error("Paired pressure unexpectedly clipped or wrong layout");
+              probe.twoWide++;
+            }
+            probe.tiled=active.twoWide || probe.width*2===this.drawingBufferWidth ||
               (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
             if(probe.tiled)probe.packed++;
             if(probe.tiled && probe.clipped)probe.clips++;
@@ -432,13 +441,22 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         // Read outside the timed interval. Scalar pressure is in R, packed
         // tiles are (bottom-left, bottom-right, top-left, top-right).
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,probe.pressure);
-        const w=probe.tiled?n/2:n;
-        const raw=new Float32Array(w*w*4);
-        gl.readPixels(0,0,w,w,gl.RGBA,gl.FLOAT,raw);
+        const w=probe.lastTwoWide?Math.ceil(n/4):probe.tiled?n/2:n;
+        const h=probe.tiled?n/2:n;
+        const raw=new Float32Array(w*h*4);
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,raw);
+        let odd;
+        if(probe.lastTwoWide){
+          odd=new Float32Array(raw.length);
+          gl.readBuffer(gl.COLOR_ATTACHMENT1);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,odd);
+          gl.readBuffer(gl.COLOR_ATTACHMENT0);
+        }
         const field=new Float32Array(n*n);
         for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-          const i=probe.tiled ? 4*((y>>1)*w+(x>>1))+2*(y&1)+(x&1) : 4*(y*n+x);
-          field[y*n+x]=raw[i];
+          const column=probe.lastTwoWide?x>>2:x>>1;
+          const i=probe.tiled ? 4*((y>>1)*w+column)+2*(y&1)+(x&1) : 4*(y*n+x);
+          field[y*n+x]=odd&&(x&2)?odd[i]:raw[i];
         }
         if(probe.tiled){
           // The scratch tiles outside a local solve can hold any value.
@@ -508,7 +526,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
-          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,clamped:probe.clamped,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
+          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,clamped:probe.clamped,interior:probe.interior,twoWide:probe.twoWide,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.retries,missRead?2:0);
@@ -549,7 +567,10 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.displayWrites=density.displayWrites;
       result.packedSteps=density.packed/25;
       result.clampedDraws=density.clamped;
-      assert.equal(density.clamped,threaded==="worker-packed-clamp"?density.packed:0,
+      result.interiorDraws=density.interior;
+      assert.equal(density.interior,threaded==="worker-packed-interior"?density.packed:0,
+        "interior path was not selected for all packed solves");
+      assert.equal(density.clamped,threaded==="worker-packed-clamp"?density.packed:threaded==="worker-paired-clamp"?density.clips:0,
         "requested packed clamping shader was not used");
       assert(Number.isInteger(result.packedSteps));
       const split=threaded==="worker-split";
@@ -560,6 +581,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.packDraws=density.packs;
       result.packedClips=density.clips/25;
       assert(Number.isInteger(result.packedClips));
+      result.twoWide=density.twoWide/25;
+      const pickPaired=threaded==="worker-paired-pressure"||threaded==="worker-paired-clamp";
+      assert.equal(density.twoWide,pickPaired?25*(result.steps-result.packedClips):0, "wrong whole-field 4x2 draw count");
       result.staggered=density.staggered;
       assert.equal(density.staggered,threaded!=="worker-staggered"?0:
         24*(result.packedSteps-result.packedClips),"unexpected staggered iteration count");
@@ -679,6 +703,24 @@ function checkSmoke(size,scene,rgba,compact){
 }
 
 module.exports=async (browser,url,options={})=>{
+  if(options.rescueOnly){
+    const scenes=[[300,"corner"],[300,"broad"],[450,"center"],[450,"broad"],[450,"brush"]];
+    for(const [size,scene] of scenes){
+      const base=await trial(browser,url,size,false,scene,false,"worker");
+      for(const mode of ["worker-packed-interior","worker-paired-pressure","worker-paired-clamp"]){
+        const next=await trial(browser,url,size,false,scene,false,mode);
+        assert.deepEqual(next.state,base.state,"restored pressure path changed wind or world "+mode);
+        for(const field of ["pressure","velocity","image","burnHash","readPixels","packedClips","steps"])
+          assert.equal(next[field],base[field],"restored pressure path differed on "+field+" "+mode);
+        if(mode==="worker-packed-interior")assert(next.interiorDraws>0);
+        else if(scene==="broad")assert.equal(next.twoWide,next.steps);
+        else if(scene!=="brush")assert(next.twoWide<next.steps&&next.twoWide>0);
+        console.log("WIND_PRESSURE_RESCUE",JSON.stringify({size,scene,mode,steps:next.steps,interior:next.interiorDraws,
+          paired:next.twoWide,clamped:next.clampedDraws,clip:next.packedClips,pressure:next.pressure,velocity:next.velocity}));
+      }
+    }
+    return;
+  }
   const {allowDefaultPackedClamp}=await import('../js/packed-clamp-policy.mjs');
   assert(allowDefaultPackedClamp("ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"));
   for(const r of [null,"WebKit WebGL","ANGLE (Google, Vulkan SwiftShader, SwiftShader Device)","ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti, Direct3D11)","ANGLE (Intel, Intel(R) UHD Graphics 630, Metal)","ANGLE (Intel, Intel(R) UHD Graphics 730, Direct3D11)"])

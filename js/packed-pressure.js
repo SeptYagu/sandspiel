@@ -2,7 +2,7 @@
 // (0,1), (1,1). Jacobi still rounds each cell to half after every pass.
 // Local inputs have 25 cells of padding for 25 one-cell Jacobi steps.
 // Rounding out to a whole tile therefore only adds zero-valued outputs.
-export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false,clamped=false) {
+export function packedPressure(gl,Program,allocate,blit,width,height,combine=true,stagger=false,triangle=false,clamped=false,interior=false) {
   if(width%2 || height%2)return null;
   const shaders=[],programs=[],targets=[];
   const w=width/2,h=height/2;
@@ -105,6 +105,20 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
         vec2 r=mix(texelFetch(uPressure,ivec2(packedClampHi.x,c.y),0).xz,q.yw,bvec2(c.x==last.x));
         vec2 b=mix(texelFetch(uPressure,ivec2(c.x,packedClampLo.y),0).zw,q.xy,bvec2(c.y==0));
         vec2 t=mix(texelFetch(uPressure,ivec2(c.x,packedClampHi.y),0).xy,q.zw,bvec2(c.y==last.y));
+        ` : interior ? `
+        // packedPressureInteriorPreview: retain exact edge sampling.
+        vec2 l,r,b,t;
+        if(all(greaterThan(c,ivec2(0))) && all(lessThan(c,last))){
+          l=texelFetch(uPressure,c-ivec2(1,0),0).yw;
+          r=texelFetch(uPressure,c+ivec2(1,0),0).xz;
+          b=texelFetch(uPressure,c-ivec2(0,1),0).zw;
+          t=texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        }else{
+        l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
+        r=c.x==last.x ? q.yw : texelFetch(uPressure,c+ivec2(1,0),0).xz;
+        b=c.y==0 ? q.xy : texelFetch(uPressure,c-ivec2(0,1),0).zw;
+        t=c.y==last.y ? q.zw : texelFetch(uPressure,c+ivec2(0,1),0).xy;
+        }
         ` : `
         // Clamp to the nearest cell, not the opposite side of the same tile.
         vec2 l=c.x==0 ? q.xz : texelFetch(uPressure,c-ivec2(1,0),0).yw;
@@ -269,6 +283,10 @@ export function packedPressure(gl,Program,allocate,blit,width,height,combine=tru
       gl.deleteTexture(texture);
     }
     for(const p of programs)gl.deleteProgram(p.program);
+    if(interior){
+      console.warn("Using original packed pressure in the interior",error);
+      return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,triangle,clamped,false);
+    }
     if(clamped){
       console.warn("Using original packed pressure at edges",error);
       return packedPressure(gl,Program,allocate,blit,width,height,combine,stagger,triangle,false);
