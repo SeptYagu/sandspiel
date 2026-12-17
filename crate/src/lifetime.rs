@@ -901,7 +901,7 @@ fn audit_initial_woodland_establishment() {
     let season:usize=std::env::var("WOOD_SEASON").unwrap().parse().unwrap();
     let bed=std::env::var("WOOD_BED").unwrap();
     let mode=std::env::var("WOOD_INTERVENTION").unwrap_or_else(|_|"off".into());
-    let treatment=match mode.as_str(){"off"=>0,"roots"=>1,"shoots"=>2,"both"=>3,"winter"=>5,_=>panic!("arm")};
+    let treatment=match mode.as_str(){"off"=>0,"roots"=>1,"shoots"=>2,"both"=>3,"winter"=>5,"winter-founder"=>13,_=>panic!("arm")};
     let sha=std::env::var("GITHUB_SHA").unwrap();
     assert_eq!(sha.len(),40);
     let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("WOOD_OUT").unwrap()).unwrap());

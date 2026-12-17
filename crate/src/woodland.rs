@@ -149,7 +149,11 @@ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
     let mild_young=generous && matches!(stage,Stage::Young) && (-4..2).contains(&t) &&
         (u.habitat.young_wood_dormancy & (if c.species==Species::TreeRoot {1}else{2}))!=0 &&
         (u.habitat.young_wood_dormancy & 4==0 ||
-            super::climate::season_at(u.simulation_ticks)==super::climate::Season::Winter);
+            super::climate::season_at(u.simulation_ticks)==super::climate::Season::Winter) &&
+        (u.habitat.young_wood_dormancy & 8==0 ||
+            super::climate::season_at((u.simulation_ticks/lifecycle::TICKS_PER_PHASE)
+                .saturating_sub(u32::from(lifecycle::age(u.simulation_ticks,u.birth[i])))
+                *lifecycle::TICKS_PER_PHASE)==super::climate::Season::Winter);
     #[cfg(not(test))]
     let mild_young=false;
     let cost=if mild_young {
