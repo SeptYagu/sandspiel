@@ -126,4 +126,5 @@ module.exports=async function checkWorldDialogShortcuts(browser,base,{baseline=f
   }
  }
 
+ if(!baseline) await require("./world-seed-copy.cjs")(browser,base);
 };
