@@ -6,16 +6,19 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../js/dataOverlay.js"), "utf8")
   .replace(/^import .*;$/gm, "")
   .replace(/^export /gm, "");
-let redraws = 0;
+let redraws = 0, contexts = 0, canvases = 0, pixelImages = 0;
 let resize;
 let width = 450;
 const context = {
-  createImageData: (w, h) => ({ data: new Uint8ClampedArray(w*h*4) }),
+  createImageData: (w, h) => { pixelImages++; return { data: new Uint8ClampedArray(w*h*4) }; },
   putImageData: () => redraws++,
   setTransform() {}, clearRect() {}, drawImage() {}, stroke() {},
   strokeText() {}, fillText() {},
 };
-const makeCanvas = () => ({ style: {}, dataset: {}, setAttribute() {}, getContext: () => context });
+const makeCanvas = () => {
+  canvases++;
+  return { style: {}, dataset: {}, setAttribute() {}, getContext: () => { contexts++; return context; } };
+};
 let overlay;
 const sand = {
   parentElement: { appendChild: node => { overlay = node; } },
@@ -37,7 +40,13 @@ const reports = [];
 const frame = (id, ms, revision) => draw(id, ms, revision, r => reports.push(r));
 frame("", 0, 0);
 assert.equal(redraws, 0);
+assert.deepEqual([canvases, contexts, pixelImages], [1, 0, 0], "the hidden node must not allocate either backing store");
+assert.equal(resize, undefined, "normal sandbox must not subscribe to the inactive layer's resize");
+frame("unknown", 5, 0);
+assert.deepEqual([canvases, contexts, pixelImages], [1, 0, 0]);
 frame("temperature", 10, 0);
+assert.deepEqual([canvases, contexts, pixelImages], [2, 2, 1], "first real layer allocates its complete rendering path");
+assert.equal(typeof resize, "function");
 for (let ms = 11; ms <= 2010; ms++) frame("temperature", ms, 0);
 assert.equal(redraws, 1, "unchanged state must never re-scan");
 assert.equal(reports[0].max, 20);
@@ -63,6 +72,7 @@ frame("temperature", 2264, 2);
 assert.equal(overlay.style.display, "block");
 assert.equal(reports.at(-1).max, 90);
 assert.equal(redraws, 5);
+assert.deepEqual([canvases, contexts, pixelImages], [2, 2, 1], "layer switches and reopen must reuse backing stores");
 console.log("Pass: revision-driven contour, throttle, resize, layer switching");
 
 // Shared scratch may contain any coordinates from the preceding square.
