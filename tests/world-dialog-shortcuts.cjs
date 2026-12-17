@@ -96,4 +96,34 @@ module.exports=async function checkWorldDialogShortcuts(browser,base,{baseline=f
   }finally{await context.close();}
  }
  }
+ if(!baseline){
+  for(const lang of ["en","zh"]){
+   const context=await browser.newContext({viewport:{width:640,height:270},serviceWorkers:"block"});
+   try{
+    await context.route("**/*",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+    await context.addInitScript(()=>{window.stopboot=true;});
+    const page=await context.newPage();
+    await page.goto(base+"?size=300&lang="+lang);
+    await page.waitForFunction(()=>window.UI?.state?.worldStorage?.ready);
+    await page.locator(".world-manager-button").press("Enter");
+    const inView=()=>page.evaluate(()=>{
+     const d=document.querySelector(".world-menu"),f=document.activeElement;
+     const clip=d.getBoundingClientRect(),rect=f.getBoundingClientRect();
+     return d.contains(f)&&rect.top>=Math.max(0,clip.top)&&rect.bottom<=Math.min(innerHeight,clip.bottom);
+    });
+    const close=page.locator(".world-menu-heading button"),last=page.locator(".world-backup-import");
+    await page.waitForFunction(()=>document.activeElement.matches(".world-menu-heading button"));
+    assert.ok(await page.locator(".world-menu").evaluate(d=>d.scrollHeight>d.clientHeight));
+    assert.ok(await inView(),"close starts visible");
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(await last.evaluate(n=>n===document.activeElement));
+    assert.ok(await inView(),"backward wrap must show the bottom control");
+    await page.keyboard.press("Tab");
+    assert.ok(await close.evaluate(n=>n===document.activeElement));
+    assert.ok(await inView(),"forward wrap must show the close control");
+    console.log("PASS",lang,"short world dialog scrolls both wrapped focus targets into view");
+   }finally{await context.close();}
+  }
+ }
+
 };
