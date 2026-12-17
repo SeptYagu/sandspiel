@@ -1,0 +1,52 @@
+name: Fungal spot-report substrate preview (no deploy)
+on:
+  push:
+    branches: [dot/fungus-observation-substrate-0721]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install WASM packaging tool
+        if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build and validate exact preview
+        run: |
+          set -euo pipefail
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          mkdir -p evidence
+          cargo test --manifest-path crate/Cargo.toml --lib warm_fungus_distinguishes_water_from_usable_litter -- --nocapture | tee evidence/warm-spot.txt
+          grep -F 'warm_fungus_distinguishes_water_from_usable_litter ... ok' evidence/warm-spot.txt
+          cargo test --manifest-path crate/Cargo.toml --lib botany::tests -- --nocapture | tee evidence/botany.txt
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          pnpm run build
+          test -s dist/index.html
+          grep -Fq "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
+          find dist -type f -name '*.map' -delete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungus-observation-preview-${{ github.sha }}
+          path: |
+            dist/
+            evidence/
+          if-no-files-found: error
+          retention-days: 7
