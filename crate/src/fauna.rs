@@ -307,12 +307,27 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
     let resting=bed && rest;
-    let cost=if resting {
+    let mut cost=if resting {
         lifecycle::dormant_cost(&stage,phase)
     } else if phase%stride==0 {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
+    // On a temperate natural bed, a dry predator may delay a fatal
+    // surcharge at an alternate payment, but must spend that interval
+    // still unless water is within reach. The next payment is full.
+    let short_dry_tolerance=c.species==Species::Predator && generous;
+    #[cfg(test)]
+    let short_dry_tolerance=short_dry_tolerance && u.test_dry_cost_grace;
+    let in_dry_respite=short_dry_tolerance && c.ra<=4 && !resting && phase/stride%2==0
+        && water(c.rb)==0
+        && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)
+        && winter_bed(species(u,x,y+1));
+    if in_dry_respite && cost>0 && c.ra==cost {
+        cost-=1;
+        #[cfg(test)]
+        {u.test_dry_grace_payments+=1;}
+    }
     #[cfg(test)]
     let consumer=usize::from(c.species==Species::Predator);
     #[cfg(test)]
@@ -342,6 +357,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // No hunting, drinking, brood or venting until the bed is lost or
     // the animal warms up. Expiry, hazards and exhaustion still apply.
     if resting {return;}
+    if in_dry_respite && u.cells[i].ra==1
+        && !ADJ.iter().filter_map(|&(dx,dy)|index(u,x+dx,y+dy)).any(|j|drinkable(u,j)) {
+        // Let rest help this animal without advancing the shared event
+        // stream or adding extra hunting during the grace interval.
+        return;
+    }
     // skip() accepts usize, but sampling usize consumes a different
     // random stream on a native 64-bit runner than in wasm32.
     let offset=u.rng.gen_range(0u32..8) as usize;
@@ -508,6 +529,38 @@ mod tests {
             Species::Organic=>(w+water(c.ra)as usize,n+nutrient(c.ra)as usize),_=>(w,n)
         })
     }
+    #[test]
+    fn terminal_dry_grace_rests_until_next_full_payment() {
+        for (kind,bed,temp,interval,watered,on,extended) in [
+            (Species::Predator,Species::Soil,12,2,false,true,true),
+            (Species::Predator,Species::Soil,12,2,false,false,false),
+            (Species::Predator,Species::Soil,12,1,false,true,false),
+            (Species::Predator,Species::Wall,12,2,false,true,false),
+            (Species::Predator,Species::Soil,43,2,false,true,false),
+            (Species::Predator,Species::Soil,12,2,true,true,false),
+            (Species::Mite,Species::Soil,12,2,false,true,false),
+        ] {
+            let mut u=Universe::new(1,2);
+            u.cells[0]=cell(kind,3,u8::from(watered),0);
+            u.cells[1]=cell(bed,0,0,0);
+            u.temperatures[0]=temp;
+            u.generation=2;u.simulation_ticks=8*MAINTENANCE_STRIDE*interval;
+            u.test_dry_cost_grace=on;
+            let before=totals(&u);
+            update(&mut u,0,0);
+            assert_eq!(u.test_dry_grace_payments,u32::from(extended));
+            assert_eq!(u.cells[0].species==kind,extended||watered);
+            assert_eq!(totals(&u),before);
+            if extended {
+                assert_eq!(u.cells[0].ra,1);
+                u.generation=4;u.simulation_ticks+=8*MAINTENANCE_STRIDE;u.marks.clear();
+                update(&mut u,0,0);
+                assert_eq!(u.cells[0].species,Species::Organic);
+                assert_eq!(totals(&u),before);
+            }
+        }
+    }
+
     #[test]
     fn natural_beds_protect_cold_animals_without_freezing_age_or_reserves() {
         for s in [Species::Mite,Species::Predator] {
