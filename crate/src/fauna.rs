@@ -69,6 +69,9 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     {
         let metric=if a.species==Species::Predator {1}else{0};
         u.test_fauna_tally[metric]+=1;
+        if observe_founder(u,i,a.species) {
+            record_founder(u,8,a);
+        }
     }
     #[cfg(test)]
     let grazes=u.test_partial_leaf_grazing;
@@ -280,6 +283,17 @@ fn winter_bed(s:Species)->bool {
         Species::Fungus|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
 }
 
+#[cfg(test)]
+fn observe_founder(u:&Universe,i:usize,species:Species)->bool {
+    u.habitat.founder_opportunity_trace && species==Species::Predator
+        && u.life_trial.as_ref().map_or(false,|t|t.is_founder(i,species))
+}
+
+#[cfg(test)]
+fn record_founder(u:&mut Universe,row:usize,c:Cell) {
+    u.habitat.founder_opportunities[row]=Some((u.simulation_ticks,c.ra,water(c.rb)));
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
@@ -307,6 +321,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let stride=if u.test_animal_cost_stride>0 {u.test_animal_cost_stride}else{stride};
     let phase=u.simulation_ticks/8;
     let resting=bed && rest;
+    #[cfg(test)]
+    let watch=observe_founder(u,i,c.species);
     let mut cost=if resting {
         lifecycle::dormant_cost(&stage,phase)
     } else if phase%stride==0 {
@@ -329,6 +345,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             #[cfg(test)]
             {u.test_dry_grace_payments+=1;}
         }
+    }
+    #[cfg(test)]
+    if watch && cost>0 {
+        let scene_prey=u.cells.iter().filter(|a|a.species==Species::Mite).count().min(255) as u8;
+        let water_cells=u.cells.iter().filter(|a|a.species==Species::Water).count().min(255) as u8;
+        u.habitat.founder_payments.push((u.simulation_ticks,c.ra,cost,t,scene_prey,water_cells));
     }
     // Matched-world diagnostic only: a critical dry predator can wait
     // without chasing. It still pays at least one each ordinary interval.
@@ -396,6 +418,20 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         u.habitat.critical_rest_actions+=1;
         return;
     }
+    #[cfg(test)]
+    if watch {
+        let post=u.cells[i];
+        let immediate=ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite);
+        let visible=nearest(u,x,y,c.species,false).is_some();
+        let reachable=immediate || (visible && hunt_step(u,x,y,offset).is_some());
+        let adjacent_drink=ADJ.iter().any(|&(dx,dy)|index(u,x+dx,y+dy).map_or(false,|j|drinkable(u,j)));
+        let water_hint=nearby_water(u,x,y).is_some();
+        for (row,yes) in [immediate,visible,reachable,reachable && post.ra<=100-PREY_ENERGY,
+            adjacent_drink,water_hint,water_hint && water(post.rb)==0 && post.ra>25,
+            water(post.rb)>0].iter().copied().enumerate() {
+            if yes {record_founder(u,row,post);}
+        }
+    }
     let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
     let flee=c.species==Species::Mite;
     #[cfg(test)]
@@ -435,7 +471,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 let p=u.cells[j];
                 if drinkable(u,j) {
                     #[cfg(test)]
-                    if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
+                    {
+                        if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
+                        if watch {let before=u.cells[i];record_founder(u,9,before);}
+                    }
                     if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     else {u.cells[j].rb-=1;}
                     let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
@@ -452,7 +491,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     if water(u.cells[i].rb)>0&&u.rng.gen_range(0..release_interval)==0 {
         if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
             #[cfg(test)]
-            if u.habitat.measure_hunger {u.habitat.water_flux[consumer][1]+=1;}
+            {
+                if u.habitat.measure_hunger {u.habitat.water_flux[consumer][1]+=1;}
+                if watch {let before=u.cells[i];record_founder(u,10,before);}
+            }
             let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)-1,nutrient(a));
             u.cells[j]=cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation);u.temperatures[j]=t;
         }

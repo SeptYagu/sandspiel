@@ -53,6 +53,13 @@ pub struct Trial {
 }
 
 impl Trial {
+    pub(super) fn is_founder(&self,i:usize,species:Species)->bool {
+        self.positions[i].map_or(false,|id|{
+            let a=&self.records[id];
+            a.species==species && !a.arrival && a.parent.is_none()
+        })
+    }
+
     pub(super) fn surviving_founders(&self,s:Species)->usize {
         self.records.iter().filter(|a|!a.arrival && a.parent.is_none() && a.species==s && a.finish.is_none()).count()
     }
@@ -526,6 +533,10 @@ pub(super) struct Habitat {
     pub critical_rest_savings:u32,
     pub critical_rest_actions:u32,
     pub critical_trace:bool,
+    // No observation state is read by game rules.
+    pub founder_opportunity_trace:bool,
+    pub founder_opportunities:[Option<(u32,u8,u8)>;11],
+    pub founder_payments:Vec<(u32,u8,u8,i16,u8,u8)> ,
     pub critical_payments:Vec<(u32,u8,u8,i16,u16)>,
     pub measure_hunger:bool,
     pub retain_water:Option<[bool;2]>,
@@ -938,14 +949,14 @@ fn matched_critical_predator_rest_screen() {
 
 #[test]
 #[ignore]
-fn trace_critical_predator_baseline_payments() {
+fn trace_founder_opportunities_before_depletion() {
     let start=10*DAY_TICKS;
     for seed in [3,4,5,6,7] {
         for no_expiry in [false,true] {
             let run=|trace| {
                 let s=seasonal_basin_layout(seed,no_expiry,start,false);
                 let mut s=s;
-                s.u.habitat.critical_trace=trace;
+                s.u.habitat.founder_opportunity_trace=trace;
                 let ledger=s.u.ecology_stats()[25..=26].to_vec();
                 let mut snapshots=Vec::new();
                 for _ in 0..8 {
@@ -957,16 +968,17 @@ fn trace_critical_predator_baseline_payments() {
                 }
                 let founder=s.u.life_trial.as_ref().unwrap().records.iter()
                     .find(|a|a.species==Predator&&!a.arrival&&a.parent.is_none()).unwrap();
-                (snapshots,(founder.birth,founder.finish),s.u.habitat.critical_payments)
+                (snapshots,(founder.birth,founder.finish),s.u.habitat.founder_payments,s.u.habitat.founder_opportunities)
             };
-            let (shadow,a,p)=run(false);
-            let (traced,b,q)=run(true);
-            assert!(p.is_empty());
+            let (shadow,a,p,absent)=run(false);
+            let (traced,b,q,last)=run(true);
+            assert!(p.is_empty() && absent.iter().all(Option::is_none));
+            assert_eq!(q.last().unwrap().0,b.1.unwrap().0);
             assert!(shadow==traced,"observation changed simulated state");
             assert_eq!(a,b,"observation changed founder endpoint");
             assert_eq!(b.1.map(|k|k.1),Some(Outcome::Exhausted));
-            println!("CRITICAL_PAYMENTS {}",serde_json::json!({"seed":seed,"noExpiry":no_expiry,
-                "birth":b.0,"end":b.1.unwrap().0,"rows":q}));
+            println!("FOUNDER_OPPORTUNITIES {}",serde_json::json!({"seed":seed,"noExpiry":no_expiry,
+                "birth":b.0,"end":b.1.unwrap().0,"payments":q,"last":last}));
         }
     }
 }
