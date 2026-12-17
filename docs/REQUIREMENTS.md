@@ -21,6 +21,18 @@
 | P1 · ECO-07、WORLD-02 | 扩充物种及可选初始群落，逐种验证食物、制约、繁殖和死亡去向 | [食物网与扩种顺序](UPGRADE-PLAN.md#foodweb) |
 | P1 · ECO-01–05、EVO-01 | 跨季演替、地貌反馈、灾后恢复；另设可遗传变异与选择试验 | [自然演化](UPGRADE-PLAN.md#evolution) |
 
+### v0.1.244：轻寒干燥时已休眠的捕食者少耗能
+
+只减轻轻寒、缺水、低能量且已在天然床面休眠的捕食者的原有消耗。符合条件的八个独立种子，在正常与关闭到龄死亡两档都延寿 0.25–0.50 游戏日；同一 3 日观测窗均值 1.750→2.125 日，不是所有场景的普遍增幅。暖干和有储水对照不触发。四季广域配对另有一例 +0.20 日，未见其他初代或繁殖回退。LIFE-120 仍未全物种验收，不更改正常寿命分母。
+
+[源码 `ac9b4b7`](https://github.com/SeptYagu/sandspiel/commit/ac9b4b7006800eceb3813275ac565ba931d96388) 的[正式 Actions #244](https://github.com/SeptYagu/sandspiel/actions/runs/49952394242)通过。对应 `uz801-dist` 为 `80a80e86dcebc65180f887cb37c2b2598f7dbb33`，[公网版本](https://sandspiel.yagu1.us.ci/build-commit.txt)、入口和全部 55 个文件逐字节一致；同一发行文件通过 450 英文／300 中文的隔离浏览器基础操作复验。见[生态对照](upgrade/data/predator-mild-dormancy-evidence.md)和[完整上线验收证据](upgrade/data/release-evidence-v243-v244.md)。
+
+### v0.1.243：Intel UHD 630 风场吞吐增量
+
+仅在识别到 Windows Edge ANGLE Direct3D11 的 UHD 630 时默认使用等效风压快路，其余设备（含 GTX 1070 Ti）继续旧路。实际 UHD 630 的 450 格重活动风场、10× 设定各 15 分钟，129.116→148.404 步/秒（+14.9%），39 个相同步数检查点一致；确切发行候选短复测也为正。一次最长显示停顿变长的情况未能复现，不声称尾部改善。不等于达到 600 步/秒或实体触屏验收。
+
+[源码 `30ed54e`](https://github.com/SeptYagu/sandspiel/commit/30ed54e1afe3ce98c21c3f26e5d81b612af79875) 的[正式 Actions #243](https://github.com/SeptYagu/sandspiel/actions/runs/49947042096)通过；`uz801-dist` 为 `c7495c5f57953038b62d9381c1e63436accd9239`，上线时公网 55 个文件逐字节一致。见[完整上线验收证据](upgrade/data/release-evidence-v243-v244.md)。
+
 ### v0.1.242：一个世界打不开时仍可选择其他存档
 
 若浏览器中选中的世界损坏，世界菜单仍列出其他已知存档。玩家可以明确选择并打开通过校验的世界（包括旧草稿恢复副本），不会由游戏自动切换、覆盖或删除原记录。浏览器拒绝访问存储时不展示不可用的假列表。
