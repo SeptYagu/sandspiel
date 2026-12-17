@@ -723,6 +723,7 @@ jobs:
               await require('./tests/world-safety.cjs')(browser, url);
               await require('./tests/draft-readback.cjs')(browser, url);
               await require('./tests/world-recovery-list.cjs')(browser, url);
+              await require('./tests/world-target-preflight.cjs')(browser, url);
               await require('./tests/recovery-peer.cjs')(browser, url);
               await require('./tests/recovery-fork.cjs')(browser, url);
               await require('./tests/recovery-fork-damaged.cjs')(browser, url);
