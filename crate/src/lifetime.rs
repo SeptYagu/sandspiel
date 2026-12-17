@@ -534,6 +534,8 @@ pub(super) struct Habitat {
     pub critical_rest_actions:u32,
     pub critical_trace:bool,
     // No observation state is read by game rules.
+    pub hunger_heading:bool,
+    pub heading_moves:u32,
     pub founder_opportunity_trace:bool,
     pub founder_opportunities:[Option<(u32,u8,u8)>;11],
     pub founder_payments:Vec<(u32,u8,u8,i16,u8,u8)> ,
@@ -942,6 +944,52 @@ fn matched_critical_predator_rest_screen() {
                 if br==0&&bz==0 {assert_eq!((&a,ab,af),(&b,bb,bf),"nonparticipating scenario differs");}
                 println!("CRITICAL_REST {}",serde_json::json!({"season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
                     "before":a,"after":b,"beforeBrood":ab,"afterBrood":bb,"beforeFauna":af,"afterFauna":bf,"savedPayments":bz,"restActions":br}));
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn matched_founder_heading_screen() {
+    let focus=[
+        (1,[3,4,5,6,7].as_slice(),false),
+        (1,[607,613,617,619].as_slice(),true),
+        (0,[16,73,191].as_slice(),false),
+        (2,[8,9,10].as_slice(),false),
+        (3,[13,14,15].as_slice(),false),
+    ];
+    for (season,seeds,mixed) in focus {
+        let start=season as u32*10*DAY_TICKS;
+        for &seed in seeds {
+            for no_expiry in [false,true] {
+                let run=|heading| {
+                    let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+                    s.u.habitat.hunger_heading=heading;
+                    let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                    for day in 1..=12 {
+                        s.run(DAY_TICKS);
+                        s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                        assert_eq!(s.u.ecology_stats()[25..=26],ledger,"ledger season={season} seed={seed} day={day}");
+                    }
+                    let mut initial=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+                    let mut brood=[0u32;4];
+                    for (id,a) in s.u.life_trial.as_ref().unwrap().records.iter().enumerate() {
+                        if a.arrival{continue;}
+                        let k=match a.species{Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                        if a.parent.is_some(){brood[k]+=1;continue;}
+                        let age=a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth;
+                        initial[k].push((id,age,a.finish.is_none(),format!("{:?}",a.finish.map(|v|v.1))));
+                    }
+                    assert_eq!([initial[0].len(),initial[1].len(),initial[2].len()],[1,4,if mixed{4}else{0}]);
+                    (initial,brood,s.u.test_fauna_tally,s.u.habitat.heading_moves,s.u.simulation_random_state())
+                };
+                let (a,ab,af,az,ar)=run(false);
+                let (b,bb,bf,bz,br)=run(true);
+                assert_eq!(az,0);
+                if bz==0 {assert_eq!((&a,ab,af,ar),(&b,bb,bf,br),"nonparticipating scenario differs");}
+                println!("FOUNDER_HEADING {}",serde_json::json!({"season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
+                    "before":a,"after":b,"beforeBrood":ab,"afterBrood":bb,"beforeFauna":af,"afterFauna":bf,"changedMoves":bz}));
             }
         }
     }

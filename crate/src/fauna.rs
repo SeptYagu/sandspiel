@@ -559,6 +559,18 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
     };
+    // Screening arm only: on alternate patrol windows, let a hungry
+    // predator with no food or water target keep a horizontal heading
+    // across equally safe steps. No new draw, no extra action, no search.
+    #[cfg(test)]
+    let heading=if u.habitat.hunger_heading && c.species==Species::Predator &&
+        hungry && target.is_none() && food_target.is_none() && phase%128<64 &&
+        !ADJ.iter().any(|&(dx,dy)|index(u,x+dx,y+dy).map_or(false,|j|drinkable(u,j))) &&
+        nearby_water(u,x,y).is_none() {
+        if (phase/32 ^ u32::from(u.birth[i]))&1==0 {1}else{-1}
+    } else {0};
+    #[cfg(test)]
+    let (mut fallback,mut preferred)=(None,None);
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -570,10 +582,19 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         if !pass||(dy<0&&!support(u,a,b)&&!support(u,x,y)){continue;}
         let mut value=if support(u,a,b){2}else{0};
         if let Some((tx,ty))=target {value+=4*((x-tx).abs()+(y-ty).abs()-(a-tx).abs()-(b-ty).abs());}
+        #[cfg(test)]
+        {
+            if value>score {fallback=index(u,a,b);preferred=None;}
+            if value>=score && heading!=0 && dx==heading && preferred.is_none() {preferred=index(u,a,b);}
+        }
         if value>score {best=index(u,a,b);score=value;}
     }
+    #[cfg(test)]
+    let best=preferred.or(best);
     if let Some(j)=best {
         if target.is_some()||u.rng.gen_range(0..3)==0 {
+            #[cfg(test)]
+            if heading!=0 && Some(j)!=fallback {u.habitat.heading_moves+=1;}
             #[cfg(test)]
             if u.cells[j].species==Species::Plant {u.habitat.roam_steps+=1;}
             move_to(u,i,j);

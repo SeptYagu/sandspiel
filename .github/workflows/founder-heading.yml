@@ -1,0 +1,28 @@
+name: Matched hungry predator heading screen (no deploy)
+on:
+  push:
+    branches: [dot/founder-heading-v252-2119]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Same-world read-only payment traces
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib matched_founder_heading_screen -- --ignored --nocapture | tee evidence/matched.log
+          grep '^FOUNDER_HEADING ' evidence/matched.log | cut -d ' ' -f 2- > evidence/matched.jsonl
+          test "$(wc -l < evidence/matched.jsonl)" -eq 36
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: founder-heading-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
