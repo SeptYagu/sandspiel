@@ -333,6 +333,21 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // Matched-world diagnostic only: a critical dry predator can wait
     // without chasing. It still pays at least one each ordinary interval.
     #[cfg(test)]
+    if u.habitat.critical_trace && c.species==Species::Predator && cost>0 && c.ra>0 && c.ra<=12 {
+        // Independent blocker bits at each actual maintenance payment.
+        // No draws or writes to simulated state; sample the original path.
+        let underneath=winter_bed(species(u,x,y+1));
+        let immediate=ADJ.iter().any(|&(dx,dy)|index(u,x+dx,y+dy).map_or(false,|j|drinkable(u,j)));
+        let water_route=nearby_water(u,x,y).is_some();
+        let prey=nearest(u,x,y,c.species,false).is_some();
+        let reasons=u16::from(!generous)
+            | (u16::from(resting)<<1) | (u16::from(water(c.rb)>0)<<2)
+            | (u16::from(!(10..=42).contains(&t))<<3) | (u16::from(phase/stride%2!=0)<<4)
+            | (u16::from(!underneath)<<5) | (u16::from(immediate)<<6) | (u16::from(water_route)<<7)
+            | (u16::from(prey)<<8) | (u16::from(cost<=1)<<9);
+        u.habitat.critical_payments.push((u.simulation_ticks,c.ra,cost,t,reasons));
+    }
+    #[cfg(test)]
     let critical_rest=u.habitat.critical_rest && c.species==Species::Predator
         && generous && !resting && (1..=12).contains(&c.ra) && water(c.rb)==0
         && (10..=42).contains(&t) && phase/stride%2==0

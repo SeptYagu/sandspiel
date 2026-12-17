@@ -525,6 +525,8 @@ pub(super) struct Habitat {
     pub critical_rest:bool,
     pub critical_rest_savings:u32,
     pub critical_rest_actions:u32,
+    pub critical_trace:bool,
+    pub critical_payments:Vec<(u32,u8,u8,i16,u16)>,
     pub measure_hunger:bool,
     pub retain_water:Option<[bool;2]>,
     pub winter:Option<[bool;2]>,
@@ -930,6 +932,41 @@ fn matched_critical_predator_rest_screen() {
                 println!("CRITICAL_REST {}",serde_json::json!({"season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
                     "before":a,"after":b,"beforeBrood":ab,"afterBrood":bb,"beforeFauna":af,"afterFauna":bf,"savedPayments":bz,"restActions":br}));
             }
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn trace_critical_predator_baseline_payments() {
+    let start=10*DAY_TICKS;
+    for seed in [3,4,5,6,7] {
+        for no_expiry in [false,true] {
+            let run=|trace| {
+                let s=seasonal_basin_layout(seed,no_expiry,start,false);
+                let mut s=s;
+                s.u.habitat.critical_trace=trace;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                let mut snapshots=Vec::new();
+                for _ in 0..8 {
+                    s.run(DAY_TICKS);
+                    s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                    let state=s.u.ecology_stats();
+                    assert_eq!(state[25..=26],ledger);
+                    snapshots.push((s.u.cells.clone(),s.u.temperatures.clone(),s.u.birth.clone(),s.u.simulation_random_state(),s.u.weather_checkpoint(),state));
+                }
+                let founder=s.u.life_trial.as_ref().unwrap().records.iter()
+                    .find(|a|a.species==Predator&&!a.arrival&&a.parent.is_none()).unwrap();
+                (snapshots,(founder.birth,founder.finish),s.u.habitat.critical_payments)
+            };
+            let (shadow,a,p)=run(false);
+            let (traced,b,q)=run(true);
+            assert!(p.is_empty());
+            assert!(shadow==traced,"observation changed simulated state");
+            assert_eq!(a,b,"observation changed founder endpoint");
+            assert_eq!(b.1.map(|k|k.1),Some(Outcome::Exhausted));
+            println!("CRITICAL_PAYMENTS {}",serde_json::json!({"seed":seed,"noExpiry":no_expiry,
+                "birth":b.0,"end":b.1.unwrap().0,"rows":q}));
         }
     }
 }

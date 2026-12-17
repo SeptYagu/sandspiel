@@ -43,6 +43,7 @@ impl State {
         assert!(u.habitat.retain_water.is_none() && u.habitat.winter.is_none());
         assert!(!u.habitat.early_kill && !u.habitat.pause_pursuit && !u.habitat.measure_hunger);
         assert!(!u.habitat.critical_rest && u.habitat.critical_rest_actions==0 && u.habitat.critical_rest_savings==0);
+        assert!(!u.habitat.critical_trace && u.habitat.critical_payments.is_empty());
         assert!(!u.habitat.unpaced && !u.habitat.growth && !u.habitat.brood && u.habitat.transmission.is_none() && !u.habitat.uptake &&
             u.habitat.part_grass && u.habitat.budget==super::fauna::SEARCH_LIMIT);
         Self {

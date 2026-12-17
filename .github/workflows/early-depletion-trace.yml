@@ -1,0 +1,28 @@
+name: Early predator depletion trace (no deploy)
+on:
+  push:
+    branches: [dot/early-depletion-v252-2049]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Same-world read-only payment traces
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib trace_critical_predator_baseline_payments -- --ignored --nocapture | tee evidence/matched.log
+          grep '^CRITICAL_PAYMENTS ' evidence/matched.log | cut -d ' ' -f 2- > evidence/matched.jsonl
+          test "$(wc -l < evidence/matched.jsonl)" -eq 10
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: early-depletion-trace-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
