@@ -24,6 +24,7 @@ import { compileShaders, windProjection, smokeCurl, pressureInputs } from "./flu
 import { createWindReadback } from "./windReadback";
 import { pressurePrograms } from "./pressure-programs";
 import { packedPressure } from "./packed-pressure";
+import { allowDefaultPackedClamp } from "./packed-clamp-policy.mjs";
 import { sourceBox } from "./wind-pipeline.mjs";
 import { pressureDomain } from "./pressure-domain.mjs";
 
@@ -447,10 +448,19 @@ function startFluid({ grids, context, asynchronous, mode }) {
   const partial = !!local && ext.formatRG.internalFormat===gl.RG16F;
   // Enable only on the WebGL2 worker. Keep the full-size scalar solver
   // for compatibility and same-device comparisons.
+  // Keep the default scoped to the measured adapter/backend. A missing
+  // diagnostic extension or any unknown renderer keeps the old shader.
+  let usePackedClamp=mode==="worker-packed-clamp";
+  if(mode===null && local && grids.onRows && ext.formatR.internalFormat===gl.R16F){
+    try{
+      const info=gl.getExtension("WEBGL_debug_renderer_info");
+      if(info)usePackedClamp=allowDefaultPackedClamp(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    }catch(_error){ /* Masked renderer: leave the default off. */ }
+  }
   const packed=local && grids.onRows && mode!=="worker-scalar" &&
     ext.formatR.internalFormat===gl.R16F &&
     packedPressure(gl,GLProgram,createFBO,blit,texWidth,texHeight,mode!=="worker-split",mode==="worker-staggered",
-      mode==="worker-triangle");
+      mode==="worker-triangle",usePackedClamp);
   const projection=partial && grids.onRows && !asynchronous && mode!=="worker-separate"
     ? windProjection(gl,GLProgram,velocity,velocityOut) : null;
   const pairPasses=partial && grids.onRows && !asynchronous && mode!=="worker-unpaired";

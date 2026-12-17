@@ -145,7 +145,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         const use=p.useProgram, bind=p.bindFramebuffer, draw=p.drawElements;
         const programs=new Map();
         let active;
-        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
+        self.probe={triangles:0,staggered:0,smokePairs:0,inputPairs:0,clamped:0,draws:0,packed:0,clips:0,packs:0,dual:0,projections:0,combined:0};
         probe.writes=0;
         // The worker presents once per rendered frame, not per simulation
         // step. Account for the display program separately in paired trials.
@@ -229,7 +229,8 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
             dual:!!this.getUniformLocation(program,"uDivInput"),
             unpack:!!this.getUniformLocation(program,"uTiles"),
             staggered:!!this.getUniformLocation(program,"uBlock"),
-            pressure:!!this.getUniformLocation(program,"uDivergence")
+            pressure:!!this.getUniformLocation(program,"uDivergence"),
+            packedClamp:!!program&&this.getAttachedShaders(program).some(s=>this.getShaderSource(s).includes("packedClampLo"))
           });
           active=programs.get(program);
           return use.call(this,program);
@@ -274,6 +275,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
           if(active?.pressure){
             probe.draws++;
             if(active.staggered)probe.staggered++;
+            if(active.packedClamp)probe.clamped++;
             probe.tiled=probe.width*2===this.drawingBufferWidth ||
               (active.staggered && (probe.width-1)*2===this.drawingBufferWidth);
             if(probe.tiled)probe.packed++;
@@ -506,7 +508,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
         return {ids,retries:probe.retries,writes:probe.writes,displayWrites,triangles:probe.triangles,cellBytes:probe.cellBytes,burnHash,burnPixels:probe.burnPixels,burnUploads:probe.burnUploads,
           staggered:probe.staggered,smokePairs:probe.smokePairs,inputPairs:probe.inputPairs,
           compact,tinted,image:image>>>0,velocity:velocity>>>0,projections:probe.projections,combined:probe.combined,
-          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
+          hash:hash>>>0,pressure:pressure>>>0,packed:probe.packed,clamped:probe.clamped,packs:probe.packs,dual:probe.dual,pixels,clips:probe.clips,draws,error:gl.getError()};
       },size);
       assert.equal(density.error,0);
       assert.equal(density.retries,missRead?2:0);
@@ -546,6 +548,9 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       result.writes=density.writes-density.displayWrites;
       result.displayWrites=density.displayWrites;
       result.packedSteps=density.packed/25;
+      result.clampedDraws=density.clamped;
+      assert.equal(density.clamped,threaded==="worker-packed-clamp"?density.packed:0,
+        "requested packed clamping shader was not used");
       assert(Number.isInteger(result.packedSteps));
       const split=threaded==="worker-split";
       assert.equal(density.triangles,threaded==="worker-triangle"?27*result.packedSteps:0,
@@ -673,7 +678,26 @@ function checkSmoke(size,scene,rgba,compact){
     "density",compact.state.density,"image",compact.image);
 }
 
-module.exports=async (browser,url)=>{
+module.exports=async (browser,url,options={})=>{
+  const {allowDefaultPackedClamp}=await import('../js/packed-clamp-policy.mjs');
+  assert(allowDefaultPackedClamp("ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"));
+  for(const r of [null,"WebKit WebGL","ANGLE (Google, Vulkan SwiftShader, SwiftShader Device)","ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti, Direct3D11)","ANGLE (Intel, Intel(R) UHD Graphics 630, Metal)","ANGLE (Intel, Intel(R) UHD Graphics 730, Direct3D11)"])
+    assert(!allowDefaultPackedClamp(r));
+  {
+
+    for(const [size,scene] of [[300,"corner"],[300,"brush"],[300,"delayed"],[450,"center"],[450,"broad"],[450,"brush"]]){
+      const normal=await trial(browser,url,size,false,scene,false,"worker");
+      const clamp=await trial(browser,url,size,false,scene,false,"worker-packed-clamp");
+      assert.deepEqual(clamp.state,normal.state,"branchless packed edge clamping changed world/smoke");
+      for(const k of ["velocity","pressure","image","burnHash","readPixels","packedClips","packedSteps","steps"])
+        assert.equal(clamp[k],normal[k],"packed edge clamp changed "+k);
+      assert(clamp.clampedDraws>0);
+      console.log("WIND_PACKED_CLAMP",JSON.stringify({size,scene,steps:clamp.steps,
+        drawCount:clamp.clampedDraws,local:clamp.packedClips,pressure:clamp.pressure,
+        velocity:clamp.velocity,image:clamp.image,readPixels:clamp.readPixels}));
+    }
+    if(options.clampOnly)return;
+  }
   const brush=await trial(browser,url,300,false,"brush",false,true);
   await checkPairs(browser,url,300,"brush",brush);
   checkSmoke(300,"brush",await trial(browser,url,300,false,"brush",false,"worker-rgba"),brush);
