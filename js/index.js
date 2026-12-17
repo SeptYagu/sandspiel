@@ -104,6 +104,7 @@ if (!selfHosted && "serviceWorker" in navigator) {
 
 let universe, width, height, fluid, drawSand;
 let dataRevision = 0;
+export const getObservationRevision = () => dataRevision;
 let edited = true;
 function markDataChanged() {
   edited = true;
