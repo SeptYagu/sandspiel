@@ -894,9 +894,9 @@ fn predator_dormancy_target_enriched_worlds() {
 #[ignore]
 fn audit_initial_woodland_establishment() {
     use std::io::Write;
-    const SEEDS:[[u32;5];4]=[
-        [1301,1303,1307,1319,1321],[1327,1361,1367,1373,1381],
-        [1399,1409,1423,1427,1429],[1433,1439,1447,1451,1453],
+    const SEEDS:[[u32;7];4]=[
+        [5407,5413,5417,5419,5431,5437,5441],[5443,5449,5471,5477,5479,5483,5501],
+        [5503,5507,5519,5521,5527,5531,5557],[5563,5569,5573,5581,5591,5623,5639],
     ];
     let season:usize=std::env::var("WOOD_SEASON").unwrap().parse().unwrap();
     let bed=std::env::var("WOOD_BED").unwrap();
@@ -942,6 +942,12 @@ fn audit_initial_woodland_establishment() {
                     }
                     for x in 1..4 {s.set(x,14,Species::Water);}
                 },
+                "rocky"=>{
+                    s.soil(0,15,28,23,4,5);
+                    for x in [3,10,17,23] {
+                        for y in 19..23 {s.set(x,y,Species::Stone);}
+                    }
+                },
                 _=>panic!("unsupported fixture"),
             }
             for x in [7,13,19,25] {s.set(x,14,TreeSeed);}
@@ -958,7 +964,7 @@ fn audit_initial_woodland_establishment() {
                 .filter(|(_,a)|a.species==TreeSeed && !a.arrival && a.parent.is_none()).map(|(id,_)|id).collect();
             assert_eq!(originals.len(),4);
             let mut checks=vec![[0u32;4];originals.len()];
-            for _ in 0..12*DAY_TICKS/1200 {
+            for _ in 0..24*DAY_TICKS/1200 {
                 s.run(1200);
                 assert_eq!(s.u.ecology_stats()[25..=26],ledger);
                 let trial=s.u.life_trial.as_ref().unwrap();
