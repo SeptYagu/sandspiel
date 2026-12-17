@@ -912,7 +912,7 @@ fn audit_initial_woodland_establishment() {
             if u.cells[i].species==TreeStem {return true;}
             let x=i/h;let y=i%h;
             for j in [i.checked_sub(h).filter(|_|x>0),i.checked_sub(1).filter(|_|y>0),
-                      (x+1<w).then_some(i+h),(y+1<h).then_some(i+1)].into_iter().flatten() {
+                      (x+1<w).then_some(i+h),(y+1<h).then_some(i+1)].iter().copied().flatten() {
                 if !seen[j] && t.positions[j]==Some(id) && woodland::tissue(u.cells[j].species) {
                     seen[j]=true;pending.push(j);
                 }
