@@ -280,6 +280,10 @@ fn basin(seed: u32, no_expiry: bool) -> Scenario {
 }
 
 fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
+    seasonal_basin_layout(seed,no_expiry,start,false)
+}
+
+fn seasonal_basin_layout(seed:u32,no_expiry:bool,start:u32,fungi:bool)->Scenario {
     let mut s = Scenario::new(40,26);
     s.u.seed_initial_simulation(seed);
     s.soil(0,19,40,25,6,7);
@@ -293,6 +297,11 @@ fn seasonal_basin(seed:u32,no_expiry:bool,start:u32)->Scenario {
     }
     for x in [13,19,25,31] { s.set(x,17,Mite); }
     s.set(37,18,Predator);
+    if fungi {
+        for x in [4,12,20,28] {
+            s.set_with(x,17,Fungus,52,botany::pack(2,1));
+        }
+    }
     s.u.restore_simulation_ticks(start);
     Trial::start(&mut s.u,no_expiry);
     s
@@ -731,6 +740,149 @@ fn lifetime_basin_diagnostic() {
             let status = if no_expiry { g.verdict(mean) } else { "control" };
             println!("LIFE-120 diagnostic no_expiry={} species={:?} founders={} {:?} mean_ticks={} target_ticks={} status={}",
                 no_expiry,species,i<2,g,mean,mean*6/5,status);
+        }
+    }
+}
+
+
+#[test]
+#[ignore]
+fn predator_mild_dormancy_holdout() {
+    let shard:usize=std::env::var("HYDRATION_SHARD").unwrap().parse().unwrap();
+    assert!(shard<4);
+    let season=["spring","summer","autumn","winter"][shard];
+    let start=shard as u32*10*DAY_TICKS;
+    let mut improvements=0;
+    for seed in [47,73,191,389,421,439,461,491,503,509,523,541] {
+        for no_expiry in [false,true] {
+            let mixed=seed>=500 || seed%3!=2;
+            let run=|enabled| {
+                let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+                s.u.test_dry_cost_grace=enabled;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                for day in 1..=15 {
+                    s.run(DAY_TICKS);
+                    let t=s.u.life_trial.as_ref().unwrap();
+                    t.audit(&s.u);
+                    assert_eq!(s.u.ecology_stats()[25..=26],ledger,"resource drift {season} seed={seed} day={day}");
+                }
+                let t=s.u.life_trial.as_ref().unwrap();
+                let mut cohort:[[u64;4];4]=[[0;4];4];
+                let mut founder=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+                for a in &t.records {
+                    if a.arrival {continue;}
+                    let kind=match a.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                    if a.parent.is_some(){cohort[kind][3]+=1;continue;}
+                    let life=a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth;
+                    founder[kind].push((life,a.finish.is_none()));
+                    cohort[kind][0]+=1;
+                    cohort[kind][1]+=u64::from(life);
+                    cohort[kind][2]+=u64::from(a.finish.is_none());
+                }
+                assert_eq!(cohort[0][0],1);
+                assert_eq!(cohort[1][0],4);
+                assert_eq!(cohort[2][0],4*u64::from(mixed));
+                (cohort,founder,s.u.test_dry_grace_payments,s.u.test_fauna_tally)
+            };
+            let (a,af,ar,at)=run(false);
+            let (b,bf,br,bt)=run(true);
+            assert_eq!(ar,0);
+            if br==0 {assert_eq!((&a,&af,at),(&b,&bf,bt),"non-dormant path changed");}
+            improvements+=u32::from(b[0][1]>a[0][1]);
+            println!("HYDRATION_HOLDOUT {}",serde_json::json!({
+                "season":season,"seed":seed,"mixed":mixed,"independentSeed":seed>=500,"noExpiry":no_expiry,
+                "fields":["n","ticks","censored","offspring"],"kinds":["predator","mite","fungus","plant"],
+                "before":a,"after":b,"beforeFounders":af,"afterFounders":bf,
+                "gracePayments":br,"beforeFauna":at,"afterFauna":bt
+            }));
+        }
+    }
+    println!("HYDRATION_SHARD {} predator_improved_pairs={}",season,improvements);
+}
+
+#[test]
+#[ignore]
+fn predator_dormancy_target_enriched_worlds() {
+    let shard:usize=std::env::var("HYDRATION_SHARD").unwrap().parse().unwrap();
+    let profile=["mild-dry","warm-dry","mild-hydrated","mild-hard-floor"][shard];
+    let start=if shard==1 {DAY_TICKS}else{31*DAY_TICKS};
+    for (j,seed) in [607,613,617,619,631,641,643,647].iter().copied().enumerate(){
+        for no_expiry in [false,true] {
+            let run=|enabled| {
+                let mut s=Scenario::new(31,16);
+                s.u.seed_initial_simulation(seed);
+                s.soil(0,11,31,15,0,6);
+                s.soil(1,11,10,15,5,6);
+                for x in 0..31 {s.set(x,15,Species::Wall);}
+                for x in [2,4,6,8,10,12] {s.set_with(x,10,Plant,70,botany::pack(2,1));}
+                for x in [1,7,13] {s.set_with(x,10,Fungus,52,botany::pack(2,1));}
+                for x in [3,9,15] {s.set(x,10,Mite);}
+                let x=if j%2==0 {22}else{24};
+                if shard==3 {s.set(x,11,Species::Wall);}
+                s.set_with(x,10,Predator,[4,6,8,10][j%4],botany::pack(u8::from(shard==2),0));
+                s.u.restore_simulation_ticks(start);
+                for (at,t) in s.u.temperatures.iter_mut().enumerate(){
+                    *t=super::climate::ambient_at_time(at%16,16,start);
+                }
+                Trial::start(&mut s.u,no_expiry);
+                s.u.test_dry_cost_grace=enabled;
+                let ledger=s.u.ecology_stats()[25..=26].to_vec();
+                let mut exposures=0u32;
+                let mut applied_temperature=[i16::MAX,i16::MIN];
+                for step in 1..=3*DAY_TICKS/8 {
+                    let previous=s.u.test_dry_grace_payments;
+                    s.run(8);
+                    let allowed=|i:usize,c:&Cell| {
+                        c.species==Predator && c.ra>0 && c.ra<=12
+                            && botany::water(c.rb)==0 && (-4..=2).contains(&s.u.temperatures[i])
+                            && i%16<15 && matches!(s.u.cells[i+1].species,Species::Soil|Species::Organic|Species::Wood|
+                                Species::Plant|Species::Fungus|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
+                    };
+                    let present=s.u.cells.iter().enumerate().filter(|(i,c)|allowed(*i,c));
+                    exposures+=present.clone().count() as u32;
+                    if s.u.test_dry_grace_payments>previous {
+                        let eligible=present.map(|(i,_)|s.u.temperatures[i]).collect::<Vec<_>>();
+                        assert!(!eligible.is_empty(),"payment failed mild/dry/natural-bed exit check");
+                        for temp in eligible {
+                            applied_temperature[0]=applied_temperature[0].min(temp);
+                            applied_temperature[1]=applied_temperature[1].max(temp);
+                        }
+                    }
+                    if step%(DAY_TICKS/8)==0 {
+                        s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                    }
+                }
+                let t=s.u.life_trial.as_ref().unwrap();
+                let mut cohort=[[0u64;4];4];
+                let mut founder=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+                for a in &t.records {
+                    if a.arrival {continue;}
+                    let kind=match a.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                    if a.parent.is_some(){cohort[kind][3]+=1;continue;}
+                    let life=a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth;
+                    founder[kind].push((life,a.finish.is_none()));
+                    cohort[kind][0]+=1;
+                    cohort[kind][1]+=u64::from(life);
+                    cohort[kind][2]+=u64::from(a.finish.is_none());
+                }
+                (cohort,founder,s.u.test_dry_grace_payments,exposures,s.u.test_fauna_tally,
+                    if applied_temperature[0]==i16::MAX {None}else{Some(applied_temperature)})
+            };
+            let (a,af,ar,ax,at,_)=run(false);
+            let (b,bf,br,bx,bt,temps)=run(true);
+            assert_eq!(ar,0);
+            assert_eq!([a[0][0],a[1][0],a[2][0],a[3][0]],[1,3,3,6]);
+            assert_eq!([b[0][0],b[1][0],b[2][0],b[3][0]],[1,3,3,6]);
+            if br==0 {assert_eq!((&a,&af,ax,at),(&b,&bf,bx,bt),"different state without a spared payment");}
+            if shard==1 {assert_eq!(br,0,"warm negative control activates");}
+            println!("DORMANT_ENRICHED {}",serde_json::json!({
+                "profile":profile,"seed":seed,"noExpiry":no_expiry,
+                "fields":["n","ticks","censored","offspring"],"kinds":["predator","mite","fungus","plant"],
+                "before":a,"after":b,"beforeFounders":af,"afterFounders":bf,
+                "gracePayments":br,"eligibleCellSamples":[ax,bx],"appliedTemperatureRange":temps,
+                "beforeFauna":at,"afterFauna":bt
+            }));
         }
     }
 }
