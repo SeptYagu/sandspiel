@@ -1,0 +1,37 @@
+name: Equal-stock fungal substrate layout in game (no deploy)
+on:
+  push:
+    branches: [dot/v250-equal-wood-layout-1604]
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        layout: [stock, adjacent, far]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare equal quantities in matched game boards
+        env:
+          FUNGAL_SEASON: ${{ matrix.season }}
+          FUNGAL_LAYOUT: ${{ matrix.layout }}
+        run: |
+          set -euo pipefail
+          for set in original independent; do
+            export FUNGAL_SEED_SET="$set" FUNGAL_OUT="$RUNNER_TEMP/$set.ndjson"
+            cargo test --release --manifest-path crate/Cargo.toml --lib fungal_founder_life_reference -- --ignored --nocapture
+            test "$(wc -l < "$FUNGAL_OUT")" -eq 40
+            sha256sum "$FUNGAL_OUT"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-layout-${{ matrix.layout }}-${{ matrix.season }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/original.ndjson
+            ${{ runner.temp }}/independent.ndjson
+          if-no-files-found: error
