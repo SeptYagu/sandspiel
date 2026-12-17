@@ -6,7 +6,7 @@ const origin='https://sandspiel.yagu1.us.ci/', candidate=process.env.CANDIDATE==
 function artifact(dir, sha){
   const path=require("node:path");
   const root=path.resolve(dir);
-  assert.equal(fs.readFileSync(path.join(root,"build-commit.txt"),"utf8").trim(),sha);
+  a.equal(fs.readFileSync(path.join(root,"build-commit.txt"),"utf8").trim(),sha);
   const types={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",wasm:"application/wasm",json:"application/json",png:"image/png",svg:"image/svg+xml",woff2:"font/woff2"};
   return {sha,serve:async route=>{
     const u=new URL(route.request().url());
