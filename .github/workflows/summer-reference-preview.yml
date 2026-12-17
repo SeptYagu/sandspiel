@@ -1,0 +1,94 @@
+name: V247 summer second meal reference diagnostics (no deploy)
+on:
+  push:
+    branches: [dot/v247-summer-second-meal-1121]
+permissions:
+  contents: read
+jobs:
+  summer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify open-basin summer reacquisition without changing simulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> crate/src/lifetime/checkpoint.rs <<'RUST'
+          #[test]
+          #[ignore]
+          fn summer_reacquisition_v247() {
+              // Published reference summer seeds, open worlds and normal resources.
+              let start=10*DAY_TICKS;
+              let seeds=SEEDS[1];
+              let ref_end=[63_936,24_960,24_960,23_616,24_288];
+              for (case,seed) in seeds.into_iter().enumerate() {
+                  let mut baseline=seasonal_basin(seed,true,start);
+                  let mut trace=seasonal_basin(seed,true,start);
+                  trace.u.habitat.measure_hunger=true;
+                  let trial=trace.u.life_trial.as_ref().unwrap();
+                  let founder=trial.records.iter().position(|r|
+                      r.species==super::Predator && !r.arrival && r.parent.is_none()).unwrap();
+                  let mut prior_meals=0;
+                  let mut founder_meals=Vec::new();
+                  let mut ambiguous=0usize;
+                  // Classify snapshots only after the first meal, while the founder
+                  // is still the sole living hunter. This is sampled, not continuous.
+                  let mut opportunities=[0u32;3]; // No prey, out of range, within range
+                  let mut hydration=[0u32;2]; // Dry, any water
+                  let mut closest:Option<usize>=None;
+                  let mut first=None;
+                  let mut competing_hunter=false;
+                  let initial=ledger(&trace.u);
+                  for day in 0..8 {
+                      for _ in 0..DAY_TICKS/120 {
+                          trace.run(120);baseline.run(120);
+                          let u=&trace.u;
+                          let tr=u.life_trial.as_ref().unwrap();
+                          let living=tr.records.iter().enumerate().filter(|(_,r)|
+                              r.species==super::Predator && r.finish.is_none() && r.living()).count();
+                          let active=tr.records[founder].finish.is_none();
+                          let other=living.saturating_sub(usize::from(active));
+                          competing_hunter|=other>0;
+                          for &(tick,before,after) in &u.habitat.meals[prior_meals..] {
+                              if !competing_hunter && tr.records[founder].finish
+                                  .map_or(true,|(end,_)|tick<=end) {
+                                  first.get_or_insert(tick);
+                                  founder_meals.push((tick-start,before,after));
+                              } else {ambiguous+=1;}
+                          }
+                          prior_meals=u.habitat.meals.len();
+                          if !active || competing_hunter || first.is_none()||founder_meals.len()>=2 {continue;}
+                          let i=tr.positions.iter().position(|id|*id==Some(founder)).unwrap();
+                          let h=u.height as usize;
+                          let d=u.cells.iter().enumerate().filter(|(_,c)|c.species==super::Mite)
+                              .map(|(j,_)|(i/h).abs_diff(j/h)+(i%h).abs_diff(j%h)).min();
+                          let bin=match d {None=>0,Some(d) if d>super::fauna::SIGHT as usize=>1,_=>2};
+                          opportunities[bin]+=1;
+                          hydration[usize::from(u.cells[i].rb&15!=0)]+=1;
+                          if let Some(d)=d {closest=Some(closest.map_or(d,|x|x.min(d)));}
+                      }
+                      trace.u.habitat.measure_hunger=false;
+                      assert_eq!(digest(&bytes(&State::capture(&trace.u))),
+                          digest(&bytes(&State::capture(&baseline.u))),"observer changed seed {seed} day {day}");
+                      assert_eq!(ledger(&trace.u),initial,"ledger drift on seed {seed} day {day}");
+                      trace.u.habitat.measure_hunger=true;
+                  }
+                  let tr=trace.u.life_trial.as_ref().unwrap();
+                  let end=tr.records[founder].finish.unwrap();
+                  assert_eq!(end.0-start,ref_end[case],"public reference seed {seed}");
+                  assert!(matches!(end.1,super::Outcome::Exhausted));
+                  println!("SUMMER_REFERENCE {}",serde_json::json!({
+                      "seed":seed,"end":end.0-start,"cause":end.1,
+                      "sole_founder_meals":founder_meals,"unassigned_meals":ambiguous,
+                      "other_hunter_observed":competing_hunter,
+                      "post_first_pre_second_samples_no_prey_outside_inside":opportunities,
+                      "post_first_pre_second_samples_dry_hydrated":hydration,
+                      "nearest_sampled":closest,
+                      "window_steps":120,"daily_exact_checkpoints":8
+                  }));
+              }
+          }
+          RUST
+          cargo test --release --manifest-path crate/Cargo.toml --lib summer_reacquisition_v247 -- --ignored --nocapture
