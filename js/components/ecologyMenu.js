@@ -37,9 +37,16 @@ export default class EcologyMenu extends React.Component {
   state={data:null,rows:[]};
   refresh=()=>{
     const u=this.props.universe;
-    const data=census(u);
-    sampleEcology(u,false,data);
-    this.setState({data,rows:observationHistory()});
+    const revision=this.props.observationRevision();
+    const tick=u.simulation_ticks();
+    let cached=this.lastCensus;
+    if(!cached || cached.universe!==u || cached.revision!==revision || cached.tick!==tick){
+      cached=this.lastCensus={universe:u,revision,tick,data:census(u)};
+    }
+    // The graph may have been cleared or restored even when the census is
+    // still valid. Always sample/read its current history independently.
+    sampleEcology(u,false,cached.data);
+    this.setState({data:cached.data,rows:observationHistory()});
   };
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
