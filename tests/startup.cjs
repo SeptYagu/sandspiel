@@ -10,6 +10,17 @@ module.exports=async function checkStartup(browser,url){
     await page.evaluate(value=>sessionStorage.setItem("graphics",value),value);
     await page.reload();
   };
+  const keyboardRecovery=async (lang,reloadLabel)=>{
+    const panel=page.locator("#graphics-recovery");
+    const heading=panel.locator("h2");
+    await heading.waitFor();
+    await panel.locator("h3").waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"),lang);
+    assert.equal(await panel.getAttribute("aria-labelledby"),await heading.getAttribute("id"));
+    assert.equal(await heading.evaluate(el=>document.activeElement===el),true);
+    await page.keyboard.press("Tab");
+    assert.equal(await panel.getByRole("button",{name:reloadLabel,exact:true}).evaluate(el=>document.activeElement===el),true);
+  };
   const backup=async()=>{
     const button=page.locator("#graphics-recovery div button").first();
     const [file]=await Promise.all([page.waitForEvent("download"),button.click()]);
@@ -46,7 +57,7 @@ module.exports=async function checkStartup(browser,url){
         };
       }
     });
-    await page.goto(url+"?size=300");
+    await page.goto(url+"?size=300&lang=en");
     await ready();
     assert.deepEqual(await page.evaluate(()=>[!!window.firebase,!!window.__SENTRY__,gpuCanvases.size]),[false,false,2]);
     await page.locator(".ecology-button").click();
@@ -55,13 +66,17 @@ module.exports=async function checkStartup(browser,url){
       const gl=document.querySelector("#fluid-canvas").getContext("webgl2");
       gl.getExtension("WEBGL_lose_context").loseContext();
     });
+    await keyboardRecovery("en","Reload");
     const saved=await backup();
     assert.equal(saved.ticks,1);
+    await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("lang","zh");history.replaceState(history.state,"",u);});
     for (const value of ["off","extensions"]){
       await mode(value);
+      await keyboardRecovery("zh-CN","重新加载");
       assert.deepEqual(await backup(),saved);
       assert(await page.evaluate(()=>!window.u && document.body.scrollWidth<=innerWidth));
     }
+    await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("lang","en");history.replaceState(history.state,"",u);});
     await mode("webgl1");
     await ready();
     assert.equal(await page.evaluate(()=>u.simulation_ticks()),1);
@@ -90,6 +105,7 @@ module.exports=async function checkStartup(browser,url){
       document.dispatchEvent(undoKey);
       if(!undoKey.defaultPrevented || u.undo_depth()!==beforeUndo-1)throw Error("Seeded undo checkpoint was not restored");
     });
+    await keyboardRecovery("en","Reload");
     assert.equal((await backup()).ticks,ticks);
     assert.deepEqual(external,[]);
     console.log("STARTUP isolated hosting, two canvases, context loss, read-only exports and WebGL1 passed");
