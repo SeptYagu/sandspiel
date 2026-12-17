@@ -186,16 +186,24 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
     }
 }
 
-/// A wet colony can work at 1–2°C on usable substrate rather than
-/// immediately entering cold dormancy. Shares the spot report's exact
-/// eligibility and never supplies resources or changes the aging rule.
-fn fungus_mild_cold_blocker(u:&Universe,ns:&[Option<usize>;4],stored_water:u8)->u8 {
+fn fungus_can_colonize_litter(u:&Universe,j:usize)->bool {
+    let c=u.cells[j];
+    c.species==Species::Organic && u.temperatures[j]>0 && nutrient(c.ra)>0
+}
+
+fn fungus_can_digest_litter(u:&Universe,j:usize)->bool {
+    let c=u.cells[j];
+    c.species==Species::Organic && u.temperatures[j]>0 && c.rb<super::soil::DECAY_DONE
+}
+
+/// A wet colony can work at 1–2°C on usable substrate. For the spot report
+/// a finished, nutrient-free litter cell provides water but no substrate.
+fn fungus_habitat_blocker(u:&Universe,ns:&[Option<usize>;4],stored_water:u8)->u8 {
     let damp=stored_water>0||ns.iter().flatten().copied().any(|j|fungus_water_source(u,j));
     if !damp {return 1;}
     let substrate=ns.iter().flatten().copied().any(|j|
-        u.cells[j].species==Species::Wood ||
-        (u.cells[j].species==Species::Organic && u.temperatures[j]>0 &&
-            (u.cells[j].rb<super::soil::DECAY_DONE || nutrient(u.cells[j].ra)>0)));
+        u.cells[j].species==Species::Wood || fungus_can_colonize_litter(u,j) ||
+        fungus_can_digest_litter(u,j));
     if substrate {0}else{6}
 }
 
@@ -384,7 +392,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // moisture by itself -- a real unit has to be absorbed, so dry
             // ground cannot feed a colony for free.
             let (mut wt,mut nt)=(water(c.rb),nutrient(c.rb));
-            let suitable=suitable||((1..TEMP_MIN).contains(&t)&&fungus_mild_cold_blocker(u,&ns,wt)==0);
+            let suitable=suitable||((1..TEMP_MIN).contains(&t)&&fungus_habitat_blocker(u,&ns,wt)==0);
             if suitable&&wt<MAX_WATER&&(phase+i)%2==0 {
                 // Damp substrate means damp: soil pore water, the moisture in
                 // litter, or a puddle edge. The unit is taken from that cell, so
@@ -439,8 +447,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // full reserve of vigour to build a new cell, which is what
                 // limits expansion once the litter is gone.
                 if e>=45&&wt>=1&&u.rng.gen_range(0..if generous{4}else{8})==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&nutrient(u.cells[j].ra)>0) {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_can_colonize_litter(u,j)) {
                         let p=u.cells[j].ra;
                         let (cw,cn)=(water(p),nutrient(p));
                         if cw==0 {wt-=1;}
@@ -458,8 +465,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // litter outright: a colony does not swallow the floor at once
                 // and the minerals still return to the soil.
                 if u.rng.gen_range(0..4)==0 {
-                    if let Some(j)=ns.iter().flatten().copied().find(|&j|
-                        u.cells[j].species==Species::Organic&&u.temperatures[j]>0&&u.cells[j].rb<super::soil::DECAY_DONE) {
+                    if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_can_digest_litter(u,j)) {
                         // Damp litter is digested in place: the cell stays where
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
@@ -514,7 +520,7 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
         return 0;
     }
     if c.species==Species::Fungus&&(1..TEMP_MIN).contains(&t) {
-        return fungus_mild_cold_blocker(u,&near(x,y,w,h),water(c.rb));
+        return fungus_habitat_blocker(u,&near(x,y,w,h),water(c.rb));
     }
     if t<TEMP_MIN||t>TEMP_MAX {return 4;}
     match c.species {
@@ -540,17 +546,7 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
             if nutrient(c.rb)==0&&!soil_food {return 2;}
             0
         },
-        Species::Fungus=>{
-            // Decomposers need no light, but they do need water and something
-            // to break down; report the actual missing input instead of the
-            // generic "conditions suitable".
-            let damp=water(c.rb)>0||near(x,y,w,h).iter().flatten().any(|&j|fungus_water_source(u,j));
-            if !damp {return 1;}
-            let substrate=near(x,y,w,h).iter().flatten().any(|&j|
-                u.cells[j].species==Species::Wood || (u.cells[j].species==Species::Organic && u.temperatures[j]>0));
-            if !substrate {return 6;}
-            0
-        },
+        Species::Fungus=>fungus_habitat_blocker(u,&near(x,y,w,h),water(c.rb)),
         _=>0
     }
 }
@@ -566,6 +562,30 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn warm_fungus_distinguishes_water_from_usable_litter() {
+        let finished=super::super::soil::DECAY_DONE;
+        for (reserve,kind,temp,resources,decay,expected,colonize,digest) in [
+            (0,Species::Organic,12,pack(1,0),finished,6,false,false),
+            (0,Species::Organic,12,pack(1,0),finished-1,0,false,true),
+            (0,Species::Organic,12,pack(1,1),finished,0,true,false),
+            (1,Species::Organic,0,pack(1,1),finished-1,6,false,false),
+            (0,Species::Organic,12,pack(0,1),finished-1,1,true,true),
+            (1,Species::Wood,12,0,0,0,false,false),
+            (1,Species::Water,12,0,0,6,false,false),
+        ] {
+            let mut u=Universe::new(5,5);
+            let i=2*5+2;let j=i+1;
+            u.cells[i]=new_cell(Species::Fungus,60,pack(reserve,0),0);
+            u.temperatures[i]=12;
+            u.cells[j]=new_cell(kind,resources,decay,0);
+            u.temperatures[j]=temp;
+            assert_eq!(fungus_can_colonize_litter(&u,j),colonize);
+            assert_eq!(fungus_can_digest_litter(&u,j),digest);
+            assert_eq!(u.spot_report(2,2)[8],expected,"kind {kind:?}, decay {decay}, resources {resources}");
+        }
+    }
+
     #[test]
     fn mild_cold_fungus_readout_matches_real_activity_without_creating_resources(){
         for (t,reserve,adjacent,adj_temp,adj_resources,decay,expected,active) in [
