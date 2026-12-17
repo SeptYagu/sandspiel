@@ -2,7 +2,7 @@ import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
-import { census, observationHistory, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
+import { census, observationHistory, observationHistoryRevision, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
 const lines=[
   {i:1,en:"Grass",zh:"草本",color:"#437e32"},
@@ -39,14 +39,20 @@ export default class EcologyMenu extends React.Component {
     const u=this.props.universe;
     const revision=this.props.observationRevision();
     const tick=u.simulation_ticks();
-    let cached=this.lastCensus;
+    const previous=this.lastCensus;
+    let cached=previous;
     if(!cached || cached.universe!==u || cached.revision!==revision || cached.tick!==tick){
       cached=this.lastCensus={universe:u,revision,tick,data:census(u)};
     }
-    // The graph may have been cleared or restored even when the census is
-    // still valid. Always sample/read its current history independently.
+    // A restore or clear can change graph rows even if the census is unchanged.
+    // Read their revision after sampling. While running, keep the live rate
+    // label refreshing even between completed ticks.
     sampleEcology(u,false,cached.data);
-    this.setState({data:cached.data,rows:observationHistory()});
+    const rowsRevision=observationHistoryRevision();
+    if(this.props.paused && previous===cached && this.rowsRevision===rowsRevision)return;
+    const rows=this.rowsRevision===rowsRevision?this.lastRows:observationHistory();
+    this.rowsRevision=rowsRevision; this.lastRows=rows;
+    this.setState({data:cached.data,rows});
   };
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}

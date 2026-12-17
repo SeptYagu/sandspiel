@@ -4,7 +4,7 @@ import { Species } from "../crate/pkg/sandtable";
 // free+stored water, modeled mineral units. History is per world.
 import { DAY_TICKS, SAMPLE_TICKS, validTicks, retainHistory } from "./observation-history.mjs";
 export { DAY_TICKS, SAMPLE_TICKS, MAX_SAMPLES, validTicks } from "./observation-history.mjs";
-let history = [];
+let history = [], historyRevision = 0;
 export function cleanHistory(rows,ticks) {
   return retainHistory(rows,ticks).map(row=>row.slice());
 }
@@ -14,6 +14,7 @@ export function restoreObservation(u, ticks=0, rows=[]) {
 }
 export function restoreObservationRows(u,rows) {
   history=cleanHistory(rows,u.simulation_ticks());
+  historyRevision++;
 }
 export function rewindObservation(u) {
   history=cleanHistory(history,u.simulation_ticks());
@@ -51,11 +52,13 @@ export function sampleEcology(u, force=false, data=null) {
   else if(last && tick===last[0])history.pop();
   history.push(row);
   history=retainHistory(history,tick);
+  historyRevision++;
 }
 export function observationSnapshot(u) {
   sampleEcology(u,true);
   return {ticks:u.simulation_ticks(), history:history.map(r=>r.slice())};
 }
+export function observationHistoryRevision() {return historyRevision;}
 export function observationHistory() {return history.map(r=>r.slice());}
 export function clearObservation(u) {history=[];sampleEcology(u,true);}
 export function clockLabel(ticks) {
