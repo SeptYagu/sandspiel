@@ -402,10 +402,23 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
             // dormant and burns stored energy slowly, so drought kills it over
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
-            let cost=if !suitable {
+            let mut cost=if !suitable {
                 if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+            // A depleted, already inactive colony on a real temperate
+            // bed may wait a little longer for rain. Do not initiate
+            // rest in a wet colony, alter feeding/breeding or freeze age.
+            let ease_dry=generous;
+            #[cfg(test)]
+            let ease_dry=ease_dry && u.test_fungus_dry_bed;
+            if ease_dry && cost>0 && !active && (8..=32).contains(&t)
+                && (1..=16).contains(&c.ra) && (phase+i)/48%2==0
+                && y+1<h && matches!(u.cells[i+1].species,Species::Soil|Species::Organic|Species::Wood) {
+                cost=0;
+                #[cfg(test)]
+                {u.test_fungus_dry_bed_payments+=1;}
+            }
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
             let mut e=c.ra.min(100).saturating_sub(maintenance);
             if active {
@@ -566,6 +579,40 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn dormant_depleted_fungus_waits_on_natural_bed_without_rng_or_new_resources() {
+        for (bed,temp,interval,stored_water,on,saved) in [
+            (Species::Soil,12,2,0,true,true),
+            (Species::Wood,12,2,0,true,true),
+            (Species::Soil,12,2,0,false,false),
+            (Species::Soil,12,1,0,true,false),
+            (Species::Soil,12,2,1,true,false),
+            (Species::Soil,40,2,0,true,false),
+            (Species::Wall,12,2,0,true,false),
+        ] {
+            let mut u=Universe::new(1,2);
+            u.cells[0]=new_cell(Species::Fungus,1,pack(stored_water,0),0);
+            u.cells[1]=new_cell(bed,0,0,0);
+            u.temperatures.fill(temp);
+            u.generation=2;u.simulation_ticks=8*48*interval;
+            u.test_fungus_dry_bed=on;
+            let before=totals(&u);
+            let random=u.simulation_random_state();
+            step_cell(&mut u,0,0,50);
+            assert_eq!(u.test_fungus_dry_bed_payments,u32::from(saved));
+            assert_eq!(totals(&u),before);
+            if saved {
+                assert_eq!(u.cells[0].species,Species::Fungus);
+                assert_eq!(u.cells[0].ra,1);
+                assert_eq!(u.simulation_random_state(),random);
+                u.generation=4;u.simulation_ticks+=8*48;
+                step_cell(&mut u,0,0,50);
+                assert_eq!(u.cells[0].species,Species::Organic);
+                assert_eq!(totals(&u),before);
+            }
+        }
+    }
+
     #[test]
     fn mild_cold_fungus_readout_matches_real_activity_without_creating_resources(){
         for (t,reserve,adjacent,adj_temp,adj_resources,decay,expected,active) in [
