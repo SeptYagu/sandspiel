@@ -782,18 +782,18 @@ fn predator_terminal_dry_grace_holdout() {
                 assert_eq!(cohort[0][0],1);
                 assert_eq!(cohort[1][0],4);
                 assert_eq!(cohort[2][0],4*u64::from(mixed));
-                (cohort,founder,s.u.test_dry_grace_payments,s.u.test_fauna_tally)
+                (cohort,founder,s.u.test_dry_grace_payments,s.u.test_dry_rest_steps,s.u.test_fauna_tally)
             };
-            let (a,af,ar,at)=run(false);
-            let (b,bf,br,bt)=run(true);
-            assert_eq!(ar,0);
-            if br==0 {assert_eq!((&a,&af,at),(&b,&bf,bt),"non-grace path changed");}
+            let (a,af,ar,ar_steps,at)=run(false);
+            let (b,bf,br,br_steps,bt)=run(true);
+            assert_eq!((ar,ar_steps),(0,0));
+            if br==0 && br_steps==0 {assert_eq!((&a,&af,at),(&b,&bf,bt),"non-respite path changed");}
             improvements+=u32::from(b[0][1]>a[0][1]);
             println!("HYDRATION_HOLDOUT {}",serde_json::json!({
                 "season":season,"seed":seed,"mixed":mixed,"noExpiry":no_expiry,
                 "fields":["n","ticks","censored","offspring"],"kinds":["predator","mite","fungus","plant"],
                 "before":a,"after":b,"beforeFounders":af,"afterFounders":bf,
-                "gracePayments":br,"beforeFauna":at,"afterFauna":bt
+                "gracePayments":br,"restSteps":br_steps,"beforeFauna":at,"afterFauna":bt
             }));
         }
     }

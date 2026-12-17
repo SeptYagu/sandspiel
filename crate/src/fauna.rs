@@ -361,6 +361,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         && !ADJ.iter().filter_map(|&(dx,dy)|index(u,x+dx,y+dy)).any(|j|drinkable(u,j)) {
         // Let rest help this animal without advancing the shared event
         // stream or adding extra hunting during the grace interval.
+        #[cfg(test)]
+        { u.test_dry_rest_steps+=1; }
         return;
     }
     // skip() accepts usize, but sampling usize consumes a different
@@ -549,6 +551,7 @@ mod tests {
             let before=totals(&u);
             update(&mut u,0,0);
             assert_eq!(u.test_dry_grace_payments,u32::from(extended));
+            assert_eq!(u.test_dry_rest_steps,u32::from(extended));
             assert_eq!(u.cells[0].species==kind,extended||watered);
             assert_eq!(totals(&u),before);
             if extended {

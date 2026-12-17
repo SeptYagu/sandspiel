@@ -167,6 +167,8 @@ pub struct Universe {
     #[cfg(test)]
     test_dry_grace_payments: u32,
     #[cfg(test)]
+    test_dry_rest_steps: u32,
+    #[cfg(test)]
     test_generous_ecology: bool,
     #[cfg(test)]
     test_partial_leaf_grazing: bool,
@@ -925,6 +927,8 @@ impl Universe {
             test_dry_cost_grace:true,
             #[cfg(test)]
             test_dry_grace_payments:0,
+            #[cfg(test)]
+            test_dry_rest_steps:0,
             #[cfg(test)]
             test_generous_ecology:true,
             #[cfg(test)]
