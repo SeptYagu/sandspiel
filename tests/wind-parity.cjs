@@ -683,6 +683,19 @@ module.exports=async (browser,url,options={})=>{
   assert(allowDefaultPackedClamp("ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"));
   for(const r of [null,"WebKit WebGL","ANGLE (Google, Vulkan SwiftShader, SwiftShader Device)","ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti, Direct3D11)","ANGLE (Intel, Intel(R) UHD Graphics 630, Metal)","ANGLE (Intel, Intel(R) UHD Graphics 730, Direct3D11)"])
     assert(!allowDefaultPackedClamp(r));
+  if(options.transportUniformOnly){
+    for(const [size,scene] of [[300,"corner"],[300,"brush"],[300,"delayed"],[450,"center"],[450,"broad"],[450,"brush"]]){
+      const base=await trial(browser,url,size,false,scene,false,"worker");
+      const tested=await trial(browser,url,size,false,scene,false,"worker-transport-uniforms");
+      assert.deepEqual(tested.state,base.state,"transport uniform reuse changed world/smoke");
+      for(const k of ["velocity","pressure","image","burnHash","readPixels","packedClips","packedSteps","steps"])
+        assert.equal(tested[k],base[k],"transport uniform reuse changed "+k);
+      assert(base.writes-tested.writes>=2*(tested.steps-1),"immutable uniform writes were not removed");
+      console.log("WIND_TRANSPORT_UNIFORMS",JSON.stringify({size,scene,steps:tested.steps,
+        baseWrites:base.writes,candidateWrites:tested.writes,velocity:tested.velocity,pressure:tested.pressure,image:tested.image}));
+    }
+    return;
+  }
   {
 
     for(const [size,scene] of [[300,"corner"],[300,"brush"],[300,"delayed"],[450,"center"],[450,"broad"],[450,"brush"]]){

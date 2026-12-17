@@ -522,6 +522,10 @@ function startFluid({ grids, context, asynchronous, mode }) {
   }
 
   const dt = 1 / 60;
+  // Opt-in preview only. Linked programs retain immutable uniforms even
+  // across reset/undo; context recovery creates a new startFluid instance.
+  const reuseTransportUniforms=mode==="worker-transport-uniforms" && !!grids.onRows;
+  let velocityConstantsReady=false, smokeConstantsReady=false, lastProjectionProbe=-1;
   function update(deferDisplay = false) {
     // Never infer rest from a quiet frame: advection can still be carrying
     // smoke or pressure from an earlier stroke. Reset/undo proves rest.
@@ -555,14 +559,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
     gl.bindTexture(gl.TEXTURE_2D, velocity.read[0]);
     gl.uniform1i(advectionProgram.uniforms.uSource, texUnit++);
 
-    gl.uniform2f(
-      advectionProgram.uniforms.texelSize,
-      1.0 / texWidth,
-      1.0 / texHeight
-    );
-    // gl.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read[2]);
-    // gl.uniform1i(advectionProgram.uniforms.uSource, velocity.read[2]);
-    gl.uniform1f(advectionProgram.uniforms.dt, dt);
+    if(!reuseTransportUniforms || !velocityConstantsReady){
+      gl.uniform2f(advectionProgram.uniforms.texelSize,1.0/texWidth,1.0/texHeight);
+      gl.uniform1f(advectionProgram.uniforms.dt,dt);
+      velocityConstantsReady=true;
+    }
     gl.uniform1f(
       advectionProgram.uniforms.dissipation,
       config.VELOCITY_DISSIPATION
@@ -602,8 +603,11 @@ function startFluid({ grids, context, asynchronous, mode }) {
     const smokeProgram=withCurl ? smokePair.program : advectionProgram;
     if(withCurl){
       smokeProgram.bind();
-      gl.uniform2f(smokeProgram.uniforms.texelSize,1/texWidth,1/texHeight);
-      gl.uniform1f(smokeProgram.uniforms.dt,dt);
+      if(!reuseTransportUniforms || !smokeConstantsReady){
+        gl.uniform2f(smokeProgram.uniforms.texelSize,1/texWidth,1/texHeight);
+        gl.uniform1f(smokeProgram.uniforms.dt,dt);
+        smokeConstantsReady=true;
+      }
     }
 
     var texUnit = 0;
@@ -748,7 +752,13 @@ function startFluid({ grids, context, asynchronous, mode }) {
 
     const gradient=projection ? projection.program : gradientSubtractProgram;
     gradient.bind();
-    if(projection)gl.uniform1i(gradient.uniforms.uProbe,area.probe?1:0);
+    if(projection){
+      const probeValue=area.probe?1:0;
+      if(!reuseTransportUniforms || probeValue!==lastProjectionProbe){
+        gl.uniform1i(gradient.uniforms.uProbe,probeValue);
+        lastProjectionProbe=probeValue;
+      }
+    }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,burns[0]);
     if(gradient.needsSetup()){
