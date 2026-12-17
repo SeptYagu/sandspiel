@@ -23,6 +23,12 @@
 | P1 · ECO-07、WORLD-02 | 扩充物种及可选初始群落，逐种验证食物、制约、繁殖和死亡去向 | [食物网与扩种顺序](UPGRADE-PLAN.md#foodweb) |
 | P1 · ECO-01–05、EVO-01 | 跨季演替、地貌反馈、灾后恢复；另设可遗传变异与选择试验 | [自然演化](UPGRADE-PLAN.md#evolution) |
 
+### v0.1.248：首次打开数据图层时才准备画布
+
+普通开局不再初始化图层的两块二维画布、像素缓冲、数值暂存区或图层缩放监听。第一次真正选择图层时创建，关闭、重开和切换指标时复用。精确 v247／v248 公网产物对照：300 格竖屏、450 格横屏和桌面在选图层前的两类 2D 上下文申请及像素缓冲创建均为 1→0，打开后各只有一套。温度、光照和土壤含水的九组原始填色字节、等值线路径、文字坐标、图例和范围一致。最终复测 PNG 一致；首次检查个别光照字形边缘的 PNG 哈希波动在同一 v247 的 12 次 A/A 也可重现（光照 11 次一致、1 次不同），不把浏览器像素哈希抖动认作规则回退。未改风场、模拟步速、触屏交互、存档或生态规则，不因此签收真机 5×／10× 或 LIFE-120。
+
+[源码 a4bdf06](https://github.com/SeptYagu/sandspiel/commit/a4bdf06e736a03c2aa4d96aec975a43dd78919d6) 的[正式 Actions](https://github.com/SeptYagu/sandspiel/actions/runs/50055448984)通过，`uz801-dist` 为 `3fe90c47a99fca891061a719c8e164eab88eb3a8`。[公网构建标记](https://sandspiel.yagu1.us.ci/build-commit.txt)与全部 55 个静态文件已逐一核对。
+
 ### v0.1.247：暂停状态不重复绘制未变化的生态曲线
 
 [源码 c9338d0](https://github.com/SeptYagu/sandspiel/commit/c9338d0ade3f1596757215c6e42d239affa081b2) 的[正式 Actions](https://github.com/SeptYagu/sandspiel/actions/runs/50030874544)通过，`uz801-dist` 为 `97c9d25b4d4729e44b8480ce2967e3086757566a`。[公网构建标记](https://sandspiel.yagu1.us.ci/build-commit.txt)和 55 个静态文件逐一比对。300 竖屏、450 横屏和 450 桌面分别用同一交互脚本比对：暂停且内容不变的 2.6 秒内，曲线重复处理从 3 次降到 0 次；同一步画水后水量 0→37，撤销、单步、清除曲线和切换语言均无回退。运行时继续刷新实际步速提示。不改变模拟、存档格式、触屏手势或物种规则；不计为真机 5×/10×、实体触屏或 LIFE-120 验收。
