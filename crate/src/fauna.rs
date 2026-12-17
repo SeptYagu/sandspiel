@@ -541,7 +541,7 @@ mod tests {
             u.cells[0]=cell(kind,1,u8::from(wet),0);
             u.cells[1]=cell(bed,0,0,0);
             u.temperatures[0]=temp;
-            let dormant_period=super::climate::DAY_TICKS/8/4;
+            let dormant_period=crate::climate::DAY_TICKS/8/4;
             u.generation=2;u.simulation_ticks=8*dormant_period*interval;
             u.test_dry_cost_grace=on;
             let before=totals(&u);
