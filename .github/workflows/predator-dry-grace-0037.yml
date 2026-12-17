@@ -1,0 +1,34 @@
+name: Predator dry-cost refuge (no deploy)
+on:
+  push:
+    branches: [dot/predator-dry-grace-0037]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      HYDRATION_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify conservation, alternate dry surcharge and paired founder trajectories
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests
+          cargo test --release --manifest-path crate/Cargo.toml --lib predator_dry_cost_grace_holdout -- --ignored --nocapture | tee proof/full.log
+          grep '^HYDRATION_HOLDOUT ' proof/full.log | cut -d' ' -f2- > proof/holdout.jsonl
+          test "$(wc -l < proof/holdout.jsonl)" -eq 16
+          sha256sum proof/source.txt proof/holdout.jsonl > proof/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: predator-dry-grace-${{ github.sha }}-${{ matrix.shard }}
+          path: proof/
+          if-no-files-found: error
