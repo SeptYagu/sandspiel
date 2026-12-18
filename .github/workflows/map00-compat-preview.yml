@@ -18,6 +18,7 @@ jobs:
           MAP00_OUTPUT=evidence/maps.json node tests/worldgen.mjs
           MAP00_OUTPUT="$RUNNER_TEMP/repeat.json" node tests/map00-replay.mjs
           cmp evidence/maps.json "$RUNNER_TEMP/repeat.json"
+          node tests/map00-cost.mjs > evidence/generator-cost.jsonl
           node tests/world-backup.mjs
           node tests/recovery-format.mjs
           printf '%s\n' "$GITHUB_SHA" > evidence/source-sha.txt

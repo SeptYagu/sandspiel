@@ -18,7 +18,7 @@ export function measure(w,size) {
   const {cells,heat,waterMask,height,terrain}=w;
   const get=(x,y)=>cells[(x*size+y)*4];
   const ledger={liquid:0,soilWater:0,minerals:0,seeds:0};
-  let run=null,prev=-1,available=0,shoreContacts=0;
+  let run=null,prev=-1,available=0,shoreContacts=0,shoreBeds=0;
   const patches=[];
   const end=()=>{if(run)patches.push(run);run=null;};
   for(let x=0;x<size;x++){
@@ -37,7 +37,9 @@ export function measure(w,size) {
       heat[j]>0 && heat[j-1]>=3 && heat[j-1]<=42 && (cover===0 || cover===species.Seed);
     if(eligible){
       available++;
-      if([x-1,x+1].some(nx=>nx>=0&&nx<size&&get(nx,s)===species.Water))shoreContacts++;
+      const touchesWaterAt=y=>[x-1,x+1].some(nx=>nx>=0&&nx<size&&get(nx,y)===species.Water);
+      if(touchesWaterAt(s))shoreContacts++; // space a seed would occupy
+      if(touchesWaterAt(surface))shoreBeds++; // directly wetted substrate
       if(!run||Math.abs(surface-prev)>1){end();run={start:x,last:x,seeds:0};}
       run.last=x;run.seeds+=Number(cover===species.Seed);
     }else end();
@@ -51,7 +53,7 @@ export function measure(w,size) {
   const digests=[sha(cells),sha(ints16LE(heat)),sha(ints16LE(height)),sha(waterMask),
      sha(JSON.stringify([ledger.liquid,ledger.soilWater,ledger.minerals,ledger.seeds])),
      sha(JSON.stringify([version,seed,environment,simulationSeed]))];
-  return {digests,ledger,available,shoreContacts,separated:separated.length,patches};
+  return {digests,ledger,available,shoreContacts,shoreBeds,separated:separated.length,patches};
 }
 export function groupHash(rows) {
   return rows[0].digests.map((_,i)=>sha(rows.map(r=>r.digests[i]).join("\n")));
