@@ -240,6 +240,22 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     nearest
 }
 
+// Only spend a move on a supported landing that can actually reach an
+// existing moist soil cell on its next action; no water is transferred here.
+#[cfg(test)]
+fn exposed_moisture_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    for (dx,dy) in ADJ.iter().cycle().skip(offset).take(8).copied() {
+        let (a,b)=(x+dx,y+dy);
+        if !safe(u,a,b)||!support(u,a,b) {continue;}
+        if ADJ.iter().any(|&(sx,sy)|index(u,a+sx,b+sy).map_or(false,|j|
+            u.cells[j].species==Species::Soil && drinkable(u,j)
+                && u.cells[j].rb>=2 && ((a+sx-x).abs()>1 || (b+sy-y).abs()>1))) {
+            return index(u,a,b);
+        }
+    }
+    None
+}
+
 // Maintenance and movement use different clocks. Spread the fractional
 // surcharge over ten payments without storing a new per-animal register.
 // Constant conditions cost exactly 10% more per degree outside 3..=42.
@@ -488,6 +504,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
     };
+    #[cfg(test)]
+    if target.is_none() && thirsty && generous && c.species==Species::Predator
+        && u.habitat.exposed_moisture {
+        if let Some(j)=exposed_moisture_step(u,x,y,offset) {
+            u.habitat.moisture_targets+=1;
+            move_to(u,i,j);
+            return;
+        }
+    }
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -522,6 +547,29 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<i32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exposed_moisture_requires_a_supported_landing_and_two_waters() {
+        let mut u=Universe::new(9,9);
+        for x in 0..9 {
+            let i=u.get_index(x,5);
+            u.cells[i]=cell(Species::Wall,0,0,0);
+        }
+        let soil=u.get_index(6,5);
+        let landing=u.get_index(5,4);
+        u.cells[soil]=cell(Species::Soil,0,2,0);
+        u.temperatures[soil]=15;
+        u.temperatures[landing]=15;
+        for offset in 0..8 {assert_eq!(exposed_moisture_step(&u,4,4,offset),Some(landing));}
+        u.cells[soil].rb=1;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+        u.cells[soil].rb=2;
+        u.temperatures[soil]=0;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+        u.temperatures[soil]=15;
+        let bed=u.get_index(5,5);
+        u.cells[bed]=EMPTY_CELL;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+    }
     fn totals(u:&Universe)->(usize,usize) {
         u.cells.iter().fold((0,0),|(w,n),c|match c.species{
             Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(w+1,n),

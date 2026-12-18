@@ -532,6 +532,8 @@ pub(super) struct Habitat {
     pub prey_brood:bool,
     pub hunger_steps:[u32;5],
     pub deferred_broods:u32,
+    pub exposed_moisture:bool,
+    pub moisture_targets:u32,
     pub roam_steps:u32,
     pub meals:Vec<(u32,u8,u8)>,
     pub last_routes:Vec<(u32,bool,bool)>,
@@ -884,5 +886,49 @@ fn predator_dormancy_target_enriched_worlds() {
                 "beforeFauna":at,"afterFauna":bt
             }));
         }
+    }
+}
+
+#[test]
+#[ignore]
+fn predator_exposed_soil_pair_screen() {
+    let season:usize=std::env::var("MOISTURE_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("MOISTURE_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [947,953,967,971,977,983,991,997] {
+      for mixed in [false,true] {
+        let run=|enabled| {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.exposed_moisture=enabled;
+            s.u.habitat.measure_hunger=true;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            for _ in 0..12 {
+                s.run(DAY_TICKS);
+                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                assert_eq!(&s.u.ecology_stats()[25..=26],&ledger[..]);
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let mut totals=[[0u64;4];4];
+            for a in &t.records {
+                if a.arrival {continue;}
+                let k=match a.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                if a.parent.is_some(){totals[k][3]+=1;continue;}
+                totals[k][0]+=1;
+                totals[k][1]+=u64::from(a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth);
+                totals[k][2]+=u64::from(a.finish.is_none());
+            }
+            assert_eq!(totals[0][0],1);
+            assert_eq!(totals[1][0],4);
+            (totals,s.u.habitat.moisture_targets,s.u.habitat.water_flux,s.u.test_fauna_tally)
+        };
+        let (before,none,before_flux,before_fauna)=run(false);
+        let (after,targets,after_flux,after_fauna)=run(true);
+        assert_eq!(none,0);
+        if targets==0 {assert_eq!((before,before_flux,before_fauna),(after,after_flux,after_fauna));}
+        println!("EXPOSED_MOISTURE {}",serde_json::json!({"seed":seed,"season":season,
+            "noExpiry":no_expiry,"mixed":mixed,"fields":["founders","ticks","censored","offspring"],
+            "kinds":["predator","mite","fungus","plant"],"before":before,"after":after,
+            "targets":targets,"beforeFlux":before_flux,"afterFlux":after_flux}));
+      }
     }
 }
