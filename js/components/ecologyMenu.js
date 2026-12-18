@@ -1,6 +1,7 @@
 import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { observationCsv } from "../observation-history.mjs";
+import { observationDay } from "../birth-observation.mjs";
 import { downloadText } from "../download";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
@@ -43,7 +44,31 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[]};
+  state={data:null,rows:[],births:[]};
+  readBirths=()=>Array.from(this.props.universe.animal_birth_observation());
+  toggleBirths=e=>{
+    this.birthsOpen=e.currentTarget.open;
+    this.setState({births:this.birthsOpen?this.readBirths():[]});
+  };
+  renderBirths(t,ticks){
+    const [since,...values]=this.state.births;
+    const rows=[];
+    for(let i=values.length-3;i>=0;i-=3){
+      const [day,mite,predator]=values.slice(i,i+3);
+      const partial=day===observationDay(ticks)||
+        (day===observationDay(since)&&(since+DAY_TICKS/2)%DAY_TICKS!==0);
+      rows.push(<tr key={day} data-birth-day={day+1}><th scope="row">{day+1}{partial?"*":""}</th>
+        <td data-birth-mites>{mite}</td><td data-birth-predators>{predator}</td></tr>);
+    }
+    return <details className="ecology-births" onToggle={this.toggleBirths}>
+      <summary>{t("Natural animal births","动物自然出生")}</summary>
+      {rows.length>0&&<table aria-label={t("Natural births by simulation day","按模拟日统计自然出生")}>
+        <thead><tr><th scope="col">{t("Day","日")}</th><th scope="col">{t("Mites","螨虫")}</th><th scope="col">{t("Predators","捕食者")}</th></tr></thead>
+        <tbody>{rows}</tbody>
+      </table>}
+      <p className="world-storage-note">{t("Up to 28 observed days. * Partial day. Painting and movement do not count. Earlier days in old saves are unknown. Kept in local saves and exported backups, not cloud sync.","最多保留 28 个已观测日，* 为未观测整日。画笔放置和移动不计入。旧存档中未观测的日期不补记。数据随本机存档与手动备份保留，暂不同步到云端。")}</p>
+    </details>;
+  }
   refresh=()=>{
     const u=this.props.universe;
     const revision=this.props.observationRevision();
@@ -61,7 +86,7 @@ export default class EcologyMenu extends React.Component {
     if(this.props.paused && previous===cached && this.rowsRevision===rowsRevision)return;
     const rows=this.rowsRevision===rowsRevision?this.lastRows:observationHistory();
     this.rowsRevision=rowsRevision; this.lastRows=rows;
-    this.setState({data:cached.data,rows});
+    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{})});
   };
   exportHistory=()=>{
     // A download does not sample, advance time, or mark the world dirty.
@@ -115,6 +140,7 @@ export default class EcologyMenu extends React.Component {
           {graph(rows,t("Population trends","种群趋势"))}
           <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
+          {this.renderBirths(t,c.ticks)}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
         </div>

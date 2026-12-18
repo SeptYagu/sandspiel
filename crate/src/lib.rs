@@ -22,6 +22,7 @@ mod ecology_work;
 mod colonization;
 mod dispatch;
 mod botany;
+mod birth_observation;
 mod fauna;
 mod lifecycle;
 mod woodland;
@@ -133,6 +134,7 @@ pub struct Universe {
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
     birth: Vec<u16>,
+    birth_observation: birth_observation::BirthObservation,
     thermal_tick: u8,
     simulation_ticks: u32,
     undo_stack: VecDeque<undo::Snapshot>,
@@ -352,6 +354,7 @@ impl<'a> SandApi<'a> {
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
+        self.birth_observation.reset(self.simulation_ticks);
         self.fluid_source=None;
         for x in 0..self.width {
             for y in 0..self.height {
@@ -375,7 +378,15 @@ impl Universe {
         }
     }
     pub fn simulation_ticks(&self) -> u32 { self.simulation_ticks }
+    pub fn animal_birth_observation(&self) -> Vec<u32> { self.birth_observation.export(self.simulation_ticks) }
+    pub fn restore_animal_birth_observation(&mut self, values:Vec<u32>) -> bool {
+        if let Some(next)=birth_observation::BirthObservation::decode(&values,self.simulation_ticks) {
+            self.birth_observation=next;
+            true
+        } else {false}
+    }
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
+        self.birth_observation.reset(ticks);
         self.simulation_ticks=ticks;
         self.thermal_tick=ticks as u8;
     }
@@ -799,6 +810,7 @@ impl Universe {
         self.generation = state.generation;
         self.rng = state.rng;
         self.climate = state.climate;
+        self.birth_observation = state.birth_observation;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
         self.fluid_source=None;
         self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
@@ -895,6 +907,7 @@ impl Universe {
             cells,
             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
             birth:vec![0;(width*height) as usize],
+            birth_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),
