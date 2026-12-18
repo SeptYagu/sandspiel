@@ -1,0 +1,37 @@
+name: Mite recruitment stage accounting
+on:
+  push:
+    branches: ['dot/mite-recruitment-1449']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate exposed moisture geometry
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib exposed_moisture_requires_a_supported_landing_and_two_waters
+      - name: Compare founder survival and resources
+        env:
+          MOISTURE_SEASON: ${{ matrix.season }}
+          MOISTURE_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib predator_exposed_soil_pair_screen -- --ignored --nocapture | tee proof/paired.log
+          test "$(grep -c '^MITE_RECRUITMENT ' proof/paired.log)" -eq 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mite-recruitment-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error

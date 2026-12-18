@@ -53,6 +53,12 @@ pub struct Trial {
 }
 
 impl Trial {
+    pub(super) fn is_founder_at(&self,i:usize)->bool {
+        self.positions[i].map_or(false,|id| {
+            let a=&self.records[id];
+            !a.arrival && a.parent.is_none() && a.finish.is_none()
+        })
+    }
     pub(super) fn surviving_founders(&self,s:Species)->usize {
         self.records.iter().filter(|a|!a.arrival && a.parent.is_none() && a.species==s && a.finish.is_none()).count()
     }
@@ -532,6 +538,14 @@ pub(super) struct Habitat {
     pub prey_brood:bool,
     pub hunger_steps:[u32;5],
     pub deferred_broods:u32,
+    pub exposed_moisture:bool,
+    pub moisture_targets:u32,
+    pub trace_founder:bool,
+    pub mite_brood_gates:[[u32;10];2],
+    pub founder_pending:bool,
+    // Founder only: moisture moves, subsequent updates, energy charged,
+    // dry energy charges, meals, subsequent meals, drinks, subsequent drinks.
+    pub founder_detail:[u32;8],
     pub roam_steps:u32,
     pub meals:Vec<(u32,u8,u8)>,
     pub last_routes:Vec<(u32,bool,bool)>,
@@ -884,5 +898,90 @@ fn predator_dormancy_target_enriched_worlds() {
                 "beforeFauna":at,"afterFauna":bt
             }));
         }
+    }
+}
+
+#[test]
+#[ignore]
+fn predator_exposed_soil_pair_screen() {
+    let season:usize=std::env::var("MOISTURE_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("MOISTURE_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [569,577,587,602,953] {
+      for mixed in [false,true] {
+        let run=|enabled,trace| {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.exposed_moisture=enabled;
+            s.u.habitat.trace_founder=trace;
+            s.u.habitat.measure_hunger=true;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut timeline=Vec::new();
+            for day in 1..=12 {
+                s.run(DAY_TICKS);
+                let trial=s.u.life_trial.as_ref().unwrap();
+                trial.audit(&s.u);
+                assert_eq!(&s.u.ecology_stats()[25..=26],&ledger[..]);
+                if trace {
+                    let (id,f)=trial.records.iter().enumerate().find(|(_,r)|
+                        r.species==Predator && !r.arrival && r.parent.is_none()).unwrap();
+                    let cell=trial.positions.iter().position(|&entry|entry==Some(id))
+                        .map(|j|[s.u.cells[j].ra,botany::water(s.u.cells[j].rb)]);
+                    assert_eq!(cell.is_none(),f.finish.is_some());
+                    let prey=s.u.cells.iter().filter(|c|c.species==Mite).count();
+                    let predators=s.u.cells.iter().filter(|c|c.species==Predator).count();
+                    let brood=trial.records.iter().filter(|r|r.parent==Some(id)).count();
+                    // Lifetime identities give a closed prey population balance. A living
+                    // mite is exactly one cell; offspring and external arrivals are distinct.
+                    let mut balance=[0usize;5]; // initial, births, arrivals, eaten, other losses
+                    for mite in trial.records.iter().filter(|m|m.species==Mite) {
+                        let origin=if mite.arrival {2} else if mite.parent.is_some(){1}else{0};
+                        balance[origin]+=1;
+                        match mite.finish {
+                            Some((_,Outcome::Eaten))=>balance[3]+=1,
+                            Some(_)=>balance[4]+=1,
+                            None=>{}
+                        }
+                    }
+                    assert_eq!(balance[0],4);
+                    assert_eq!(balance[0]+balance[1]+balance[2],prey+balance[3]+balance[4]);
+                    let gates=s.u.habitat.mite_brood_gates;
+                    for g in gates {assert_eq!(g[0],g[1..].iter().sum::<u32>());}
+                    assert_eq!(gates[0][9]+gates[1][9],balance[1] as u32);
+                    timeline.push((day,cell,prey,predators,brood,s.u.habitat.founder_detail,balance,gates));
+                }
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let mut totals=[[0u64;4];4];
+            for a in &t.records {
+                if a.arrival {continue;}
+                let k=match a.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                if a.parent.is_some(){totals[k][3]+=1;continue;}
+                totals[k][0]+=1;
+                totals[k][1]+=u64::from(a.finish.map_or(s.u.simulation_ticks,|v|v.0)-a.birth);
+                totals[k][2]+=u64::from(a.finish.is_none());
+            }
+            assert_eq!(totals[0][0],1);
+            assert_eq!(totals[1][0],4);
+            let founder=t.records.iter().find(|r|r.species==Predator && !r.arrival && r.parent.is_none()).unwrap();
+            let endpoint=founder.endpoint.map(|(_,c,temp)|[i16::from(c.ra),i16::from(botany::water(c.rb)),temp]);
+            ((totals,s.u.habitat.moisture_targets,s.u.habitat.water_flux,s.u.test_fauna_tally,
+                founder.finish,endpoint),s.u.habitat.founder_detail,timeline)
+        };
+        let (before,b_trace,b_days)=run(false,true);
+        let (after,a_trace,a_days)=run(true,true);
+        assert_eq!(run(false,false).0,before,"observer changed baseline");
+        assert_eq!(run(true,false).0,after,"observer changed experimental summaries");
+        assert_eq!(before.1,0);
+        assert_eq!(b_trace[0],0);
+        assert!(a_trace[0]>=a_trace[1] && a_trace[0]-a_trace[1]<=1);
+        assert!(a_trace[1]>=a_trace[5]+a_trace[7]);
+        println!("MITE_RECRUITMENT {}",serde_json::json!({"seed":seed,"season":season,
+            "noExpiry":no_expiry,"mixed":mixed,"before":before,"after":after,
+            "founderBefore":b_trace,"founderAfter":a_trace,
+            "columns":["day","alive_reserves","live_mites","live_predators","founder_offspring","founder_counters","prey_balance","mite_brood_gates"],
+            "gateColumns":["visits","immature","temperature","energy","water","minerals","not_window","roll_lost","no_slot","births"],
+            "balanceColumns":["initial","births","arrivals","eaten","other_losses"],
+            "beforeDays":b_days,"afterDays":a_days}));
+      }
     }
 }
