@@ -92,3 +92,19 @@ impl Gate {
         Ok(())
     }
 }
+
+// A one-shot checkpoint requires clear instantaneous resource readings.
+// Return the actual blocked condition from the original snapshot.
+pub fn final_write_refusal(m:Option<Limits>,cap:u64)->Option<&'static str>{
+    let mut fresh=Gate::default();
+    match fresh.inspect(m,cap,false,false) {
+        Err(reason)=>Some(reason),
+        Ok(())=>match m {
+            Some(_) if fresh.reason().is_some() && fresh.reason()!=Some("memory_stall")=>fresh.reason(),
+            Some(x) if x.psi_total_us.is_none()||x.psi.is_none()=>Some("memory_psi_unreadable"),
+            Some(x) if fresh.checkpoint_blocked() && x.psi.is_some_and(|n|n>=0.25)=>Some("instantaneous_memory_psi"),
+            _ if fresh.checkpoint_blocked()=>Some("unsafe_to_save"),
+            _=>None,
+        },
+    }
+}

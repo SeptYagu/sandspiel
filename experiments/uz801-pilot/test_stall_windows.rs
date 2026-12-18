@@ -68,3 +68,17 @@ fn read(g:&mut Gate,t:Instant,ms:u64,m:Limits,regular:bool)->Option<&'static str
     assert_eq!(policy::pressure("some avg10=20.0 total=90000"),(None,None));
     assert_eq!(policy::pressure("full avg10=nan total=999"),(None,Some(999)));
 }
+
+#[test] fn final_write_tags_original_snapshot_and_never_confuses_hard_or_missing_with_psi(){
+    let deny=policy::final_write_refusal;
+    let m=sample(0.25,20000);
+    assert_eq!(deny(Some(m),CAP),Some("instantaneous_memory_psi"));
+    assert_eq!(deny(Some(sample(0.249,20000)),CAP),None);
+    assert_eq!(deny(None,CAP),Some("memory_unreadable"));
+    assert_eq!(deny(Some(Limits{mem:1,..m}),CAP),Some("hard_memory"));
+    assert_eq!(deny(Some(Limits{rss:CAP+1,..m}),CAP),Some("hard_memory"));
+    assert_eq!(deny(Some(Limits{temp:Some(80000),..m}),CAP),Some("hard_temperature"));
+    assert_eq!(deny(Some(Limits{temp:Some(65000),..m}),CAP),Some("temperature"));
+    assert_eq!(deny(Some(Limits{mem:60*1024,..m}),CAP),Some("available_memory"));
+    assert_eq!(deny(Some(Limits{psi_total_us:None,..m}),CAP),Some("memory_psi_unreadable"));
+}

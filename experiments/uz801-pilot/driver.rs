@@ -29,7 +29,9 @@ mod pilot {
         Some(Limits{rss,mem,temp,psi,psi_total_us})
     }
     fn emit_hold(event:&str,cause:&str,u:&Universe,start:Instant,paused_for:Duration){
-        let m=sample_memory();
+        emit_hold_measurement(event,cause,u,start,paused_for,sample_memory());
+    }
+    fn emit_hold_measurement(event:&str,cause:&str,u:&Universe,start:Instant,paused_for:Duration,m:Option<Limits>){
         let temp=m.and_then(|x|x.temp).map_or("null".to_owned(),|n|n.to_string());
         let psi=m.and_then(|x|x.psi).map_or("null".to_owned(),|n|n.to_string());
         println!("{{\"event\":\"{event}\",\"reason\":\"{cause}\",\"tick\":{},\"elapsed_ms\":{},\"paused_ms\":{},\"available_kib\":{},\"rss_kib\":{},\"temp_milli_c\":{temp},\"memory_psi_full_avg10\":{psi}}}",u.simulation_ticks(),start.elapsed().as_millis(),paused_for.as_millis(),m.map_or(0,|x|x.mem),m.map_or(0,|x|x.rss));
@@ -209,9 +211,9 @@ mod pilot {
         };
         if let Some(ref mut state)=state{
             if matches!(code,0|130)&&saved_tick!=Some(world.simulation_ticks()){
-                let mut final_gate=Gate::default();
-                if final_gate.inspect(sample_memory(),rss_cap as u64,false,false).is_err()||final_gate.checkpoint_blocked(){
-                    emit_hold("checkpoint_skipped_pressure",gate.reason().unwrap_or("unsafe_to_save"),&world,start,Duration::ZERO);
+                let snapshot=sample_memory();
+                if let Some(cause)=uzpilot_governor::final_write_refusal(snapshot,rss_cap as u64){
+                    emit_hold_measurement("checkpoint_skipped_pressure",cause,&world,start,Duration::ZERO,snapshot);
                     emit(reason,&world,start,minimum,longest);return code;
                 }
                 if let Err(e)=state.persist(&world,ENGINE_ID,SEED){

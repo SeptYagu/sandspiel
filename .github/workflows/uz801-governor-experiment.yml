@@ -1,7 +1,7 @@
-name: Riverbend governor and 30 TPS (isolated ARM experiment)
+name: Riverbend exact warm-write cause and 30 TPS (isolated ARM)
 on:
   push:
-    branches: [dot/uz801-psi-debounce-2221]
+    branches: [dot/uz801-warm-safe-write-2240]
 permissions:
   contents: read
   actions: read
@@ -109,7 +109,7 @@ jobs:
           (cd proof; sha256sum -c SHA256SUMS; sha256sum COMPAT_ID rate-pressure-evidence.txt resume-evidence.txt exact-day-rollover.txt governor-evidence.txt rate30-rollback-evidence.txt >> SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: uz801-arm64-governor-experiment-${{ github.sha }}
+          name: uz801-arm64-warm-write-experiment-${{ github.sha }}
           path: proof/
           retention-days: 14
           if-no-files-found: error
