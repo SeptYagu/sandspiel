@@ -100,7 +100,8 @@ if(phase==="fixture"){
   const h=Buffer.alloc(w.heat.length*2);w.heat.forEach((t,i)=>h.writeInt16LE(t,i*2));writeFileSync(join(out,"heat.bin"),h);
   writeFileSync(join(out,"meta.json"),JSON.stringify({size,seed,arm,simulationSeed:w.terrain.simulationSeed,ledger:obs.ledger}));
 }else{
-  for(const size of [300,450])for(const suite of ["baseline"])for(const seed of seeds(suite)){
+  let failed=0;
+  for(const size of [300,450])for(const suite of ["baseline","holdout"])for(const seed of seeds(suite))try{
     const {v1,placement,meadow,rich}=getArms(size,seed);
     const measures=[inspect(v1,size,false),inspect(placement,size,false),inspect(meadow,size,true),inspect(rich,size,true)];
     assert.deepEqual(rich.height,meadow.height);assert.deepEqual(rich.heat,meadow.heat);assert.deepEqual(rich.waterMask,meadow.waterMask);
@@ -112,11 +113,16 @@ if(phase==="fixture"){
     for(const total of [allW,allN])assert.ok(total(r.ledger)>=total(base.ledger),"finite bulk below classic");
     for(const name of ["water","minerals","seedWater","seedMinerals"])assert.ok(r.surface[name]>=base.surface[name],"usable surface below classic: "+name);
     assert.ok(r.surface.litterCells>measures[2].surface.litterCells);
+    assert.equal(r.surface.outerSeededPatches,2);
     console.log("MAP01_RICH_LEDGER",JSON.stringify({size,seed,classic:base.surface,prior:measures[2].surface,rich:r.surface,water:[allW(base.ledger),allW(r.ledger)],minerals:[allN(base.ledger),allN(r.ledger)]}));
     assert.deepEqual(measures[0].ledger,measures[1].ledger);
     assert.deepEqual(v1.heat,placement.heat);assert.deepEqual(v1.height,placement.height);
     const meta=parseBackup(formatBackup("keep",{format:5},rich.terrain)).terrain;
     assert.deepEqual(meta,rich.terrain);assert.deepEqual(generateFromRecipe(size,meta,S),rich);
     console.log("MAP01_STRUCTURE",JSON.stringify({size,suite,seed,arms:measures}));
+  }catch(error){
+    failed++;console.log("MAP01_STRUCT_FAIL",JSON.stringify({size,suite,seed,error:String(error)}));
   }
+  if(failed)process.exitCode=1;
 }
+

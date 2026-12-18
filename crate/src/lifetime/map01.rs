@@ -30,9 +30,11 @@ fn map01_full_board_seedling_trajectories() {
     let clock=Instant::now();
     let last_day=std::env::var("MAP01_DAYS").ok().map(|v|v.parse::<u32>().unwrap()).unwrap_or(12);
     assert!(last_day==4 || last_day==12 || last_day==1);
-    for day in 1..=last_day{
-        s.run(DAY_TICKS);
-        if day==1 || day==4 || day==12 {
+    let founder=|r:&Individual| !r.arrival && r.parent.is_none() && r.birth==0;
+    for day in 0..=last_day{
+        if day>0{s.run(DAY_TICKS);}
+        if day==0 || day==1 || day==4 || day==12 {
+            let window=clock.elapsed().as_secs_f64();
             let trial=s.u.life_trial.as_ref().unwrap();trial.audit(&s.u);
             if day==4{
                 // Register every truly germinated shoot up through day four, even if already dead.
@@ -42,15 +44,28 @@ fn map01_full_board_seedling_trajectories() {
                 }).collect();
             }
             let alive=kids.iter().filter(|&&i|trial.records[i].living()).count();
-            let original=kids.iter().filter(|&&i|{
-                let p=&trial.records[trial.records[i].parent.unwrap()];
-                !p.arrival && p.parent.is_none() && p.birth==0
-            }).count();
+            let from_start=|i:usize| founder(&trial.records[trial.records[i].parent.unwrap()]);
+            let original=kids.iter().filter(|&&i|from_start(i)).count();
+            let original_alive=kids.iter().filter(|&&i|from_start(i)&&trial.records[i].living()).count();
+            let founders=|species:Species|trial.records.iter().filter(|r|r.species==species && founder(r)).count();
+            let alive_founders=|species:Species|trial.records.iter().filter(|r|r.species==species && founder(r)&&r.living()).count();
+            let pop=|species:Species| {
+                let rows:Vec<_>=trial.records.iter().filter(|r|r.species==species).collect();
+                serde_json::json!({"currentIds":rows.iter().filter(|r|r.living()).count(),
+                    "naturalBorn":rows.iter().filter(|r|r.parent.is_some()).count(),
+                    "arrivals":rows.iter().filter(|r|r.arrival).count(),
+                    "founders":founders(species),"aliveFounders":alive_founders(species),
+                    "founderDeathTick":rows.iter().filter(|r|founder(r)).filter_map(|r|r.finish.map(|f|f.0)).collect::<Vec<_>>()})
+            };
             let e=s.u.ecology_stats();
             println!("MAP01_DAY {}",serde_json::json!({"size":n,"seed":m["seed"],"arm":m["arm"],"ticks":s.u.simulation_ticks,
              "day":day,"genuineSproutsByDay4":if day>=4{Some(kids.len())}else{None},"sameSproutsAlive":if day>=4{Some(alive)}else{None},
-             "fromStartingSeeds":if day>=4{Some(original)}else{None},"grassCells":e[11],"seeds":e[19],"mites":e[15],"fungi":e[18],"predators":e[24],
-             "water":e[25],"minerals":e[26],"simSeconds":clock.elapsed().as_secs_f64()}));
+             "fromStartingSeeds":if day>=4{Some(original)}else{None},"sameFromStartingSeedsAlive":if day>=4{Some(original_alive)}else{None},
+             "startingGrassSeeds":founders(Seed),"startingGrassSeedsStillUngerminated":alive_founders(Seed),
+             "grassCells":e[11],"seeds":e[19],"mites":e[15],"fungi":e[18],"predators":e[24],
+             "fungalIdentities":pop(Fungus),"miteIdentities":pop(Mite),"predatorIdentities":pop(Predator),"establishedTrees":pop(TreeStem),
+             "water":e[25],"minerals":e[26],"simSeconds":window}));
         }
     }
 }
+

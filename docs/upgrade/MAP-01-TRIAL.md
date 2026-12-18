@@ -16,3 +16,33 @@ Candidate scope: one opt-in recipe, `version:2 / environment:grassland / variant
 Keep the preceding meadow as the lean control, preserve pond/ground heights, free water, heat and each species' exact initial positions/bytes. No new plants or hidden supply. The enriched arm invests finite water and fertility in upland topsoil and two separated wet litter patches, retains a drier crest and the original productive banks. Soil holds at most six water units per cell; litter holds its real packed water and nutrients. Compare classic/lean/enriched or use the existing placement-only control to distinguish geometry, positioning and resource budget. Quantify true surface stock separately from deep reserves: only thawed, supported, non-submerged direct soil/litter with air or grass seed above; additionally sum water and nutrition directly under actual grass seeds. State explicitly these are available on contact, not already consumed. Check existing water/mineral totals and retain all failures.
 
 Freeze 16 development structural seeds per resolution; do not inspect new-arm holdouts during this refinement. Gate each size/seed on finite whole-world water/minerals and accessible surface-stock water/minerals no lower than classic; preserve the existing geometry/seeded-bank tests. Report how many sides have an upland grass seed actually touching the new rich litter. Ecology pilot: preselect development seed 01 (new arm only, reuse exact unchanged controls) and seed 07 (classic, lean and rich, same evolution seed), both sizes; 8 native jobs maximum. Same true day4/day12 identity endpoints. Further holdouts or deployment require separate review.
+
+## Frozen paired panel: acceptance exercise, not a release
+
+Before unblinding the enriched arm, the terrain, engine and optional browser recipe
+are fixed at `d3759efe90950edb49bc619f52479d7be3788121` (the only follow-up files are
+test/analysis and this preregistration). Compare unchanged classic and frozen
+enriched meadow at 300 and 450: 16 development plus 8 held-out seeds in each size,
+96 complete 12-day boards, no configuration changes, replacements or exclusions.
+Only development pairs 01 and 07 were used to choose between the lean and funded
+variants. The previously checked *lean* structure is not counted as an enriched
+holdout. No panel result is used to select new parameters in this experiment.
+Run 12 four-pair shards; alternately test classic/rich or rich/classic under the
+same CI runner. A native failure is reported under its actual seed; no run goes
+live. Include a fresh duplicate map-generation scan and isolated Chromium state
+round trips with the exact branch.
+
+Archive raw tick 0/9,600/38,400/115,200, per-board CSV, and separate 300/450
+development/holdout means or medians, paired change direction and worst declines.
+Report genuinely germinated IDs through day 4 and those same shoots alive at day
+12, separately reporting shoots from tick-zero seeds and their retention per
+starting seed. Expect a positive median paired day-12 retention delta and a
+majority of improving held-out maps at each size for a positive producer claim.
+Report day-4 decline, limited founder success, or regressions honestly even if
+total grass rises. Compare fungal presence, initially placed fungi actually alive
+at days 1/4/12, additional arrivals and natural reproduction (initial placement
+never counts). Also report mites, predators, established trees and their relevant
+births. This is not a requirement that every board contain enemies. A repeatable
+fungal or other ecology loss is a disclosed review item, not hidden by grass
+gains. Evaluate native time with same-runner pairs but do not imply 5×/10×
+acceptance, GPU state, sustained UZ801 rate, LIFE-120 or a production deployment.
