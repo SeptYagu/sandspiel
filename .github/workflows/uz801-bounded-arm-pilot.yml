@@ -1,0 +1,93 @@
+name: UZ801 15 TPS guarded observer (artifact only)
+on:
+  push:
+    branches: [dot/uz801-observer-follow-f37829912585c0b737ce0f62fd0c9e63bdd4b584]
+permissions:
+  contents: read
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify engine source and build isolated binary (no WASM or deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          git fetch --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" HEAD -- crate
+          mkdir -p /tmp/uz-pilot-build
+          cp -R crate /tmp/uz-pilot-build/crate
+          CR=/tmp/uz-pilot-build/crate
+          cp experiments/uz801-pilot/uzpilot_{checkpoint,governor}.rs "$CR/src/"
+          cat "$CR/src/lib.rs" experiments/uz801-pilot/driver.rs > "$CR/src/uz_pilot_only.rs"
+          printf '\n[dependencies.sha2]\nversion = "0.10"\n' >> "$CR/Cargo.toml"
+          printf '\n[[bin]]\nname = "sand-observe"\npath = "src/uz_pilot_only.rs"\ntest = false\nbench = false\n' >> "$CR/Cargo.toml"
+          test "$(uname -m)" = aarch64
+          cargo generate-lockfile --manifest-path "$CR/Cargo.toml"
+          export SAND_OBSERVER_SOURCE="$BASE"
+          export SAND_OBSERVER_COMPAT="$({ git rev-parse "$BASE:crate"; sha256sum < "$CR/Cargo.lock"; git hash-object experiments/uz801-pilot/uzpilot_checkpoint.rs; rustc -Vv; } | sha256sum | cut -d ' ' -f1)"
+          printf 'SAND_OBSERVER_SOURCE=%s\nSAND_OBSERVER_COMPAT=%s\n' "$SAND_OBSERVER_SOURCE" "$SAND_OBSERVER_COMPAT" >> "$GITHUB_ENV"
+          cargo build --locked --release --no-default-features --manifest-path "$CR/Cargo.toml" --bin sand-observe
+          mkdir proof
+          install -m755 "$CR/target/release/sand-observe" proof/sand-observe
+          strip proof/sand-observe
+          readelf -WhlVd proof/sand-observe > proof/elf.txt
+          grep -q 'Machine:.*AArch64' proof/elf.txt
+          grep -q '/lib/ld-linux-aarch64.so.1' proof/elf.txt
+          printf '%s\n' "$BASE" > proof/ENGINE_SHA
+          printf '%s\n' "$GITHUB_SHA" > proof/BUILD_SHA
+          cp "$CR/Cargo.lock" proof/Cargo.lock
+          printf '%s\n' "$SAND_OBSERVER_COMPAT" > proof/COMPAT_ID
+          rustc -Vv > proof/rustc.txt
+      - name: Exercise ARM workload, stop guards and deterministic replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/uz801-pilot/verify.py ./proof/sand-observe | tee proof/ci-evidence.txt
+          python3 experiments/uz801-pilot/verify_resume.py ./proof/sand-observe | tee proof/resume-evidence.txt
+          python3 experiments/uz801-pilot/verify15.py ./proof/sand-observe | tee proof/rate-pressure-evidence.txt
+          # The exercise below tests an external watchdog and cgroup OOM in a disposable
+          # CI cgroup, not on the stick. The workload still has no system privileges.
+          sudo systemd-run --quiet --wait --pipe --unit=uzpilot-limit-test \
+            -p MemoryMax=48M -p MemorySwapMax=0 -p RuntimeMaxSec=2 -p TimeoutStopSec=1 \
+            "$PWD/proof/sand-observe" --seconds 12 > proof/watchdog.txt 2>&1 && exit 1 || true
+          grep -q '"event":"signal"' proof/watchdog.txt
+          # Verify that a separate expendable allocator can't escape the same
+          # kernel cgroup ceiling. Never stress the home device to test OOM.
+          set +e
+          sudo systemd-run --wait --pipe --unit=uzpilot-oom-test \
+            -p MemoryMax=24M -p MemorySwapMax=0 -p OOMPolicy=kill -p RuntimeMaxSec=8 \
+            /usr/bin/python3 -c 'a=bytearray(64*1024*1024); print(a[-1])' > proof/oom.txt 2>&1
+          ec=$?
+          set -e
+          test "$ec" -ne 0
+          grep -Ei 'oom.kill|out of memory' proof/oom.txt
+          (cd proof; sha256sum sand-observe ENGINE_SHA BUILD_SHA Cargo.lock elf.txt rustc.txt ci-evidence.txt watchdog.txt oom.txt > SHA256SUMS)
+      - name: Verify exact serialized state across model days in disposable CI-only binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          CR=/tmp/uz-pilot-build/crate
+          python3 - <<'PY'
+          from pathlib import Path
+          f=Path('/tmp/uz-pilot-build/crate/src/uz_pilot_only.rs')
+          source,ending=f.read_text().rsplit('\n}\nfn main()',1)
+          assert 'process::exit(pilot::run());' in ending
+          validation=Path('experiments/uz801-pilot/ci_unpaced.in').read_text()
+          f.write_text(source+'\n'+validation+'\n}\nfn main(){pilot::cloud_checkpoint_replay();}\n')
+          PY
+          cargo build --locked --release --no-default-features --manifest-path "$CR/Cargo.toml" --bin sand-observe
+          mkdir /tmp/uz-unpaced-check
+          "$CR/target/release/sand-observe" /tmp/uz-unpaced-check | tee proof/exact-day-rollover.txt
+          (cd proof; sha256sum -c SHA256SUMS; sha256sum COMPAT_ID rate-pressure-evidence.txt resume-evidence.txt exact-day-rollover.txt >> SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uz801-arm64-guarded-observer-${{ github.sha }}
+          path: proof/
+          retention-days: 14
+          if-no-files-found: error

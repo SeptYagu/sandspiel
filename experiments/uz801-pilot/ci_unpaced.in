@@ -1,0 +1,56 @@
+    // Appended only to a throwaway cloud validation source, never the artifact.
+    pub fn cloud_checkpoint_replay(){
+        use std::os::unix::fs::DirBuilderExt;
+        // Controlled inputs: no memory pressure is created on a user's device.
+        let mut gate=Gate::default();
+        let ok=Limits{rss:2000,mem:100_000,temp:Some(44_000),psi:Some(0.0)};
+        let apply=|g:&mut Gate,l:Limits|g.inspect(Some(l),24576,false);
+        apply(&mut gate,Limits{mem:60_000,..ok}).unwrap();
+        assert_eq!(gate.reason(),Some("available_memory"));
+        for _ in 0..4{ apply(&mut gate,Limits{mem:76_000,..ok}).unwrap(); }
+        assert!(gate.reason().is_some());
+        for _ in 0..2{ apply(&mut gate,ok).unwrap();assert!(gate.reason().is_some()); }
+        apply(&mut gate,ok).unwrap();assert!(gate.reason().is_none());
+        apply(&mut gate,Limits{temp:Some(65_000),..ok}).unwrap();
+        for _ in 0..4{ apply(&mut gate,Limits{temp:None,..ok}).unwrap(); }
+        assert_eq!(gate.reason(),Some("temperature"));
+        assert_eq!(apply(&mut gate,Limits{temp:Some(80_000),..ok}),Err("hard_temperature"));
+        assert_eq!(apply(&mut gate,Limits{mem:48_000,..ok}),Err("hard_memory"));
+        println!("controlled governor: soft bands, distinct recovery, missing thermal, and fatal bands pass");
+        let root=PathBuf::from(env::args().nth(1).unwrap());
+        let check=|u:&Universe|u.shared_bed_checkpoint().len()/3;
+        let initialize=||{
+            let mut u=make_world(0);
+            u.paint(67,249,1,Species::Seed);
+            assert!(super::shared_bed::try_park(&mut u,67*300+249));
+            assert_eq!(check(&u),1);
+            u.birth_observation.record(0,Species::Mite);
+            u.death_observation.record(0,Species::Predator,super::lifecycle::Outcome::Eaten);
+            u
+        };
+        let mut a=initialize();let mut b=initialize();
+        let path=root.join("one");
+        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+        let (mut state,_)=State::open(path.clone(),false,ENGINE_ID,SEED,0).unwrap();
+        for mark in [0,69,4937,9602,19213]{
+            while a.simulation_ticks()<mark{a.tick();}
+            while b.simulation_ticks()<mark{b.tick();}
+            state.persist(&b,ENGINE_ID,SEED).unwrap();drop(state);
+            let (s,u)=State::open(path.clone(),true,ENGINE_ID,SEED,0).unwrap();
+            state=s;b=u.unwrap();
+            assert_eq!(a.cells,b.cells);assert_eq!(a.temperatures,b.temperatures);assert_eq!(a.birth,b.birth);
+            assert_eq!(a.shared_bed_checkpoint(),b.shared_bed_checkpoint());
+            assert_eq!(a.weather_checkpoint(),b.weather_checkpoint());
+            assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+            assert_eq!(a.animal_birth_observation(),b.animal_birth_observation());
+            assert_eq!(a.animal_death_observation(),b.animal_death_observation());
+            assert_eq!(a.ecology_stats(),b.ecology_stats());
+            let other=root.join(format!("full-{mark}"));
+            fs::DirBuilder::new().mode(0o700).create(&other).unwrap();
+            let (mut reference,_)=State::open(other.clone(),false,ENGINE_ID,SEED,0).unwrap();
+            reference.persist(&a,ENGINE_ID,SEED).unwrap();
+            assert_eq!(fs::read(path.join("observer.v2.checkpoint")).unwrap(),fs::read(other.join("observer.v2.checkpoint")).unwrap());
+            println!("exact cloud checkpoint parity: tick={mark}; bed_slots={}; weather_bytes={}; births_words={}; death_words={}",
+                check(&a),a.weather_checkpoint().len()*4,a.animal_birth_observation().len(),a.animal_death_observation().len());
+        }
+    }
