@@ -237,6 +237,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let t=u.temperatures[i];
     let danger=t < -12 || t>55 || ns.iter().flatten().any(|&j|
         matches!(u.cells[j].species,Species::Fire|Species::Lava));
+    #[cfg(test)]
+    if c.species==Species::Seed {super::lifetime::seed_bed::observe(u,i,y,danger);}
     if danger {die(u,i,if t < -12 || t>55 {Outcome::Temperature}else{Outcome::Hazard});return;}
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     let generous=u.generous_ecology();

@@ -7,6 +7,7 @@ use super::{Cell,lifecycle::Outcome};
 use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
+pub(super) mod seed_bed;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -28,6 +29,8 @@ struct Individual {
     first_fungal_feed:Option<u32>,
     #[serde(default)]
     mineral_payments:u32,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    seed_trace:Option<Box<seed_bed::Trace>>,
     matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
     // cannot substitute its own root for one lost by this individual.
@@ -36,7 +39,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,mineral_payments:0,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,mineral_payments:0,seed_trace:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -55,6 +58,8 @@ pub struct Trial {
     records: Vec<Individual>,
     pub(super) moving: bool,
     pub(super) rest:bool,
+    #[serde(default)]
+    seed_trace_height:usize,
     cooldown:u32,
 }
 
@@ -67,7 +72,7 @@ impl Trial {
         assert!(u.simulation_ticks==0 || u.birth.iter().all(|&v|v==0),
             "seasonal founders must start on an unaged map");
         let mut trial = Self {
-            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
+            no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0, seed_trace_height:0,
         };
         for (i, cell) in u.cells.iter().enumerate() {
             if lifecycle::tracks_life(cell.species) {
@@ -88,6 +93,7 @@ impl Trial {
     fn register(&mut self,i:usize,role:Species,tick:u32,parent:Option<usize>) {
         let id=self.records.len();
         self.records.push(Individual::new(role,parent,tick));
+        if role==Seed && self.seed_trace_height>0 {self.records[id].seed_trace=Some(Box::default());}
         self.attach(id,i,role);
     }
 
@@ -105,6 +111,13 @@ impl Trial {
 
     pub fn transfer(&mut self, src: usize, dst: usize, swap: bool) {
         assert!(swap || self.positions[dst].is_none(), "unrecorded organism overwrite");
+        if self.seed_trace_height>0 {
+            for (a,b) in [(src,dst),(dst,src)] {
+                if let Some(t)=self.positions[a].and_then(|id|self.records[id].seed_trace.as_deref_mut()) {
+                    t.moved(a,b,self.seed_trace_height);
+                }
+            }
+        }
         self.positions.swap(src, dst);
     }
 
@@ -179,6 +192,7 @@ pub(super) fn seed_head(u:&mut Universe,i:usize) {
         let parent=t.positions[i].expect("seed head without plant");
         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::SeedSet);
         t.register(i,Seed,u.simulation_ticks,Some(parent));
+        if let Some(o)=t.records.last_mut().unwrap().seed_trace.as_deref_mut() {o.head=true;}
     }
 }
 
@@ -1265,6 +1279,8 @@ fn organic_substrate_source_sink_screen() {
             s.u.habitat.fungal_arrival_trial=Some(0); // unchanged stock arrival in both arms
             assert!(!s.u.habitat.fungal_mineral_uptake);
             super::litter_flux::start(&mut s.u);
+            let trace=std::env::var_os("SEED_LEDGER").is_some();
+            if trace { seed_bed::enable(&mut s.u); }
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
             let mut daily=Vec::new();
             for _ in 1..=12 {
@@ -1286,6 +1302,7 @@ fn organic_substrate_source_sink_screen() {
                 }
                 result
             }).collect();
+            if trace {println!("SEED_BED {}", serde_json::json!({"season":season,"off":no_expiry,"seed":seed,"scene":scene,"groups":seed_bed::report(&s.u)}));}
             println!("ORGANIC_FLOW {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"scene":scene,"daily":daily,"life":life,"flow":super::litter_flux::summary(&s.u)}));
       }
     }
