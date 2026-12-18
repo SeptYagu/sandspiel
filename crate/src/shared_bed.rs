@@ -306,7 +306,8 @@ fn shared_bed_native_cost(){
         let mut s=Scenario::new(size,size);
         for (x,y) in (3..size-3).step_by(if scene==2{2}else{6}).flat_map(|x|(3..size-4).step_by(if scene==2{6}else{21}).map(move |y|(x,y))){
             s.set_with(x,y+1,Plant,58,botany::pack(0,1));
-            s.set_with(x,y+2,Soil,5,3);
+            s.set_with(x,y+2,Soil,5,4);
+            s.set(x,y+3,Wall);
             if scene==2 {s.set(x,y,Wall);}
             else {s.set_with(x,y,Seed,31,botany::pack(1,1));}
         }
@@ -327,6 +328,7 @@ fn shared_bed_native_cost(){
             if i%8==7 {max=max.max(u.shared_bed.slots.len());}
         }
         let ns=start.elapsed().as_nanos() as u64;
+        if on { if scene==2 {assert_eq!(max,MAX_SLOTS);assert_eq!(u.shared_bed.slots.len(),MAX_SLOTS);}else{assert!(max>0);} }
         (ns,max,u.shared_bed.slots.len())
     }
     for scene in 0..3{

@@ -1,0 +1,13 @@
+name: Sustained 450 seed-bed CPU characterization
+on:
+  push:
+    branches: [dot/shared-bed-450-fixed-1856]
+permissions:
+  contents: read
+jobs:
+  native-cost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release --manifest-path crate/Cargo.toml --lib shared_bed_native_cost -- --ignored --nocapture
