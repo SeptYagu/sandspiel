@@ -187,3 +187,76 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+// Observation only: sample original mites every 120 ticks and reconcile
+// with the formal unsegmented day 10 snapshot. Geometric exposure is not
+// traversability and does not infer a drink, bite, or failed flee.
+#[test]
+#[ignore]
+fn observe_mite_terminal_forage() {
+    use crate::Species;
+    use std::collections::{BTreeMap,VecDeque};
+    let season:usize=env::var("FORAGE_SEASON").unwrap().parse().unwrap();
+    let off=env::var("FORAGE_AGE_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    let end=start+10*DAY_TICKS;
+    let edible=|sp|matches!(sp,Species::Plant|Species::Seed|Species::Fungus|Species::TreeSeed|Species::TreeLeaf);
+    for seed in SEEDS[season] {
+        let mut s=seasonal_basin(seed,off,start);
+        let resources=ledger(&s.u);
+        let t=s.u.life_trial.as_ref().unwrap();
+        let mut traces:BTreeMap<usize,VecDeque<[u32;12]>>=t.records.iter().enumerate().filter_map(|(i,r)|
+            (r.species==Species::Mite&&r.parent.is_none()&&!r.arrival).then_some((i,VecDeque::new()))
+        ).collect();
+        assert_eq!(traces.len(),4);
+        let mut scan=|u:&Universe| {
+            let t=u.life_trial.as_ref().unwrap();
+            for (i,id) in t.positions.iter().enumerate() {
+                if let Some(q)=id.and_then(|id|traces.get_mut(&id)) {
+                    let a=u.cells[i];
+                    assert_eq!(a.species,Species::Mite);
+                    let (x,y)=(i as i32/u.height,i as i32%u.height);
+                    let mut mins=[99u32;2];
+                    let(mut adjacent_food,mut adjacent_water,mut seen_pred,mut local_mites)=(0,0,0,0);
+                    for dx in -4i32..=4 {
+                        for dy in -4i32..=4 {
+                            let (xx,yy)=(x+dx,y+dy);
+                            if (dx==0&&dy==0)||xx<0||xx>=u.width||yy<0||yy>=u.height {continue;}
+                            let near=dx.abs()<=1&&dy.abs()<=1;
+                            let j=u.get_index(xx,yy);
+                            let c=u.cells[j];
+                            let d=(dx.abs()+dy.abs()) as u32;
+                            if edible(c.species){mins[0]=mins[0].min(d);adjacent_food+=u32::from(near);}
+                            if c.species==Species::Predator {
+                                mins[1]=mins[1].min(d);seen_pred+=u32::from(d<=4);
+                            }
+                            if c.species==Species::Mite && d<=4{local_mites+=1;}
+                            if near&&(c.species==Species::Water||
+                                (c.species==Species::Soil&&c.rb>0&&u.temperatures[j]>0)) {adjacent_water+=1;}
+                        }
+                    }
+                    if q.len()>=81{q.pop_front();}
+                    q.push_back([u.simulation_ticks-start,a.ra as u32,crate::botany::water(a.rb) as u32,
+                        crate::botany::nutrient(a.rb) as u32,u.temperatures[i] as i32 as u32,x as u32,y as u32,
+                        adjacent_food,adjacent_water,mins[0],seen_pred,local_mites]);
+                }
+            }
+        };
+        advance(&mut s,start+137,&resources);
+        let initial=digest(&bytes(&State::capture(&s.u)));
+        scan(&s.u);
+        while s.u.simulation_ticks<end {
+            let next=(s.u.simulation_ticks+120).min(end);
+            advance(&mut s,next,&resources);scan(&s.u);
+        }
+        let state=State::capture(&s.u);let final_hash=digest(&bytes(&state));
+        let t=&state.trial;
+        let out:Vec<_>=traces.iter().map(|(id,samples)|{
+            let r=&t.records[*id];
+            serde_json::json!({"id":id,"age":r.finish.map_or(end,|f|f.0)-r.birth,
+                "cause":r.finish.map(|f|f.1),"endpoint":r.endpoint,"last":samples})
+        }).collect();
+        println!("MITE_FORAGE {}",serde_json::json!({"seed":seed,"season":season,"off":off,
+            "initial":initial,"final":final_hash,"founders":out,"ledger":resources}));
+    }
+}

@@ -1,0 +1,37 @@
+name: Mite terminal forage observation (no deploy)
+on:
+  push:
+    branches: [dot/mite-terminal-forage-0019]
+permissions:
+  contents: read
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [1, 2]
+        age_off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Observe terminal forage without changing exact replay
+        env:
+          FORAGE_SEASON: ${{ matrix.season }}
+          FORAGE_AGE_OFF: ${{ matrix.age_off }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib observe_mite_terminal_forage -- --ignored --nocapture | tee raw.log
+          grep '^MITE_FORAGE ' raw.log | cut -c13- > evidence/pairs.ndjson
+          test "$(wc -l < evidence/pairs.ndjson)" -eq 5
+          python3 tests/mite-terminal-summarize.py evidence/pairs.ndjson | tee evidence/summary.txt
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+          (cd evidence && sha256sum pairs.ndjson source.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mite-terminal-${{ matrix.season }}-${{ matrix.age_off }}-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
