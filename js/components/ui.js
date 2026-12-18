@@ -41,6 +41,11 @@ const groups = [
   ["Editing","编辑",["Wind","Heat","Cool","Empty","Cloner"]],
   ["Classic","经典",["Dust","Rocket"]],
 ];
+const paletteName = (name, zh) => zh ? (elementInfo[name]?.zh || name) : name === "Empty" ? "Eraser" : name;
+const searchWords = value => value.normalize("NFKC").toLowerCase().trim().split(/\s+/u).filter(Boolean);
+const searchableNames = new Map(groups.flatMap(([, , names]) => names.map(name => [
+  name, [name, name.replace(/([a-z])([A-Z])/g, "$1 $2"), paletteName(name, false), paletteName(name, true)].join(" ").toLowerCase(),
+])));
 const ElementButton = (name, selectedElement, setElement, language, category, first) => {
   let elementID = ({ Wind: -1, Heat: -2, Cool: -3 })[name] ?? Species[name];
 
@@ -79,7 +84,7 @@ const ElementButton = (name, selectedElement, setElement, language, category, fi
       }}
     >
       {"  "}
-      {language === "zh" ? (elementInfo[name]?.zh || name) : name === "Empty" ? "Eraser" : name}
+      {paletteName(name, language === "zh")}
       {"  "}
     </button>
   );
@@ -109,6 +114,8 @@ class Index extends React.Component {
       dataURL: {},
       currentSubmission: null,
       selectedElement: Species.Water,
+      paletteSearchOpen: false,
+      paletteQuery: "",
       dataLayer: "",
       dataSummary: null,
       language: getLanguage(),
@@ -178,6 +185,10 @@ class Index extends React.Component {
     this.setState(state=>({panMode:false,selectedElement:id,
       inspectMode:!state.panMode&&state.inspectMode&&watchableSpot(id)}),this.reportSpot);
   };
+
+  setPaletteSearch = open => this.setState({paletteSearchOpen:open,paletteQuery:""}, () => {
+    (open ? this.paletteInput : this.paletteToggle)?.focus({preventScroll:true});
+  });
 
   toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
     if (!this.state.inspectMode) this.clearSpot();
@@ -653,6 +664,20 @@ class Index extends React.Component {
     const selectedName = ({ "-1": "Wind", "-2": "Heat", "-3": "Cool" })[selectedElement] || Species[selectedElement];
     const info = elementInfo[selectedName];
     const {panMode,zoom,deviceProfile}=this.state;
+    const {paletteSearchOpen,paletteQuery}=this.state;
+    const tokens=paletteSearchOpen ? searchWords(paletteQuery) : [];
+    const shownGroups=groups.map(([en,cn,names])=>[en,cn,names.filter(name=>
+      tokens.every(term=>searchableNames.get(name).includes(term)))]);
+    const results=shownGroups.flatMap(([, , names])=>names);
+    const searchKey=event=>{
+      if(event.nativeEvent?.isComposing||event.keyCode===229||event.altKey||event.ctrlKey||event.metaKey)return;
+      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();this.setPaletteSearch(false);}
+      if(event.key==="Enter"&&!event.repeat&&tokens.length&&results.length===1){
+        event.preventDefault();
+        const id=({ Wind:-1,Heat:-2,Cool:-3 })[results[0]] ?? Species[results[0]];
+        this.chooseElement(id);this.setPaletteSearch(false);
+      }
+    };
     const group=groups.find(g=>g[2].includes(selectedName));
     const changeSize = (event) => {
       const next = Number(event.target.value);
@@ -761,12 +786,27 @@ class Index extends React.Component {
           title={t("Redo the next edit checkpoint","恢复下一编辑检查点")} style={{fontSize:27}}>↝</button>
         </div>
         {inlineData ? ecologyPanel : <>
+        {paletteSearchOpen && <div className="palette-search">
+          <input id="palette-search" ref={node=>{this.paletteInput=node;}} type="search" autoComplete="off" spellCheck="false"
+            placeholder={t("Find an element","查找元素")} aria-label={t("Find an element","查找元素")}
+            aria-describedby="palette-search-status" value={paletteQuery} maxLength={48}
+            onChange={event=>this.setState({paletteQuery:event.target.value})} onKeyDown={searchKey}/>
+          <span id="palette-search-status" role="status">
+            {results.length ? t(results.length+" found",results.length+" 项") : t("No matching elements","没有匹配的元素")}
+          </span>
+        </div>}
         <div className="element-palette">
-          {groups.map(([en,cn,names])=>names.map((name,i)=>
+          {shownGroups.map(([en,cn,names])=>names.map((name,i)=>
             ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
           {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
+          <button type="button" className="palette-search-toggle" ref={node=>{this.paletteToggle=node;}}
+            aria-label={paletteSearchOpen?t("Close element search","关闭元素搜索"):t("Find an element","查找元素")} aria-expanded={paletteSearchOpen}
+            aria-controls={paletteSearchOpen ? "palette-search" : undefined}
+            onClick={()=>this.setPaletteSearch(!paletteSearchOpen)}>
+            {t(paletteSearchOpen?"Close search":"Find",paletteSearchOpen?"关闭搜索":"查找")}
+          </button>
           {panMode ? <>
             <strong>{t("Pan","空手移动")}</strong>
             <p>{t("Zoom in, then drag. Pinch or scroll to zoom. No drawing.","放大后拖动查看。双指或滚轮缩放，不绘制。")}</p>

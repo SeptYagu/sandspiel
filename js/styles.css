@@ -566,6 +566,13 @@ button.element-button.selected {
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
+button.palette-search-toggle {
+  float:right; min-width:0; max-width:none; min-height:25px; height:auto; margin:0 0 1px 4px;
+  padding:2px 5px; font:inherit; font-size:12px; line-height:1.15; color:#253742; background:#f4f8fa;
+}
+.palette-search { display:flex; align-items:center; gap:4px; min-width:0; flex:0 0 auto; margin-block:2px; }
+.palette-search input { flex:1 1 auto; width:0; min-width:76px; min-height:30px; box-sizing:border-box; font:inherit; }
+.palette-search [role=status] { font-size:11px; line-height:1.15; overflow-wrap:anywhere; max-width:40%; }
 .element-description strong { font-size: 14px; }
 .element-description p { margin-top: 1px; }
 .element-diagnosis { font-size: 11px; line-height: 1.25; opacity: 0.85; border-top: 1px dashed #ccc; padding-top: 2px; }
