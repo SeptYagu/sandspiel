@@ -1,0 +1,62 @@
+name: Predator regression evidence (isolated, no release)
+on:
+  push:
+    branches: [dot/predator-audit-2019]
+permissions:
+  contents: read
+jobs:
+  release-source-corridor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a276f8cdd584798296f97b66662ea9539b966633
+          path: shipped
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          python3 scripts/diagnostics/predator-audit-2019.py shipped shipped
+          cargo test --release --manifest-path shipped/crate/Cargo.toml --lib identical_rng_and_geometry_grass_chase_versus_nursery -- --nocapture
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0,1,2,3]
+        panel: [replication,holdout]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f75ce952c6137f90285a2b0c3a10d2ab51bc4f3
+          path: paired
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Match unmodified historical traces and compare RNG-only against spatial release
+        env:
+          SEED_LEDGER: '1'
+          FOOD_OFF: '1'
+          FOOD_SEASON: ${{ matrix.season }}
+          PANEL: ${{ matrix.panel }}
+        run: |
+          set -euo pipefail
+          if [[ "$PANEL" == holdout ]]; then export PRED_HOLDOUT=1; fi
+          root="$PWD"
+          mkdir -p proof
+          python3 scripts/diagnostics/predator-audit-2019.py paired harness
+          cd paired
+          run_arm() { cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > "$root/proof/$1.log"; }
+          run_arm stock
+          SHARED_ACTIVE=1 RNG_MODE=record run_arm active
+          RNG_MODE=sham run_arm sham
+          SHARED_ACTIVE=1 RNG_MODE=fenced run_arm fenced
+          cd "$root"
+          python3 scripts/diagnostics/predator-report-2019.py proof "$FOOD_SEASON" "$PANEL" | tee proof/summary.txt
+          rm proof/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: predator-2019-${{ matrix.season }}-${{ matrix.panel }}-${{ github.sha }}
+          path: proof/
