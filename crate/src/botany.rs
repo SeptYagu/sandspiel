@@ -1061,3 +1061,5 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
 }
+
+#[cfg(test)]pub(crate) fn detached_parked_seed(u:&mut Universe,i:usize){assert_eq!(u.cells[i].species,Species::Seed);die(u,i,Outcome::Detached);}

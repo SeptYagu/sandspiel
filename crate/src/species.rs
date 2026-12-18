@@ -864,6 +864,7 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
 
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
+    #[cfg(test)] if cell.species==Species::Seed&&below==Species::Plant&&api.universe.habitat.bank.is_some(){let src=api.universe.get_index(api.x,api.y);if super::lifetime::shared_bed::try_park(api.universe,src){return;}}
     // A seed can lodge on a compatible bed. A stone or wall under
     // standing water must not pin a loose seed to the bottom.
     // Keep the normal downward pass through air and porous fungus.

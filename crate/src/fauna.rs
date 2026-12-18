@@ -408,7 +408,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
-                if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
+                if food(c.species,u.cells[j].species) {#[cfg(test)] if super::lifetime::shared_bed::consume(u,i,j){return;} eat(u,i,j);return;}
             }
         }
     }

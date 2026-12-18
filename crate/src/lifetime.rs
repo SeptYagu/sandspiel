@@ -8,7 +8,7 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 pub(super) mod seed_bed;
-pub(super) mod shared_bed;
+pub(crate) mod shared_bed;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -155,6 +155,7 @@ impl Trial {
                 for (n,delta) in owned[id].iter_mut().zip(counts(cell.species)){*n+=delta;}
             }
         }
+        shared_bed::audit_life(u,&mut owned);
         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
             assert_eq!(parts,record.parts,"identity {id}");
             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
@@ -567,6 +568,7 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub(crate) bank:Option<shared_bed::Bank>,
     pub litter:Option<super::litter_flux::Tracker>,
     pub fungal_mineral_uptake:bool,
     pub fungal_mineral_debits:u32,
@@ -1281,6 +1283,7 @@ fn organic_substrate_source_sink_screen() {
             s.u.habitat.fungal_arrival_trial=Some(0); // unchanged stock arrival in both arms
             assert!(!s.u.habitat.fungal_mineral_uptake);
             super::litter_flux::start(&mut s.u);
+            if std::env::var_os("SHARED_ACTIVE").is_some(){s.u.habitat.bank=Some(Default::default());}
             let trace=std::env::var_os("SEED_LEDGER").is_some();
             if trace { seed_bed::enable(&mut s.u); }
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
@@ -1304,6 +1307,7 @@ fn organic_substrate_source_sink_screen() {
                 }
                 result
             }).collect();
+            println!("SHARED_EVENTS {}",serde_json::json!({"season":season,"off":no_expiry,"scene":scene,"seed":seed,"v":shared_bed::events(&s.u)}));
             if trace {println!("SEED_BED {}", serde_json::json!({"season":season,"off":no_expiry,"seed":seed,"scene":scene,"groups":seed_bed::report(&s.u)}));}
             println!("ORGANIC_FLOW {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"scene":scene,"daily":daily,"life":life,"flow":super::litter_flux::summary(&s.u)}));
       }

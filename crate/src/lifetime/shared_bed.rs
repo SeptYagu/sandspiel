@@ -4,18 +4,18 @@ use super::super::scenarios::Scenario;
 use super::Trial;
 use std::collections::BTreeMap;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
-struct Claim{cell:Cell,temp:i16,birth:u16,id:Option<usize>}
+struct Claim{cell:Cell,temp:i16,birth:u16,id:Option<usize>,parcel:Option<usize>}
 #[derive(Default,Clone)]
-struct Bank{slots:BTreeMap<usize,Claim>}
+pub(crate) struct Bank{slots:BTreeMap<usize,Claim>, events:[u32;5]}
 fn pop(u:&mut Universe,i:usize)->Claim {
     let c=Claim{cell:u.cells[i],temp:u.temperatures[i],birth:u.birth[i],
-        id:u.life_trial.as_mut().and_then(|t|t.positions[i].take())};
+        id:u.life_trial.as_mut().and_then(|t|t.positions[i].take()),parcel:super::super::litter_flux::park_tag(u,i)};
     u.cells[i]=EMPTY_CELL;u.birth[i]=0;c
 }
 fn put(u:&mut Universe,i:usize,c:Claim){
     assert_eq!(u.cells[i].species,Empty);
     if let Some(t)=&mut u.life_trial{assert!(t.positions[i].is_none());t.positions[i]=c.id;}
-    u.cells[i]=c.cell;u.temperatures[i]=c.temp;u.birth[i]=c.birth;
+    u.cells[i]=c.cell;u.temperatures[i]=c.temp;u.birth[i]=c.birth;super::super::litter_flux::unpark_tag(u,i,c.parcel);
 }
 // Only a SINGLE low grass cell directly touching a real soil/litter bed, approached by
 // one real grass seed directly above with at least one geometrically open air contact.
@@ -30,7 +30,7 @@ pub(super) fn low_bed(u:&Universe,src:usize)->Option<usize>{
 impl Bank{
     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
-        lifecycle::ensure(u,src);let q=pop(u,src);self.slots.insert(k,q);true
+        lifecycle::ensure(u,src);let q=pop(u,src);self.slots.insert(k,q);self.events[0]+=1;true
     }
     // Single-owner explicit detachment (brush/erosion or expose for ordinary feeding).
     // Do not search past an obstacle. No empty legal cell => decline; caller must not erase the slot.
@@ -44,7 +44,12 @@ impl Bank{
     fn visit(&mut self,u:&mut Universe,k:usize)->bool {
         let h=u.height as usize;let y=k%h;
         if y==0||y+1>=h||u.cells[k].species!=Plant||!matches!(u.cells[k+1].species,Soil|Organic){
-            self.expose(u,k);return false;
+            if self.expose(u,k).is_some(){self.events[2]+=1;}else if self.slots.get(&k).is_some_and(|q|q.cell.species==Seed) {
+                // With no bed or ejection space, mark real detachment and conserve dead matter once.
+                let host=pop(u,k);let q=self.slots.remove(&k).unwrap();put(u,k,q);
+                super::super::botany::detached_parked_seed(u,k);
+                let dead=pop(u,k);put(u,k,host);self.slots.insert(k,dead);self.events[3]+=1;
+            }return false;
         }
         let Some(q)=self.slots.get(&k).copied()else{return false;};
         let ns=[Some(k-1),Some(k+1),k.checked_sub(h),(k+h<u.cells.len()).then(||k+h)];
@@ -61,14 +66,15 @@ impl Bank{
         let next=pop(u,k);put(u,k,host);
         let ready=u.cells[k-1].species==Empty;
         match next.cell.species{
-            Plant=>{assert!(ready);put(u,k-1,next);true}
+            Plant=>{assert!(ready);put(u,k-1,next);self.events[1]+=1;true}
             Seed=>{self.slots.insert(k,next);false}
-            Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
+            Organic=>{self.events[3]+=1;if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
             other=>panic!("unexpected botanical response {other:?}")
         }
     }
     fn ledger(&self,u:&Universe)->[u32;2]{
-        let s=u.ecology_stats();let mut v=[s[25],s[26]];for q in self.slots.values(){
+        let s=u.ecology_stats();let r=self.resources();[s[25]+r[0],s[26]+r[1]] }
+    pub(crate) fn resources(&self)->[u32;2]{let mut v=[0,0];for q in self.slots.values(){
             match q.cell.species{Seed=>{v[0]+=botany::water(q.cell.rb)as u32;v[1]+=1+botany::nutrient(q.cell.rb)as u32;},
             Organic=>{v[0]+=botany::water(q.cell.ra)as u32;v[1]+=botany::nutrient(q.cell.ra)as u32;},_=>unreachable!()}
         }v
@@ -142,4 +148,66 @@ fn shared_bed_detach_burn_and_expiry_do_not_duplicate_or_immortalize(){
             assert_eq!(s.u.cells[i].species,Organic);assert_eq!(s.u.cells[k].species,Plant);
         }
     }
+}
+
+// Treatment is enabled only in the isolated native trial. All indices for active visits come
+// from the ordered sparse layer; no full-board search even at 450 x 450.
+pub(crate) fn try_park(u:&mut Universe,src:usize)->bool{
+    if u.habitat.bank.is_none(){return false;}
+    let mut b=u.habitat.bank.take().unwrap();let added=b.enter(u,src);u.habitat.bank=Some(b);added
+}
+pub(crate) fn step_parked(u:&mut Universe){
+    if u.habitat.bank.as_ref().map_or(true,|b|b.slots.is_empty()){return;}
+    let mut b=u.habitat.bank.take().unwrap();let keys:Vec<_>=b.slots.keys().copied().collect();
+    for k in keys{b.visit(u,k);}u.habitat.bank=Some(b);
+}
+pub(crate) fn consume(u:&mut Universe,eater:usize,k:usize)->bool {
+    if u.cells[eater].species!=Mite||u.cells[k].species!=Plant||!u.habitat.bank.as_ref().is_some_and(|b|b.slots.get(&k).is_some_and(|q|q.cell.species==Seed)){return false;}
+    let mut b=u.habitat.bank.take().unwrap();let q=b.slots.remove(&k).unwrap();let host=pop(u,k);put(u,k,q);
+    super::super::fauna::shared_bed_fixture_meal(u,eater,k);
+    let left=pop(u,k);put(u,k,host);
+    if left.cell.species==Organic{if k%u.height as usize>0&&u.cells[k-1].species==Empty{put(u,k-1,left);}else{b.slots.insert(k,left);}}
+    else{assert_eq!(left.cell.species,Empty);}
+    b.events[4]+=1;u.habitat.bank=Some(b);true
+}
+pub(crate) fn audit_life(u:&Universe,owned:&mut [[usize;3]]) {
+    if let Some(b)=&u.habitat.bank{for q in b.slots.values(){
+        if q.cell.species==Seed{let id=q.id.unwrap();assert_eq!(u.life_trial.as_ref().unwrap().records[id].species,Seed);owned[id][0]+=1;}
+        else{assert_eq!(q.cell.species,Organic);assert!(q.id.is_none());}
+    }}
+}
+pub(crate) fn audit_parcels(u:&Universe,seen:&mut [bool]) {
+    if let Some(b)=&u.habitat.bank{for q in b.slots.values(){if q.cell.species==Organic{
+        let id=q.parcel.unwrap();assert!(!seen[id]);seen[id]=true;
+    }else{assert!(q.parcel.is_none());}}}
+}
+pub(crate) fn events(u:&Universe)->[u32;7] {
+    let mut s=[0;7];if let Some(b)=&u.habitat.bank{s[..5].copy_from_slice(&b.events);
+    s[5]=b.slots.values().filter(|q|q.cell.species==Seed).count()as u32;
+    s[6]=b.slots.values().filter(|q|q.cell.species==Organic).count()as u32;}s
+}
+
+#[test] #[ignore]
+fn shared_bed_cpu_pairs() {
+    use std::time::Instant;
+    fn one(size:usize,scene:usize,on:bool)->(u128,usize,usize) {
+        let mut s=Scenario::new(size,size);
+        s.u.seed_initial_simulation(137);
+        if scene!=0 {for x in (3..size-3).step_by(4) {for y in (2..size-6).step_by(9){
+            s.set_with(x,y,Seed,21,botany::pack(1,0));s.set_with(x,y+1,Plant,80,botany::pack(2,1));
+            if scene==1 {s.set(x,y+2,Wall);}else{s.set_with(x,y+2,Soil,3,3);}
+        }}}
+        s.u.habitat.bank=if on{Some(Default::default())}else{None};
+        let start=Instant::now();s.run(96);(start.elapsed().as_nanos(),s.count(Seed),s.count(Plant))
+    }
+    for size in [300,450]{for scene in 0..3 {
+        let mut v=Vec::new();
+        for p in 0..5{
+            let (a,b)=if p%2==0 {let a=one(size,scene,false);(a,one(size,scene,true))}
+                else {let b=one(size,scene,true);(one(size,scene,false),b)};
+            if scene!=2 {assert_eq!((a.1,a.2),(b.1,b.2));}
+            if p>0 {v.push((a.0 as u64,b.0 as u64));}
+        }
+        println!("SHARED_CPU {}",serde_json::json!({"size":size,"scene":scene,"pairs":v,"steps":96}));
+    }}
 }

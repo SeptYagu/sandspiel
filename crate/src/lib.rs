@@ -462,6 +462,7 @@ impl Universe {
             };
             s[25]+=w;s[26]+=n;
         }
+        #[cfg(test)] if let Some(bank)=&self.habitat.bank{let r=bank.resources();s[25]+=r[0];s[26]+=r[1];}
         s
     }
     /// Optional read-only modeled water breakdown in eight disjoint compartments.
@@ -1079,6 +1080,7 @@ impl Universe {
                 climate::step(self);
                 fauna::step(self);
             }
+            #[cfg(test)] if self.habitat.bank.is_some(){lifetime::shared_bed::step_parked(self);}
             colonization::step(self);
         }
     }

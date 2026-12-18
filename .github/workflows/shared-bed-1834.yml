@@ -31,6 +31,9 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > proof/source.txt
           cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > proof/paired.log
           python3 scripts/diagnostics/shared-bed-1834.py proof/paired.log
+          mkdir proof/active
+          SHARED_ACTIVE=1 cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > proof/active/paired.log
+          python3 scripts/diagnostics/shared-bed-1834.py proof/active/paired.log active
           test "$(grep -c '^ORGANIC_FLOW ' proof/paired.log)" -eq 18
       - name: Explicit fixture of real seed and grass co-occupancy
         if: matrix.season == 0 && matrix.off == 0
@@ -38,6 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           cargo test --release --manifest-path crate/Cargo.toml --lib shared_bed_ -- --nocapture | tee proof/fixture.log
+          cargo test --release --manifest-path crate/Cargo.toml --lib shared_bed_cpu_pairs -- --ignored --nocapture | tee proof/cpu.log
+          test "$(grep -c '^SHARED_CPU ' proof/cpu.log)" -eq 6
           grep -q '^SHARED_FIXTURE entered=32/32 germinated=32/32 tree_enter=0/32' proof/fixture.log
       - uses: actions/upload-artifact@v4
         with:

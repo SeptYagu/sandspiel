@@ -55,6 +55,7 @@ pub(super) fn audit(u:&Universe) {
         assert_eq!(pos.is_some(),c.species==Organic,"parcel tag/real-world divergence");
         if let Some(id)=pos {assert!(!seen[id]);seen[id]=true;}
     }
+    super::lifetime::shared_bed::audit_parcels(u,&mut seen);
     for (i,r) in t.lots.iter().enumerate(){assert_eq!(seen[i],r.end==0);}
 }
 pub(super) fn summary(u:&Universe)->std::collections::BTreeMap<String,[u64;17]> {
@@ -87,3 +88,6 @@ fn dry_and_frozen_litter_do_not_become_soil_merely_by_being_old() {
         assert_eq!(vals[15],u64::from(decays));assert_eq!(vals[6],u64::from(decays));assert_eq!(s.u.ecology_stats()[25..=26],original);
     }
 }
+
+pub(crate) fn park_tag(u:&mut Universe,i:usize)->Option<usize>{u.habitat.litter.as_mut().and_then(|t|t.at[i].take())}
+pub(crate) fn unpark_tag(u:&mut Universe,i:usize,id:Option<usize>){if let Some(t)=u.habitat.litter.as_mut(){assert!(t.at[i].is_none());t.at[i]=id;}}
