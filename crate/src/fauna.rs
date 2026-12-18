@@ -64,6 +64,21 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
 // Food is converted into reserves; overflow remains as litter.
+#[cfg(test)]
+fn mite_intake_scope(u:&Universe,i:usize)->Option<usize> {
+    (u.habitat.trace_founder && u.cells[i].species==Species::Mite).then(||
+        usize::from(!u.life_trial.as_ref().map_or(false,|trial|trial.is_founder_at(i))))
+}
+#[cfg(test)]
+fn note_mite_meal(u:&mut Universe,i:usize,w:u8,n:u8){
+    if let Some(scope)=mite_intake_scope(u,i){
+        let g=&mut u.habitat.mite_intake[scope];
+        g[5]+=1;
+        g[6]+=u32::from(w);
+        g[7]+=u32::from(n);
+        g[8]+=u32::from(n==0);
+    }
+}
 fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
     #[cfg(test)]
@@ -81,6 +96,8 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
         let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
         let bite=24;
+        #[cfg(test)]
+        note_mite_meal(u,i,dw,dn);
         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
@@ -90,6 +107,8 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
     let take_w=bw.min(MAX_WATER-water(a.rb));
     let take_n=bn.min(MAX_RESERVE-nutrient(a.rb));
+    #[cfg(test)]
+    note_mite_meal(u,i,take_w,take_n);
     u.cells[i].rb=pack(water(a.rb)+take_w,nutrient(a.rb)+take_n);
     u.cells[i].ra=a.ra.saturating_add(if a.species==Species::Predator {PREY_ENERGY}else{30}).min(100);
     #[cfg(test)]
@@ -240,6 +259,22 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     nearest
 }
 
+// Only spend a move on a supported landing that can actually reach an
+// existing moist soil cell on its next action; no water is transferred here.
+#[cfg(test)]
+fn exposed_moisture_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    for (dx,dy) in ADJ.iter().cycle().skip(offset).take(8).copied() {
+        let (a,b)=(x+dx,y+dy);
+        if !safe(u,a,b)||!support(u,a,b) {continue;}
+        if ADJ.iter().any(|&(sx,sy)|index(u,a+sx,b+sy).map_or(false,|j|
+            u.cells[j].species==Species::Soil && drinkable(u,j)
+                && u.cells[j].rb>=2 && ((a+sx-x).abs()>1 || (b+sy-y).abs()>1))) {
+            return index(u,a,b);
+        }
+    }
+    None
+}
+
 // Maintenance and movement use different clocks. Spread the fractional
 // surcharge over ten payments without storing a new per-animal register.
 // Constant conditions cost exactly 10% more per degree outside 3..=42.
@@ -288,6 +323,17 @@ fn winter_bed(s:Species)->bool {
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
+    #[cfg(test)]
+    let mite_intake=mite_intake_scope(u,i);
+    #[cfg(test)]
+    if let Some(k)=mite_intake{u.habitat.mite_intake[k][0]+=1;}
+    #[cfg(test)]
+    let trace = u.habitat.trace_founder && c.species==Species::Predator &&
+        u.life_trial.as_ref().map_or(false,|trial|trial.is_founder_at(i));
+    #[cfg(test)]
+    let follow = trace && std::mem::take(&mut u.habitat.founder_pending);
+    #[cfg(test)]
+    if follow {u.habitat.founder_detail[1]+=1;}
     lifecycle::ensure(u,i);
     let stage=lifecycle::stage_at(u,i);
     let mature=matches!(stage,Stage::Mature);
@@ -343,6 +389,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         flux[2]+=1;
         flux[3]+=u32::from(water(c.rb)==0);
     }
+    #[cfg(test)]
+    if trace && cost>0 {
+        u.habitat.founder_detail[2]+=u32::from(cost);
+        if water(c.rb)==0 {u.habitat.founder_detail[3]+=u32::from(cost);}
+    }
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
         #[cfg(test)]
@@ -379,7 +430,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 let (a,b)=(x+dx,y+dy);
                 if safe(u,a,b)&&(dy>=0||support(u,a,b))&&distance(a,b)>score {best=index(u,a,b);score=distance(a,b);}
             }
-            if let Some(j)=best {move_to(u,i,j);return;}
+            if let Some(j)=best {
+                #[cfg(test)]
+                if let Some(k)=mite_intake{u.habitat.mite_intake[k][1]+=1;}
+                move_to(u,i,j);return;
+            }
         }
     }
     // A kill consumes a whole mite. Leave it alive until the predator
@@ -388,6 +443,15 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     #[cfg(test)]
     let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
     let hungry=u.cells[i].ra<=meal_limit;
+    #[cfg(test)]
+    if let Some(k)=mite_intake {
+        let touching=adjacent().any(|(dx,dy)|food(c.species,species(u,x+dx,y+dy)));
+        let g=&mut u.habitat.mite_intake[k];
+        g[2]+=1;
+        g[3]+=u32::from(hungry);
+        g[4]+=u32::from(touching);
+        g[9]+=u32::from(touching&&!hungry);
+    }
     if hungry {
         #[cfg(test)]
         if u.habitat.measure_hunger && c.species==Species::Predator {
@@ -396,7 +460,14 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
-                if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
+                if food(c.species,u.cells[j].species) {
+                    #[cfg(test)]
+                    if trace {
+                        u.habitat.founder_detail[4]+=1;
+                        if follow {u.habitat.founder_detail[5]+=1;}
+                    }
+                    eat(u,i,j);return;
+                }
             }
         }
     }
@@ -407,6 +478,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 if drinkable(u,j) {
                     #[cfg(test)]
                     if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
+                    #[cfg(test)]
+                    if trace {
+                        u.habitat.founder_detail[6]+=1;
+                        if follow {u.habitat.founder_detail[7]+=1;}
+                    }
                     if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     else {u.cells[j].rb-=1;}
                     let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
@@ -446,10 +522,32 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // More opportunities for the prey population to recover after a dry
     // spell. Keep the same cohort spacing and the full cost per offspring.
     let odds=if c.species==Species::Mite {2} else {3};
-    if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
+    let attempt=scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0;
+    #[cfg(test)]
+    let mite_roll=if c.species==Species::Mite && u.habitat.trace_founder {
+        let founder=u.life_trial.as_ref().map_or(false,|trial|trial.is_founder_at(i));
+        let pass=&mut u.habitat.mite_brood_gates[usize::from(!founder)];
+        pass[0]+=1;
+        let failed=if !mature {Some(1)}
+            else if !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) {Some(2)}
+            else if a.ra < (if generous{72}else{85}) {Some(3)}
+            else if water(a.rb)==0 {Some(4)}
+            else if nutrient(a.rb)==0 {Some(5)}
+            else if !scheduled {Some(6)}
+            else if !attempt {Some(7)}
+            else {None};
+        if let Some(block)=failed {pass[block]+=1;None} else {Some(usize::from(!founder))}
+    } else {None};
+    if attempt {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
-            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
+            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
+                #[cfg(test)]
+                if let Some(scope)=mite_roll {u.habitat.mite_brood_gates[scope][9]+=1;}
+                reproduce(u,i,j);return;
+            }
+        #[cfg(test)]
+        if let Some(scope)=mite_roll {u.habitat.mite_brood_gates[scope][8]+=1;}
     }
     if safe(u,x,y+1)&&!support(u,x,y) {
         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
@@ -488,6 +586,19 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
     };
+    #[cfg(test)]
+    if target.is_none() && thirsty && generous && c.species==Species::Predator
+        && u.habitat.exposed_moisture {
+        if let Some(j)=exposed_moisture_step(u,x,y,offset) {
+            u.habitat.moisture_targets+=1;
+            if trace {
+                u.habitat.founder_detail[0]+=1;
+                u.habitat.founder_pending=true;
+            }
+            move_to(u,i,j);
+            return;
+        }
+    }
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -522,6 +633,29 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<i32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exposed_moisture_requires_a_supported_landing_and_two_waters() {
+        let mut u=Universe::new(9,9);
+        for x in 0..9 {
+            let i=u.get_index(x,5);
+            u.cells[i]=cell(Species::Wall,0,0,0);
+        }
+        let soil=u.get_index(6,5);
+        let landing=u.get_index(5,4);
+        u.cells[soil]=cell(Species::Soil,0,2,0);
+        u.temperatures[soil]=15;
+        u.temperatures[landing]=15;
+        for offset in 0..8 {assert_eq!(exposed_moisture_step(&u,4,4,offset),Some(landing));}
+        u.cells[soil].rb=1;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+        u.cells[soil].rb=2;
+        u.temperatures[soil]=0;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+        u.temperatures[soil]=15;
+        let bed=u.get_index(5,5);
+        u.cells[bed]=EMPTY_CELL;
+        assert_eq!(exposed_moisture_step(&u,4,4,0),None);
+    }
     fn totals(u:&Universe)->(usize,usize) {
         u.cells.iter().fold((0,0),|(w,n),c|match c.species{
             Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(w+1,n),
