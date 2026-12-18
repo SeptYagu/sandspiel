@@ -14,4 +14,10 @@
 
 - [预览源码 `c453412`](https://github.com/SeptYagu/sandspiel/commit/c4534121f8b337b96735149171234c8edf74e142) 的[独立 GitHub Actions 构建 #50386362755](https://github.com/SeptYagu/sandspiel/actions/runs/50386362755) 已通过；[证据归档](https://github.com/SeptYagu/sandspiel/actions/runs/50386362755/artifacts/17267001075) 含开局明细、成本、浏览器报告和确切源码 SHA。两个独立进程均核对 192 张图，每尺寸、每环境和每组种子都有独立摘要。
 - Chromium 对该 WASM/前端产物验证了英文 300 桌面、中文 450 手机竖屏和中文 300 横屏：被手绘过的盘面、热场、时钟、生态历史和共床数据经备份往返保留；本地格式 1–4、可携带格式 5/6、无配方、未知版本和损坏文件测试通过。格式 1–4 在真实 IndexedDB 打开后导出为可携带格式 5。
-- 后续正式流程在原地图回归 `tests/worldgen.mjs` 内执行旧地图固定样本，在原正式浏览器冒烟测试内执行备份回归，不保留临时预览工作流。此处是预览证据；正式源码的构建、`uz801-dist` 与公网部署须核对同一最终 SHA，不能据此标成已上线或真机验收。
+- 后续正式流程在原地图回归 `tests/worldgen.mjs` 内执行旧地图固定样本，在原正式浏览器冒烟测试内执行备份回归，不保留临时预览工作流。预览仅供复现；正式验收见下。
+
+## v0.1.264 正式验收（2026-12-18 16:34 EST）
+
+- 正式源码 `f37829912585c0b737ce0f62fd0c9e63bdd4b584` 的 [Actions #50386946207](https://github.com/SeptYagu/sandspiel/actions/runs/50386946207) 全绿，含固定地图、WASM 与 Chromium 的备份兼容回归。
+- `uz801-dist` 为 `ed38f6b8999ea39a64497506be145d1908e4fc86`；公网 `build-commit.txt` 指向同一源码，55/55 静态文件与 Git 构建产物相符，不带查询串的首页也逐字节一致。
+- 这只验收旧 v1 回放与备份，不改变默认地图，不代表 MAP-01 或真机速度、LIFE-120 已达标。
