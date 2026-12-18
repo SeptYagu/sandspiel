@@ -8,3 +8,5 @@ assert.equal(backupFilename("湿地 / 世界"),"湿地 _ 世界.sandspiel.json")
 assert.throws(()=>parseBackup("{}"),/Unsupported/);
 assert.throws(()=>parseBackup("x".repeat(MAX_BACKUP_BYTES+1)),/size/);
 console.log("Portable world backup envelope, name, metadata, limits and version verified");
+
+import "./shared-bed-format.mjs";

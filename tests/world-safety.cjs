@@ -256,4 +256,5 @@ module.exports = async function checkWorldSafety(browser, url) {
     console.log("Cloud revision, durable import and failed post-import refresh passed");
   } finally { await page.close(); }
   await require("./recovery-peer.cjs")(browser,url);
+  await require("./shared-bed-save.cjs")(browser,url);
 };

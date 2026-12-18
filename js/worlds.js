@@ -1,3 +1,4 @@
+import { BANK_FORMAT, readSharedBed, captureSharedBed, restoreSharedBed } from "./shared-bed-checkpoint.mjs";
 import { recoveryFormat } from "./recovery-format.mjs";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species, Universe } from "../crate/pkg/sandtable";
@@ -149,7 +150,8 @@ function sameDraft({meta, snapshot}, draft, size) {
     (snapshot.ticks ?? 0) === draft.ticks && snapshot.bytes instanceof Uint8Array &&
     snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]) &&
     snapshot.heat instanceof Int16Array && snapshot.heat.length === draft.heat.length &&
-    snapshot.heat.every((temperature,i) => temperature === draft.heat[i]);
+    snapshot.heat.every((temperature,i) => temperature === draft.heat[i]) &&
+    (draft.sharedBed===undefined ? snapshot.sharedBed===undefined : Array.isArray(snapshot.sharedBed) && snapshot.sharedBed.length===draft.sharedBed.length && draft.sharedBed.every((word,i)=>word===snapshot.sharedBed[i]));
 }
 
 async function migrateDraft(key, size) {
@@ -206,8 +208,10 @@ function decodeRecovery(journal, meta) {
     const bytes = decode(journal.cells, meta.size);
     const heat = journal.heat ? decodeHeat(journal.heat, meta.size) : null;
     validateBiology(bytes, format);
-    if (format === 5 && !validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
-    const observation = format === 5 ? {ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)} : null;
+    const bank=readSharedBed(format,journal.sharedBed,meta.size);
+    if (format >= 5 && !validTicks(journal.ticks)) throw Error("Invalid recovery simulation clock");
+    const observation = format >= 5 ? {ticks:journal.ticks,history:cleanHistory(journal.history,journal.ticks)} : null;
+    if(bank!==undefined)observation.sharedBed=bank;
     if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
     if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
     if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
@@ -221,7 +225,7 @@ async function recoveredPeer(meta) {
   if(raw===null)return;
   try {
     const record=parse(raw);
-    if(!record||record.format!==5||!Number.isSafeInteger(record.revision)||record.revision<1||
+    if(!record||![5,BANK_FORMAT].includes(record.format)||!Number.isSafeInteger(record.revision)||record.revision<1||
         record.revision>meta.revision||typeof record.writer!=="string"||
         !/^[a-z0-9-]{1,100}$/i.test(record.writer))throw Error("Unknown peer checkpoint");
     const {format,bytes,heat,observation}=decodeRecovery(record,meta);
@@ -277,17 +281,18 @@ async function recover(meta) {
   return meta;
 }
 function snapshotForOpen(meta,snapshot) {
-  if (!meta || ![1, 2, 3, 4, 5].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
+  if (!meta || ![1, 2, 3, 4, 5, BANK_FORMAT].includes(meta.format) || snapshot?.format !== meta.format) throw Error("Unsupported or missing world snapshot");
   if (snapshot.format >= 2) validateHeat(snapshot.heat, meta.size);
   validate(snapshot.bytes, meta.size);
   validateBiology(snapshot.bytes, snapshot.format);
-  if(snapshot.format===5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
+  const bank=readSharedBed(snapshot.format,snapshot.sharedBed,meta.size);
+  if(snapshot.format>=5&&!validTicks(snapshot.ticks))throw Error("Invalid simulation clock");
   const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
   const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
   const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
   const animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   const animalDeaths=validateDeathObservation(snapshot.animalDeaths,snapshot.ticks);
-  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths };
+  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths, sharedBed:bank };
 }
 
 // Check an inactive world without promoting a checkpoint, touching the
@@ -371,7 +376,7 @@ function decodeHeat(encoded, size) {
   return validateHeat(new Int16Array(raw.buffer), size);
 }
 function checkpoint() {
-  return {...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
+  return {...captureSharedBed(universe,current.size),...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
     weather:Array.from(universe.weather_checkpoint()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
 }
 function journal() {
@@ -403,7 +408,11 @@ function journal() {
       }
     }
     const {birth,...state}=checkpoint();
-    const ok = setLocal(target, JSON.stringify({ format: 5, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
+    // A format-5 reader must reject a live bank. A newer journal for a
+    // committed v6 world may legitimately describe its last seed disappearing.
+    const format=state.sharedBed || current.format===BANK_FORMAT ? BANK_FORMAT : 5;
+    if(format===BANK_FORMAT && !state.sharedBed)state.sharedBed=[];
+    const ok = setLocal(target, JSON.stringify({ format, ...state, birth:encode(ageBytes(birth)), revision: current.revision, writer, at: Math.max(Date.now(), current.updatedAt + 1, writeStarted + 1), cells: encode(capture()), heat: encode(new Uint8Array(captureHeat().buffer)) }));
     if (!ok) throw Error(tr("Recovery checkpoint could not be stored.", "关闭前的恢复快照保存失败。"));
   } catch (e) { fail(e); }
 }
@@ -427,7 +436,7 @@ function save(force = false) {
       validate(bytes, current.size);
       validateBiology(bytes, 5);
       validateHeat(heat, current.size);
-      current = await updateSnapshot(current, bytes, heat, current.revision, writeStarted, writer, 5, observation);
+      current = await updateSnapshot(current, bytes, heat, current.revision, writeStarted, writer, observation.sharedBed ? BANK_FORMAT : 5, observation);
       // A change made during the transaction still needs its own checkpoint.
       dirty = changeSerial !== serial;
       if (ownJournal && getLocal(key) === oldJournal) removeLocal(key);
@@ -455,6 +464,7 @@ function startAutosave() {
 export function attachWorld(u, snapshot) {
   if (!snapshot || !current) return false;
   universe = u;
+  restoreSharedBed(u,readSharedBed(snapshot.format,snapshot.sharedBed,current.size));
   const dest = view();
   dest.set(snapshot.bytes);
   if (!snapshot.random) for (let i = 3; i < dest.length; i += 4) dest[i] = 0;
@@ -526,6 +536,7 @@ export async function saveBeforeRecovery() {
 export async function savedBackup(worldId) {
   let {meta,snapshot}=await readWorld(worldId);
   if(!meta || !snapshot || snapshot.format!==meta.format) throw Error("Missing snapshot");
+  readSharedBed(snapshot.format,snapshot.sharedBed,meta.size);
   if([1,2,3,4].includes(meta.format)){
     const size=meta.size;
     const cells=validate(snapshot.bytes,size);
@@ -545,7 +556,7 @@ export async function savedBackup(worldId) {
       meta={...meta,format:5};
     } finally {copy.free();}
   }
-  const data=cloudSnapshot(meta,snapshot);
+  const data=portableSnapshot(meta,snapshot);
   if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
   if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
   if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
@@ -626,13 +637,14 @@ export const worlds = {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
         throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths;
+      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
-        if(incoming.format!==CLOUD_FORMAT || !supportedSize(incoming.size) || !validTicks(incoming.ticks)) {
+        if(![CLOUD_FORMAT,BANK_FORMAT].includes(incoming.format) || !supportedSize(incoming.size) || !validTicks(incoming.ticks)) {
           throw Error("Unsupported snapshot format");
         }
+        sharedBed=readSharedBed(incoming.format,incoming.sharedBed,incoming.size);
         bytes=decode(incoming.cells,incoming.size);
         heat=decodeHeat(incoming.heat,incoming.size);
         validateBiology(bytes,incoming.format);
@@ -648,9 +660,9 @@ export const worlds = {
       }
       await save(true);
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
-      const entry={id:id(),name,size:clean.snapshot.size,format:CLOUD_FORMAT,
+      const entry={id:id(),name,size:clean.snapshot.size,format:clean.snapshot.format,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed);
       navigate(created);
     });
   },
@@ -734,15 +746,16 @@ function clearCloudLink(worldId) {
   cloudLinks.delete(worldId);
   removeLocal(CLOUD_LINK + worldId);
 }
-function cloudSnapshot(meta, snapshot) {
-  if (!meta || !snapshot || meta.format !== CLOUD_FORMAT || snapshot.format !== CLOUD_FORMAT) return null;
+function portableSnapshot(meta, snapshot) {
+  if (!meta || !snapshot || ![CLOUD_FORMAT,BANK_FORMAT].includes(meta.format) || snapshot.format !== meta.format) return null;
+  const bank=readSharedBed(snapshot.format,snapshot.sharedBed,meta.size);
   const bytes = validate(snapshot.bytes, meta.size);
   const heat = validateHeat(snapshot.heat, meta.size);
   validateBiology(bytes, meta.format);
   if (!validTicks(snapshot.ticks)) throw Error("Invalid simulation clock");
   const ticks = snapshot.ticks;
   return {
-    format: CLOUD_FORMAT,
+    format: meta.format, ...(bank===undefined?{}:{sharedBed:bank}),
     size: meta.size,
     cells: encode(bytes),
     heat: encode(new Uint8Array(heat.buffer, heat.byteOffset, heat.length * 2)),
@@ -759,7 +772,17 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   // world would never look unchanged to the sync layer.
   if (!committedOnly && worldId === current?.id && dirty && !stopped && !frozen) await save(true);
   const {meta, snapshot} = await readWorld(worldId);
-  const data = cloudSnapshot(meta, snapshot);
+  const data = portableSnapshot(meta, snapshot);
+  if(data?.format===BANK_FORMAT){
+    if(data.sharedBed.length) {
+      const err=Error(tr("Cloud sync cannot preserve seeds sharing a bed. Export a local backup instead.","云同步暂不支持共床草籽，请导出本机备份。"));
+      err.code="shared_bed_local_only";
+      throw err;
+    }
+    // A recovered v6 journal can represent the very last seed being consumed.
+    delete data.sharedBed;
+    data.format=CLOUD_FORMAT;
+  }
   if(data&&cloudCheckpointSupport) {
     if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
     if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
@@ -767,13 +790,13 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths) {
+function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
+      snapshots.put({ id: meta.id, format: meta.format, bytes, heat, ticks, history, ...(sharedBed===undefined?{}:{sharedBed}), ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
       done(meta);
       return;
     }
@@ -786,7 +809,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
       }
       const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
-      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
+      snapshots.put({ id: next.id, format: next.format, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
       done(next);
     };
   });
@@ -797,6 +820,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
     throw Error(tr("Unsupported cloud save format.", "云端存档格式不受支持。"));
   }
   const size = incoming.size;
+  readSharedBed(incoming.format,incoming.sharedBed,size);
   if (!validTicks(incoming.ticks)) throw Error(tr("Cloud save has an invalid clock.", "云端存档的模拟时钟无效。"));
   const bytes = decode(incoming.cells, size);
   const heat = decodeHeat(incoming.heat, size);
