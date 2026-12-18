@@ -864,6 +864,10 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
 
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
+    #[cfg(test)]
+    if below==Species::Plant && (api.universe.habitat.thin_grass_seed || api.universe.life_trial.as_ref().map_or(false, |t| t.collision_observing())) &&
+        ((api.universe.simulation_ticks as usize + api.x as usize*5 + api.y as usize*3)%16==0) &&
+        super::lifetime::collision::try_cross(&mut api,cell) {return;}
     // A seed can lodge on a compatible bed. A stone or wall under
     // standing water must not pin a loose seed to the bottom.
     // Keep the normal downward pass through air and porous fungus.

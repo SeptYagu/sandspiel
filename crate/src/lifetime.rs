@@ -8,6 +8,7 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 pub(super) mod seed_bed;
+pub(super) mod collision;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
@@ -31,6 +32,8 @@ struct Individual {
     mineral_payments:u32,
     #[serde(default,skip_serializing_if="Option::is_none")]
     seed_trace:Option<Box<seed_bed::Trace>>,
+    #[serde(default)]
+    thin_contact:u8,
     matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
     // cannot substitute its own root for one lost by this individual.
@@ -39,7 +42,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,mineral_payments:0,seed_trace:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,mineral_payments:0,seed_trace:None,thin_contact:0,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -64,6 +67,7 @@ pub struct Trial {
 }
 
 impl Trial {
+    pub(crate) fn collision_observing(&self)->bool {self.seed_trace_height!=0}
     pub(super) fn surviving_founders(&self,s:Species)->usize {
         self.records.iter().filter(|a|!a.arrival && a.parent.is_none() && a.species==s && a.finish.is_none()).count()
     }
@@ -574,6 +578,7 @@ pub(super) struct Habitat {
     pub fungal_arrival_trial:Option<u8>,
     /// [eligible anchor, accepted anchor, accepted nearby, no local site].
     pub fungal_arrival_counts:[u32;4],
+    pub thin_grass_seed:bool,
     pub fertile_grass:bool,
     pub fertile_mites:bool,
     pub food_cluster_arrivals:bool,
@@ -1282,6 +1287,7 @@ fn organic_substrate_source_sink_screen() {
             super::litter_flux::start(&mut s.u);
             let trace=std::env::var_os("SEED_LEDGER").is_some();
             if trace { seed_bed::enable(&mut s.u); }
+            s.u.habitat.thin_grass_seed=std::env::var_os("THIN_GRASS_SEED").is_some();
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
             let mut daily=Vec::new();
             for _ in 1..=12 {
@@ -1303,6 +1309,7 @@ fn organic_substrate_source_sink_screen() {
                 }
                 result
             }).collect();
+            if trace {println!("THIN_TRACE {}",serde_json::json!({"season":season,"off":no_expiry,"seed":seed,"scene":scene,"kinds":collision::report(&s.u)}));}
             if trace {println!("SEED_BED {}", serde_json::json!({"season":season,"off":no_expiry,"seed":seed,"scene":scene,"groups":seed_bed::report(&s.u)}));}
             println!("ORGANIC_FLOW {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"scene":scene,"daily":daily,"life":life,"flow":super::litter_flux::summary(&s.u)}));
       }
