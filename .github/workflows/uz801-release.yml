@@ -745,6 +745,7 @@ jobs:
           JS
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" SAND_EXPECTED_SHA="$GITHUB_SHA" node tests/world-reopen-undo.cjs dist
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" CANDIDATE=1 node tests/idle-graph.cjs
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node tests/vegetation-cover.cjs
       - name: Publish static build branch
         shell: bash
         run: |
