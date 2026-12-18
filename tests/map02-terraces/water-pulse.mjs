@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { terracedFixture } from "./terraced-fixture.mjs";
 import { inspectTerraces } from "./inspect-terraces.mjs";
+import { compactSaddle, variants } from "./compact-saddle.mjs";
 
 const HORIZON=640, SEED_IDS=[1,7];
 const LIQUID=3, AIR=0;
@@ -59,7 +60,7 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
     const checkpoints=[];
     let peakReceivingLiquid=-1;
     let atPeakTick=0;
-    const history=[];
+    const history=[], bowlHistory=[];
     for(let tick=0;tick<=HORIZON;tick++){
       const b=cells();
       const at=(x,y)=>b[index(x,y)];
@@ -75,45 +76,59 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
         if(at(0,y)===LIQUID||at(n-1,y)===LIQUID)first.sideEdge??=tick;
       // Fixed receiving catchment: downstream of crest and below half of
       // the total descent. Excludes mid-air water and water perched on lip.
-      let receive=0;
-      for(let x=x1;x>=0&&x<n;x+=g.direction)
-        for(let y=receiveY;y<n;y++)receive+=Number(at(x,y)===LIQUID);
-      history.push(receive);
+      let receive=0, bowl=0;
+      for(let x=x1;x>=0&&x<n;x+=g.direction) {
+        let col=0;
+        for(let y=receiveY;y<n;y++)col+=Number(at(x,y)===LIQUID);
+        receive+=col;
+        // Separate terminal basin from transit slope, independent of any
+        // new crest location. Original wet mouth stays identical by design.
+        if((x-mouth)*g.direction>=0) bowl+=col;
+      }
+      history.push(receive); bowlHistory.push(bowl);
       if(receive>peakReceivingLiquid){peakReceivingLiquid=receive;atPeakTick=tick;}
       if([0,16,32,64,128,256,512,HORIZON].includes(tick)){
         const water=vector(u,"ecology_water_ledger");
         assert.equal(total(water),vector(u,"ecology_stats")[25]);
-        checkpoints.push({tick,receivingLiquid:receive,water,
+        checkpoints.push({tick,receivingLiquid:receive,lowerBasinLiquid:bowl,water,
           modeledDelta:total(water)-startTotal,unaccounted:total(water)-startTotal-added});
       }
       if(tick!==HORIZON)w.universe_tick(u);
     }
     assert.equal(w.universe_simulation_ticks(u),HORIZON);
     assert.equal(history[0],g.down.volume,"pulse contaminated receiving catchment before any engine tick");
+    assert.equal(bowlHistory[0],g.down.volume);
     assert.ok(Object.values(first).every(t=>t!==0),"experiment crossed at initialization");
     return {initial,afterPulse,added,startTotal,first,checkpoints,peakReceivingLiquid,atPeakTick,
-      digestAtHorizon:fingerprint(cells()),history};
+      digestAtHorizon:fingerprint(cells()),history,bowlHistory};
   }finally{w.__wbg_universe_free(u,0);}
 }
 
 const records=[];
-for(const n of [300,450]) for(const id of SEED_IDS){
+for(const n of [300,450]) for(const id of SEED_IDS) for(const variant of variants){
   const seed="rw2-baseline-"+String(id).padStart(2,"0");
-  const cells=terracedFixture(n,seed);
+  const base=terracedFixture(n,seed);
+  const {cells,projection,budget}=compactSaddle(n,base,variant);
   const geometry=inspectTerraces(n,cells);
   const initialDigest=fingerprint(cells);
   const evolutionSeed=0x4d415000+id;
-  const {history:controlTrace,...control}=assay(n,cells,geometry,evolutionSeed,false);
-  const {history:pulseTrace,...pulse}=assay(n,cells,geometry,evolutionSeed,true);
+  const {history:controlTrace,bowlHistory:controlBowl,...control}=assay(n,cells,geometry,evolutionSeed,false);
+  const {history:pulseTrace,bowlHistory:pulseBowl,...pulse}=assay(n,cells,geometry,evolutionSeed,true);
   assert.equal(fingerprint(cells),initialDigest,"fixture modified by engine");
+  assert.equal(control.startTotal,budget.liquid+budget.soilWater);
+  assert.equal(control.added,0);
+  assert.equal(pulse.added,(geometry.up.hi-geometry.up.lo+1)*(geometry.freeboard+2));
   const deltas=pulseTrace.map((v,i)=>v-controlTrace[i]);
   const maxDelta=Math.max(...deltas);
+  const bowlDelta=pulseBowl.map((v,i)=>v-controlBowl[i]);
+  const bowlMax=Math.max(...bowlDelta), bowlPeakTick=bowlDelta.indexOf(bowlMax);
   const earliestPositive=deltas.findIndex((v,i)=>i>0&&v>0);
   const budgetOk=[...control.checkpoints,...pulse.checkpoints].every(x=>x.unaccounted===0);
   const observedDelivery=budgetOk&&pulse.first.crestSpillRow!==null&&pulse.first.downstreamNeighbor!==null&&
     pulse.first.downstreamNeighbor>=pulse.first.crestSpillRow&&control.first.crestSpillRow===null&&
-    control.first.downstreamNeighbor===null&&pulse.first.sideEdge===null&&deltas.at(-1)>0;
-  const row={n,seed,evolutionSeed,horizon:HORIZON,initialDigest,geometry,control,pulse,budgetOk,observedDelivery,
+    control.first.downstreamNeighbor===null&&pulse.first.sideEdge===null&&bowlDelta.at(-1)>0;
+  const row={n,seed,variant,evolutionSeed,horizon:HORIZON,baseDigest:fingerprint(base),initialDigest,geometry,projection,budget,control,pulse,budgetOk,observedDelivery,
+    lowerBasinPaired:{initial:bowlDelta[0],atHorizon:bowlDelta.at(-1),max:bowlMax,atPeakTick:bowlPeakTick},
     pairedReceiving:{initial:deltas[0],atHorizon:deltas.at(-1),max:maxDelta,atPeakTick:deltas.indexOf(maxDelta),
       firstPositiveTick:earliestPositive<0?null:earliestPositive}};
   records.push(row);
