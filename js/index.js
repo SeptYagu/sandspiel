@@ -104,9 +104,12 @@ if (!selfHosted && "serviceWorker" in navigator) {
 
 let universe, width, height, fluid, drawSand;
 let dataRevision = 0;
+let waterEditEpoch = 0;
+export const getWaterEditEpoch = () => waterEditEpoch;
 export const getObservationRevision = () => dataRevision;
 let edited = true;
 function markDataChanged() {
+  waterEditEpoch++;
   edited = true;
   recordChange();
 }

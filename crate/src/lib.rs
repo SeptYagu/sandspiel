@@ -28,6 +28,7 @@ mod fauna;
 mod lifecycle;
 mod woodland;
 mod weather;
+mod water_ledger;
 mod utils;
 #[cfg(test)]
 mod scenarios;
@@ -459,6 +460,8 @@ impl Universe {
         }
         s
     }
+    /// Optional read-only modeled water breakdown in eight disjoint compartments.
+    pub fn ecology_water_ledger(&self) -> Vec<u32> { water_ledger::census(self) }
     pub fn birth_stamps(&self) -> *const u16 {self.birth.as_ptr()}
     pub fn life_stage_at(&self,x:i32,y:i32)->Vec<i32> {
         if x<0||y<0||x>=self.width||y>=self.height {return vec![-1,-1];}
