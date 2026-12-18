@@ -5,7 +5,7 @@ import { Species, Universe } from "../crate/pkg/sandtable";
 import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
-import { generateWorld } from "./worldgen.mjs";
+import { generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { validateBirthObservation } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";

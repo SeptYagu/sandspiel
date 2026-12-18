@@ -1,0 +1,61 @@
+name: Map recipe compatibility preview (no deployment)
+on:
+  push:
+    branches: ['dot/map00-legacy-2049']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Replay archived maps in fresh processes
+        run: |
+          mkdir -p evidence
+          MAP00_OUTPUT=evidence/maps.json node tests/worldgen.mjs
+          MAP00_OUTPUT="$RUNNER_TEMP/repeat.json" node tests/map00-replay.mjs
+          cmp evidence/maps.json "$RUNNER_TEMP/repeat.json"
+          node tests/world-backup.mjs
+          node tests/recovery-format.mjs
+          printf '%s\n' "$GITHUB_SHA" > evidence/source-sha.txt
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build exact candidate on Actions
+        run: |
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+          grep -Fq "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -name '*.wasm' -print -quit)"
+      - name: Import and reopen real browser backups
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/map-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS' | tee evidence/browser.txt
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try{await require('./tests/map00-backup-browser.cjs')(b,'http://127.0.0.1:8080/');}finally{await b.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map00-compat-${{ github.sha }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
