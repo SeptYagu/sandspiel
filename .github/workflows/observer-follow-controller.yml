@@ -1,0 +1,15 @@
+name: Observer follow controller checks
+on:
+  push:
+    branches: [dot/uz801-observer-follow-controller-2028]
+permissions:
+  contents: read
+jobs:
+  controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify controller fail-closed and idempotency
+        working-directory: experiments/uz801-pilot
+        run: python3 -B test_follow.py -v
