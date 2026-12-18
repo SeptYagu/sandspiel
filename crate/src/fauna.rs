@@ -25,6 +25,15 @@ fn parts_grass(_u:&Universe)->bool {
     #[cfg(not(test))]
     { true }
 }
+// Test-only bounded geometry experiment. Never compiled into a release.
+#[cfg(test)]
+thread_local! {
+    static MITE_ESCAPE_SCREEN: std::cell::Cell<(bool,u32)> = const { std::cell::Cell::new((false,0)) };
+}
+#[cfg(test)]
+pub(super) fn mite_escape_screen(on:bool)->u32 {
+    MITE_ESCAPE_SCREEN.with(|c|c.replace((on,0)).1)
+}
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
@@ -373,6 +382,23 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             for (dx,dy) in adjacent() {
                 let (a,b)=(x+dx,y+dy);
                 if safe(u,a,b)&&(dy>=0||support(u,a,b))&&distance(a,b)>score {best=index(u,a,b);score=distance(a,b);}
+            }
+            #[cfg(test)]
+            if let Some(j)=best {
+                let near=x.min(u.width-1-x)<=2;
+                let prior_x=(j as i32)/u.height;
+                let edge=|a:i32| a.min(u.width-1-a);
+                if near && MITE_ESCAPE_SCREEN.with(|c|c.get().0) {
+                    for (dx,dy) in adjacent() {
+                        let (a,b)=(x+dx,y+dy);
+                        if edge(a)>edge(prior_x) && safe(u,a,b)&&(dy>=0||support(u,a,b))
+                            && distance(a,b)==score {
+                            best=index(u,a,b);
+                            MITE_ESCAPE_SCREEN.with(|c|c.set((true,c.get().1+1)));
+                            break;
+                        }
+                    }
+                }
             }
             if let Some(j)=best {move_to(u,i,j);return;}
         }
