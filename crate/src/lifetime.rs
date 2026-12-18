@@ -111,10 +111,11 @@ impl Trial {
 
     pub fn transfer(&mut self, src: usize, dst: usize, swap: bool) {
         assert!(swap || self.positions[dst].is_none(), "unrecorded organism overwrite");
-        if self.seed_trace_height>0 {
+        let trace_height=self.seed_trace_height;
+        if trace_height>0 {
             for (a,b) in [(src,dst),(dst,src)] {
                 if let Some(t)=self.positions[a].and_then(|id|self.records[id].seed_trace.as_deref_mut()) {
-                    t.moved(a,b,self.seed_trace_height);
+                    t.moved(a,b,trace_height);
                 }
             }
         }
