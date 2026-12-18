@@ -744,10 +744,10 @@ button.palette-search-toggle {
 .ecology-legend {display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;font-size:11px;}
 .ecology-legend span {display:flex;align-items:center;gap:3px;}
 .ecology-legend i {display:inline-block;width:8px;height:8px;}
-.ecology-births {margin:6px 0;}
-.ecology-births summary {cursor:pointer;}
-.ecology-births table {width:100%;border-collapse:collapse;font-size:12px;}
-.ecology-births th,.ecology-births td {padding:2px 4px;text-align:right;}
+.ecology-births,.ecology-deaths {margin:6px 0;}
+.ecology-births summary,.ecology-deaths summary {cursor:pointer;}
+.ecology-births table,.ecology-deaths table {width:100%;border-collapse:collapse;font-size:12px;}
+.ecology-births th,.ecology-births td,.ecology-deaths th,.ecology-deaths td {padding:2px 4px;text-align:right;}
 .ecology-chart {display:block;width:100%;height:auto;background:#fff;border:1px solid #ddd;}
 
 /* Read-only map layer; its pointer events pass through to the actual brush. */
