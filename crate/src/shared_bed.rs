@@ -323,9 +323,12 @@ fn shared_bed_native_cost(){
         }
         let start=Instant::now();
         let mut max=0;
-        for i in 0..96 {
-            u.tick();
-            if i%8==7 {max=max.max(u.shared_bed.slots.len());}
+        if scene==2 {
+            // Hold the sealed supports fixed to measure the pure full-bank visit.
+            // Charge only the shared-bed pass, not a whole simulation tick.
+            for _ in 0..12 { u.simulation_ticks+=8;u.marks.clear();step(u);max=max.max(u.shared_bed.slots.len()); }
+        }else{
+            for i in 0..96 {u.tick();if i%8==7 {max=max.max(u.shared_bed.slots.len());}}
         }
         let ns=start.elapsed().as_nanos() as u64;
         if on { if scene==2 {assert_eq!(max,MAX_SLOTS);assert_eq!(u.shared_bed.slots.len(),MAX_SLOTS);}else{assert!(max>0);} }
@@ -336,7 +339,7 @@ fn shared_bed_native_cost(){
         for n in 0..5{let(a,b)=if n%2==0{(run(scene,false),run(scene,true))}else{let b=run(scene,true);(run(scene,false),b)};
             if n!=0 {pairs.push([a.0,b.0,b.1 as u64,b.2 as u64]);}
         }
-        println!("SHARED_PRODUCTION_CPU {}",serde_json::json!({"scene":scene,"size":450,"steps":96,"pairs":pairs}));
+        println!("SHARED_PRODUCTION_CPU {}",serde_json::json!({"scene":scene,"size":450,"steps":96,"bank_only_calls":if scene==2{12}else{0},"pairs":pairs}));
     }
 }
 }
