@@ -906,11 +906,11 @@ fn predator_dormancy_target_enriched_worlds() {
 
 #[test]
 #[ignore]
-fn mite_mineral_graze_heldout_screen() {
+fn mite_reorder_mineral_screen() {
     let season:usize=std::env::var("MOISTURE_SEASON").unwrap().parse().unwrap();
     let no_expiry=std::env::var("MOISTURE_OFF").unwrap()=="1";
     let start=season as u32*10*DAY_TICKS;
-    for seed in [409,431,467,641,719,823] {
+    for seed in [409,431,467,569,587,641,719,823,953] {
       for mixed in [false,true] {
         let run=|enabled,trace| {
             let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
@@ -951,13 +951,11 @@ fn mite_mineral_graze_heldout_screen() {
                     for g in gates {assert_eq!(g[0],g[1..].iter().sum::<u32>());}
                     assert_eq!(gates[0][9]+gates[1][9],balance[1] as u32);
                     let intake=s.u.habitat.mite_intake;
-                    let mut excess=0;
                     for g in intake {
-                        assert!(g[5]+g[9]>=g[4]);
-                        excess+=g[5]+g[9]-g[4]; // extra meal was already among nearby, not-hungry visits
-                        assert!(g[0]>=g[1]+g[2] && g[2]>=g[3] && g[2]>=g[4] && g[5]>=g[8]);
+                        assert_eq!(g[4],g[5]+g[9]);
+                        assert!(g[0]>=g[1]+g[2] && g[2]>=g[3] && g[2]>=g[4] && g[3]>=g[5] && g[5]>=g[8]);
                     }
-                    assert_eq!(excess,s.u.habitat.mite_mineral_bites);
+                    assert!(s.u.habitat.mite_mineral_bites<=intake.iter().map(|g|g[7]).sum::<u32>());
                     timeline.push((day,cell,prey,predators,brood,s.u.habitat.founder_detail,balance,gates,intake,s.u.habitat.mite_mineral_bites));
                 }
             }
@@ -986,10 +984,10 @@ fn mite_mineral_graze_heldout_screen() {
         assert_eq!(b_trace[0],0);
         assert!(a_trace[0]>=a_trace[1] && a_trace[0]-a_trace[1]<=1);
         assert!(a_trace[1]>=a_trace[5]+a_trace[7]);
-        println!("MITE_MINERAL_GRAZE_HELDOUT {}",serde_json::json!({"seed":seed,"season":season,
+        println!("MITE_REORDER_MINERAL {}",serde_json::json!({"seed":seed,"season":season,
             "noExpiry":no_expiry,"mixed":mixed,"before":before,"after":after,
             "founderBefore":b_trace,"founderAfter":a_trace,
-            "columns":["day","alive_reserves","live_mites","live_predators","founder_offspring","founder_counters","prey_balance","mite_brood_gates","mite_intake","extra_mineral_bites"],
+            "columns":["day","alive_reserves","live_mites","live_predators","founder_offspring","founder_counters","prey_balance","mite_brood_gates","mite_intake","reordered_mineral_meals"],
             "intakeColumns":["updates","fled","meal_gate","hungry","touching","ate","water","mineral","no_mineral_meal","touching_not_hungry"],
             "gateColumns":["visits","immature","temperature","energy","water","minerals","not_window","roll_lost","no_slot","births"],
             "balanceColumns":["initial","births","arrivals","eaten","other_losses"],

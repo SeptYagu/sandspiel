@@ -466,27 +466,30 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                         u.habitat.founder_detail[4]+=1;
                         if follow {u.habitat.founder_detail[5]+=1;}
                     }
+                    // Keep the original meal and action budget: only choose
+                    // between comparable living foliage on a normal hungry turn.
+                    #[cfg(test)]
+                    let j={
+                        let first=u.cells[j];
+                        if u.habitat.mite_mineral_graze && c.species==Species::Mite && mature &&
+                            nutrient(u.cells[i].rb)==0 && water(u.cells[i].rb)>0 &&
+                            (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
+                            u.test_partial_leaf_grazing &&
+                            matches!(first.species,Species::Plant|Species::TreeLeaf) &&
+                            first.ra>=70 && nutrient(first.rb)==0 {
+                            if let Some(other)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&k|{
+                                let leaf=u.cells[k];
+                                leaf.species==first.species && leaf.ra>=70 && nutrient(leaf.rb)>=2 &&
+                                    water(leaf.rb).min(1)==water(first.rb).min(1)
+                            }) {
+                                u.habitat.mite_mineral_bites+=1;
+                                other
+                            } else {j}
+                        } else {j}
+                    };
                     eat(u,i,j);return;
                 }
             }
-        }
-    }
-    // Native experiment: a hydrated, mature grazer with adequate energy
-    // but no stored mineral may selectively bite rich, intact foliage.
-    // Reuse the real bite, drawing no new RNG; leave both structural
-    // mineral and at least one reserve mineral in the donor.
-    #[cfg(test)]
-    if u.habitat.mite_mineral_graze && c.species==Species::Mite && mature && !hungry &&
-        nutrient(u.cells[i].rb)==0 && water(u.cells[i].rb)>0 &&
-        (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
-        u.test_partial_leaf_grazing {
-        if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|{
-            let leaf=u.cells[j];
-            matches!(leaf.species,Species::Plant|Species::TreeLeaf) && leaf.ra>=70 && nutrient(leaf.rb)>=2
-        }) {
-            u.habitat.mite_mineral_bites+=1;
-            eat(u,i,j);
-            return;
         }
     }
     if water(u.cells[i].rb)<2 {
