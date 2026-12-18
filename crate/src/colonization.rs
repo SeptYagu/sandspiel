@@ -87,13 +87,18 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
     let food_clusters=u.habitat.food_cluster_arrivals;
     #[cfg(not(test))]
     let food_clusters=false;
+    #[cfg(test)]
+    let dense_prey=u.habitat.dense_prey_arrivals;
+    #[cfg(not(test))]
+    let dense_prey=false;
     let p=patch(u,(i/h) as i32,y as i32,food_clusters);
     let ground=matches!(base,Organic|Soil);
     let s=if food_clusters {match roll%4 {
-        0 if ground && p.wet_seed_bed>=4 && p.seeds==0 && p.grass<4=>Seed,
+        0 if ground && (p.litter>=3||p.wet_seed_bed>=4) && p.seeds==0 && p.grass<4=>Seed,
         1 if ground && p.fungus_food>=3 && p.fungi<2=>Fungus,
-        2 if base==Soil && p.wet_tree_bed>=4 && p.trees==0 && p.stems==0=>TreeSeed,
-        3 if p.mites>=3 && p.predators==0=>Predator,
+        2 if base==Soil && (p.grass>=4||p.wet_tree_bed>=4) && p.trees==0 && p.stems==0=>TreeSeed,
+        3 if dense_prey && p.mites>=5 && p.predators==0=>Predator,
+        3 if !dense_prey && p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
         3 if p.mite_food>=4 && p.mites<2=>Mite,
         _=>return,
     }} else {match roll%4 {
@@ -279,16 +284,17 @@ mod tests {
         for (food,want,route,n) in [
             (Organic,Fungus,1,3),(Wood,Fungus,1,3),
             (Plant,Mite,3,4),(Seed,Mite,3,4),(TreeSeed,Mite,3,4),
-            (TreeLeaf,Mite,3,4),(Fungus,Mite,3,4),(Mite,Predator,3,3),
+            (TreeLeaf,Mite,3,4),(Fungus,Mite,3,4),(Mite,Predator,3,5),
             (Soil,Seed,0,3),(Soil,TreeSeed,2,3),(Organic,Seed,0,3)
         ] {
             let mut u=Universe::new(12,11);
             let x=6;let y=6;
             let i=u.get_index(x,y);
             u.habitat.food_cluster_arrivals=true;
+            u.habitat.dense_prey_arrivals=true;
             u.cells[i]=Cell{species:Soil,ra:5,rb:4,clock:0};
             u.temperatures[i]=20;u.temperatures[i-1]=20;
-            let locations=[x-2,x-1,x+1,x+2].map(|a|u.get_index(a,y));
+            let locations=[x-2,x-1,x+1,x+2,x+3].map(|a|u.get_index(a,y));
             for (k,&j) in locations.iter().take(n).enumerate() {
                 let (ra,rb)=match food {Organic=>(pack(2,4),0),Soil=>(5,4),_=>(80,pack(2,1))};
                 if k+1<n {u.cells[j]=Cell{species:food,ra,rb,clock:0};u.temperatures[j]=20;}

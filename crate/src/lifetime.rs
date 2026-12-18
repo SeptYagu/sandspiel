@@ -520,6 +520,7 @@ pub(super) struct Habitat {
     pub fertile_grass:bool,
     pub fertile_mites:bool,
     pub food_cluster_arrivals:bool,
+    pub dense_prey_arrivals:bool,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
@@ -981,16 +982,17 @@ fn food_web_fertility_heldout() {
 
 #[test]
 #[ignore]
-fn food_cluster_colonization_screen() {
+fn layered_food_colonization_screen() {
     let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
     let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
     let start=season as u32*10*DAY_TICKS;
     for seed in [269,317,443,509,607,733] {
       for mixed in [false,true] {
         let mut arms=Vec::new();
-        for clusters in [false,true] {
+        for layer in 0..3 {
             let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
-            s.u.habitat.food_cluster_arrivals=clusters;
+            s.u.habitat.food_cluster_arrivals=layer>=1;
+            s.u.habitat.dense_prey_arrivals=layer>=2;
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
             let mut days=Vec::new();
             for day in 1..=12 {
@@ -1022,7 +1024,7 @@ fn food_cluster_colonization_screen() {
             assert_eq!(founders[1].len(),4);
             arms.push(serde_json::json!({"days":days,"founders":founders}));
         }
-        println!("FOOD_CLUSTER_ARRIVAL {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
+        println!("LAYERED_FOOD_ARRIVAL {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
       }
     }
 }

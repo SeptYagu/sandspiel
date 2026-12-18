@@ -1,0 +1,39 @@
+name: Food-cluster arrivals lower food web and dense prey
+on:
+  push:
+    branches: ['dot/layered-food-arrivals-1649']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify every food route and resource gate
+        run: |
+          cargo test --release --manifest-path crate/Cargo.toml --lib colonization::tests
+          cargo test --release --manifest-path crate/Cargo.toml --lib botany::tests
+      - name: Verify seed production and genuine prey recruitment
+        env:
+          FOOD_SEASON: ${{ matrix.season }}
+          FOOD_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib layered_food_colonization_screen -- --ignored --nocapture | tee proof/paired.log
+          test "$(grep -c '^LAYERED_FOOD_ARRIVAL ' proof/paired.log)" -eq 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layered-food-arrivals-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error
