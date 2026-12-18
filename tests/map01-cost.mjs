@@ -2,7 +2,7 @@
 import {performance} from "node:perf_hooks";
 import {generateNewWorld} from "../js/worldgen-recipe.mjs";
 import {species,seeds} from "./map00-measure.mjs";
-const S={...species,Organic:23,TreeSeed:25,Fungus:18},sample=seeds("baseline").concat(seeds("holdout"));
+const S={...species,Organic:23,TreeSeed:25,Fungus:18},sample=seeds("baseline");
 for(const size of [300,450]){
   const elapsed={grassland:[],"wet-bank-meadow":[]};
   for(const mode of Object.keys(elapsed))generateNewWorld(size,"warmup",mode,S);

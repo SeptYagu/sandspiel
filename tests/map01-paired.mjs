@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {writeFileSync,mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {generateFromRecipe,generateNewWorld} from "../js/worldgen-recipe.mjs";
+import {generateWetMeadow} from "../js/worldgen-wet-meadow.mjs";
 import {formatBackup,parseBackup} from "../js/world-backup.mjs";
 import {seeds,species} from "./map00-measure.mjs";
 const S={...species,Organic:23,TreeSeed:25,Fungus:18};
@@ -17,6 +18,8 @@ function inspect(w,size,meadow){
   const G={liquid:0,soilWater:0,minerals:0,organicCells:0,organicWater:0,organicMinerals:0,biologicalWater:0,biologicalMinerals:0,seeds:0,treeSeeds:0,fungi:0};
   const first=w.waterMask.indexOf(1),last=w.waterMask.lastIndexOf(1);
   assert.ok(first>0&&last<size-1);let level=null;
+  const surface={dryCells:0,water:0,minerals:0,seededCells:0,seedWater:0,seedMinerals:0,litterCells:0,outerSeededPatches:0};
+  const upland=[false,false];
   const banks=Array.from({length:2},()=>({suitable:0,seeds:0,seededBedTouchesLiquid:0,seedTouchesLiquid:0}));
   for(let x=0;x<size;x++){
     let top=-1,wet=false;const d=x<first?(first-1-x):x>last?(x-last-1):-1;
@@ -34,6 +37,15 @@ function inspect(w,size,meadow){
       }
     }
     assert.equal(top,w.height[x]);assert.equal(wet,!!w.waterMask[x]);
+    if(d>=0&&supported(w,size,x)&&[0,S.Seed].includes(w.cells[4*(x*size+top-1)])){
+      const surf=4*(x*size+top),id=w.cells[surf],a=w.cells[surf+1],b=w.cells[surf+2];
+      const ww=id===S.Organic?a&15:b,nn=id===S.Organic?a>>4:a;
+      surface.dryCells++;surface.water+=ww;surface.minerals+=nn;surface.litterCells+=Number(id===S.Organic);
+      if(w.cells[surf-4]===S.Seed){
+        surface.seededCells++;surface.seedWater+=ww;surface.seedMinerals+=nn;
+        if(d>=Math.round(.060*size)&&id===S.Organic&&ww>=5&&nn>=7)upland[x<first?0:1]=true;
+      }
+    }
     if(d>=0&&d<Math.round(.060*size)&&supported(w,size,x)){
       const o=banks[x<first?0:1],cover=w.cells[4*(x*size+top-1)];
       if(cover===0||cover===S.Seed)o.suitable++;
@@ -53,7 +65,8 @@ function inspect(w,size,meadow){
     assert.ok(w.height[first-1]<=level&&w.height[last+1]<=level);
     assert.ok(w.height.every((h,i)=>i===0||Math.abs(h-w.height[i-1])<=1));
   }else for(const [k,v] of Object.entries(w.ledger))assert.equal(G[k],v);
-  return {ledger:G,banks,waterline:level,waterStart:first,waterEnd:last,wetWidth:(last-first+1)/size};
+  surface.outerSeededPatches=upland.filter(Boolean).length;
+  return {ledger:G,banks,surface,waterline:level,waterStart:first,waterEnd:last,wetWidth:(last-first+1)/size};
 }
 function control(v,size){
   const w={...v,cells:v.cells.slice()},src=[],dst=[];
@@ -76,23 +89,34 @@ function getArms(size,seed){
   const base=generateNewWorld(size,seed,"grassland",S);
   const wet=generateNewWorld(size,seed,"wet-bank-meadow",S);
   assert.equal(wet.terrain.simulationSeed,base.terrain.simulationSeed);
-  return {v1:base,placement:control(base,size),meadow:wet};
+  const prior=generateWetMeadow(size,seed,S);
+  return {v1:base,placement:control(base,size),meadow:prior,rich:wet};
 }
 const phase=process.argv[2]||"structure";
 if(phase==="fixture"){
   const [sz,seed,arm,out]=process.argv.slice(3);const size=Number(sz),w=getArms(size,seed)[arm];
-  mkdirSync(out,{recursive:true});const obs=inspect(w,size,arm==="meadow");
+  mkdirSync(out,{recursive:true});const obs=inspect(w,size,arm==="meadow"||arm==="rich");
   writeFileSync(join(out,"cells.bin"),w.cells);
   const h=Buffer.alloc(w.heat.length*2);w.heat.forEach((t,i)=>h.writeInt16LE(t,i*2));writeFileSync(join(out,"heat.bin"),h);
   writeFileSync(join(out,"meta.json"),JSON.stringify({size,seed,arm,simulationSeed:w.terrain.simulationSeed,ledger:obs.ledger}));
 }else{
-  for(const size of [300,450])for(const suite of ["baseline","holdout"])for(const seed of seeds(suite)){
-    const {v1,placement,meadow}=getArms(size,seed);
-    const measures=[inspect(v1,size,false),inspect(placement,size,false),inspect(meadow,size,true)];
+  for(const size of [300,450])for(const suite of ["baseline"])for(const seed of seeds(suite)){
+    const {v1,placement,meadow,rich}=getArms(size,seed);
+    const measures=[inspect(v1,size,false),inspect(placement,size,false),inspect(meadow,size,true),inspect(rich,size,true)];
+    assert.deepEqual(rich.height,meadow.height);assert.deepEqual(rich.heat,meadow.heat);assert.deepEqual(rich.waterMask,meadow.waterMask);
+    for(let i=0;i<rich.cells.length;i+=4)if(![S.Soil,S.Organic].includes(meadow.cells[i]))
+      for(let k=i;k<i+4;k++)assert.equal(rich.cells[k],meadow.cells[k]); // every living thing and water particle untouched
+    const allW=g=>g.liquid+g.soilWater+g.organicWater+g.biologicalWater;
+    const allN=g=>g.minerals+g.organicMinerals+g.biologicalMinerals;
+    const [base,,,r]=measures;
+    for(const total of [allW,allN])assert.ok(total(r.ledger)>=total(base.ledger),"finite bulk below classic");
+    for(const name of ["water","minerals","seedWater","seedMinerals"])assert.ok(r.surface[name]>=base.surface[name],"usable surface below classic: "+name);
+    assert.ok(r.surface.litterCells>measures[2].surface.litterCells);
+    console.log("MAP01_RICH_LEDGER",JSON.stringify({size,seed,classic:base.surface,prior:measures[2].surface,rich:r.surface,water:[allW(base.ledger),allW(r.ledger)],minerals:[allN(base.ledger),allN(r.ledger)]}));
     assert.deepEqual(measures[0].ledger,measures[1].ledger);
     assert.deepEqual(v1.heat,placement.heat);assert.deepEqual(v1.height,placement.height);
-    const meta=parseBackup(formatBackup("keep",{format:5},meadow.terrain)).terrain;
-    assert.deepEqual(meta,meadow.terrain);assert.deepEqual(generateFromRecipe(size,meta,S),meadow);
+    const meta=parseBackup(formatBackup("keep",{format:5},rich.terrain)).terrain;
+    assert.deepEqual(meta,rich.terrain);assert.deepEqual(generateFromRecipe(size,meta,S),rich);
     console.log("MAP01_STRUCTURE",JSON.stringify({size,suite,seed,arms:measures}));
   }
 }

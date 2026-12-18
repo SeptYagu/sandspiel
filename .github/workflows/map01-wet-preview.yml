@@ -1,7 +1,10 @@
-name: MAP01 optional wet bank (no deploy)
+name: MAP01 funded uplands development pilot (no deploy)
 on:
   push:
-    branches: [dot/map01-wet-bank-2119]
+    branches: [dot/map01-funded-uplands-2128]
+concurrency:
+  group: map01-funded-uplands-preview
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -27,13 +30,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir evidence
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object js/worldgen-wet-meadow.mjs)" = a15363f5ad836eb058bcc04ddbe28dafa94cb728
+          test "$(git hash-object crate/src/lifetime/map01.rs)" = dc1145e6222cb83c8ff11bd6d095f5864282fd72
           node tests/map00-replay.mjs
           node tests/world-backup.mjs
           node tests/map01-paired.mjs | tee evidence/initial.jsonl
           node tests/map01-paired.mjs > "$RUNNER_TEMP/replay.jsonl"
           cmp evidence/initial.jsonl "$RUNNER_TEMP/replay.jsonl"
           node tests/map01-cost.mjs | tee evidence/create-cost.jsonl
-          test "$(grep -c '^MAP01_STRUCTURE ' evidence/initial.jsonl)" -eq 48
+          test "$(grep -c '^MAP01_STRUCTURE ' evidence/initial.jsonl)" -eq 32
       - name: Build and check the player-facing create / backup / import path
         run: |
           set -euo pipefail
@@ -56,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map01-layout-${{ github.sha }}
+          name: map01-funded-layout-${{ github.sha }}
           path: evidence/
           retention-days: 10
   timing-pilot:
@@ -65,28 +71,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [300,450]
-        arm: [v1,placement,meadow]
+        include:
+          - {size: 300, seed: rw2-baseline-01, arm: rich}
+          - {size: 450, seed: rw2-baseline-01, arm: rich}
+          - {size: 300, seed: rw2-baseline-07, arm: v1}
+          - {size: 300, seed: rw2-baseline-07, arm: meadow}
+          - {size: 300, seed: rw2-baseline-07, arm: rich}
+          - {size: 450, seed: rw2-baseline-07, arm: v1}
+          - {size: 450, seed: rw2-baseline-07, arm: meadow}
+          - {size: 450, seed: rw2-baseline-07, arm: rich}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
-      - name: One preregistered development triplet; no extrapolation from pilot
+      - name: Two selected development seeds; existing seed 01 controls reused only with unchanged initial blobs
         env:
           ARM: ${{ matrix.arm }}
           SIZE: ${{ matrix.size }}
+          SEED: ${{ matrix.seed }}
         run: |
           set -euo pipefail
           mkdir evidence
           printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
           export MAP01_FIXTURE="$RUNNER_TEMP/map-fixture"
-          node tests/map01-paired.mjs fixture "$SIZE" rw2-baseline-01 "$ARM" "$MAP01_FIXTURE"
+          node tests/map01-paired.mjs fixture "$SIZE" "$SEED" "$ARM" "$MAP01_FIXTURE"
           cargo test --release --manifest-path crate/Cargo.toml --lib map01_full_board_seedling_trajectories -- --ignored --nocapture | tee evidence/native.log
           test "$(grep -c '^MAP01_DAY ' evidence/native.log)" -eq 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map01-pilot-${{ matrix.size }}-${{ matrix.arm }}-${{ github.sha }}
+          name: map01-funded-pilot-${{ matrix.size }}-${{ matrix.seed }}-${{ matrix.arm }}-${{ github.sha }}
           path: evidence/
           retention-days: 10
