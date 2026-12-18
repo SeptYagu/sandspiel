@@ -36,6 +36,7 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     super::lifecycle::clear(u,i);
     u.cells[i]=new_cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
+pub(super) fn detached_parked_seed(u:&mut Universe,i:usize){die(u,i,Outcome::Detached);}
 fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     let i=x*h+y;
     [if y+1<h {Some(i+1)}else{None},if x>0 {Some(i-h)}else{None},

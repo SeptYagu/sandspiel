@@ -18,6 +18,7 @@ mod climate;
 mod soil;
 mod porosity;
 mod sprout;
+mod shared_bed;
 mod ecology_work;
 mod colonization;
 mod dispatch;
@@ -136,6 +137,10 @@ pub struct Universe {
     cells: Vec<Cell>,
     temperatures: Vec<i16>,
     birth: Vec<u16>,
+    shared_bed: shared_bed::Bank,
+    shared_bed_keys: Vec<usize>,
+    #[cfg(test)]
+    test_shared_bed: bool,
     birth_observation: birth_observation::BirthObservation,
     death_observation: death_observation::DeathObservation,
     thermal_tick: u8,
@@ -357,6 +362,7 @@ impl<'a> SandApi<'a> {
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
+        self.shared_bed=Default::default();
         self.birth_observation.reset(self.simulation_ticks);
         self.death_observation.reset(self.simulation_ticks);
         self.fluid_source=None;
@@ -458,6 +464,7 @@ impl Universe {
             };
             s[25]+=w;s[26]+=n;
         }
+        self.shared_bed.count_into(&mut s);
         s
     }
     /// Optional read-only modeled water breakdown in eight disjoint compartments.
@@ -483,6 +490,11 @@ impl Universe {
         vec![self.width as u32, grass, leaves, either]
     }
 
+    pub fn shared_bed_checkpoint(&self)->Vec<u32>{self.shared_bed.checkpoint()}
+    pub fn restore_shared_bed_checkpoint(&mut self,words:Vec<u32>)->bool{
+        let Some(bank)=shared_bed::Bank::decode(&words,self.cells.len(),self.height as usize) else {return false;};
+        self.shared_bed=bank;true
+    }
     pub fn birth_stamps(&self) -> *const u16 {self.birth.as_ptr()}
     pub fn life_stage_at(&self,x:i32,y:i32)->Vec<i32> {
         if x<0||y<0||x>=self.width||y>=self.height {return vec![-1,-1];}
@@ -840,6 +852,7 @@ impl Universe {
 
     fn restore_edit_snapshot(&mut self, state: undo::Snapshot) -> u32 {
         state.restore_arrays(self);
+        self.shared_bed=state.shared_bed;
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
         self.generation = state.generation;
@@ -943,6 +956,9 @@ impl Universe {
             cells,
             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
             birth:vec![0;(width*height) as usize],
+            shared_bed:Default::default(),
+            shared_bed_keys:Vec::new(),
+            #[cfg(test)] test_shared_bed:false,
             birth_observation: Default::default(),
             death_observation: Default::default(),
             thermal_tick: 0,
@@ -1075,6 +1091,7 @@ impl Universe {
                 climate::step(self);
                 fauna::step(self);
             }
+            shared_bed::step(self);
             colonization::step(self);
         }
     }

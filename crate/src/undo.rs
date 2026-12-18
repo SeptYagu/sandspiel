@@ -22,6 +22,7 @@ pub(super) struct Snapshot {
     pub generation: u8,
     pub rng: SimulationRandom,
     pub climate: Climate,
+    pub shared_bed: super::shared_bed::Bank,
     pub birth_observation: super::birth_observation::BirthObservation,
     pub death_observation: super::death_observation::DeathObservation,
 }
@@ -64,6 +65,7 @@ impl Snapshot {
             + size_of_val(u.cells.as_slice())
             + size_of_val(u.temperatures.as_slice())
             + size_of_val(u.birth.as_slice())
+            + u.shared_bed.len_bytes()
     }
 
     pub fn capture(u: &Universe, id: u32) -> (Self, usize) {
@@ -72,7 +74,7 @@ impl Snapshot {
 
     pub fn capture_against(u: &Universe, id: u32, previous: Option<&Self>) -> (Self, usize) {
         let mut blocks = Vec::with_capacity(u.cells.len().div_ceil(RUN));
-        let mut bytes = overhead(blocks.capacity(), &u.climate);
+        let mut bytes = overhead(blocks.capacity(), &u.climate) + u.shared_bed.len_bytes();
         for (k, cells) in u.cells.chunks(RUN).enumerate() {
             let start = k * RUN;
             let end = start + cells.len();
@@ -91,6 +93,7 @@ impl Snapshot {
             generation: u.generation,
             rng: u.rng.clone(),
             climate: u.climate.clone(),
+            shared_bed:u.shared_bed.clone(),
             birth_observation: u.birth_observation.clone(),
             death_observation: u.death_observation.clone(),
         };
@@ -98,7 +101,7 @@ impl Snapshot {
     }
 
     pub fn released(&self) -> usize {
-        let mut bytes = overhead(self.blocks.capacity(), &self.climate);
+        let mut bytes = overhead(self.blocks.capacity(), &self.climate) + self.shared_bed.len_bytes();
         for b in &self.blocks {
             bytes += released_field(&b.cells) + released_field(&b.heat) + released_field(&b.birth);
         }

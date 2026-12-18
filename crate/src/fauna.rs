@@ -64,7 +64,7 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
 // Food is converted into reserves; overflow remains as litter.
-fn eat(u:&mut Universe,i:usize,j:usize) {
+pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
     #[cfg(test)]
     {
@@ -396,7 +396,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
-                if food(c.species,u.cells[j].species) {eat(u,i,j);return;}
+                if food(c.species,u.cells[j].species) {
+                    if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
+                    return;
+                }
             }
         }
     }

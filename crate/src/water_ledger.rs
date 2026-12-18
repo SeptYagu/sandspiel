@@ -33,6 +33,7 @@ pub(super) fn census(u: &Universe) -> Vec<u32> {
             }
         }
     }
+    u.shared_bed.water_into(&mut water);
     water.to_vec()
 }
 

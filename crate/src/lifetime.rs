@@ -14,13 +14,13 @@ fn organism(role:Species)->Species {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[derive(Serialize,Deserialize)]
-struct Individual {
+pub(super) struct Individual {
     endpoint: Option<(usize,Cell,i16)>,
-    species: Species,
-    parent: Option<usize>,
+    pub(super) species: Species,
+    pub(super) parent: Option<usize>,
     arrival: bool,
     birth: u32,
-    finish: Option<(u32,Outcome)>,
+    pub(super) finish: Option<(u32,Outcome)>,
     last_brood:Option<u32>,
     matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
@@ -45,8 +45,8 @@ fn counts(role:Species)->[usize;3] {
 #[derive(Serialize,Deserialize)]
 pub struct Trial {
     pub no_expiry: bool,
-    positions: Vec<Option<usize>>,
-    records: Vec<Individual>,
+    pub(super) positions: Vec<Option<usize>>,
+    pub(super) records: Vec<Individual>,
     pub(super) moving: bool,
     pub(super) rest:bool,
     cooldown:u32,
@@ -123,7 +123,7 @@ impl Trial {
         if lifecycle::tracks_life(new){self.register(i,new,tick,None);}
     }
 
-    fn audit(&self,u:&Universe) {
+    pub(super) fn audit(&self,u:&Universe) {
         assert!(!self.moving);
         assert_eq!(self.positions.len(),u.cells.len());
         let mut owned=vec![[0usize;3];self.records.len()];
@@ -134,6 +134,7 @@ impl Trial {
                 for (n,delta) in owned[id].iter_mut().zip(counts(cell.species)){*n+=delta;}
             }
         }
+        super::shared_bed::audit_life(u,&mut owned);
         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
             assert_eq!(parts,record.parts,"identity {id}");
             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
