@@ -16,8 +16,8 @@ if len(sys.argv)==2: assert expected[f"{season}:{off}"]==digest
 counts=collections.defaultdict(collections.Counter)
 for w in rows:
     for a in w["groups"]:
-        src="parent" if a["src"] in ("head","offspring") else a["src"]
-        c=counts[(w["scene"],src)]; c["all"]+=1
+        origin="parent" if a["src"] in ("head","offspring") else a["src"]
+        c=counts[(w["scene"],origin)]; c["all"]+=1
         lo,wet,warm,ok=a["shared"]
         for key,value in [("low",lo),("wet",wet),("warm",warm),("ready",ok),("already_germinated",ok and a["end"]=="Germinated"),("not_germinated",ok and a["end"]!="Germinated"),("otherwise_no_bed",ok and a["first"][1] is None)]:c[key]+=int(value)
 print("SHARED_OBS "+json.dumps({"season":season,"off":off,"sha":digest,"counts":{f"{s}:{origin}":dict(c) for (s,origin),c in counts.items()}},sort_keys=True))
