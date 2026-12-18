@@ -516,6 +516,7 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub food_base_mode:u8,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
@@ -884,5 +885,47 @@ fn predator_dormancy_target_enriched_worlds() {
                 "beforeFauna":at,"afterFauna":bt
             }));
         }
+    }
+}
+#[test]
+#[ignore]
+fn food_base_recovery_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    assert!(season<4);
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [431,569,587,719,823] {
+      for mixed in [false,true] {
+        let mut results=Vec::new();
+        for mode in 0..=2 {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.food_base_mode=mode;
+            assert!(s.u.generous_ecology());
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut daily=Vec::new();
+            for _ in 1..=12 {
+                s.run(DAY_TICKS);
+                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                daily.push([s.u.cells.iter().filter(|v|v.species==Plant&&v.ra>=46).count(),
+                    s.count(Plant),s.count(Fungus),s.count(Mite),s.count(Predator),s.count(Seed)]);
+            }
+            let mut summary=[[0u64;4];5];
+            let mut founders=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+            for r in &s.u.life_trial.as_ref().unwrap().records {
+                if r.arrival {continue;}
+                let k=match r.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,Seed=>4,_=>continue};
+                if r.parent.is_some(){summary[k][3]+=1;continue;}
+                summary[k][0]+=1;
+                let ticks=r.finish.map_or(s.u.simulation_ticks,|e|e.0)-r.birth;
+                summary[k][1]+=u64::from(ticks);
+                summary[k][2]+=u64::from(r.finish.is_none());
+                if k<4{founders[k].push((ticks,r.finish.is_none(),format!("{:?}",r.finish.map(|v|v.1))));}
+            }
+            assert_eq!([summary[0][0],summary[1][0],summary[2][0],summary[3][0]],[1,4,4*u64::from(mixed),25]);
+            results.push(serde_json::json!({"daily":daily,"summary":summary,"founders":founders}));
+        }
+        println!("FOOD_BASE_RECOVERY {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":results}));
+      }
     }
 }

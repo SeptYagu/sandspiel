@@ -1,0 +1,39 @@
+name: Food base recovery paired screen
+on:
+  push:
+    branches: ['dot/food-base-recovery-1608']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify current ecology unit tests
+        run: |
+          cargo test --release --manifest-path crate/Cargo.toml --lib botany::tests
+          cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests
+      - name: Compare producers and prey recovery
+        env:
+          FOOD_SEASON: ${{ matrix.season }}
+          FOOD_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib food_base_recovery_screen -- --ignored --nocapture | tee proof/paired.log
+          test "$(grep -c '^FOOD_BASE_RECOVERY ' proof/paired.log)" -eq 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: food-base-recovery-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error

@@ -121,6 +121,8 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
     let share=if w>=2{1}else{0};
     let parent_cost=if u.generous_ecology(){36}else{45};
+    #[cfg(test)]
+    let parent_cost=if u.habitat.food_base_mode>=2 && u.generous_ecology() && a.species==Species::Mite {26}else{parent_cost};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
@@ -318,6 +320,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         maintenance(t,water(c.rb)>0,matches!(stage,Stage::Old),phase/stride)
     } else {0};
 
+    #[cfg(test)]
+    let prey_recovery=u.habitat.food_base_mode>=2 && generous && c.species==Species::Mite;
+    #[cfg(not(test))]
+    let prey_recovery=false;
+    if prey_recovery && !resting && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) && cost>0 {
+        cost-=1; // Finite energy even during sustained hunger.
+    }
     // For a critically weak dry predator already dormant on a natural
     // bed in mild cold, ease alternate dormant payments. This doesn't
     // change rest entry, wake time, any movement/attack, severe cold,
@@ -430,7 +439,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     }
     let a=u.cells[i];
     let ready=mature && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
-        a.ra>=(if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
+        a.ra>=(if prey_recovery{56}else if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
     // Preserve the historical profile's unpaced reproduction alongside
     // its old energy costs. Compare pacing alone in the unpaced trial.
     #[cfg(test)]
@@ -445,7 +454,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {scheduled};
     // More opportunities for the prey population to recover after a dry
     // spell. Keep the same cohort spacing and the full cost per offspring.
-    let odds=if c.species==Species::Mite {2} else {3};
+    let odds=if prey_recovery {1} else if c.species==Species::Mite {2} else {3};
     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
