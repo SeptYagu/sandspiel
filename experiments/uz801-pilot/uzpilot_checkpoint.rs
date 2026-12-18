@@ -5,12 +5,13 @@ use std::{fs,io,path::{Path,PathBuf}};
 use std::io::{Read,Write};
 use std::os::unix::{fs::{MetadataExt,OpenOptionsExt},io::AsRawFd};
 
-const MAGIC:&[u8]=b"SANDUZ801-CHECKPOINT\x01";
-const MAP:&[u8]=b"fixed-mixed-shore-v1";
+const MAGIC:&[u8]=b"SANDUZ801-CHECKPOINT\x02";
+pub fn map_name(n:u8)->&'static str{if n==1{"riverbend-meadow-v1"}else{"fixed-mixed-shore-v1"}}
+pub fn map_seed(seed:u32,n:u8)->u32{if n==1{seed^0x10001}else{seed}}
 const GRID:u32=300;
 const MAX:usize=1024*1024;
-const CURRENT:&str="observer.v1.checkpoint";
-const NEXT:&str=".observer.v1.pending";
+const CURRENT:&str="observer.v2.checkpoint";
+const NEXT:&str=".observer.v2.pending";
 const SPECIES:&[Species]={
     use super::Species::*;
     &[Empty,Wall,Sand,Water,Gas,Cloner,Fire,Wood,Lava,Ice,Empty,Plant,Acid,
@@ -26,7 +27,7 @@ fn push(out:&mut Vec<u8>,words:impl IntoIterator<Item=u32>){
 fn section(out:&mut Vec<u8>,words:Vec<u32>){
     push(out,[words.len() as u32]);push(out,words);
 }
-fn encode(u:&Universe, engine:&str, seed:u32)->io::Result<Vec<u8>>{
+fn encode(u:&Universe, engine:&str, seed:u32, map:u8)->io::Result<Vec<u8>>{
     let n=u.simulation_ticks();
     if (u.width,u.height)!=(GRID as i32,GRID as i32)||n>MAX_TICK||
         u.thermal_tick!=n as u8||u.generation!=(n as u8).wrapping_mul(2)||
@@ -36,9 +37,9 @@ fn encode(u:&Universe, engine:&str, seed:u32)->io::Result<Vec<u8>>{
         return Err(invalid("world is outside the exact calm fixture"));
     }
     let mut out=Vec::with_capacity(840*1024);
-    out.extend_from_slice(MAGIC);out.extend_from_slice(engine.as_bytes());out.extend_from_slice(MAP);
+    out.extend_from_slice(MAGIC);out.extend_from_slice(engine.as_bytes());out.push(map);
     let rng=u.simulation_random_state();
-    push(&mut out,[GRID,GRID,seed,n,rng[0],rng[1],rng[2]]);
+    push(&mut out,[GRID,GRID,map_seed(seed,map),n,rng[0],rng[1],rng[2]]);
     for i in 0..u.cells.len(){
         let c=u.cells[i];
         out.extend_from_slice(&[c.species as u8,c.ra,c.rb,c.clock]);
@@ -70,14 +71,15 @@ impl<'a> Input<'a>{
         (0..len).map(|_|self.little()).collect()
     }
 }
-fn decode(bytes:&[u8],engine:&str,seed:u32)->io::Result<Universe>{
+fn decode(bytes:&[u8],engine:&str,seed:u32)->io::Result<(Universe,u8)>{
     use std::convert::TryInto;
     if bytes.len()<32||bytes.len()>MAX{return Err(invalid("checkpoint size invalid"));}
     let (payload, hash)=bytes.split_at(bytes.len()-32);
     if &Sha256::digest(payload)[..]!=hash{return Err(invalid("checkpoint checksum mismatch"));}
     let mut rd=Input(payload);
-    if rd.take(MAGIC.len())?!=MAGIC||rd.take(engine.len())?!=engine.as_bytes()||
-        rd.take(MAP.len())?!=MAP||rd.little()?!=GRID||rd.little()?!=GRID||rd.little()?!=seed{
+    if rd.take(MAGIC.len())?!=MAGIC||rd.take(engine.len())?!=engine.as_bytes(){return Err(invalid("checkpoint identifier or compatibility mismatch"));}
+    let map=rd.take(1)?[0];
+    if map>1||rd.little()?!=GRID||rd.little()?!=GRID||rd.little()?!=map_seed(seed,map){
         return Err(invalid("checkpoint version, engine, map or seed mismatch"));
     }
     let n=rd.little()?;let lo=rd.little()?;let hi=rd.little()?;let generation=rd.little()?;
@@ -99,7 +101,7 @@ fn decode(bytes:&[u8],engine:&str,seed:u32)->io::Result<Universe>{
         !rd.0.is_empty() {return Err(invalid("checkpoint state is invalid"));}
     // Root/flood caches, marks, dispatch and weather scratch are rebuilt by the
     // same engine before use. This format intentionally has no browser/undo state.
-    Ok(u)
+    Ok((u,map))
 }
 fn own_file(path:&Path)->io::Result<fs::Metadata>{
     let m=fs::symlink_metadata(path)?;
@@ -108,9 +110,9 @@ fn own_file(path:&Path)->io::Result<fs::Metadata>{
     }
     Ok(m)
 }
-pub struct State{dir:PathBuf,lock:fs::File,has_checkpoint:bool}
+pub struct State{dir:PathBuf,lock:fs::File,has_checkpoint:bool,pub map:u8}
 impl State{
-    pub fn open(dir:PathBuf,resume:bool,engine:&str,seed:u32)->io::Result<(Self,Option<Universe>)>{
+    pub fn open(dir:PathBuf,resume:bool,engine:&str,seed:u32,new_map:u8)->io::Result<(Self,Option<Universe>)>{
         let m=fs::symlink_metadata(&dir)?;
         if !dir.is_absolute()||!m.is_dir()||m.uid()!=unsafe{geteuid()}||m.mode()&0o777!=0o700{
             return Err(invalid("use an absolute experiment-only directory owned by this account, mode 0700"));
@@ -120,19 +122,19 @@ impl State{
         if !resume && fs::read_dir(&dir)?.next().is_some(){
             return Err(invalid("new world requires an empty state directory; use --resume only for known state"));
         }
-        let world=if resume{
+        let (world,map)=if resume{
             let current=dir.join(CURRENT);
             let m=own_file(&current)?;
             let mut buf=Vec::with_capacity(m.len() as usize);
             fs::File::open(&current)?.take((MAX+1) as u64).read_to_end(&mut buf)?;
-            let u=decode(&buf,engine,seed)?;
-            if encode(&u,engine,seed)?!=buf{return Err(invalid("checkpoint encoding is not canonical"));}
-            Some(u)
-        }else{None};
-        Ok((Self{dir,lock,has_checkpoint:resume},world))
+            let (u,map)=decode(&buf,engine,seed)?;
+            if encode(&u,engine,seed,map)?!=buf{return Err(invalid("checkpoint encoding is not canonical"));}
+            (Some(u),map)
+        }else{(None,new_map)};
+        Ok((Self{dir,lock,has_checkpoint:resume,map},world))
     }
     pub fn persist(&mut self,u:&Universe,engine:&str,seed:u32)->io::Result<()>{
-        let out=encode(u,engine,seed)?;
+        let out=encode(u,engine,seed,self.map)?;
         let to=self.dir.join(CURRENT);let tmp=self.dir.join(NEXT);
         if self.has_checkpoint{own_file(&to)?;}else if fs::symlink_metadata(&to).is_ok(){return Err(invalid("unexpected existing state"));}
         match own_file(&tmp){

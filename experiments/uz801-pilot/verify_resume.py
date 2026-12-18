@@ -14,12 +14,12 @@ with tempfile.TemporaryDirectory() as d:
         out,err=p.communicate(timeout=42)
         assert p.returncode==code,(p.returncode,code,out,err)
         return [json.loads(s) for s in out.splitlines()]
-    filename='observer.v1.checkpoint'
+    filename='observer.v2.checkpoint'
     a=launch(other,full,'--new','--seconds',80,'--ticks',126)
     rs=check(launch(binary,resume,'--new','--seconds',20,'--ticks',35),0)
     assert rs[-1]['tick']==35
     initial=(resume/filename).read_bytes()
-    unfinished=resume/'.observer.v1.pending'
+    unfinished=resume/'.observer.v2.pending'
     unfinished.write_bytes(b'simulated crash after writing a temporary file')
     unfinished.chmod(0o600)
     rs=check(launch(binary,resume,'--resume','--seconds',50,'--ticks',91),0)
@@ -33,13 +33,13 @@ with tempfile.TemporaryDirectory() as d:
     old=bd.read_bytes()
     check(launch(binary,bad,'--resume','--seconds',2),78)
     check(launch(binary,bad,'--new','--seconds',2),78)
-    assert bd.read_bytes()==old and not (bad/'.observer.v1.pending').exists()
+    assert bd.read_bytes()==old and not (bad/'.observer.v2.pending').exists()
     outdated=bytearray(initial[:-32]);outdated[len(b'SANDUZ801-CHECKPOINT')]=42
     (wrong/filename).write_bytes(outdated+hashlib.sha256(outdated).digest());(wrong/filename).chmod(0o600)
     check(launch(binary,wrong,'--resume','--seconds',2),78)
     # An authentic checksum over an invalid species still must be rejected.
     malformed=bytearray(initial[:-32])
-    malformed[len(b'SANDUZ801-CHECKPOINT\x01')+40+len(b'fixed-mixed-shore-v1')+7*4]=10
+    malformed[len(b'SANDUZ801-CHECKPOINT\x02')+64+1+7*4]=10
     bd.write_bytes(malformed+hashlib.sha256(malformed).digest())
     old=bd.read_bytes()
     check(launch(binary,bad,'--resume','--seconds',2),78)
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as d:
         p.send_signal(signal.SIGTERM)
         assert check(p,130)[-1]['event']=='signal'
         saved=(stop/filename).read_bytes()
-        assert saved[:len(b'SANDUZ801-CHECKPOINT\x01')]==b'SANDUZ801-CHECKPOINT\x01'
+        assert saved[:len(b'SANDUZ801-CHECKPOINT\x02')]==b'SANDUZ801-CHECKPOINT\x02'
     finally:
         if p.poll() is None:p.kill();p.wait()
     assert check(launch(binary,stop,'--resume','--seconds',2),0)[-1]['event']=='deadline'
