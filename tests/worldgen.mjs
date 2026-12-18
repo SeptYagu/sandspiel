@@ -24,3 +24,6 @@ for(const size of [300,450]) for(const environment of ['grassland','wetland','mo
   if(environment==='wetland'){assert.ok(water>0);assert.ok(soil>0);}
   console.log(size,environment,a.ledger);
 }
+
+// A second generation compared only to itself cannot detect a changed old algorithm.
+await import("./map00-replay.mjs");

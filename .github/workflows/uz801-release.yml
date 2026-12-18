@@ -720,6 +720,7 @@ jobs:
               await openMenu(generated);
               if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
+              await require('./tests/map00-backup-browser.cjs')(browser, url);
               await require('./tests/world-safety.cjs')(browser, url);
               await require('./tests/draft-readback.cjs')(browser, url);
               await require('./tests/world-recovery-list.cjs')(browser, url);
