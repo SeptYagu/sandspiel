@@ -1,0 +1,67 @@
+name: UZ801 bounded headless ARM pilot (artifact only)
+on:
+  push:
+    branches: [dot/uz801-headless-pilot-263-2028]
+permissions:
+  contents: read
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify engine source and build isolated binary (no WASM or deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=a276f8cdd584798296f97b66662ea9539b966633
+          git fetch --depth=1 origin "$BASE"
+          git diff --exit-code "$BASE" HEAD -- crate
+          mkdir -p /tmp/uz-pilot-build
+          cp -R crate /tmp/uz-pilot-build/crate
+          CR=/tmp/uz-pilot-build/crate
+          cat "$CR/src/lib.rs" experiments/uz801-pilot/driver.rs > "$CR/src/uz_pilot_only.rs"
+          printf '\n[[bin]]\nname = "sand-observe"\npath = "src/uz_pilot_only.rs"\ntest = false\nbench = false\n' >> "$CR/Cargo.toml"
+          test "$(uname -m)" = aarch64
+          cargo build --release --no-default-features --manifest-path "$CR/Cargo.toml" --bin sand-observe
+          mkdir proof
+          install -m755 "$CR/target/release/sand-observe" proof/sand-observe
+          strip proof/sand-observe
+          readelf -WhlVd proof/sand-observe > proof/elf.txt
+          grep -q 'Machine:.*AArch64' proof/elf.txt
+          grep -q '/lib/ld-linux-aarch64.so.1' proof/elf.txt
+          printf '%s\n' "$BASE" > proof/ENGINE_SHA
+          printf '%s\n' "$GITHUB_SHA" > proof/BUILD_SHA
+          cp "$CR/Cargo.lock" proof/Cargo.lock
+          rustc -Vv > proof/rustc.txt
+      - name: Exercise ARM workload, stop guards and deterministic replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/uz801-pilot/verify.py ./proof/sand-observe | tee proof/ci-evidence.txt
+          # The exercise below tests an external watchdog and cgroup OOM in a disposable
+          # CI cgroup, not on the stick. The workload still has no system privileges.
+          sudo systemd-run --quiet --wait --pipe --unit=uzpilot-limit-test \
+            -p MemoryMax=48M -p MemorySwapMax=0 -p RuntimeMaxSec=2 -p TimeoutStopSec=1 \
+            "$PWD/proof/sand-observe" --seconds 12 > proof/watchdog.txt 2>&1 && exit 1 || true
+          grep -q '"event":"signal"' proof/watchdog.txt
+          # Verify that a separate expendable allocator can't escape the same
+          # kernel cgroup ceiling. Never stress the home device to test OOM.
+          set +e
+          sudo systemd-run --wait --pipe --unit=uzpilot-oom-test \
+            -p MemoryMax=24M -p MemorySwapMax=0 -p OOMPolicy=kill -p RuntimeMaxSec=8 \
+            /usr/bin/python3 -c 'a=bytearray(64*1024*1024); print(a[-1])' > proof/oom.txt 2>&1
+          ec=$?
+          set -e
+          test "$ec" -ne 0
+          grep -Ei 'oom.kill|out of memory' proof/oom.txt
+          (cd proof; sha256sum sand-observe ENGINE_SHA BUILD_SHA Cargo.lock elf.txt rustc.txt ci-evidence.txt watchdog.txt oom.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uz801-arm64-pilot-${{ github.sha }}
+          path: proof/
+          retention-days: 14
+          if-no-files-found: error

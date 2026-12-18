@@ -1,0 +1,109 @@
+
+// Built ONLY on the pilot branch. CI appends this main to an exact copy of
+// v263 lib.rs, next to the unchanged engine modules. No fixture/test-only
+// engine code, alternate ecological rules or JS/GPU wind solver are enabled.
+mod pilot {
+    use super::{botany, soil, Cell, Species, Universe};
+    use std::{env, fs, process, thread};
+    use std::os::unix::io::AsRawFd;
+    use std::sync::atomic::{AtomicBool,Ordering};
+    use std::time::{Duration,Instant};
+
+    const SEED:u32=0x02630001;
+    const ENGINE:&str="a276f8cdd584798296f97b66662ea9539b966633";
+    const PERIOD:Duration=Duration::from_millis(200);
+    static STOP:AtomicBool=AtomicBool::new(false);
+    extern "C" { fn signal(sig:i32, handler:extern "C" fn(i32))->usize; fn flock(fd:i32,op:i32)->i32; }
+    extern "C" fn stop(_:i32){STOP.store(true,Ordering::Relaxed);}
+    fn bounded(s:Option<String>,lo:u32,hi:u32)->u32{
+        s.and_then(|s|s.parse::<u32>().ok()).filter(|&n|n>=lo&&n<=hi).unwrap_or_else(||process::exit(64))
+    }
+    fn field(path:&str,name:&str)->Option<u64>{
+        let f=fs::read_to_string(path).ok()?;
+        f.lines().find(|s|s.starts_with(name))?.split_whitespace().nth(1)?.parse().ok()
+    }
+    fn memory()->Option<(u64,u64)>{
+        Some((field("/proc/self/status","VmRSS:")?,field("/proc/meminfo","MemAvailable:")?))
+    }
+    fn make_world()->Universe {
+        let mut u=Universe::new(300,300);
+        u.seed_initial_simulation(SEED);
+        // Damp soil under a shallow pond and a mixed meadow. Deterministic
+        // laboratory map, not a browser save or browser map-generator replay.
+        let mut place=|x:usize,y:usize,s:Species,ra:u8,rb:u8|{
+            u.cells[x*300+y]=Cell{species:s,ra,rb,clock:0};
+        };
+        for x in 0..300 {
+            for y in 298..300 {place(x,y,Species::Wall,0,0);}
+            let top=if x<65 {264} else {251};
+            for y in top..298 {place(x,y,Species::Soil,soil::INITIAL_FERTILITY,soil::CAPACITY);}
+            if x<65 {for y in 251..264 {place(x,y,Species::Water,110,0);}}
+            else if x<226 {
+                for y in (if x%3==0{246}else{250})..251 {
+                    place(x,y,Species::Plant,60,botany::pack(3,3));
+                }
+                if x%12==0 {place(x,245,Species::Mite,70,botany::pack(2,2));}
+                if x%61==0 {place(x,244,Species::Predator,80,botany::pack(2,2));}
+                if x%13==0 {place(x,243,Species::Seed,30,botany::pack(2,2));}
+            } else {
+                place(x,250,Species::Organic,botany::pack(2,7),0);
+                if x%11==0 {place(x,249,Species::Wood,110,0);}
+                if x%11==1 {place(x,249,Species::Fungus,55,botany::pack(2,2));}
+                if x%17==0 {place(x,248,Species::TreeSeed,30,botany::pack(2,2));}
+            }
+        }
+        u.initialize_temperatures();
+        u.confirm_calm_wind();
+        u
+    }
+    fn emit(kind:&str,u:&Universe,start:Instant,min_interval:Option<Duration>,longest_tick:Duration){
+        let s=u.ecology_stats(); let (rss,available)=memory().unwrap_or((0,0));
+        let t=u.simulation_ticks();
+        // Cell-content fingerprint and RNG position are diagnostic only, not a save.
+        let mut hash=0xcbf29ce484222325u64;
+        for c in &u.cells {for n in &[c.species as u8,c.ra,c.rb,c.clock] {hash^=*n as u64;hash=hash.wrapping_mul(0x100000001b3);}}
+        let rng=u.simulation_random_state();
+        println!("{{\"event\":\"{}\",\"tick\":{},\"elapsed_ms\":{},\"min_interval_us\":{},\"max_tick_us\":{},\"rss_kib\":{},\"available_kib\":{},\"plants\":{},\"seeds\":{},\"mites\":{},\"predators\":{},\"fungi\":{},\"trees_seed\":{},\"water_units\":{},\"mineral_units\":{},\"cells_fnv\":\"{:016x}\",\"rng\":{:?}}}",
+            kind,t,start.elapsed().as_millis(),min_interval.map_or(0,|d|d.as_micros()),longest_tick.as_micros(),
+            rss,available,s[11],s[19],s[15],s[24],s[18],s[27],s[25],s[26],hash,rng);
+    }
+    pub fn run()->i32{
+        let mut args=env::args().skip(1);let mut seconds=600;let mut ticks=3000;let mut rss_cap=24576;
+        while let Some(a)=args.next(){match &*a{
+            "--seconds"=>seconds=bounded(args.next(),1,600),"--ticks"=>ticks=bounded(args.next(),1,3000),
+            "--rss-kib"=>rss_cap=bounded(args.next(),1,24576), // stricter only
+            _=>return 64,
+        }}
+        let lock=match fs::File::open("/proc/self/exe"){Ok(f)=>f,Err(_)=>return 69};
+        // LOCK_EX|LOCK_NB on this read-only executable inode. Keep FD for life.
+        if unsafe{flock(lock.as_raw_fd(),2|4)}!=0{return 73;}
+        if unsafe{signal(2,stop)}==usize::MAX || unsafe{signal(15,stop)}==usize::MAX{return 69;}
+        let guard=||memory().map_or(false,|(rss,available)|rss>0 && rss<=rss_cap as u64 && available>=49152);
+        if !guard(){eprintln!("preflight_memory_guard");return 75;}
+        let start=Instant::now();let end=start+Duration::from_secs(seconds as u64);
+        let mut world=make_world();
+        println!("{{\"event\":\"start\",\"engine\":\"{}\",\"build\":\"{}\",\"map\":\"fixed-mixed-shore-v1\",\"worlds\":1,\"size\":300,\"seed\":{},\"max_tps\":5,\"seconds\":{},\"max_ticks\":{},\"gpu_wind\":false}}",ENGINE,env!("GITHUB_SHA"),SEED,seconds,ticks);
+        let mut last=None;let mut minimum=None;let mut longest=Duration::ZERO;
+        emit("initial",&world,start,minimum,longest);
+        let mut due=Instant::now()+PERIOD;let mut census=start+Duration::from_secs(60);let mut guard_at=start;
+        let (reason,code)=loop{
+            let now=Instant::now();
+            if STOP.load(Ordering::Relaxed){break ("signal",130);}
+            if now>=end{break ("deadline",0);}
+            if world.simulation_ticks()>=ticks{break ("tick_limit",0);}
+            if now>=guard_at{
+                if !guard(){break ("memory_guard",75);}
+                guard_at=now+Duration::from_secs(2);
+            }
+            if now<due{thread::sleep((due.min(end)-now).min(Duration::from_millis(100)));continue;}
+            // Refer to the *actual* start; never repay ticks missed under load.
+            let step=Instant::now();
+            if step>=end{break ("deadline",0);}
+            if let Some(prev)=last{let dt=step.duration_since(prev);minimum=Some(minimum.map_or(dt,|m:Duration|m.min(dt)));}
+            last=Some(step);due=step+PERIOD;world.tick();longest=longest.max(step.elapsed());
+            if Instant::now()>=census{emit("sample",&world,start,minimum,longest);census=Instant::now()+Duration::from_secs(60);}
+        };
+        emit(reason,&world,start,minimum,longest);code
+    }
+}
+fn main(){std::process::exit(pilot::run());}
