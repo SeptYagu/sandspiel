@@ -1,0 +1,37 @@
+name: Mite low energy food contact (no deploy)
+on:
+  push:
+    branches: [dot/mite-contact-screen-0034]
+permissions:
+  contents: read
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        age_off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare bounded food contact and replay founders
+        env:
+          CONTACT_SEASON: ${{ matrix.season }}
+          CONTACT_AGE_OFF: ${{ matrix.age_off }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib screen_mite_contact_route -- --ignored --nocapture | tee raw.log
+          grep '^MITE_CONTACT ' raw.log | cut -c14- > evidence/pairs.ndjson
+          test "$(wc -l < evidence/pairs.ndjson)" -eq 5
+          python3 tests/mite-contact-summarize.py evidence/pairs.ndjson | tee evidence/summary.json
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+          (cd evidence && sha256sum pairs.ndjson source.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mite-contact-${{ matrix.season }}-${{ matrix.age_off }}-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14

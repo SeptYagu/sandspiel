@@ -187,3 +187,44 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+// Release-like runner, candidate armed only for this paired test. All
+// original individuals stay in the denominator; day 10 censors survivors.
+#[test]
+#[ignore]
+fn screen_mite_contact_route() {
+    let season:usize=env::var("CONTACT_SEASON").unwrap().parse().unwrap();
+    let no_expiry=env::var("CONTACT_AGE_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    let end=start+10*DAY_TICKS;
+    for seed in SEEDS[season] {
+        let mut group=Vec::new();
+        for arm in [false,true] {
+            crate::fauna::mite_contact_screen(arm);
+            let mut s=seasonal_basin(seed,no_expiry,start);
+            let stock=ledger(&s.u);
+            let mut initial=None;
+            for stop in [start+137,end] {
+                advance(&mut s,stop,&stock);
+                if initial.is_none() && !arm {
+                    initial=Some(digest(&bytes(&State::capture(&s.u))));
+                }
+            }
+            let (attempts,reachable)=crate::fauna::mite_contact_screen(false);
+            assert!(reachable<=attempts);
+            let changed=if arm{reachable}else{0};
+            let t=s.u.life_trial.as_ref().unwrap();
+            let rows:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|
+                matches!(r.species,crate::Species::Mite|crate::Species::Predator|crate::Species::Plant)
+            ).map(|(id,r)|{
+                serde_json::json!({"id":id,"species":r.species,"founder":r.parent.is_none()&&!r.arrival,
+                    "age":r.finish.map_or(end,|f|f.0)-r.birth,"cause":r.finish.map(|f|f.1),"alive":r.finish.is_none()})
+            }).collect();
+            let ck=State::capture(&s.u);
+            let final_hash=digest(&bytes(&ck));
+            group.push(serde_json::json!({"candidate":arm,"initial":initial,"final":final_hash,
+                "changed":changed,"attempts":attempts,"reachable":reachable,"routed":s.u.habitat.routed,"ledger":stock,"rows":rows}));
+        }
+        println!("MITE_CONTACT {}",serde_json::json!({"season":season,"seed":seed,"ageOff":no_expiry,"arms":group}));
+    }
+}

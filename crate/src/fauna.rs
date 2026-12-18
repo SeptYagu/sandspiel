@@ -25,6 +25,15 @@ fn parts_grass(_u:&Universe)->bool {
     #[cfg(not(test))]
     { true }
 }
+// Native diagnostic preview only; release movement is unchanged.
+#[cfg(test)]
+thread_local! {
+    static MITE_CONTACT_SCREEN: std::cell::Cell<(bool,u32,u32)> = const { std::cell::Cell::new((false,0,0)) };
+}
+#[cfg(test)]
+pub(super) fn mite_contact_screen(on:bool)->(u32,u32) {
+    MITE_CONTACT_SCREEN.with(|c|{let (_,attempt,reached)=c.replace((on,0,0));(attempt,reached)})
+}
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
 fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
@@ -273,6 +282,42 @@ fn hunger_state(u:&Universe,x:i32,y:i32,offset:usize)->usize {
     usize::from(u.cells.iter().any(|c|c.species==Species::Mite))
 }
 
+// Find the first legal move toward a cell from which the mite could feed.
+// Read only existing local cells; adjacency allows diagonal bites. No new
+// resources or random draws, and no traversal through another animal.
+#[cfg(test)]
+fn mite_contact_step(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+    const R:i32=4;
+    let mut seen=[[false;9];9];
+    seen[4][4]=true;
+    let mut q=[(x,y,0u8,0usize);41];
+    let(mut head,mut end)=(0usize,1usize);
+    let neighbors=||ADJ.iter().cycle().skip(offset).take(8).copied();
+    while head<end {
+        let(cx,cy,hops,first)=q[head];head+=1;
+        if hops>0 && neighbors().any(|(dx,dy)|{
+            let (a,b)=(cx+dx,cy+dy);
+            (a-x).abs()+(b-y).abs()<=R && food(Species::Mite,species(u,a,b))
+        }) {return Some(first);}
+        if hops==4 {continue;}
+        // When the current cell would fall, use the same forced downward
+        // move as update(), rather than allowing a route to fly sideways.
+        let falls=!support(u,cx,cy)&&safe(u,cx,cy+1);
+        for(dx,dy)in neighbors(){
+            if falls&&(dx!=0||dy!=1) {continue;}
+            let(a,b)=(cx+dx,cy+dy);
+            if (a-x).abs()+(b-y).abs()>R {continue;}
+            let(ix,iy)=((a-x+R)as usize,(b-y+R)as usize);
+            if seen[ix][iy]||!safe(u,a,b)||(dy<0&&!support(u,a,b)&&!support(u,cx,cy)){continue;}
+            seen[ix][iy]=true;
+            let i=index(u,a,b).unwrap();
+            q[end]=(a,b,hops+1,if hops==0{i}else{first});
+            end+=1;
+        }
+    }
+    None
+}
+
 // Contact with a natural bed buffers cold without heating the map.
 // Re-evaluate support on each action, including after a thaw or an edit.
 fn winter_bed(s:Species)->bool {
@@ -465,6 +510,22 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         u.test_fauna_tally[metric]+=1;
     }
 
+    #[cfg(test)]
+    if c.species==Species::Mite && hungry && a.ra<=20 && water(a.rb)>0 &&
+       food_target.is_some() && nearest(u,x,y,c.species,true).is_none() {
+        let on=MITE_CONTACT_SCREEN.with(|probe|{
+            let (on,n,m)=probe.get();probe.set((on,n+1,m));on
+        });
+        let step=mite_contact_step(u,x,y,offset);
+        if step.is_some() {
+            MITE_CONTACT_SCREEN.with(|probe|{
+                let (b,n,m)=probe.get();probe.set((b,n,m+1));
+            });
+        }
+        if let (true,Some(j))=(on,step) {
+            move_to(u,i,j);return;
+        }
+    }
     let thirsty=water(a.rb)==0&&a.ra>25;
     #[cfg(test)]
     let use_route=u.test_predator_route;
