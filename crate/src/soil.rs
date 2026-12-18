@@ -64,7 +64,11 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
                     // used. A colony next to it works several times faster.
                     // Staggering by column keeps the pass cheap and avoids every
                     // litter cell advancing on the same tick.
-                    if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
+                    // Isolated native A/B: slower ambient mineralization only. Keep
+                    // the adjacent-fungus multiplier and real fungal digestion unaltered.
+                    #[cfg(test)] let stride=if u.habitat.retain_litter {32} else {8};
+                    #[cfg(not(test))] let stride=8;
+                    if (u.simulation_ticks/8 + x as u32) % stride == 0 {
                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
                         u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
                     }
