@@ -8,7 +8,7 @@ use super::{Species,Universe};
 #[cfg_attr(test,derive(serde::Serialize,serde::Deserialize))]
 pub enum Outcome {
     Expired, Exhausted, Detached, Hazard, Temperature, LeafFall,
-    #[cfg(test)] Eaten,
+    Eaten,
     #[cfg(test)] Overwritten,
     #[cfg(test)] Germinated,
     #[cfg(test)] SeedSet,

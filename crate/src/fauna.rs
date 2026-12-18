@@ -59,6 +59,7 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     #[cfg(test)]
     super::lifetime::lost(u,i,_cause);
     let c=u.cells[i];
+    u.death_observation.record(u.simulation_ticks,c.species,_cause);
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
@@ -98,6 +99,9 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     let left=pack(bw-take_w,bn-take_n);
     #[cfg(test)]
     if lifecycle::tracks_life(b.species) {super::lifetime::lost(u,j,Outcome::Eaten);}
+    if a.species==Species::Predator && b.species==Species::Mite {
+        u.death_observation.record(u.simulation_ticks,b.species,Outcome::Eaten);
+    }
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
@@ -845,6 +849,26 @@ mod tests {
         reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);
         assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn natural_death_observation_tracks_committed_events_and_undo() {
+        let mut u=Universe::new(9,9);
+        let mite=u.get_index(2,2);
+        let pred=u.get_index(3,2);
+        let food=u.get_index(4,2);
+        u.cells[mite]=cell(Species::Mite,45,pack(2,3),0);
+        u.cells[pred]=cell(Species::Predator,30,pack(1,2),0);
+        u.cells[food]=cell(Species::Plant,49,pack(4,3),0);
+        u.push_undo();
+        eat(&mut u,mite,food);
+        assert_eq!(u.animal_death_observation(),vec![0;12]);
+        eat(&mut u,pred,mite);
+        die(&mut u,pred,Outcome::Exhausted);
+        assert_eq!(u.animal_death_observation(),vec![0,0,0,0,0,0,1,0,1,0,0,0]);
+        u.pop_undo_checkpoint();
+        assert_eq!(u.animal_death_observation(),vec![0;12]);
+        assert_eq!(u.cells[mite].species,Species::Mite);
+        assert_eq!(u.cells[pred].species,Species::Predator);
     }
     #[test]
     fn natural_birth_observation_undoes_and_does_not_count_paint_or_movement() {

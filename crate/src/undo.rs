@@ -23,6 +23,7 @@ pub(super) struct Snapshot {
     pub rng: SimulationRandom,
     pub climate: Climate,
     pub birth_observation: super::birth_observation::BirthObservation,
+    pub death_observation: super::death_observation::DeathObservation,
 }
 
 // Charge the vector, weather arrays, and two counters plus an allocation
@@ -91,6 +92,7 @@ impl Snapshot {
             rng: u.rng.clone(),
             climate: u.climate.clone(),
             birth_observation: u.birth_observation.clone(),
+            death_observation: u.death_observation.clone(),
         };
         (state, bytes)
     }
