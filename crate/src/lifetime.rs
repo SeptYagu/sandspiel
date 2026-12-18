@@ -8,6 +8,7 @@ use serde::{Serialize,Deserialize};
 mod checkpoint;
 mod satiety;
 pub(super) mod seed_bed;
+pub(super) mod shared_bed;
 
 fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}

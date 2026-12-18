@@ -1,0 +1,47 @@
+name: "Shared grass bed: native fixtures and measured opportunities in unchanged worlds"
+on:
+  push:
+    branches: ['dot/shared-bed-1834']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check native regressions and real moist, dry and frozen controls
+        if: matrix.season == 0 && matrix.off == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib
+      - name: Trace each seed from origin to reachable bed and independently identified seedling
+        env:
+          SEED_LEDGER: "1"
+          FOOD_SEASON: ${{ matrix.season }}
+          FOOD_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > proof/paired.log
+          python3 scripts/diagnostics/shared-bed-1834.py proof/paired.log
+          test "$(grep -c '^ORGANIC_FLOW ' proof/paired.log)" -eq 18
+      - name: Explicit fixture of real seed and grass co-occupancy
+        if: matrix.season == 0 && matrix.off == 0
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib shared_bed_ -- --nocapture | tee proof/fixture.log
+          grep -q '^SHARED_FIXTURE entered=32/32 germinated=32/32 tree_enter=0/32' proof/fixture.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-bed-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error

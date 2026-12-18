@@ -982,3 +982,6 @@ mod tests {
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
 }
+
+#[cfg(test)]
+pub(crate) fn shared_bed_fixture_meal(u:&mut Universe,i:usize,j:usize){assert_eq!(u.cells[i].species,Species::Mite);assert_eq!(u.cells[j].species,Species::Seed);eat(u,i,j);}

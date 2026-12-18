@@ -5,6 +5,7 @@ use super::super::scenarios::Scenario;
 #[derive(Default, Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub(super) struct Trace {
     pub(super) head:bool,
+    #[serde(default)] shared:[bool;4],
     down:u32,up:u32,side:u32,
     gates:[u32;13], first_bed:Option<u32>, first_ready:Option<u32>,
     // Distinct IDs, not number of seed updates. Lookahead is a sampled lower bound.
@@ -77,7 +78,7 @@ pub(super) fn report(u:&Universe)->Vec<serde_json::Value> {
         assert_eq!(child.is_some(),outcome=="Germinated");
         if child.is_some() {assert!(q.first_ready.is_some());}
         let src=if a.arrival{"arrival"}else if let Some(p)=a.parent {assert_eq!(t.records[p].species,Plant);if q.head{"head"}else{"offspring"}}else{"initial"};
-        serde_json::json!({"src":src,"age":age,"assigned":lifecycle::assigned_limit_ticks(Seed,a.birth),"end":outcome,"child":child,
+        serde_json::json!({"src":src,"shared":q.shared,"age":age,"assigned":lifecycle::assigned_limit_ticks(Seed,a.birth),"end":outcome,"child":child,
             "move":[q.down,q.up,q.side],"first":[q.first_bed,q.first_ready,q.first_side],"seen":[q.soil_touch,q.litter_touch,q.wet,q.fertile,q.soil_ready,q.litter_ready],"g":q.gates})
     }).collect()
 }
@@ -88,7 +89,16 @@ pub(crate) fn observe(u:&mut Universe,i:usize,y:usize,danger:bool) {
     let (k,bed,w,n)=gates(u,i,y,danger);
     let sample=k!=0 && !danger && q.first_side.is_none() && age>=q.next_side;
     let side=sample && side_pocket(u,i,y);
+    let low=super::shared_bed::low_bed(u,i);
+    let wet=low.is_some_and(|host|{let c=u.cells[host+1];match c.species{
+        Soil=>c.rb>0&&c.ra>0,Organic=>botany::water(c.ra)>0&&botany::nutrient(c.ra)>0,_=>false}});
+    let warm=low.is_some_and(|host| (botany::TEMP_MIN..=botany::TEMP_MAX).contains(&u.temperatures[host])
+        &&u.temperatures[host+1]>0 && sprout::cover_blocker(u,host,y+1)==0);
+    let open=low.is_some_and(|host|{let h=u.height as usize;
+        ![Some(host-1),Some(host+1),host.checked_sub(h),(host+h<u.cells.len()).then(||host+h)]
+        .iter().flatten().any(|&j|matches!(u.cells[j].species,Fire|Lava))});
     let q=u.life_trial.as_mut().unwrap().records[id].seed_trace.as_deref_mut().unwrap();
+    q.shared[0]|=low.is_some();q.shared[1]|=wet;q.shared[2]|=warm;q.shared[3]|=wet&&warm&&open;
     q.gates[k]+=1;
     if bed==Soil || bed==Organic {q.soil_touch|=bed==Soil;q.litter_touch|=bed==Organic;
         q.first_bed.get_or_insert(age);q.wet|=w;q.fertile|=n;}
