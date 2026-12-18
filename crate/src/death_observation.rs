@@ -1,6 +1,7 @@
 //! Only deaths with an explicit cause in the animal update are tracked.
 //! Coverage is separate from births, so v259 does not imply earlier deaths
 //! were measured. This readout does not participate in gameplay decisions.
+use std::convert::TryInto;
 use super::{climate, lifecycle::Outcome, Species};
 
 const DAYS: usize = 28;
@@ -88,7 +89,7 @@ mod tests {
         let midnight = climate::DAY_TICKS / 2;
         observed.reset(midnight - 1);
         let causes = [Outcome::Expired, Outcome::Exhausted, Outcome::Temperature, Outcome::Hazard, Outcome::Eaten];
-        for (i, cause) in causes.into_iter().enumerate() {
+        for (i, cause) in causes.iter().copied().enumerate() {
             for _ in 0..=i { observed.record(midnight, Species::Mite, cause); }
             observed.record(midnight, Species::Predator, cause);
         }
