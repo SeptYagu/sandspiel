@@ -22,20 +22,19 @@ pub(super) fn born(u:&mut Universe,i:usize,src:Species,cause:Option<Outcome>,cla
     t.lots.push(Parcel{group,..Default::default()});observe(u,i);
 }
 pub(super) fn observe(u:&mut Universe,i:usize) {
-    let Some(t)=&mut u.habitat.litter else{return;};
-    let id=t.at[i].expect("untracked organic cell");
-    let r=&mut t.lots[id]; let c=u.cells[i]; let h=u.height as usize; let w=u.width as usize;
-    let (x,y)=(i/h,i%h); let warm=u.temperatures[i]>0;
+    if u.habitat.litter.is_none() {return;}
+    let h=u.height as usize; let w=u.width as usize; let (x,y)=(i/h,i%h);
     let ns=[(y+1<h).then(||i+1),(x>0).then(||i-h),(x+1<w).then(||i+h),(y>0).then(||i-1)];
     let moist=|j:usize| u.temperatures[j]>0 && match u.cells[j].species {
         Soil=>u.cells[j].rb>0,Organic=>water(u.cells[j].ra)>0,_=>false
     };
-    if warm {
-        r.warm_bed|=ns.iter().flatten().copied().any(moist);
-        r.donor|=y+1<h && moist(i+1);
-        r.wet_fertile|=water(c.ra)>0 && nutrient(c.ra)>0;
-        r.near_fungus|=ns.iter().flatten().any(|&j|u.cells[j].species==Fungus);
-    }
+    let warm=u.temperatures[i]>0;
+    let near=warm && ns.iter().flatten().copied().any(moist);
+    let below=warm && y+1<h && moist(i+1);
+    let fertile=warm && water(u.cells[i].ra)>0 && nutrient(u.cells[i].ra)>0;
+    let fungus=warm && ns.iter().flatten().any(|&j|u.cells[j].species==Fungus);
+    let t=u.habitat.litter.as_mut().unwrap();let id=t.at[i].expect("untracked organic cell");
+    let r=&mut t.lots[id]; r.warm_bed|=near;r.donor|=below;r.wet_fertile|=fertile;r.near_fungus|=fungus;
 }
 pub(super) fn used(u:&mut Universe,i:usize,route:usize) {
     if u.habitat.litter.is_none() {return;} observe(u,i);
