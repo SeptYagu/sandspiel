@@ -30,6 +30,9 @@ jobs:
           node tests/map00-replay.mjs
           node tests/world-backup.mjs
           node tests/map01-paired.mjs | tee evidence/initial.jsonl
+          node tests/map01-paired.mjs > "$RUNNER_TEMP/replay.jsonl"
+          cmp evidence/initial.jsonl "$RUNNER_TEMP/replay.jsonl"
+          node tests/map01-cost.mjs | tee evidence/create-cost.jsonl
           test "$(grep -c '^MAP01_STRUCTURE ' evidence/initial.jsonl)" -eq 48
       - name: Build and check the player-facing create / backup / import path
         run: |

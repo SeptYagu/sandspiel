@@ -83,7 +83,7 @@ export function generateWetMeadow(size,seed,S){
   }
   for(let x=1;x<size-1;x++){
     if(wet[x]||eligible(x)||x%3!==0)continue;
-    if(plants()<(shoreDistance(x)<2*band?.57:.19))seedAt(x);
+    if(plants()<(shoreDistance(x)<2*band ? .57 : .19))seedAt(x);
   }
   return {cells,heat,height:h,waterMask:wet,ledger,terrain:{version:2,seed,environment:"grassland",variant:WET_MEADOW,simulationSeed:hash(seed+"/simulation-init")}};
 }

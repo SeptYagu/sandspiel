@@ -17,7 +17,7 @@ function inspect(w,size,meadow){
   const G={liquid:0,soilWater:0,minerals:0,organicCells:0,organicWater:0,organicMinerals:0,biologicalWater:0,biologicalMinerals:0,seeds:0,treeSeeds:0,fungi:0};
   const first=w.waterMask.indexOf(1),last=w.waterMask.lastIndexOf(1);
   assert.ok(first>0&&last<size-1);let level=null;
-  const banks=[{suitable:0,seeds:0},{suitable:0,seeds:0}];
+  const banks=Array.from({length:2},()=>({suitable:0,seeds:0,seededBedTouchesLiquid:0,seedTouchesLiquid:0}));
   for(let x=0;x<size;x++){
     let top=-1,wet=false;const d=x<first?(first-1-x):x>last?(x-last-1):-1;
     for(let y=0;y<size;y++){
@@ -35,18 +35,25 @@ function inspect(w,size,meadow){
     }
     assert.equal(top,w.height[x]);assert.equal(wet,!!w.waterMask[x]);
     if(d>=0&&d<Math.round(.060*size)&&supported(w,size,x)){
-      const o=banks[x<first?0:1];o.suitable++;if(w.cells[4*(x*size+top-1)]===S.Seed)o.seeds++;
+      const o=banks[x<first?0:1],cover=w.cells[4*(x*size+top-1)];
+      if(cover===0||cover===S.Seed)o.suitable++;
+      if(cover===S.Seed){
+        o.seeds++;
+        const liquidAt=y=>[x-1,x+1].some(nx=>nx>=0 && nx<size && w.cells[4*(nx*size+y)]===S.Water);
+        if(liquidAt(top))o.seededBedTouchesLiquid++;
+        if(liquidAt(top-1))o.seedTouchesLiquid++;
+      }
     }
   }
   if(meadow){
     assert.deepEqual(w.ledger,G);
-    assert.ok(banks.every(o=>o.seeds>=2&&o.suitable>=Math.ceil(.04*size)));
+    assert.ok(banks.every(o=>o.seeds>=2&&o.seededBedTouchesLiquid>=1&&o.suitable>=Math.ceil(.04*size)));
     assert.ok(G.organicCells>0&&G.treeSeeds>0&&G.fungi>0);
     assert.ok((last-first+1)/size>=.15&&(last-first+1)/size<=.29);
     assert.ok(w.height[first-1]<=level&&w.height[last+1]<=level);
     assert.ok(w.height.every((h,i)=>i===0||Math.abs(h-w.height[i-1])<=1));
   }else for(const [k,v] of Object.entries(w.ledger))assert.equal(G[k],v);
-  return {ledger:G,banks,wetWidth:(last-first+1)/size};
+  return {ledger:G,banks,waterline:level,waterStart:first,waterEnd:last,wetWidth:(last-first+1)/size};
 }
 function control(v,size){
   const w={...v,cells:v.cells.slice()},src=[],dst=[];
