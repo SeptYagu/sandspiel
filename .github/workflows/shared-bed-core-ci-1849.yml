@@ -1,0 +1,21 @@
+name: Shared seed bed Rust preflight
+on:
+  push:
+    branches: [dot/shared-bed-core-ci-1849]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path crate/Cargo.toml --lib -- --show-output
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo check --release --target wasm32-unknown-unknown --manifest-path crate/Cargo.toml --lib
