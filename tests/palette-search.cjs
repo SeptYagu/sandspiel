@@ -25,7 +25,10 @@ module.exports=async function checkPaletteSearch(browser,base){
    });
    await pg.locator('[data-species="Wall"]').click();
    await pg.evaluate(()=>{if(!UI.state.paused)UI.pause();});
+   const board=await pg.locator('#sand-canvas').boundingBox();
+   await pg.mouse.click(board.x+95.5*board.width/size,board.y+95.5*board.height/size);
    const original=await state(), all=await visible(),box0=await boxes();
+   A.equal(original[1],await pg.evaluate(()=>species.Wall));A.ok(original[3]>0);
    A.ok(all.length>=25);A.ok(!box0.overflow);
    const frame=pg.locator(".palette-frame"), initialFrame=await frame.boundingBox();
    A.equal(await toggle.getAttribute('aria-expanded'),'false');
@@ -39,19 +42,29 @@ module.exports=async function checkPaletteSearch(browser,base){
    A.equal(await pg.locator(".palette-reserve button").count(),0);
    const overlap=(a,b)=>Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])>1&&Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])>1;
    A.equal(overlap(current.canvas,current.panel),false);
-   await input.dispatchEvent('keydown',{key:'Enter',code:'Enter',keyCode:229,isComposing:true});A.equal(await input.count(),1);A.deepEqual(await state(),original);
+   for(const edge of [{isComposing:true,keyCode:13},{isComposing:false,keyCode:229}]){
+     await input.dispatchEvent('keydown',{key:'Enter',code:'Enter',...edge});
+     A.equal(await input.evaluate(e=>document.activeElement===e),true);A.deepEqual(await state(),original);
+   }
    await input.press('Enter');
    A.equal(await input.count(),0);A.equal(await toggle.evaluate(e=>document.activeElement===e),true);
    const seed=await state();A.equal(seed[0],await pg.evaluate(()=>species.TreeSeed));A.deepEqual(seed.slice(1),original.slice(1));
    A.deepEqual(await visible(),all);
    A.equal(await pg.locator('[data-species="TreeSeed"]').getAttribute('aria-pressed'),'true');
+   const seedLayout=await boxes();
    await toggle.press('Enter');await input.fill('no_match_xyz');A.deepEqual(await visible(),[]);
    A.match(await pg.locator('#palette-search-status').textContent(),lang==='zh'?/没有匹配/:/No matching/);
-   A.deepEqual((await boxes()).canvas,box0.canvas);
+   A.deepEqual((await boxes()).canvas,seedLayout.canvas);
    await input.press('Escape');A.equal(await toggle.evaluate(e=>document.activeElement===e),true);
    await toggle.press('Enter');
    await input.fill(lang==='zh'?'ＦＵＮＧＵＳ':'真菌');A.deepEqual(await visible(),['Fungus']);
    await input.press('Escape');A.deepEqual(await state(),seed);A.deepEqual(await visible(),all);
+   await toggle.press('Enter');
+   await pg.keyboard.type('abc');await pg.keyboard.press('Control+z');
+   A.deepEqual(await state(),seed);
+   await input.press('Escape');await pg.keyboard.press('Control+z');
+   const undone=await state();A.notEqual(undone[1],seed[1]);A.equal(undone[3],seed[3]-1);
+   await pg.keyboard.press('Control+Shift+z');A.deepEqual(await state(),seed);
    A.deepEqual(errors,[]);
    console.log('PASS palette',tag,lang,'localized search, IME, keyboard, no canvas change, and old palette order');
   }finally{await c.close();}
