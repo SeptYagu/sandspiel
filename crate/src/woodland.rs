@@ -22,6 +22,7 @@ fn dead(u:&mut Universe,i:usize,_cause:Outcome) {
     super::lifetime::lost(u,i,_cause);
     let c=u.cells[i];
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+    #[cfg(test)] super::litter_flux::born(u,i,c.species,Some(_cause),0);
     lifecycle::clear(u,i);
 }
 fn create_tissue(u:&mut Universe,parent:usize,j:usize,s:Species,e:u8,resources:u8) {

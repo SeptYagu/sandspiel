@@ -53,6 +53,7 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
             let neighbours = [above, left, right, below];
 
             if u.cells[i].species == Species::Organic {
+                #[cfg(test)] super::litter_flux::observe(u,i);
                 let t = u.temperatures[i];
                 if t >= 5 && t <= 45 && (super::botany::water(u.cells[i].ra)>0 || neighbours.iter().flatten().any(|&j|
                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
@@ -68,6 +69,7 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
                         u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
                     }
                     if u.cells[i].rb >= DECAY_DONE {
+                        #[cfg(test)] super::litter_flux::finish(u,i,1);
                         u.cells[i].species = Species::Soil;
                         let reserves=u.cells[i].ra;
                         u.cells[i].ra = super::botany::nutrient(reserves).min(MAX_FERTILITY);

@@ -40,7 +40,9 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
         }
     }
     let space=sides.iter().flatten().copied().find(|&k|u.cells[k].species==Empty);
+    #[cfg(test)] let shifted_litter=*a>0 && *n>0;
     let (mut w,mut m)=if let Some(k)=space.filter(|_|*a>0 && *n>0) {
+        #[cfg(test)] if c.species==Organic {super::litter_flux::transfer(u,j,k,true);}
         u.cells[k]=c;
         u.temperatures[k]=u.temperatures[j];
         (0,0)
@@ -63,6 +65,7 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
     let energy=(*e).saturating_sub(5).min(36);
     *e-=energy;
     u.marks.write(j);
+    #[cfg(test)] if c.species==Organic && !(space.is_some() && shifted_litter) {super::litter_flux::finish(u,j,3);}
     u.cells[j]=super::Cell{species:role,ra:energy,rb:pack(w,m),clock:u.generation.wrapping_add(1)};
     u.birth[j]=u.birth[i];
     true

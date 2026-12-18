@@ -1,0 +1,38 @@
+name: Organic substrate sources, fates and actual biological reuse
+on:
+  push:
+    branches: ['dot/organic-turnover-1734']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check native regressions and real moist, dry and frozen controls
+        if: matrix.season == 0 && matrix.off == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib
+      - name: Trace stock detritus, actual reuse and cohort endpoints in unfed 12-day worlds
+        env:
+          FOOD_SEASON: ${{ matrix.season }}
+          FOOD_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture | tee proof/paired.log
+          test "$(grep -c '^ORGANIC_FLOW ' proof/paired.log)" -eq 18
+      - uses: actions/upload-artifact@v4
+        with:
+          name: organic-turnover-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error

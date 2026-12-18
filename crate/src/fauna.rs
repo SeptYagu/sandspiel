@@ -62,6 +62,7 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     u.death_observation.record(u.simulation_ticks,c.species,_cause);
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+    #[cfg(test)] super::litter_flux::born(u,i,c.species,Some(_cause),0);
 }
 // Food is converted into reserves; overflow remains as litter.
 fn eat(u:&mut Universe,i:usize,j:usize) {
@@ -104,6 +105,7 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
     }
     lifecycle::clear(u,j);
     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
+    #[cfg(test)] if left!=0 {super::litter_flux::born(u,j,b.species,None,1);}
     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
 }
 // Reproduction is costly. Give each adult cohort one opportunity per

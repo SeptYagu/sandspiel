@@ -35,6 +35,7 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     let c=u.cells[i];
     super::lifecycle::clear(u,i);
     u.cells[i]=new_cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+    #[cfg(test)] super::litter_flux::born(u,i,c.species,Some(_cause),0);
 }
 fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
     let i=x*h+y;
@@ -271,6 +272,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         u.cells[j].rb-=dw;u.cells[j].ra-=dn;
                     } else {
                         let p=u.cells[j].ra;
+                        #[cfg(test)] if dw+dn>0 {super::litter_flux::used(u,j,1);}
                         u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
                     }
                     #[cfg(test)]
@@ -423,7 +425,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_water_source(u,j)) {
                     match u.cells[j].species {
                         Species::Soil=>{u.cells[j].rb-=1;}
-                        Species::Organic=>{let p=u.cells[j].ra;u.cells[j].ra=pack(water(p)-1,nutrient(p));}
+                        Species::Organic=>{#[cfg(test)] super::litter_flux::used(u,j,3);let p=u.cells[j].ra;u.cells[j].ra=pack(water(p)-1,nutrient(p));}
                         _=>{u.cells[j]=super::EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
                     }
                     wt+=1;
@@ -462,6 +464,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // the next generation finds a damp substrate.
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+                        #[cfg(test)] super::litter_flux::born(u,j,Species::Wood,None,2);
                         u.temperatures[j]=t;e=(e+26).min(100);
                         #[cfg(test)]
                         super::lifetime::fungal_feed(u,i);
@@ -482,6 +485,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         super::lifetime::grow(u,i,j,Species::Fungus,false);
                         u.birth[j]=u.birth[i];
                         u.marks.write(j);
+                        #[cfg(test)] super::litter_flux::finish(u,j,2);
                         u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e-=10;
                     }
@@ -507,6 +511,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                                 super::lifetime::fungal_mineral_debit(u,i);
                             }
                         }
+                        #[cfg(test)] super::litter_flux::used(u,j,0);
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
                         e=(e+8).min(100);
                         #[cfg(test)]

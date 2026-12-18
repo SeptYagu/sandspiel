@@ -551,6 +551,7 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub litter:Option<super::litter_flux::Tracker>,
     pub fungal_mineral_uptake:bool,
     pub fungal_mineral_debits:u32,
     pub food_base_mode:u8,
@@ -1228,6 +1229,64 @@ fn fungal_mineral_uptake_matched_screen() {
         }
         println!("FUNGAL_MINERAL {}",
             serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"scene":scene,"arms":arms}));
+      }
+    }
+}
+
+#[test]
+#[ignore]
+fn organic_substrate_source_sink_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [269,317,443,509,607,733] {
+      for scene in 0..3 {
+        let mixed=scene!=0;
+
+            let mut s=if scene<2 {seasonal_basin_layout(seed,no_expiry,start,mixed)} else {
+                // Forest floor founders on finitely wet litter, young and initially without
+                // mineral stores. Unfed four-season observation, not a release criterion.
+                let mut s=Scenario::new(40,26);
+                s.u.seed_initial_simulation(seed);
+                s.soil(0,19,40,25,6,7);
+                for x in 0..40 { s.set(x,25,Species::Wall); }
+                for x in 3..36 {
+                    if x%4==0 { s.set_with(x,18,Species::Organic,botany::pack(3,3),20); }
+                    else if x%4==1 {s.set(x,18,Species::Wood);}
+                    else if x%4==2 {s.set_with(x,18,Species::Plant,82,botany::pack(2,1));}
+                }
+                for x in [4,12,20,28] {s.set_with(x,17,Fungus,42,botany::pack(2,0));}
+                for x in [13,19,25,31] {s.set(x,17,Mite);}
+                s.set(37,18,Predator);
+                s.u.restore_simulation_ticks(start);
+                Trial::start(&mut s.u,no_expiry);
+                s
+            };
+            s.u.habitat.fungal_arrival_trial=Some(0); // unchanged stock arrival in both arms
+            assert!(!s.u.habitat.fungal_mineral_uptake);
+            super::litter_flux::start(&mut s.u);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut daily=Vec::new();
+            for _ in 1..=12 {
+                s.run(DAY_TICKS);
+                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                super::litter_flux::audit(&s.u);
+                daily.push([s.count(Plant),s.count(TreeStem),s.count(Fungus),s.count(Mite),s.count(Predator)]);
+            }
+
+            let t=s.u.life_trial.as_ref().unwrap();
+            let now=s.u.simulation_ticks;
+            let life:Vec<_>=[Predator,Mite,Fungus,Plant,TreeStem,Seed,TreeSeed].iter().map(|&sp| {
+                let mut result=[0u64;6]; // founders, total observed founder ticks, live founders; genuinely born (excl immigrants), alive born, immigrants
+                for a in t.records.iter().filter(|a|a.species==sp) {
+                    if a.arrival { result[5]+=1;continue; }
+                    if a.parent.is_some() {result[3]+=1;result[4]+=u64::from(a.finish.is_none());}
+                    else {result[0]+=1;result[1]+=u64::from(a.finish.map_or(now,|v|v.0)-a.birth);result[2]+=u64::from(a.finish.is_none());}
+                }
+                result
+            }).collect();
+            println!("ORGANIC_FLOW {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"scene":scene,"daily":daily,"life":life,"flow":super::litter_flux::summary(&s.u)}));
       }
     }
 }

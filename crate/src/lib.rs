@@ -38,6 +38,8 @@ mod bench;
 mod replay;
 #[cfg(test)]
 mod lifetime;
+#[cfg(test)]
+mod litter_flux;
 
 use rand::{Rng, RngCore, SeedableRng};
 use rand_xoshiro::SplitMix64;
@@ -235,6 +237,7 @@ impl<'a> SandApi<'a> {
             self.universe.marks.write(i);
         }
         if self.universe.cells[i].species != v.species {
+            #[cfg(test)] if self.universe.habitat.litter.is_some() && !self.universe.life_trial.as_ref().map_or(false,|t|t.moving) && self.universe.cells[i].species==Species::Organic {litter_flux::finish(self.universe,i,4);}
             lifecycle::on_change(self.universe,i,v.species);
             if INITIALIZE_HEAT { self.universe.temperatures[i] = thermal::initial(v.species); }
         }
@@ -251,6 +254,7 @@ impl<'a> SandApi<'a> {
         if nx < 0 || ny < 0 || nx >= self.universe.width || ny >= self.universe.height || (dx == 0 && dy == 0) { return; }
         let src = self.universe.get_index(self.x, self.y);
         let dst = self.universe.get_index(nx, ny);
+        #[cfg(test)] if self.universe.habitat.litter.is_some() && (self.universe.cells[src].species==Species::Organic || self.universe.cells[dst].species==Species::Organic) {litter_flux::transfer(self.universe,src,dst,swap);}
         let mut old = self.universe.cells[dst];
         let mut cell=cell;
         porosity::clear_wait(&mut cell);

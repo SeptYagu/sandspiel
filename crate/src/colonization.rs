@@ -71,7 +71,8 @@ fn pay(u:&mut Universe,i:usize,s:Species)->bool {
     let left=w-u8::from(!seed);
     match c.species {
         Soil=>{u.cells[i].ra=n-1;u.cells[i].rb=left;}
-        Organic=>u.cells[i].ra=pack(left,n-1),
+
+        Organic=>{#[cfg(test)] super::litter_flux::used(u,i,2);u.cells[i].ra=pack(left,n-1);},
         _=>{u.cells[i].rb=pack(left,n-1);u.cells[i].ra-=12;}
     }
     true
