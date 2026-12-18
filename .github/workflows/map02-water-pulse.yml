@@ -1,0 +1,51 @@
+name: MAP02 finite water pulse (preview only)
+on:
+  push:
+    branches: [dot/map02-water-pulse-2319]
+permissions:
+  contents: read
+concurrency:
+  group: map02-water-pulse-preview-2319
+  cancel-in-progress: true
+jobs:
+  water-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Require frozen static fixture and unchanged production engine
+        run: |
+          test "$(git rev-parse HEAD^)" = 799c3a45fd0fa24667239802a383915131e7fee2
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/water-pulse.mjs' ':!docs/upgrade/MAP-02-WATER-PULSE.md' ':!.github/workflows/map02-water-pulse.yml'
+          node tests/map02-terraces/proof.mjs
+      - name: Build unmodified game engine to runner temporary storage only
+        run: wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
+      - name: Measure matched finite pulse vs no-pulse, then independently repeat
+        run: |
+          mkdir evidence
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          node tests/map02-terraces/water-pulse.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/pulse.jsonl
+          test "$(grep -c '^MAP02_PULSE ' evidence/pulse.jsonl)" -eq 4
+          node tests/map02-terraces/water-pulse.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" > "$RUNNER_TEMP/pulse-repeat.jsonl"
+          cmp evidence/pulse.jsonl "$RUNNER_TEMP/pulse-repeat.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-water-pulse-${{ github.sha }}
+          path: evidence/
+          retention-days: 14
