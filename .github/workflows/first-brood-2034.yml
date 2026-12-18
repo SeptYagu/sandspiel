@@ -1,0 +1,62 @@
+name: First-brood exposure (research only, no release)
+on:
+  push:
+    branches: [dot/first-brood-2034]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0,1,2,3]
+        panel: [replication,holdout]
+        moist: [stock]
+        include:
+          - {season: 2, panel: holdout, moist: wet}
+          - {season: 2, panel: holdout, moist: dry}
+          - {season: 2, panel: replication, moist: wet}
+          - {season: 2, panel: replication, moist: dry}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f75ce952c6137f90285a2b0c3a10d2ab51bc4f3
+          path: paired
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - env:
+          FOOD_SEASON: ${{ matrix.season }}
+          PANEL: ${{ matrix.panel }}
+          MOIST: ${{ matrix.moist }}
+          SEED_LEDGER: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          python3 scripts/diagnostics/first-brood-2034.py paired
+          for off in 1 0; do
+            for arm in stock active; do
+              if [ "$arm" = active ]; then export SHARED_ACTIVE=1; else unset SHARED_ACTIVE; fi
+              FOOD_OFF="$off" cargo test --release --manifest-path paired/crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > result.log
+              python3 scripts/diagnostics/first-brood-report-2034.py parse result.log "$FOOD_SEASON" "$PANEL" "$MOIST" "$off" "$arm"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-brood-${{ matrix.season }}-${{ matrix.panel }}-${{ matrix.moist }}-${{ github.sha }}
+          path: proof/
+  summary:
+    needs: paired
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: measured
+      - run: python3 scripts/diagnostics/first-brood-report-2034.py summary measured | tee summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-brood-summary-${{ github.sha }}
+          path: summary.txt
