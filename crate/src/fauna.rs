@@ -110,8 +110,9 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
 // interval instead of rolling again on every eight-tick movement update.
 // Offset by the stored birth stamp, never position or render time. This
 // survives movement, save/restore and speed changes without another grid.
-fn brood_window(species:Species,birth:u16,tick:u32)->bool {
+fn brood_window(species:Species,birth:u16,tick:u32,frequent_mites:bool)->bool {
     let period=if species==Species::Predator {super::climate::DAY_TICKS/4}
+        else if frequent_mites {super::climate::DAY_TICKS/24}
         else {super::climate::DAY_TICKS/8};
     let offset=(birth.saturating_sub(1) as u32*37*8)%period;
     tick%period==offset
@@ -122,7 +123,7 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let share=if w>=2{1}else{0};
     let parent_cost=if u.generous_ecology(){36}else{45};
     #[cfg(test)]
-    let parent_cost=if u.habitat.food_base_mode>=2 && u.generous_ecology() && a.species==Species::Mite {26}else{parent_cost};
+    let parent_cost=if u.generous_ecology() && a.species==Species::Mite {if u.habitat.fertile_mites{30}else if u.habitat.food_base_mode>=2{26}else{parent_cost}}else{parent_cost};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
@@ -321,7 +322,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {0};
 
     #[cfg(test)]
-    let prey_recovery=u.habitat.food_base_mode>=2 && generous && c.species==Species::Mite;
+    let prey_recovery=(u.habitat.food_base_mode>=2||u.habitat.fertile_mites) && generous && c.species==Species::Mite;
     #[cfg(not(test))]
     let prey_recovery=false;
     if prey_recovery && !resting && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) && cost>0 {
@@ -446,7 +447,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let paced=generous && !u.habitat.unpaced;
     #[cfg(not(test))]
     let paced=true;
-    let scheduled=ready && (!paced || brood_window(c.species,u.birth[i],u.simulation_ticks));
+    #[cfg(test)]
+    let frequent_mites=u.habitat.fertile_mites && c.species==Species::Mite && generous;
+    #[cfg(not(test))]
+    let frequent_mites=false;
+    let scheduled=ready && (!paced || brood_window(c.species,u.birth[i],u.simulation_ticks,frequent_mites));
     #[cfg(test)]
     let scheduled=if scheduled && c.species==Species::Predator && u.habitat.prey_brood && !enough_prey(u,x,y) {
         u.habitat.deferred_broods+=1;
@@ -752,7 +757,7 @@ mod tests {
         for (species,n) in [(Species::Mite,8),(Species::Predator,4)] {
             for birth in [1,17,191,65535] {
                 let times:Vec<_>=(0..2*DAY_TICKS).step_by(8)
-                    .filter(|&tick|brood_window(species,birth,tick)).collect();
+                    .filter(|&tick|brood_window(species,birth,tick,false)).collect();
                 assert_eq!(times.len(),n as usize*2);
                 assert!(times.windows(2).all(|pair|pair[1]-pair[0]==DAY_TICKS/n));
             }

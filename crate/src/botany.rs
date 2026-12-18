@@ -243,6 +243,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let recovery=generous && u.habitat.food_base_mode>=1;
     #[cfg(not(test))]
     let recovery=false;
+    #[cfg(test)]
+    let fertile_grass=generous && u.habitat.fertile_grass;
+    #[cfg(not(test))]
+    let fertile_grass=false;
     match c.species {
         Species::Seed=>{
             lifecycle::ensure(u,i);
@@ -367,10 +371,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
                     // Short autumn days favour seed production over new shoots.
-                    let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+                    let seed_chance=(if fertile_grass{1}else if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
                         * if matches!(stage,Stage::Old){2}else{1};
                     let mature=matches!(stage,Stage::Mature|Stage::Old);
-                    let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+                    let species=if mature&&e>=(if fertile_grass{65}else if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
                     n-=1;e-=if recovery {22}else{30};
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.
@@ -384,6 +388,20 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     u.marks.write(j);
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
+                    // A vigorous stalk may set a second seed, paying a
+                    // separate mineral, water, and energy cost.
+                    if fertile_grass&&species==Species::Seed&&n>0&&a>0&&e>=42 {
+                        if let Some(k)=[ns[3],ns[1],ns[2]].iter().flatten().copied()
+                            .find(|&k|u.cells[k].species==Species::Empty) {
+                            n-=1;a-=1;e-=16;
+                            #[cfg(test)]
+                            super::lifetime::grow(u,i,k,Species::Seed,true);
+                            lifecycle::born(u,k);
+                            u.marks.write(k);
+                            u.cells[k]=new_cell(Species::Seed,16,pack(1,0),u.generation.wrapping_add(1));
+                            u.temperatures[k]=t;
+                        }
+                    }
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);

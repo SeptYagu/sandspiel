@@ -517,6 +517,8 @@ fn dormant_seed_lifetime_diagnostic() {
 #[derive(Default)]
 pub(super) struct Habitat {
     pub food_base_mode:u8,
+    pub fertile_grass:bool,
+    pub fertile_mites:bool,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
@@ -926,6 +928,51 @@ fn food_base_recovery_screen() {
             results.push(serde_json::json!({"daily":daily,"summary":summary,"founders":founders}));
         }
         println!("FOOD_BASE_RECOVERY {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":results}));
+      }
+    }
+}
+
+
+#[test]
+#[ignore]
+fn food_web_fertility_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    assert!(season<4);
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [409,431,569,719,823] {
+      for mixed in [false,true] {
+        let mut arms=Vec::new();
+        for mode in 0..4 {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.fertile_grass=mode&1!=0;
+            s.u.habitat.fertile_mites=mode&2!=0;
+            assert!(s.u.generous_ecology());
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut days=Vec::new();
+            for day in 1..=12 {
+                s.run(DAY_TICKS);
+                let t=s.u.life_trial.as_ref().unwrap();
+                t.audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                let litter=t.records.iter().filter(|r|r.species==Seed&&r.parent.is_some()&&!r.arrival);
+                let broods=t.records.iter().filter(|r|r.species==Mite&&r.parent.is_some()&&!r.arrival);
+                days.push([day,litter.clone().count(),litter.filter(|r|matches!(r.finish,Some((_,Outcome::Germinated)))).count(),
+                    broods.clone().count(),broods.filter(|r|r.finish.is_none()).count(),
+                    s.u.cells.iter().filter(|r|r.species==Plant&&r.ra>=46).count(),
+                    s.count(Plant),s.count(Mite),s.count(Predator),s.count(Seed)]);
+            }
+            let mut records=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+            let t=s.u.life_trial.as_ref().unwrap();
+            for r in &t.records {
+                if r.arrival||r.parent.is_some(){continue;}
+                let k=match r.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                records[k].push((r.finish.map_or(s.u.simulation_ticks,|x|x.0)-r.birth,r.finish.is_none()));
+            }
+            assert_eq!([records[0].len(),records[1].len(),records[2].len(),records[3].len()],[1,4,4*usize::from(mixed),25]);
+            arms.push(serde_json::json!({"daily":days,"founders":records}));
+        }
+        println!("FOOD_WEB_FERTILITY {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
       }
     }
 }
