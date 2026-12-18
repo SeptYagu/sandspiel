@@ -4,12 +4,13 @@ export const MAX_BACKUP_BYTES=3*1024*1024;
 const ENVIRONMENTS=new Set(["grassland","wetland","mountain","desert"]);
 
 function terrainMetadata(value) {
-  if(!value || value.version!==1 || !ENVIRONMENTS.has(value.environment) ||
+  const wet=value?.version===2 && value.environment==="grassland" && value.variant==="wet-bank-meadow";
+  if(!value || (!wet && value.version!==1) || !ENVIRONMENTS.has(value.environment) ||
      typeof value.seed!=="string" || !value.seed.trim() || value.seed.length>80 ||
      !Number.isInteger(value.simulationSeed) || value.simulationSeed<0 || value.simulationSeed>0xffffffff) {
     return null;
   }
-  return {version:1,environment:value.environment,seed:value.seed,simulationSeed:value.simulationSeed};
+  return {version:value.version,...(wet?{variant:value.variant}:{}),environment:value.environment,seed:value.seed,simulationSeed:value.simulationSeed};
 }
 export function formatBackup(name,snapshot,terrain) {
   const header={kind:BACKUP_KIND,version:BACKUP_VERSION,name:String(name).trim().slice(0,60),snapshot};

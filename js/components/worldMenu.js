@@ -100,7 +100,7 @@ export default class WorldMenu extends React.Component {
     const current = storage.current;
     const alternatives = !storage.ready && storage.failedWorldId
       ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
-    const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
+    const environments = {grassland:t("Grassland","草地"),"wet-bank-meadow":t("Wet-bank meadow","湿岸草甸"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
@@ -108,7 +108,7 @@ export default class WorldMenu extends React.Component {
           <header className="world-menu-heading"><strong>{t("Worlds", "世界管理")}</strong><button type="button" onClick={close} disabled={busy} aria-label={t("Close", "关闭")}>×</button></header>
           <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
           {current?.terrain && <p className="world-storage-note world-terrain-info">
-            {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code ref={node=>{this.seedLabel=node;}}>{current.terrain.seed}</code>{" "}
+            {environments[current.terrain.variant] || environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code ref={node=>{this.seedLabel=node;}}>{current.terrain.seed}</code>{" "}
             <button className="world-seed-copy" type="button" disabled={busy} onClick={()=>this.copySeed(current.terrain.seed,current.id)}>{t("Copy seed","复制种子")}</button>
             <span className="world-seed-status" role="status">{{
               copied:t("Seed copied.","已复制地图种子。"),

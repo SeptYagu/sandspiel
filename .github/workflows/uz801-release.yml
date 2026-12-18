@@ -42,6 +42,8 @@ jobs:
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
         run: node tests/worldgen.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
+      - name: Check frozen v1 and optional wet-bank meadow recipes
+        run: node tests/map00-replay.mjs && node tests/map01-worldgen.mjs
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
@@ -721,6 +723,7 @@ jobs:
               if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
               await generated.close();
               await require('./tests/map00-backup-browser.cjs')(browser, url);
+              await require('./tests/map01-browser.cjs')(browser, url);
               await require('./tests/world-safety.cjs')(browser, url);
               await require('./tests/draft-readback.cjs')(browser, url);
               await require('./tests/world-recovery-list.cjs')(browser, url);
