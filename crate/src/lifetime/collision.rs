@@ -37,7 +37,17 @@ pub(crate) fn try_cross(api:&mut SandApi,c:Cell)->bool {
         if t.collision_observing(){let id=t.positions[i].expect("untracked falling seed");
             t.records[id].thin_contact |=1 | r.map_or_else(|v|v,|_|2) | if act{4}else{0};}
     }
-    if act {api.move_to(0,r.unwrap() as i32,c,false);} // stock transfer keeps water, minerals, ID, birth, thermal state.
+    if act {
+        // The generic particle API is intentionally limited to two cells. Do not relax
+        // that guard. This dedicated grass-only vertical transfer is reachable only
+        // after route has validated every intervening cell and connected empty landing.
+        let u=&mut api.universe;let dy=r.unwrap();let j=i+dy;
+        assert!((2..=MAX_GRASS+1).contains(&dy) && c.species==Seed && u.cells[j].species==Empty);
+        if let Some(t)=u.life_trial.as_mut() {t.transfer(i,j,false);}
+        u.cells.swap(i,j);u.birth.swap(i,j);u.temperatures.swap(i,j);
+        u.cells[i]=super::super::EMPTY_CELL;lifecycle::clear(u,i);
+        u.cells[j].clock=u.generation.wrapping_add(1);u.marks.write(j);
+    }
     act
 }
 pub(super) fn report(u:&Universe)->Vec<[u64;11]> {
