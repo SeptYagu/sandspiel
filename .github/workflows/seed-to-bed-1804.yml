@@ -1,4 +1,4 @@
-name: Parent seed trajectories, germination gates and seedling survival
+name: Paired canopy seed dispersal from real surplus without new resources
 on:
   push:
     branches: ['dot/seed-to-bed-1804']
@@ -21,7 +21,7 @@ jobs:
         run: cargo test --release --manifest-path crate/Cargo.toml --lib
       - name: Trace each seed from origin to reachable bed and independently identified seedling
         env:
-          SEED_LEDGER: 1
+          SEED_LEDGER: "1"
           FOOD_SEASON: ${{ matrix.season }}
           FOOD_OFF: ${{ matrix.off }}
         shell: bash
@@ -31,6 +31,9 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > proof/source.txt
           cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > proof/paired.log
           python3 scripts/diagnostics/seed-bed-1804.py proof/paired.log
+          mkdir -p proof/disperse
+          SEED_DISPERSE=1 cargo test --release --manifest-path crate/Cargo.toml --lib organic_substrate_source_sink_screen -- --ignored --nocapture > proof/disperse/paired.log
+          python3 scripts/diagnostics/seed-bed-1804.py proof/disperse/paired.log disperse
           test "$(grep -c '^ORGANIC_FLOW ' proof/paired.log)" -eq 18
       - uses: actions/upload-artifact@v4
         with:

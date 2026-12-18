@@ -254,6 +254,9 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
         Species::Seed=>{
             lifecycle::ensure(u,i);
             if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
+            #[cfg(test)]
+            if u.habitat.seed_dispersal && suitable && (phase+i)%8==0 &&
+                super::lifetime::seed_bed::disperse(u,i,x,y) {return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so

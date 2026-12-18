@@ -574,6 +574,7 @@ pub(super) struct Habitat {
     pub fungal_arrival_trial:Option<u8>,
     /// [eligible anchor, accepted anchor, accepted nearby, no local site].
     pub fungal_arrival_counts:[u32;4],
+    pub seed_dispersal:bool,
     pub fertile_grass:bool,
     pub fertile_mites:bool,
     pub food_cluster_arrivals:bool,
@@ -1282,6 +1283,7 @@ fn organic_substrate_source_sink_screen() {
             super::litter_flux::start(&mut s.u);
             let trace=std::env::var_os("SEED_LEDGER").is_some();
             if trace { seed_bed::enable(&mut s.u); }
+            s.u.habitat.seed_dispersal=std::env::var_os("SEED_DISPERSE").is_some();
             let ledger=s.u.ecology_stats()[25..=26].to_vec();
             let mut daily=Vec::new();
             for _ in 1..=12 {
