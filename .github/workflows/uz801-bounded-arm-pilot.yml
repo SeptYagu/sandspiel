@@ -1,7 +1,7 @@
-name: UZ801 bounded headless ARM pilot (artifact only)
+name: UZ801 24h native observation checkpoint (artifact only)
 on:
   push:
-    branches: [dot/uz801-headless-pilot-263-2028]
+    branches: [dot/uz801-observer-263-24h]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,9 @@ jobs:
           mkdir -p /tmp/uz-pilot-build
           cp -R crate /tmp/uz-pilot-build/crate
           CR=/tmp/uz-pilot-build/crate
+          cp experiments/uz801-pilot/uzpilot_checkpoint.rs "$CR/src/"
           cat "$CR/src/lib.rs" experiments/uz801-pilot/driver.rs > "$CR/src/uz_pilot_only.rs"
+          printf '\n[dependencies.sha2]\nversion = "0.10"\n' >> "$CR/Cargo.toml"
           printf '\n[[bin]]\nname = "sand-observe"\npath = "src/uz_pilot_only.rs"\ntest = false\nbench = false\n' >> "$CR/Cargo.toml"
           test "$(uname -m)" = aarch64
           cargo build --release --no-default-features --manifest-path "$CR/Cargo.toml" --bin sand-observe
@@ -42,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 experiments/uz801-pilot/verify.py ./proof/sand-observe | tee proof/ci-evidence.txt
+          python3 experiments/uz801-pilot/verify_resume.py ./proof/sand-observe | tee proof/resume-evidence.txt
           # The exercise below tests an external watchdog and cgroup OOM in a disposable
           # CI cgroup, not on the stick. The workload still has no system privileges.
           sudo systemd-run --quiet --wait --pipe --unit=uzpilot-limit-test \
@@ -59,9 +62,26 @@ jobs:
           test "$ec" -ne 0
           grep -Ei 'oom.kill|out of memory' proof/oom.txt
           (cd proof; sha256sum sand-observe ENGINE_SHA BUILD_SHA Cargo.lock elf.txt rustc.txt ci-evidence.txt watchdog.txt oom.txt > SHA256SUMS)
+      - name: Verify exact serialized state across model days in disposable CI-only binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          CR=/tmp/uz-pilot-build/crate
+          python3 - <<'PY'
+          from pathlib import Path
+          f=Path('/tmp/uz-pilot-build/crate/src/uz_pilot_only.rs')
+          source,ending=f.read_text().rsplit('\n}\nfn main()',1)
+          assert 'process::exit(pilot::run());' in ending
+          validation=Path('experiments/uz801-pilot/ci_unpaced.in').read_text()
+          f.write_text(source+'\n'+validation+'\n}\nfn main(){pilot::cloud_checkpoint_replay();}\n')
+          PY
+          cargo build --locked --release --no-default-features --manifest-path "$CR/Cargo.toml" --bin sand-observe
+          mkdir /tmp/uz-unpaced-check
+          "$CR/target/release/sand-observe" /tmp/uz-unpaced-check | tee proof/exact-day-rollover.txt
+          (cd proof; sha256sum -c SHA256SUMS; sha256sum resume-evidence.txt exact-day-rollover.txt >> SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: uz801-arm64-pilot-${{ github.sha }}
+          name: uz801-arm64-observer-24h-${{ github.sha }}
           path: proof/
           retention-days: 14
           if-no-files-found: error

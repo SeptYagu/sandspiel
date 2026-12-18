@@ -1,10 +1,13 @@
+extern crate sha2;
+mod uzpilot_checkpoint;
 
 // Built ONLY on the pilot branch. CI appends this main to an exact copy of
 // v263 lib.rs, next to the unchanged engine modules. No fixture/test-only
 // engine code, alternate ecological rules or JS/GPU wind solver are enabled.
 mod pilot {
     use super::{botany, soil, Cell, Species, Universe};
-    use std::{env, fs, process, thread};
+    use std::{env, fs, process, thread,path::PathBuf};
+    use super::uzpilot_checkpoint::{State,MAX_TICK};
     use std::os::unix::io::AsRawFd;
     use std::sync::atomic::{AtomicBool,Ordering};
     use std::time::{Duration,Instant};
@@ -59,38 +62,63 @@ mod pilot {
     fn emit(kind:&str,u:&Universe,start:Instant,min_interval:Option<Duration>,longest_tick:Duration){
         let s=u.ecology_stats(); let (rss,available)=memory().unwrap_or((0,0));
         let t=u.simulation_ticks();
+        let d=super::climate::calendar_day(t);
         // Cell-content fingerprint and RNG position are diagnostic only, not a save.
         let mut hash=0xcbf29ce484222325u64;
         for c in &u.cells {for n in &[c.species as u8,c.ra,c.rb,c.clock] {hash^=*n as u64;hash=hash.wrapping_mul(0x100000001b3);}}
         let rng=u.simulation_random_state();
-        println!("{{\"event\":\"{}\",\"tick\":{},\"elapsed_ms\":{},\"min_interval_us\":{},\"max_tick_us\":{},\"rss_kib\":{},\"available_kib\":{},\"plants\":{},\"seeds\":{},\"mites\":{},\"predators\":{},\"fungi\":{},\"trees_seed\":{},\"water_units\":{},\"mineral_units\":{},\"cells_fnv\":\"{:016x}\",\"rng\":{:?}}}",
-            kind,t,start.elapsed().as_millis(),min_interval.map_or(0,|d|d.as_micros()),longest_tick.as_micros(),
+        println!("{{\"event\":\"{}\",\"tick\":{},\"day\":{},\"elapsed_ms\":{},\"min_interval_us\":{},\"max_tick_us\":{},\"rss_kib\":{},\"available_kib\":{},\"plants\":{},\"seeds\":{},\"mites\":{},\"predators\":{},\"fungi\":{},\"trees_seed\":{},\"water_units\":{},\"mineral_units\":{},\"cells_fnv\":\"{:016x}\",\"rng\":{:?}}}",
+            kind,t,d,start.elapsed().as_millis(),min_interval.map_or(0,|d|d.as_micros()),longest_tick.as_micros(),
             rss,available,s[11],s[19],s[15],s[24],s[18],s[27],s[25],s[26],hash,rng);
     }
     pub fn run()->i32{
-        let mut args=env::args().skip(1);let mut seconds=600;let mut ticks=3000;let mut rss_cap=24576;
+        let mut args=env::args().skip(1);let mut seconds=600;let mut ticks=None;let mut rss_cap=24576;
+        let (mut path,mut resume)=(None,None);
         while let Some(a)=args.next(){match &*a{
-            "--seconds"=>seconds=bounded(args.next(),1,600),"--ticks"=>ticks=bounded(args.next(),1,3000),
+            "--seconds"=>seconds=bounded(args.next(),1,86400),
+            "--ticks"=>ticks=Some(bounded(args.next(),1,432000)),
             "--rss-kib"=>rss_cap=bounded(args.next(),1,24576), // stricter only
+            "--state-dir" if path.is_none()=>match args.next(){Some(dir)=>path=Some(PathBuf::from(dir)),None=>return 64},
+            "--new" if resume.is_none()=>resume=Some(false),
+            "--resume" if resume.is_none()=>resume=Some(true),
             _=>return 64,
         }}
+        let persistent=path.is_some();
+        if persistent!=resume.is_some(){return 64;}
+        let ticks=ticks.unwrap_or(if persistent{432000}else{3000});
+        if !persistent&&(seconds>600||ticks>3000){return 64;}
         let lock=match fs::File::open("/proc/self/exe"){Ok(f)=>f,Err(_)=>return 69};
-        // LOCK_EX|LOCK_NB on this read-only executable inode. Keep FD for life.
+        // LOCK_EX|LOCK_NB on this exact executable inode plus the state dir.
         if unsafe{flock(lock.as_raw_fd(),2|4)}!=0{return 73;}
         if unsafe{signal(2,stop)}==usize::MAX || unsafe{signal(15,stop)}==usize::MAX{return 69;}
         let guard=||memory().map_or(false,|(rss,available)|rss>0 && rss<=rss_cap as u64 && available>=49152);
         if !guard(){eprintln!("preflight_memory_guard");return 75;}
         let start=Instant::now();let end=start+Duration::from_secs(seconds as u64);
-        let mut world=make_world();
-        println!("{{\"event\":\"start\",\"engine\":\"{}\",\"build\":\"{}\",\"map\":\"fixed-mixed-shore-v1\",\"worlds\":1,\"size\":300,\"seed\":{},\"max_tps\":5,\"seconds\":{},\"max_ticks\":{},\"gpu_wind\":false}}",ENGINE,env!("GITHUB_SHA"),SEED,seconds,ticks);
+        let (mut state,mut world)=match path{
+            None=>(None,make_world()),
+            Some(p)=>match State::open(p,resume.unwrap(),ENGINE,SEED){
+                Ok((s,u))=>(Some(s),u.unwrap_or_else(make_world)),
+                Err(e)=>{eprintln!("checkpoint_open: {e}");return 78;},
+            },
+        };
+        let initial_tick=world.simulation_ticks();
+        let end_tick=initial_tick.saturating_add(ticks).min(MAX_TICK);
+        if end_tick<=initial_tick{return 78;}
+        println!("{{\"event\":\"start\",\"engine\":\"{}\",\"build\":\"{}\",\"map\":\"fixed-mixed-shore-v1\",\"worlds\":1,\"size\":300,\"seed\":{},\"max_tps\":5,\"seconds\":{},\"max_ticks\":{},\"initial_tick\":{},\"persistent\":{},\"gpu_wind\":false}}",ENGINE,env!("GITHUB_SHA"),SEED,seconds,ticks,initial_tick,persistent);
         let mut last=None;let mut minimum=None;let mut longest=Duration::ZERO;
         emit("initial",&world,start,minimum,longest);
         let mut due=Instant::now()+PERIOD;let mut census=start+Duration::from_secs(60);let mut guard_at=start;
+        // Four durable updates per full day; a separate final write only if there
+        // are unsaved ticks. No writes on an exhausted-memory or I/O-error exit.
+        const SAVE_INTERVAL:Duration=Duration::from_secs(6*3600);
+        let mut save_at=start+SAVE_INTERVAL;
+        let mut saved_tick=if resume==Some(true){Some(initial_tick)}else{None};
+        let mut day=super::climate::calendar_day(initial_tick);
         let (reason,code)=loop{
             let now=Instant::now();
             if STOP.load(Ordering::Relaxed){break ("signal",130);}
             if now>=end{break ("deadline",0);}
-            if world.simulation_ticks()>=ticks{break ("tick_limit",0);}
+            if world.simulation_ticks()>=end_tick{break ("tick_limit",0);}
             if now>=guard_at{
                 if !guard(){break ("memory_guard",75);}
                 guard_at=now+Duration::from_secs(2);
@@ -101,8 +129,38 @@ mod pilot {
             if step>=end{break ("deadline",0);}
             if let Some(prev)=last{let dt=step.duration_since(prev);minimum=Some(minimum.map_or(dt,|m:Duration|m.min(dt)));}
             last=Some(step);due=step+PERIOD;world.tick();longest=longest.max(step.elapsed());
+            let current_day=super::climate::calendar_day(world.simulation_ticks());
+            if current_day!=day{
+                // Label this as a new-day census, not a full survival-day estimate.
+                let births=world.animal_birth_observation();
+                let deaths=world.animal_death_observation();
+                if births.len()>=7&&deaths.len()>=23{
+                    println!("{{\"event\":\"completed_day\",\"day\":{},\"initial_partial\":{},\"tick\":{},\"births\":[{},{}],\"deaths\":{:?}}}",
+                        day,day==0||births[0].max(deaths[0]) as u64>day*super::climate::DAY_TICKS as u64-super::climate::DAY_TICKS as u64/2,
+                        world.simulation_ticks(),births[births.len()-5],births[births.len()-4],&deaths[deaths.len()-21..deaths.len()-11]);
+                }
+                day=current_day;
+            }
             if Instant::now()>=census{emit("sample",&world,start,minimum,longest);census=Instant::now()+Duration::from_secs(60);}
+            if let Some(ref mut state)=state{
+                if Instant::now()>=save_at{
+                    if !guard(){break ("memory_guard",75);}
+                    if let Err(e)=state.persist(&world,ENGINE,SEED){eprintln!("checkpoint_store: {e}");break ("checkpoint_error",74);}
+                    let t=world.simulation_ticks();saved_tick=Some(t);
+                    println!("{{\"event\":\"checkpoint\",\"tick\":{t}}}");
+                    save_at=Instant::now()+SAVE_INTERVAL;
+                }
+            }
         };
+        if let Some(ref mut state)=state{
+            if matches!(code,0|130)&&saved_tick!=Some(world.simulation_ticks()){
+                if !guard(){emit("memory_guard",&world,start,minimum,longest);return 75;}
+                if let Err(e)=state.persist(&world,ENGINE,SEED){
+                    eprintln!("checkpoint_store: {e}");emit("checkpoint_error",&world,start,minimum,longest);return 74;
+                }
+                println!("{{\"event\":\"checkpoint\",\"tick\":{}}}",world.simulation_ticks());
+            }
+        }
         emit(reason,&world,start,minimum,longest);code
     }
 }

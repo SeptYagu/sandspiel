@@ -1,0 +1,40 @@
+    // Appended only to a throwaway cloud validation source, never the artifact.
+    pub fn cloud_checkpoint_replay(){
+        use std::os::unix::fs::DirBuilderExt;
+        let root=PathBuf::from(env::args().nth(1).unwrap());
+        let check=|u:&Universe|u.shared_bed_checkpoint().len()/3;
+        let initialize=||{
+            let mut u=make_world();
+            u.paint(67,249,1,Species::Seed);
+            assert!(super::shared_bed::try_park(&mut u,67*300+249));
+            assert_eq!(check(&u),1);
+            u.birth_observation.record(0,Species::Mite);
+            u.death_observation.record(0,Species::Predator,super::lifecycle::Outcome::Eaten);
+            u
+        };
+        let mut a=initialize();let mut b=initialize();
+        let path=root.join("one");
+        fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+        let (mut state,_)=State::open(path.clone(),false,ENGINE,SEED).unwrap();
+        for mark in [0,69,4937,9602,19213]{
+            while a.simulation_ticks()<mark{a.tick();}
+            while b.simulation_ticks()<mark{b.tick();}
+            state.persist(&b,ENGINE,SEED).unwrap();drop(state);
+            let (s,u)=State::open(path.clone(),true,ENGINE,SEED).unwrap();
+            state=s;b=u.unwrap();
+            assert_eq!(a.cells,b.cells);assert_eq!(a.temperatures,b.temperatures);assert_eq!(a.birth,b.birth);
+            assert_eq!(a.shared_bed_checkpoint(),b.shared_bed_checkpoint());
+            assert_eq!(a.weather_checkpoint(),b.weather_checkpoint());
+            assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+            assert_eq!(a.animal_birth_observation(),b.animal_birth_observation());
+            assert_eq!(a.animal_death_observation(),b.animal_death_observation());
+            assert_eq!(a.ecology_stats(),b.ecology_stats());
+            let other=root.join(format!("full-{mark}"));
+            fs::DirBuilder::new().mode(0o700).create(&other).unwrap();
+            let (mut reference,_)=State::open(other.clone(),false,ENGINE,SEED).unwrap();
+            reference.persist(&a,ENGINE,SEED).unwrap();
+            assert_eq!(fs::read(path.join("observer.v1.checkpoint")).unwrap(),fs::read(other.join("observer.v1.checkpoint")).unwrap());
+            println!("exact cloud checkpoint parity: tick={mark}; bed_slots={}; weather_bytes={}; births_words={}; death_words={}",
+                check(&a),a.weather_checkpoint().len()*4,a.animal_birth_observation().len(),a.animal_death_observation().len());
+        }
+    }
