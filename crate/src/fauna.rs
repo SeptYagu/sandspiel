@@ -917,3 +917,38 @@ mod tests {
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
 }
+
+// Native observer only. Nearby sensing does not prove a drink is legally
+// reachable. Search four cardinal/diagonal movement steps in this frozen
+// grid, permitting no displacement of living tissue.
+#[cfg(test)]
+pub(super) fn founder_hydration_geometry(u:&Universe,i:usize) -> (u8,u8,bool,Option<u8>,Option<u8>,bool) {
+    use std::collections::{HashSet, VecDeque};
+    let origin=(i as i32/u.height,i as i32%u.height);
+    let mut wave=VecDeque::from([(origin,0u8)]);
+    let mut seen=HashSet::from([origin]);
+    let (mut puddle,mut drink)=(None,None);
+    while let Some(((x,y),d))=wave.pop_front(){
+        for (dx,dy) in ADJ {
+            if let Some(j)=index(u,x+dx,y+dy) {
+                if drinkable(u,j) {
+                    if drink.is_none() {drink=Some(d);}
+                    if puddle.is_none() && u.cells[j].species==Species::Water {puddle=Some(d);}
+                }
+            }
+        }
+        if d>=4 || (puddle.is_some() && drink.is_some()) {continue;}
+        let falling=safe(u,x,y+1)&&!support(u,x,y);
+        for (dx,dy) in ADJ {
+            let q=(x+dx,y+dy);
+            if falling&&(dx!=0||dy!=1){continue;}
+            if !safe(u,q.0,q.1)||(dy<0&&!support(u,q.0,q.1)&&!support(u,x,y)){continue;}
+            if seen.insert(q){wave.push_back((q,d+1));}
+        }
+    }
+    let (x,y)=origin;
+    let prey=ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite) ||
+        nearest(u,x,y,Species::Predator,false).is_some() &&
+        (0..8).any(|offset|hunt_step(u,x,y,offset).is_some());
+    (u.cells[i].ra,water(u.cells[i].rb),nearby_water(u,x,y).is_some(),puddle,drink,prey)
+}

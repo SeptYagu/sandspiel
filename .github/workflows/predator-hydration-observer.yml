@@ -1,0 +1,36 @@
+name: Predator hydration geometry observation (no deploy)
+on:
+  push:
+    branches: [dot/predator-hydration-observer-0249]
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1]
+        age_off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compare cloned game state and hydration opportunities
+        env:
+          HYDRATION_GROUP: ${{ matrix.group }}
+          HYDRATION_AGE_OFF: ${{ matrix.age_off }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cargo test --release --manifest-path crate/Cargo.toml --lib reference_founder_hydration_observer -- --ignored --nocapture | tee raw.log
+          grep '^FOUNDER_HYDRATION ' raw.log | cut -c19- > evidence/rows.ndjson
+          python3 -c 'import json,sys; a=[json.loads(x) for x in sys.stdin]; assert len(a)==5' < evidence/rows.ndjson
+          printf '%s\n' "$GITHUB_SHA" > evidence/source.txt
+          (cd evidence && sha256sum rows.ndjson source.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: predator-hydration-${{ matrix.group }}-${{ matrix.age_off }}-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14

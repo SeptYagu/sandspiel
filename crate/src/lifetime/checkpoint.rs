@@ -187,3 +187,76 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+#[test]
+#[ignore]
+fn reference_founder_hydration_observer() {
+    use super::super::{fauna,Species};
+    let group:u8=env::var("HYDRATION_GROUP").unwrap().parse().unwrap();
+    let no_expiry=env::var("HYDRATION_AGE_OFF").unwrap()=="1";
+    let cases:[(u32,u32);5]=match group{
+        0=>[(1,3),(1,4),(1,5),(1,6),(1,7)],
+        1=>[(1,103),(1,107),(1,109),(1,113),(3,14)],
+        _=>panic!("unknown hydration group"),
+    };
+    for (season,seed) in cases {
+        let start=season*10*DAY_TICKS;
+        let mut control=seasonal_basin(seed,no_expiry,start);
+        let mut probe=seasonal_basin(seed,no_expiry,start);
+        let stock=ledger(&control.u);
+        assert_eq!(digest(&bytes(&State::capture(&control.u))),digest(&bytes(&State::capture(&probe.u))));
+        let id={
+            let t=probe.u.life_trial.as_ref().unwrap();
+            let ids:Vec<_>=t.records.iter().enumerate().filter_map(|(i,x)|
+                (x.species==Species::Predator&&x.parent.is_none()&&!x.arrival).then_some(i)).collect();
+            assert_eq!(ids.len(),1);
+            ids[0]
+        };
+        let (mut count,mut dry,mut critical,mut nearby,mut reachable,mut adjacent,mut potable,mut prey,mut new_window)=(0u32,0u32,0u32,0u32,0u32,0u32,0u32,0u32,0u32);
+        let (mut first,mut last)=(None,None);
+        loop {
+            let elapsed=probe.u.simulation_ticks-start;
+            let t=probe.u.life_trial.as_ref().unwrap();
+            let finish=t.records[id].finish;
+            if elapsed%DAY_TICKS==0||finish.is_some(){
+                assert_eq!(stock,ledger(&probe.u));
+                assert_eq!(digest(&bytes(&State::capture(&control.u))),digest(&bytes(&State::capture(&probe.u))),
+                    "observer changed state: {season} {seed} {elapsed}");
+            }
+            if finish.is_some() || elapsed>=4*DAY_TICKS {
+                println!("FOUNDER_HYDRATION {}",serde_json::json!({
+                    "season":season,"seed":seed,"noExpiry":no_expiry,"finish":finish,"elapsed":elapsed,
+                    "samples":count,"dry":dry,"criticallyDry":critical,"heuristicPuddleNearby":nearby,
+                    "legalPathToPuddle":reachable,"puddleAlreadyAdjacent":adjacent,
+                    "anyLegalDrink":potable,"currentPreyPath":prey,"newWindowWithoutPrey":new_window,
+                    "firstNewWindow":first,"lastNewWindow":last
+                }));
+                break;
+            }
+            let here=t.positions.iter().position(|&p|p==Some(id)).expect("living founder position");
+            count+=1;
+            if probe.u.cells[here].rb&15==0 {
+                dry+=1;
+                if (1..=25).contains(&probe.u.cells[here].ra) {
+                    critical+=1;
+                    let (_,_,sensed,puddle,drink,prey_path)=fauna::founder_hydration_geometry(&probe.u,here);
+                    nearby+=u32::from(sensed);
+                    reachable+=u32::from(puddle.is_some());
+                    adjacent+=u32::from(puddle==Some(0));
+                    potable+=u32::from(drink.is_some());
+                    prey+=u32::from(prey_path);
+                    if let Some(d @ 1..=4)=puddle {
+                        if sensed && !prey_path {
+                            new_window+=1;
+                            first.get_or_insert((elapsed,d));
+                            last=Some((elapsed,d));
+                        }
+                    }
+                }
+            }
+            let steps=120.min(4*DAY_TICKS-elapsed);
+            control.run(steps);
+            probe.run(steps);
+        }
+    }
+}
