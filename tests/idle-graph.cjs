@@ -63,20 +63,43 @@ try{for(const [size,w,h] of [[300,390,844],[450,932,430],[450,1280,800]]){
  await activate(panel.locator('.ecology-step'));
  await p.waitForFunction(n=>u.simulation_ticks()===n+1&&Number(document.querySelector('[data-ecology-clock]')?.dataset.ecologyClock)===n+1,t0);
  const o=await p.evaluate(()=>dotCensus.slice());a.ok(o.length>idle.length);
- const graph=panel.locator('.ecology-chart polyline').first();
- const points=x=>x?.trim().split(/ +/).length??0;
+ const chart=panel.locator('.ecology-chart');
+ const graphMode=candidate?'markers':'legacy';
+ const readGraph=el=>({
+  markers:[...el.querySelectorAll('circle')].map(e=>[e.getAttribute('cx'), e.getAttribute('cy')]),
+  lines:[...el.querySelectorAll('polyline')].map(e=>e.getAttribute('points').trim().split(/ +/).length),
+  ticks:[...el.querySelectorAll('text[y="119"]')].map(e=>Number(e.textContent))
+ });
  await p.evaluate(()=>{for(let j=0;j<130;j++)u.tick();});
- await p.waitForFunction(()=>[...document.querySelectorAll('.ecology-chart polyline')].every(e=>e.getAttribute('points').trim().split(/ +/).length>=2));
+ await p.waitForFunction(()=>{
+  const lines=[...document.querySelectorAll('.ecology-chart polyline')];
+  return lines.length===5 && lines.every(e=>e.getAttribute('points').trim().split(/ +/).length>=2);
+ });
  p.once('dialog',d=>d.accept());
  await activate(panel.getByRole('button',{name:'Clear graph',exact:true}));
- await p.waitForFunction(()=>document.querySelector('.ecology-chart polyline')?.getAttribute('points').trim().split(/ +/).length===1);
+ await p.waitForFunction(mode=>{
+  const chart=document.querySelector('.ecology-chart');
+  if(!chart)return false;
+  const lines=[...chart.querySelectorAll('polyline')];
+  return mode==='markers'
+   ? lines.length===0 && chart.querySelectorAll('circle').length===5
+   : lines.length===5 && lines.every(e=>e.getAttribute('points').trim().split(/ +/).length===1);
+ },graphMode);
  a.equal(await p.evaluate(n=>window.graphPasses>n,passes),true);
- a.equal(points(await graph.getAttribute('points')),1);
  const unchanged=await p.evaluate(()=>u.simulation_ticks());
+ const one=await chart.evaluate(readGraph);
+ if(candidate){
+  a.deepEqual(one.lines,[]);
+  a.deepEqual(one.ticks,[unchanged]);
+  a.ok(one.markers.every(([x,y])=>x==='164'&&y!==null&&Number.isFinite(Number(y))));
+ }else{
+  a.deepEqual(one.lines,[1,1,1,1,1]);
+  a.deepEqual(one.ticks,[unchanged,unchanged]);
+ }
  await activate(p.locator('.language-toggle'));
  await panel.getByRole('button',{name:'清除曲线',exact:true}).waitFor();
  a.equal(await p.evaluate(()=>u.simulation_ticks()),unchanged);
- a.equal(points(await graph.getAttribute('points')),1);
+ a.deepEqual(await chart.evaluate(readGraph),one);
  a.deepEqual(errors,[]);
  console.log((candidate?'candidate':'baseline'),size,w+'x'+h,'idle graph row passes=',passes,'same-step paint',before+'->'+after,'undo restores count; step and graph clear; locale stable');
  }finally{await c.close();}
