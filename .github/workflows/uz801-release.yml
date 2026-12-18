@@ -733,6 +733,7 @@ jobs:
               await require('./tests/navigation.cjs')(browser, url);
               await require('./tests/world-dialog-shortcuts.cjs')(browser, url);
               await require("./tests/palette-search.cjs")(browser, url);
+              await require("./tests/ecology-csv.cjs")(browser, url);
               await require('./tests/device-profile.cjs')(browser, url);
               await require('./tests/fast-forward.cjs')(browser, url);
               await require('./tests/wind-parity.cjs')(browser, url);
