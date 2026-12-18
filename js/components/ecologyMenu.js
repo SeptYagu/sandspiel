@@ -1,5 +1,7 @@
 import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
+import { observationCsv } from "../observation-history.mjs";
+import { downloadText } from "../download";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
 import { census, observationHistory, observationHistoryRevision, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
@@ -54,6 +56,12 @@ export default class EcologyMenu extends React.Component {
     this.rowsRevision=rowsRevision; this.lastRows=rows;
     this.setState({data:cached.data,rows});
   };
+  exportHistory=()=>{
+    // A download does not sample, advance time, or mark the world dirty.
+    const rows=observationHistory();
+    const text=observationCsv(rows);
+    if(text) downloadText({filename:"sandspiel-observations-"+rows[rows.length-1][0]+".csv",text,type:"text/csv;charset=utf-8"});
+  };
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
@@ -98,6 +106,8 @@ export default class EcologyMenu extends React.Component {
           </div>
           <div className="ecology-legend">{lines.map(l=><span key={l.i}><i style={{background:l.color}}/>{t(l.en,l.zh)}</span>)}</div>
           {graph(rows,t("Population trends","种群趋势"))}
+          <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
+            title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
         </div>

@@ -24,3 +24,12 @@ export function retainHistory(rows,ticks) {
   }
   return out.slice(-MAX_SAMPLES);
 }
+
+// Export retained observations exactly as captured, in a locale-independent
+// schema so two worlds can be compared without translating column names.
+export function observationCsv(rows) {
+  if(!Array.isArray(rows)||!rows.length||rows.length>MAX_SAMPLES ||
+    !rows.every((r,i)=>Array.isArray(r)&&r.length===8&&r.every(validTicks)&&(!i||r[0]>rows[i-1][0])))return null;
+  const columns="tick,grass,mites,predators,fungi,grass_seeds,water_units,mineral_units";
+  return columns+"\r\n"+rows.map(row=>row.join(",")).join("\r\n")+"\r\n";
+}
