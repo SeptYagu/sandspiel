@@ -26,6 +26,8 @@ struct Individual {
     fungal_landing:Option<[bool;2]>,
     #[serde(default,skip_serializing_if="Option::is_none")]
     first_fungal_feed:Option<u32>,
+    #[serde(default)]
+    mineral_payments:u32,
     matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
     // cannot substitute its own root for one lost by this individual.
@@ -34,7 +36,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,mineral_payments:0,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -194,6 +196,15 @@ pub(super) fn fungal_landing(u:&mut Universe,i:usize,local:[bool;2]) {
         let a=&mut t.records[id];
         assert!(a.arrival && a.species==Fungus && a.fungal_landing.is_none());
         a.fungal_landing=Some(local);
+    }
+}
+
+pub(super) fn fungal_mineral_debit(u:&mut Universe,i:usize) {
+    u.habitat.fungal_mineral_debits+=1;
+    if let Some(t)=&mut u.life_trial {
+        let id=t.positions[i].expect("untracked active colony");
+        assert_eq!(t.records[id].species,Fungus);
+        t.records[id].mineral_payments+=1;
     }
 }
 
@@ -540,6 +551,8 @@ fn dormant_seed_lifetime_diagnostic() {
 
 #[derive(Default)]
 pub(super) struct Habitat {
+    pub fungal_mineral_uptake:bool,
+    pub fungal_mineral_debits:u32,
     pub food_base_mode:u8,
     /// Some(0): original; Some(1): cluster signal only; Some(2): viable landing.
     pub fungal_arrival_trial:Option<u8>,
@@ -1122,6 +1135,99 @@ fn fungal_landing_recruitment_screen() {
         }
         println!("FUNGAL_LANDING {}",
             serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
+      }
+    }
+}
+
+#[test]
+#[ignore]
+fn fungal_mineral_uptake_matched_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [269,317,443,509,607,733] {
+      for scene in 0..3 {
+        let mixed=scene!=0;
+        let mut arms=Vec::new();
+        for mode in 0..2 {
+            let mut s=if scene<2 {seasonal_basin_layout(seed,no_expiry,start,mixed)} else {
+                // Forest floor founders on finitely wet litter, young and initially without
+                // mineral stores. Unfed four-season observation, not a release criterion.
+                let mut s=Scenario::new(40,26);
+                s.u.seed_initial_simulation(seed);
+                s.soil(0,19,40,25,6,7);
+                for x in 0..40 { s.set(x,25,Species::Wall); }
+                for x in 3..36 {
+                    if x%4==0 { s.set_with(x,18,Species::Organic,botany::pack(3,3),20); }
+                    else if x%4==1 {s.set(x,18,Species::Wood);}
+                    else if x%4==2 {s.set_with(x,18,Species::Plant,82,botany::pack(2,1));}
+                }
+                for x in [4,12,20,28] {s.set_with(x,17,Fungus,42,botany::pack(2,0));}
+                for x in [13,19,25,31] {s.set(x,17,Mite);}
+                s.set(37,18,Predator);
+                s.u.restore_simulation_ticks(start);
+                Trial::start(&mut s.u,no_expiry);
+                s
+            };
+            s.u.habitat.fungal_arrival_trial=Some(0); // unchanged stock arrival in both arms
+            s.u.habitat.fungal_mineral_uptake=mode==1;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut daily=Vec::new();
+            for _ in 1..=12 {
+                s.run(DAY_TICKS);
+                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                daily.push([s.count(Plant),s.count(TreeStem),s.count(Fungus),s.count(Mite),s.count(Predator)]);
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let now=s.u.simulation_ticks;
+            let mut founders=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+            let mut arrivals=Vec::new();
+            let mut fungal_broods=0;
+            let mut descendants=vec![(0,0);t.records.len()];
+            for a in &t.records {
+                if a.species==Fungus {
+                    if let Some(parent)=a.parent {
+                        assert_eq!(t.records[parent].species,Fungus);
+                        fungal_broods+=1;
+                        descendants[parent].0+=1;
+                        descendants[parent].1+=usize::from(a.finish.is_none());
+                    }
+                }
+            }
+            for (i,a) in t.records.iter().enumerate() {
+                let lived=a.finish.map_or(now,|v|v.0)-a.birth;
+                if a.arrival && a.species==Fungus {
+                    let local=a.fungal_landing.expect("unmeasured fungal arrival");
+
+                    assert!(a.first_fungal_feed.map_or(true,|x| a.birth<=x && x<=a.birth+lived));
+                    arrivals.push(serde_json::json!({
+                        "landing":local,"born":a.birth-start,"observed":lived,
+                        "firstFeed":a.first_fungal_feed.map(|x|x-a.birth),
+                        "offspring":descendants[i].0,"offspringAlive":descendants[i].1,
+                        "alive":a.finish.is_none(),
+                        "outcome":a.finish.map(|e|format!("{:?}",e.1))
+                    }));
+                }
+                if a.arrival || a.parent.is_some(){continue;}
+                let k=match a.species{Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                founders[k].push((lived,a.finish.is_none()));
+            }
+            if scene<2 {assert_eq!([founders[0].len(),founders[1].len(),founders[2].len(),founders[3].len()],[1,4,4*usize::from(mixed),25]);}
+            let decisions=s.u.habitat.fungal_arrival_counts;
+            assert_eq!(decisions,[0;4]);
+            let units=t.records.iter().map(|a|a.mineral_payments).sum::<u32>();
+            assert_eq!(units,s.u.habitat.fungal_mineral_debits);
+            if mode==0 {assert_eq!(units,0);}
+            let paid:Vec<_>=t.records.iter().enumerate().filter(|(_,a)|a.mineral_payments>0).map(|(i,a)|
+                (i,a.arrival,a.parent.is_some(),a.mineral_payments,descendants[i],a.finish.map_or(now,|v|v.0)-a.birth)).collect();
+            let other_births:Vec<_>=[Predator,Mite,Fungus,Plant,TreeStem].iter().map(|&sp|t.records.iter()
+                .filter(|a|a.species==sp&&a.parent.is_some()).count()).collect();
+            arms.push(serde_json::json!({"ecology":daily,"founders":founders,"arrivals":arrivals,
+                "mineralUnits":units,"paid":paid,"independentBirths":other_births,"choices":decisions,"fungalBroods":fungal_broods}));
+        }
+        println!("FUNGAL_MINERAL {}",
+            serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"scene":scene,"arms":arms}));
       }
     }
 }

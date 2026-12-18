@@ -495,6 +495,18 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // it is and slowly turns to soil, while the colony gains
                         // a steady trickle of energy. Digestion recycles its own
                         // moisture, so this does not drain the ground.
+                        // Experimental, only at a real active digestion event. A mineral-empty
+                        // cell can bank one dissolved unit; leave at least one behind for
+                        // decomposing litter, and preserve its water and the entire resource ledger.
+                        #[cfg(test)]
+                        if u.habitat.fungal_mineral_uptake && nt==0 && wt>0 {
+                            let substrate=u.cells[j].ra;
+                            if water(substrate)>0 && nutrient(substrate)>=2 {
+                                u.cells[j].ra=pack(water(substrate),nutrient(substrate)-1);
+                                nt+=1;
+                                super::lifetime::fungal_mineral_debit(u,i);
+                            }
+                        }
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
                         e=(e+8).min(100);
                         #[cfg(test)]
@@ -589,6 +601,46 @@ mod tests {    use super::*;
             _=>(w,n)
         })
     }
+    #[test]
+    fn only_real_wet_unfinished_litter_meals_pay_one_mineral() {
+        let done=super::super::soil::DECAY_DONE;
+        // Low starting energy rules out branching/spores. Odd phase avoids water
+        // uptake from erasing the one-unit wet case before digestion. No extra food.
+        for (wt,nt,sw,sn,temp,decay,expect) in [
+            (1,0,1,2,12,0,true),(1,0,0,3,12,0,false),(1,0,2,0,12,0,false),
+            (1,0,2,1,12,0,false),(1,0,2,3,0,0,false),(1,0,2,3,12,done,false),
+            (1,1,2,3,12,0,false),(0,0,0,3,12,0,false),
+        ] {
+            let mut paid=0;
+            for seed in 1..=128 {
+                let run=|enabled:bool| {
+                    let mut u=Universe::new(5,5);
+                    u.seed_initial_simulation(seed);
+                    let (i,j)=(12,13);
+                    u.cells[i]=new_cell(Species::Fungus,18,pack(wt,nt),0);
+                    u.cells[j]=new_cell(Species::Organic,pack(sw,sn),decay,0);
+                    u.temperatures[i]=12;u.temperatures[j]=temp;
+                    u.generation=u.generation.wrapping_add(2);
+                    u.restore_simulation_ticks(8);
+                    u.habitat.fungal_mineral_uptake=enabled;
+                    let before=u.ecology_stats()[25..=26].to_vec();
+                    step_cell(&mut u,2,2,100);
+                    assert_eq!(u.ecology_stats()[25..=26],before);
+                    (u.cells[i].ra,u.cells[i].rb,u.cells[j].ra,u.cells[j].rb,u.habitat.fungal_mineral_debits,u.simulation_random_state())
+                };
+                let a=run(false);let b=run(true);
+                assert_eq!((a.0,a.3,&a.5),(b.0,b.3,&b.5));
+                let eligible=expect && b.3>decay;
+                assert_eq!(b.4,u32::from(eligible));
+                assert_eq!(nutrient(b.1),nt+u8::from(eligible));
+                assert_eq!(nutrient(b.2),sn-u8::from(eligible));
+                assert_eq!((water(a.1),water(a.2)),(water(b.1),water(b.2)));
+                paid+=b.4;
+            }
+            assert_eq!(paid>0,expect);
+        }
+    }
+
     #[test]
     fn warm_fungus_distinguishes_water_from_usable_litter() {
         let finished=super::super::soil::DECAY_DONE;

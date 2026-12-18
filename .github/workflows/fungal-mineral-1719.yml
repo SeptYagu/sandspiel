@@ -1,0 +1,38 @@
+name: Fungal conserved mineral uptake and independent recruitment
+on:
+  push:
+    branches: ['dot/fungal-mineral-1719']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [0, 1, 2, 3]
+        off: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Confirm standard regressions and litter uptake boundary cases
+        if: matrix.season == 0 && matrix.off == 0
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib
+      - name: Match stock against conserved uptake; count debits, independent births and founders
+        env:
+          FOOD_SEASON: ${{ matrix.season }}
+          FOOD_OFF: ${{ matrix.off }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" > proof/source.txt
+          cargo test --release --manifest-path crate/Cargo.toml --lib fungal_mineral_uptake_matched_screen -- --ignored --nocapture | tee proof/paired.log
+          test "$(grep -c '^FUNGAL_MINERAL ' proof/paired.log)" -eq 18
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fungal-mineral-${{ matrix.season }}-${{ matrix.off }}-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error
