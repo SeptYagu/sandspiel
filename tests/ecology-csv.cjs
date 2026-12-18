@@ -17,7 +17,23 @@ module.exports=async function checkEcologyCsv(browser,base){
    await button.waitFor({state:"visible"});
    a.equal(await button.textContent(),lang==="zh"?"导出 CSV":"Export CSV");
    a.equal(await button.isEnabled(),true);
-   await p.evaluate(()=>{if(!UI.state.paused)UI.pause();u.restore_simulation_ticks(1200);});
+   await p.evaluate(()=>{if(!UI.state.paused)UI.pause();});
+   p.once('dialog',d=>void d.accept());
+   await p.getByRole('button',{name:lang==="zh"?"清除曲线":"Clear graph",exact:true}).click();
+   await p.waitForFunction(()=>document.querySelectorAll('.ecology-chart circle').length===5);
+   const one=await p.locator('.ecology-chart').evaluate(el=>({
+     markers:[...el.querySelectorAll('circle')].map(n=>[Number(n.getAttribute('cx')),Number(n.getAttribute('cy')),Number(n.getAttribute('r'))]),
+     axis:[...el.querySelectorAll('text[y="119"]')].map(n=>Number(n.textContent)),
+     points:el.querySelectorAll('polyline').length,
+     values:['plants','mites','predators','fungi','seeds'].map(k=>Number(document.querySelector('[data-ecology-stat="'+k+'"]').textContent)),
+     tick:u.simulation_ticks()
+   }));
+   a.equal(one.points,0);
+   a.deepEqual(one.axis,[one.tick]);
+   const peak=Math.max(1,...one.values);
+   a.deepEqual(one.markers,one.values.map(n=>[164,100-90*n/peak,2.5]));
+   console.log("PASS first ecology observation",tag,lang,"five measured markers and one tick label");
+   await p.evaluate(()=>u.restore_simulation_ticks(1200));
    await p.locator('[data-ecology-clock="1200"]').waitFor();
    const snapshot=()=>p.evaluate(()=>{
     const b=document.querySelector('#world-view').getBoundingClientRect();
