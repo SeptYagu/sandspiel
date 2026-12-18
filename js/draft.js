@@ -1,3 +1,4 @@
+import { BANK_FORMAT, readSharedBed, captureSharedBed, restoreSharedBed } from "./shared-bed-checkpoint.mjs";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { validateBirthObservation } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";
@@ -18,15 +19,16 @@ function read(keyName) {
 // actually contain, and let the simulation initialize missing thermal data.
 export function decodeDraft(saved, size) {
   const format = saved?.format ?? 1;
-  if (saved?.cols !== size || saved?.rows !== size || ![1,2,3,4,5].includes(format) ||
+  if (saved?.cols !== size || saved?.rows !== size || ![1,2,3,4,5,BANK_FORMAT].includes(format) ||
       typeof saved.cells !== "string" || saved.cells.length > 2e6) throw Error("Invalid draft");
-  const ticks = format === 5 ? saved.ticks : 0;
+  const ticks = format >= 5 ? saved.ticks : 0;
   if (!Number.isInteger(ticks) || ticks < 0 || ticks > 0xffffffff) throw Error("Invalid draft clock");
   const bytes = validateCells(Uint8Array.from(atob(saved.cells), c => c.charCodeAt(0)), size);
   validateBiology(bytes, format);
   const animalBirths=validateBirthObservation(saved.animalBirths,ticks);
   const animalDeaths=validateDeathObservation(saved.animalDeaths,ticks);
-  return { bytes, format, ticks, ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) };
+  const sharedBed=readSharedBed(format,saved.sharedBed,size);
+  return { bytes, format, ticks, ...(sharedBed===undefined?{}:{sharedBed}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) };
 }
 
 export function hasClassicDraft() {
@@ -72,6 +74,7 @@ export function installDraft(universe) {
   if (draft) {
     const { bytes, format, ticks, animalBirths, animalDeaths } = draft;
     for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
+    restoreSharedBed(universe,draft.sharedBed);
     view().set(bytes);
     if (format < 3) universe.migrate_legacy_biology();
     if (format < 4) universe.migrate_legacy_animals();
@@ -100,7 +103,8 @@ export function installDraft(universe) {
       for (let i = 0; i < bytes.length; i += 24000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 24000));
       }
-      const raw = JSON.stringify({ format: 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary), animalBirths:Array.from(universe.animal_birth_observation()), animalDeaths:Array.from(universe.animal_death_observation()) });
+      const fields=captureSharedBed(universe,width);
+      const raw = JSON.stringify({ ...fields, format: fields.sharedBed ? BANK_FORMAT : 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary), animalBirths:Array.from(universe.animal_birth_observation()), animalDeaths:Array.from(universe.animal_death_observation()) });
       sessionStorage.setItem(storageKey, raw);
       expected = raw;
       dirty = false;

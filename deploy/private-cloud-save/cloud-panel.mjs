@@ -23,7 +23,8 @@ export function mountCloudPanel(host, adapter, options={}) {
   let userActed = false;
   const setStatus = message => { if (!closed) status.textContent = message; };
   function error(err) {
-    setStatus(err?.status === 401 ? t('Incorrect password or sign-in expired.','密码不正确或登录已过期。') :
+    setStatus(err?.code === 'shared_bed_local_only' ? t('Cloud sync cannot preserve seeds sharing a bed. Export a local backup instead.','云同步暂不支持共床草籽，请导出本机备份。') :
+      err?.status === 401 ? t('Incorrect password or sign-in expired.','密码不正确或登录已过期。') :
       err?.status === 429 ? t('Too many attempts. Try again in 30 seconds.','尝试次数太多，请稍等半分钟。') : t('Sync is unavailable. Your local save is safe.','同步暂不可用，本机存档不会丢。'));
   }
   async function action(task) {

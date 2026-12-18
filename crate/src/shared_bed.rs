@@ -297,4 +297,44 @@ fn shared_bed_checkpoint_round_trip_corruption_undo_and_reset(){
     assert!(s.u.restore_shared_bed_checkpoint(vec![]));
     assert!(s.u.shared_bed_checkpoint().is_empty());
 }
+#[test]
+#[ignore]
+fn shared_bed_native_cost(){
+    use std::time::Instant;
+    fn run(scene:usize,on:bool)->(u64,usize,usize){
+        let size=450;
+        let mut s=Scenario::new(size,size);
+        for (x,y) in (3..size-3).step_by(if scene==2{2}else{6}).flat_map(|x|(3..size-4).step_by(if scene==2{6}else{21}).map(move |y|(x,y))){
+            s.set_with(x,y+1,Plant,58,botany::pack(0,1));
+            s.set_with(x,y+2,Soil,5,3);
+            if scene==2 {s.set(x,y,Wall);}
+            else {s.set_with(x,y,Seed,31,botany::pack(1,1));}
+        }
+        let u=&mut s.u;
+        u.test_shared_bed=on;
+        if scene==1 {u.winds.fill(crate::Wind{dx:111,dy:184,pressure:17,density:0});}
+        if on&&scene==2 {
+            let seed=u32::from_le_bytes([Seed as u8,29,botany::pack(2,3),0]);
+            let words:Vec<u32>=u.cells.iter().enumerate().filter(|(_,c)|c.species==Plant)
+                .take(MAX_SLOTS).flat_map(|(i,_)|[i as u32,seed,20|(u32::from(lifecycle::stamp(0))<<16)]).collect();
+            assert_eq!(words.len(),MAX_SLOTS*3);
+            assert!(u.restore_shared_bed_checkpoint(words));
+        }
+        let start=Instant::now();
+        let mut max=0;
+        for i in 0..96 {
+            u.tick();
+            if i%8==7 {max=max.max(u.shared_bed.slots.len());}
+        }
+        let ns=start.elapsed().as_nanos() as u64;
+        (ns,max,u.shared_bed.slots.len())
+    }
+    for scene in 0..3{
+        let mut pairs=Vec::new();
+        for n in 0..5{let(a,b)=if n%2==0{(run(scene,false),run(scene,true))}else{let b=run(scene,true);(run(scene,false),b)};
+            if n!=0 {pairs.push([a.0,b.0,b.1 as u64,b.2 as u64]);}
+        }
+        println!("SHARED_PRODUCTION_CPU {}",serde_json::json!({"scene":scene,"size":450,"steps":96,"pairs":pairs}));
+    }
+}
 }

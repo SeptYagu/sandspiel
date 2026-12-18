@@ -41,7 +41,7 @@ jobs:
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
-        run: node tests/worldgen.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs
+        run: node tests/worldgen.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
