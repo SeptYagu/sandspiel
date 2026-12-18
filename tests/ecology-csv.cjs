@@ -88,7 +88,10 @@ module.exports=async function checkEcologyCsv(browser,base){
      a.deepEqual(JSON.parse(payload).snapshot.animalBirths,fixture);
      const wid=await p.evaluate(()=>UI.state.worldStorage.current.id);
      await p.locator(".world-backup-file").setInputFiles({name:"birth-observation.sandspiel.json",mimeType:"application/json",buffer:payload});
-     await p.waitForFunction(old=>UI.state.worldStorage?.ready && UI.state.worldStorage.current?.id && UI.state.worldStorage.current.id!==old,wid);
+     await p.waitForFunction(old=>{
+       const storage=window.UI?.state?.worldStorage;
+       return window.u&&storage?.ready&&storage.current?.id&&storage.current.id!==old;
+     },wid);
      a.deepEqual(await readBirths(),fixture);
    }
    a.deepEqual(errs,[]);
