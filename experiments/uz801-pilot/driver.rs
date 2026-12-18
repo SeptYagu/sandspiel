@@ -25,8 +25,8 @@ mod pilot {
     extern "C" fn pause_steps(_:i32){HOLD.store(true,Ordering::Relaxed);}
     extern "C" fn resume_steps(_:i32){HOLD.store(false,Ordering::Relaxed);}
     fn sample_memory()->Option<Limits>{
-        let (rss,mem)=memory()?;let (temp,psi)=uzpilot_governor::optional_status();
-        Some(Limits{rss,mem,temp,psi})
+        let (rss,mem)=memory()?;let (temp,psi,psi_total_us)=uzpilot_governor::optional_status();
+        Some(Limits{rss,mem,temp,psi,psi_total_us})
     }
     fn emit_hold(event:&str,cause:&str,u:&Universe,start:Instant,paused_for:Duration){
         let m=sample_memory();
@@ -93,8 +93,8 @@ mod pilot {
         let (mut path,mut resume)=(None,None);
         while let Some(a)=args.next(){match &*a{
             "--seconds"=>seconds=bounded(args.next(),1,86400),
-            "--ticks"=>ticks=Some(bounded(args.next(),1,1296000)),
-            "--tps"=>tps=bounded(args.next(),5,15),
+            "--ticks"=>ticks=Some(bounded(args.next(),1,2592000)),
+            "--tps"=>tps=bounded(args.next(),5,30),
             "--check-state" if !inspect=>inspect=true,
             "--preset" if preset.is_none()=>match args.next().as_deref(){Some("riverbend-meadow")=>preset=Some(1),_=>return 64},
             "--rss-kib"=>rss_cap=bounded(args.next(),1,24576), // stricter only
@@ -103,7 +103,7 @@ mod pilot {
             "--resume" if resume.is_none()=>resume=Some(true),
             _=>return 64,
         }}
-        if !matches!(tps,5|15){return 64;}
+        if !matches!(tps,5|15|30){return 64;}
         if inspect&&(path.is_none()||resume.is_some()){return 64;}
         if preset.is_some()&&resume!=Some(false){return 64;}
         if inspect{resume=Some(true);}
@@ -118,7 +118,7 @@ mod pilot {
         if unsafe{flock(lock.as_raw_fd(),2|4)}!=0{return 73;}
         if unsafe{signal(2,stop)}==usize::MAX || unsafe{signal(15,stop)}==usize::MAX || unsafe{signal(10,pause_steps)}==usize::MAX || unsafe{signal(12,resume_steps)}==usize::MAX{return 69;}
         let mut gate=Gate::default();
-        if let Err(c)=gate.inspect(sample_memory(),rss_cap as u64,false){eprintln!("preflight_memory_guard: {c}");return 75;}
+        if let Err(c)=gate.inspect(sample_memory(),rss_cap as u64,false,false){eprintln!("preflight_memory_guard: {c}");return 75;}
         let start=Instant::now();let end=start+Duration::from_secs(seconds as u64);
         let (mut state,mut world,map)=match path{
             None=>(None,make_world(0),0),
@@ -151,9 +151,12 @@ mod pilot {
             let hold=HOLD.load(Ordering::Relaxed);
             if hold!=hold_seen||now>=guard_at{
                 let previous=gate.reason();hold_seen=hold;
-                if let Err(c)=gate.inspect(sample_memory(),rss_cap as u64,hold){
+                if let Err(c)=gate.inspect(sample_memory(),rss_cap as u64,hold,now>=guard_at){
                     emit_hold("hard_stop",c,&world,start,paused_since.map_or(Duration::ZERO,|s|now.duration_since(s)));
                     break ("memory_guard",75);
+                }
+                if let Some(w)=gate.confirmed_windows {
+                    println!("{{\"event\":\"memory_stall_confirmed\",\"tick\":{},\"windows_stall_elapsed_us\":[[{},{}],[{},{}],[{},{}]]}}",world.simulation_ticks(),w[0].0,w[0].1,w[1].0,w[1].1,w[2].0,w[2].1);
                 }
                 match (previous,gate.reason()){
                     (None,Some(c))=>{paused_since=Some(now);emit_hold("paused",c,&world,start,Duration::ZERO);}
@@ -196,7 +199,7 @@ mod pilot {
             if Instant::now()>=census{emit("sample",&world,start,minimum,longest);census=Instant::now()+Duration::from_secs(60);}
             if let Some(ref mut state)=state{
                 if Instant::now()>=save_at{
-                    if gate.reason().is_some(){continue;}
+                    if gate.checkpoint_blocked(){continue;}
                     if let Err(e)=state.persist(&world,ENGINE_ID,SEED){eprintln!("checkpoint_store: {e}");break ("checkpoint_error",74);}
                     let t=world.simulation_ticks();saved_tick=Some(t);
                     println!("{{\"event\":\"checkpoint\",\"tick\":{t}}}");
@@ -207,7 +210,7 @@ mod pilot {
         if let Some(ref mut state)=state{
             if matches!(code,0|130)&&saved_tick!=Some(world.simulation_ticks()){
                 let mut final_gate=Gate::default();
-                if final_gate.inspect(sample_memory(),rss_cap as u64,false).is_err()||final_gate.reason().is_some(){
+                if final_gate.inspect(sample_memory(),rss_cap as u64,false,false).is_err()||final_gate.checkpoint_blocked(){
                     emit_hold("checkpoint_skipped_pressure",gate.reason().unwrap_or("unsafe_to_save"),&world,start,Duration::ZERO);
                     emit(reason,&world,start,minimum,longest);return code;
                 }
