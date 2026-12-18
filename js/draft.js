@@ -1,4 +1,5 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
+import { validateBirthObservation } from "./birth-observation.mjs";
 import { validateCells, validateBiology } from "./snapshot-validation";
 
 const legacyKey = "yagu-sand-canvas-v1";
@@ -22,7 +23,8 @@ export function decodeDraft(saved, size) {
   if (!Number.isInteger(ticks) || ticks < 0 || ticks > 0xffffffff) throw Error("Invalid draft clock");
   const bytes = validateCells(Uint8Array.from(atob(saved.cells), c => c.charCodeAt(0)), size);
   validateBiology(bytes, format);
-  return { bytes, format, ticks };
+  const animalBirths=validateBirthObservation(saved.animalBirths,ticks);
+  return { bytes, format, ticks, ...(animalBirths===undefined?{}:{animalBirths}) };
 }
 
 export function hasClassicDraft() {
@@ -66,12 +68,13 @@ export function installDraft(universe) {
     }
   }
   if (draft) {
-    const { bytes, format, ticks } = draft;
+    const { bytes, format, ticks, animalBirths } = draft;
     for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
     view().set(bytes);
     if (format < 3) universe.migrate_legacy_biology();
     if (format < 4) universe.migrate_legacy_animals();
     universe.restore_simulation_ticks(ticks);
+    if(animalBirths)universe.restore_animal_birth_observation(Uint32Array.from(animalBirths));
     universe.initialize_temperatures();
     universe.flush_undos();
     universe.push_undo();
@@ -94,7 +97,7 @@ export function installDraft(universe) {
       for (let i = 0; i < bytes.length; i += 24000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 24000));
       }
-      const raw = JSON.stringify({ format: 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary) });
+      const raw = JSON.stringify({ format: 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary), animalBirths:Array.from(universe.animal_birth_observation()) });
       sessionStorage.setItem(storageKey, raw);
       expected = raw;
       dirty = false;

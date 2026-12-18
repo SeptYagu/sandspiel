@@ -58,6 +58,41 @@ module.exports=async function checkEcologyCsv(browser,base){
    a.deepEqual(await snapshot(),prior);
    a.deepEqual(errs,[]);
    console.log("PASS ecology CSV",tag,lang,"actual download, retained data, unchanged clock/undo/RNG/canvas");
+   const readBirths=()=>p.evaluate(()=>Array.from(u.animal_birth_observation()));
+   const marks=p.locator(".ecology-births summary");
+   a.equal(await marks.textContent(),lang==="zh"?"动物自然出生":"Natural animal births");
+   a.deepEqual(await readBirths(),[1200,0,0,0]);
+   const fixture=[77,0,7,2];
+   a.equal(await p.evaluate(data=>u.restore_animal_birth_observation(Uint32Array.from(data)),fixture),true);
+   const boxes=await snapshot();
+   await marks.press("Enter");
+   a.equal(await p.locator("[data-birth-mites]").textContent(),"7");
+   a.equal(await p.locator("[data-birth-predators]").textContent(),"2");
+   a.equal(await p.locator("[data-birth-day]").getAttribute("data-birth-day"),"1");
+   a.deepEqual(await snapshot(),boxes);
+   await marks.press("Enter");
+   a.deepEqual(await readBirths(),fixture);
+   a.deepEqual(await snapshot(),boxes);
+   if(tag==="desktop"){
+     const revision=await p.evaluate(()=>UI.state.worldStorage.current.revision);
+     await p.locator(".world-manager-button").click();
+     await p.locator(".world-save").click();
+     await p.waitForFunction(v=>UI.state.worldStorage.current.revision>v,revision);
+     await p.reload();
+     await p.waitForFunction(()=>window.UI?.state?.worldStorage?.ready&&window.u);
+     a.deepEqual(await readBirths(),fixture);
+     await p.locator(".world-manager-button").click();
+     const [backup]=await Promise.all([p.waitForEvent("download"),p.locator(".world-backup-export").click()]);
+     const file=await backup.path();
+     const payload=fs.readFileSync(file);
+     a.deepEqual(JSON.parse(payload).snapshot.animalBirths,fixture);
+     const wid=await p.evaluate(()=>UI.state.worldStorage.current.id);
+     await p.locator(".world-backup-file").setInputFiles({name:"birth-observation.sandspiel.json",mimeType:"application/json",buffer:payload});
+     await p.waitForFunction(old=>UI.state.worldStorage?.ready && UI.state.worldStorage.current?.id && UI.state.worldStorage.current.id!==old,wid);
+     a.deepEqual(await readBirths(),fixture);
+   }
+   a.deepEqual(errs,[]);
+   console.log("PASS birth observation",tag,lang,"actual panel, read-only interaction and retained checkpoint");
   }finally{await c.close();}
  }
 };

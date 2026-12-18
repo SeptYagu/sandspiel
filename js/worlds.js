@@ -6,6 +6,7 @@ import { validateCells as validate, validateBiology } from "./snapshot-validatio
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateWorld } from "./worldgen.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
+import { validateBirthObservation } from "./birth-observation.mjs";
 import { validateWeatherCheckpoint } from "./weather-checkpoint.mjs";
 import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
 import { getLanguage } from "./language";
@@ -209,6 +210,7 @@ function decodeRecovery(journal, meta) {
     if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
     if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
     if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
+    if (observation && journal.animalBirths !== undefined) observation.animalBirths = validateBirthObservation(journal.animalBirths,journal.ticks);
     return {format,bytes,heat,observation};
 }
 
@@ -281,7 +283,8 @@ function snapshotForOpen(meta,snapshot) {
   const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
   const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
   const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
-  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather };
+  const animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
+  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths };
 }
 
 // Check an inactive world without promoting a checkpoint, touching the
@@ -366,7 +369,7 @@ function decodeHeat(encoded, size) {
 }
 function checkpoint() {
   return {...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
-    weather:Array.from(universe.weather_checkpoint())};
+    weather:Array.from(universe.weather_checkpoint()),animalBirths:Array.from(universe.animal_birth_observation())};
 }
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
@@ -456,6 +459,7 @@ export function attachWorld(u, snapshot) {
   if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
   if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
   restoreObservation(u,snapshot.ticks,snapshot.history);
+  if(snapshot.animalBirths&&!u.restore_animal_birth_observation(Uint32Array.from(snapshot.animalBirths)))throw Error("Invalid animal birth observation");
   if(snapshot.random)u.restore_simulation_random_state(...snapshot.random);
   if(snapshot.birth)birthView().set(snapshot.birth);
   if(snapshot.weather&&!u.restore_weather_checkpoint(Int32Array.from(snapshot.weather)))throw Error("Invalid weather checkpoint");
@@ -542,6 +546,7 @@ export async function savedBackup(worldId) {
   if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
   if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
   if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
+  if(snapshot.animalBirths!==undefined)data.animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
 }
 
@@ -616,7 +621,7 @@ export const worlds = {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
         throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation, random, birth, weather;
+      let clean, bytes, heat, observation, random, birth, weather, animalBirths;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
@@ -630,6 +635,7 @@ export const worlds = {
         if(incoming.random!==undefined)random=validateRandomCheckpoint(incoming.random);
         if(incoming.birth!==undefined)birth=decodeBirth(incoming.birth,incoming.size);
         if(incoming.weather!==undefined)weather=validateWeatherCheckpoint(incoming.weather,incoming.size);
+        animalBirths=validateBirthObservation(incoming.animalBirths,incoming.ticks);
       } catch (error) {
         throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
                        "这个文件不是可读取的沙盒备份，当前世界没有被替换。"));
@@ -638,7 +644,7 @@ export const worlds = {
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
       const entry={id:id(),name,size:clean.snapshot.size,format:CLOUD_FORMAT,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths);
       navigate(created);
     });
   },
@@ -755,13 +761,13 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather) {
+function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}) });
+      snapshots.put({ id: meta.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}) });
       done(meta);
       return;
     }
@@ -774,7 +780,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
       }
       const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
-      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}) });
+      snapshots.put({ id: next.id, format: CLOUD_FORMAT, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}) });
       done(next);
     };
   });

@@ -126,6 +126,7 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     lifecycle::born(u,j);
     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
     u.temperatures[j]=u.temperatures[i];
+    u.birth_observation.record(u.simulation_ticks, a.species);
 }
 fn move_to(u:&mut Universe,i:usize,j:usize) {
     let displace=u.cells[j].species==Species::Fungus ||
@@ -844,6 +845,30 @@ mod tests {
         reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);
         assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
+    }
+    #[test]
+    fn natural_birth_observation_undoes_and_does_not_count_paint_or_movement() {
+        let mut u=Universe::new(9,9);
+        u.paint(4,4,1,Species::Predator);
+        let i=u.get_index(2,2);
+        let j=u.get_index(3,2);
+        let k=u.get_index(4,2);
+        u.cells[i]=cell(Species::Mite,95,pack(4,14),0);
+        assert_eq!(u.animal_birth_observation(), vec![0,0,0,0]);
+        u.push_undo();
+        reproduce(&mut u,i,j);
+        move_to(&mut u,j,k);
+        assert_eq!(u.animal_birth_observation(), vec![0,0,1,0]);
+        u.pop_undo_checkpoint();
+        assert_eq!(u.animal_birth_observation(), vec![0,0,0,0]);
+        let day=crate::climate::DAY_TICKS;
+        u.restore_simulation_ticks(day);
+        assert_eq!(u.animal_birth_observation(), vec![day,1,0,0]);
+        u.cells[i]=cell(Species::Predator,95,pack(4,14),0);
+        reproduce(&mut u,i,j);
+        assert_eq!(u.animal_birth_observation(), vec![day,1,0,1]);
+        u.reset();
+        assert_eq!(u.animal_birth_observation(), vec![day,1,0,0]);
     }
     #[test]
     fn hunger_probe_separates_missing_distant_blocked_routed_and_adjacent_prey() {

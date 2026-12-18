@@ -30,7 +30,7 @@ impl Season {
     fn daylight_radius(self)->u32 {match self {Season::Spring=>1600,Season::Summer=>2400,Season::Autumn=>1600,Season::Winter=>800}}
 
 }
-fn calendar_day(ticks:u32)->u64 {(ticks as u64 + DAY_TICKS as u64/2)/DAY_TICKS as u64}
+pub(super) fn calendar_day(ticks:u32)->u64 {(ticks as u64 + DAY_TICKS as u64/2)/DAY_TICKS as u64}
 pub fn season_at(ticks:u32)->Season {
     Season::from_index(((calendar_day(ticks)/DAYS_PER_SEASON as u64)%SEASONS_PER_YEAR as u64) as usize)
 }
