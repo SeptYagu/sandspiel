@@ -3,8 +3,8 @@
         use std::os::unix::fs::DirBuilderExt;
         // Controlled inputs: no memory pressure is created on a user's device.
         let mut gate=Gate::default();
-        let ok=Limits{rss:2000,mem:100_000,temp:Some(44_000),psi:Some(0.0)};
-        let apply=|g:&mut Gate,l:Limits|g.inspect(Some(l),24576,false);
+        let ok=Limits{rss:2000,mem:100_000,temp:Some(44_000),psi:Some(0.0),psi_total_us:Some(0)};
+        let apply=|g:&mut Gate,l:Limits|g.inspect(Some(l),24576,false,true);
         apply(&mut gate,Limits{mem:60_000,..ok}).unwrap();
         assert_eq!(gate.reason(),Some("available_memory"));
         for _ in 0..4{ apply(&mut gate,Limits{mem:76_000,..ok}).unwrap(); }
