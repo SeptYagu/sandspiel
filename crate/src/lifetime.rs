@@ -906,11 +906,11 @@ fn predator_dormancy_target_enriched_worlds() {
 
 #[test]
 #[ignore]
-fn mite_mineral_graze_pair_screen() {
+fn mite_mineral_graze_heldout_screen() {
     let season:usize=std::env::var("MOISTURE_SEASON").unwrap().parse().unwrap();
     let no_expiry=std::env::var("MOISTURE_OFF").unwrap()=="1";
     let start=season as u32*10*DAY_TICKS;
-    for seed in [569,577,587,602,953] {
+    for seed in [409,431,467,641,719,823] {
       for mixed in [false,true] {
         let run=|enabled,trace| {
             let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
@@ -986,7 +986,7 @@ fn mite_mineral_graze_pair_screen() {
         assert_eq!(b_trace[0],0);
         assert!(a_trace[0]>=a_trace[1] && a_trace[0]-a_trace[1]<=1);
         assert!(a_trace[1]>=a_trace[5]+a_trace[7]);
-        println!("MITE_MINERAL_GRAZE {}",serde_json::json!({"seed":seed,"season":season,
+        println!("MITE_MINERAL_GRAZE_HELDOUT {}",serde_json::json!({"seed":seed,"season":season,
             "noExpiry":no_expiry,"mixed":mixed,"before":before,"after":after,
             "founderBefore":b_trace,"founderAfter":a_trace,
             "columns":["day","alive_reserves","live_mites","live_predators","founder_offspring","founder_counters","prey_balance","mite_brood_gates","mite_intake","extra_mineral_bites"],
