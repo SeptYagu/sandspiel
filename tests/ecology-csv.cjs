@@ -80,6 +80,7 @@ module.exports=async function checkEcologyCsv(browser,base){
    const dm=p.locator(".ecology-deaths summary");
    a.equal(await dm.textContent(),lang==="zh"?"动物死因记录":"Recorded animal deaths");
    await dm.press("Enter");
+   await p.locator(".ecology-deaths[open] [data-death-mites]").first().waitFor({state:"visible"});
    a.deepEqual(await p.locator("[data-death-mites]").allTextContents(),["1","3","4","5","6"]);
    a.deepEqual(await p.locator("[data-death-predators]").allTextContents(),["0","7","0","0","0"]);
    a.deepEqual(await snapshot(),boxes);
