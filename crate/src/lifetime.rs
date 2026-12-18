@@ -935,12 +935,12 @@ fn food_base_recovery_screen() {
 
 #[test]
 #[ignore]
-fn food_web_fertility_screen() {
+fn food_web_fertility_heldout() {
     let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
     assert!(season<4);
     let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
     let start=season as u32*10*DAY_TICKS;
-    for seed in [409,431,569,719,823] {
+    for seed in [269,317,443,509,607,733] {
       for mixed in [false,true] {
         let mut arms=Vec::new();
         for mode in 0..4 {
@@ -972,7 +972,7 @@ fn food_web_fertility_screen() {
             assert_eq!([records[0].len(),records[1].len(),records[2].len(),records[3].len()],[1,4,4*usize::from(mixed),25]);
             arms.push(serde_json::json!({"daily":days,"founders":records}));
         }
-        println!("FOOD_WEB_FERTILITY {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
+        println!("FOOD_FERTILITY_HELDOUT {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
       }
     }
 }

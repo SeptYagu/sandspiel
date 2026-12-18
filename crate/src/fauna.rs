@@ -112,7 +112,7 @@ fn eat(u:&mut Universe,i:usize,j:usize) {
 // survives movement, save/restore and speed changes without another grid.
 fn brood_window(species:Species,birth:u16,tick:u32,frequent_mites:bool)->bool {
     let period=if species==Species::Predator {super::climate::DAY_TICKS/4}
-        else if frequent_mites {super::climate::DAY_TICKS/24}
+        else if frequent_mites {super::climate::DAY_TICKS/16}
         else {super::climate::DAY_TICKS/8};
     let offset=(birth.saturating_sub(1) as u32*37*8)%period;
     tick%period==offset
