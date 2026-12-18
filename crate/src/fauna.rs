@@ -240,6 +240,27 @@ fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     nearest
 }
 
+// Experimental alternate target. No reserve transfer occurs here: the
+// production drink rule must still find an adjacent moist soil cell.
+#[cfg(test)]
+fn exposed_moisture(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
+    let mut best=5;
+    let mut result=None;
+    for dx in -4i32..=4 {
+        for dy in -4i32..=4 {
+            let distance=dx.abs()+dy.abs();
+            if distance==0||distance>=best {continue;}
+            let (a,b)=(x+dx,y+dy);
+            let i=match index(u,a,b){Some(i)=>i,None=>continue};
+            if u.cells[i].species!=Species::Soil||!drinkable(u,i) {continue;}
+            if !ADJ.iter().any(|&(ex,ey)|safe(u,a+ex,b+ey)&&support(u,a+ex,b+ey)) {continue;}
+            best=distance;
+            result=Some((a,b));
+        }
+    }
+    result
+}
+
 // Maintenance and movement use different clocks. Spread the fractional
 // surcharge over ten payments without storing a new per-animal register.
 // Constant conditions cost exactly 10% more per degree outside 3..=42.
@@ -488,6 +509,13 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {
         food_target.or_else(||if thirsty {nearby_water(u,x,y)}else{None})
     };
+    #[cfg(test)]
+    let target=if target.is_none() && thirsty && generous
+        && c.species==Species::Predator && u.habitat.exposed_moisture {
+        let wet=exposed_moisture(u,x,y);
+        u.habitat.moisture_targets+=u32::from(wet.is_some());
+        wet
+    } else {target};
     let mut best=None;let mut score=i32::MIN;
     for (dx,dy) in adjacent() {
         let (a,b)=(x+dx,y+dy);
@@ -522,6 +550,38 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<i32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exposed_moisture_ignores_buried_frozen_or_dry_soil() {
+        let mut u=Universe::new(9,9);
+        for x in 0..9 {
+            let i=u.get_index(x,5);
+            u.cells[i]=cell(Species::Wall,0,0,0);
+        }
+        let near=u.get_index(2,5);
+        let far=u.get_index(7,5);
+        let buried=u.get_index(4,6);
+        u.cells[near]=cell(Species::Soil,0,0,0);
+        u.cells[far]=cell(Species::Soil,0,2,0);
+        u.cells[buried]=cell(Species::Soil,0,3,0);
+        for x in 3..=5 {
+            for y in 6..=7 {
+                if (x,y)!=(4,6) {
+                    let i=u.get_index(x,y);
+                    u.cells[i]=cell(Species::Wall,0,0,0);
+                }
+            }
+        }
+        u.temperatures[near]=15;
+        u.temperatures[far]=15;
+        u.temperatures[buried]=15;
+        assert_eq!(exposed_moisture(&u,4,4),Some((7,5)));
+        u.cells[near].rb=1;
+        assert_eq!(exposed_moisture(&u,4,4),Some((2,5)));
+        u.temperatures[near]=0;
+        assert_eq!(exposed_moisture(&u,4,4),Some((7,5)));
+        u.temperatures[far]=0;
+        assert_eq!(exposed_moisture(&u,4,4),None);
+    }
     fn totals(u:&Universe)->(usize,usize) {
         u.cells.iter().fold((0,0),|(w,n),c|match c.species{
             Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(w+1,n),
