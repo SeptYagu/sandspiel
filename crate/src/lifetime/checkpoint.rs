@@ -189,27 +189,27 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
 }
 
 // Release-like runner, candidate armed only for this paired test. All
-// original individuals stay in the denominator; day 10 censors survivors.
+// original individuals stay in the denominator; day 20 censors survivors.
 #[test]
 #[ignore]
-fn screen_mite_contact_route() {
+fn holdout_mite_contact_route() {
     let season:usize=env::var("CONTACT_SEASON").unwrap().parse().unwrap();
     let no_expiry=env::var("CONTACT_AGE_OFF").unwrap()=="1";
     let start=season as u32*10*DAY_TICKS;
-    let end=start+10*DAY_TICKS;
-    for seed in SEEDS[season] {
+    let end=start+20*DAY_TICKS;
+    let litter=env::var("CONTACT_LITTER").unwrap()=="1";
+    let shard=env::var("CONTACT_SHARD").unwrap().parse::<u32>().unwrap();
+    assert!(shard<2);
+    for i in 0..6 {
+        let seed=7001+season as u32*100+shard*6+i;
+        assert!(!SEEDS.iter().flatten().any(|s|*s==seed));
         let mut group=Vec::new();
         for arm in [false,true] {
             crate::fauna::mite_contact_screen(arm);
-            let mut s=seasonal_basin(seed,no_expiry,start);
+            let mut s=super::seasonal_basin_layout(seed,no_expiry,start,litter);
             let stock=ledger(&s.u);
-            let mut initial=None;
-            for stop in [start+137,end] {
-                advance(&mut s,stop,&stock);
-                if initial.is_none() && !arm {
-                    initial=Some(digest(&bytes(&State::capture(&s.u))));
-                }
-            }
+            let initial=digest(&bytes(&State::capture(&s.u)));
+            advance(&mut s,end,&stock);
             let (attempts,reachable)=crate::fauna::mite_contact_screen(false);
             assert!(reachable<=attempts);
             let changed=if arm{reachable}else{0};
@@ -225,6 +225,6 @@ fn screen_mite_contact_route() {
             group.push(serde_json::json!({"candidate":arm,"initial":initial,"final":final_hash,
                 "changed":changed,"attempts":attempts,"reachable":reachable,"routed":s.u.habitat.routed,"ledger":stock,"rows":rows}));
         }
-        println!("MITE_CONTACT {}",serde_json::json!({"season":season,"seed":seed,"ageOff":no_expiry,"arms":group}));
+        println!("MITE_HOLDOUT {}",serde_json::json!({"season":season,"seed":seed,"litter":litter,"shard":shard,"ageOff":no_expiry,"arms":group}));
     }
 }
