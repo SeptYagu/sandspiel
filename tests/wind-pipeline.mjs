@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
-import {windPipeline,sourceBox,copySources} from "../js/wind-pipeline.mjs";
+import {windPipeline,sourceBox,copySources,copyWindSpeciesBand} from "../js/wind-pipeline.mjs";
 import {makeFrameStepper,makePlaybackBatch} from "../js/simulation-speed.mjs";
+
+// Reused RGBA packets can contain arbitrary bytes outside the new upload.
+{
+  const w=17,h=11,n=w*h, source=Uint8Array.from({length:n},(_,i)=>(i*19+5)%251);
+  const target=new Uint8Array(n*4);
+  for(const box of [null,[0,0,w,h],[16,10,1,1],[3,2,4,5],[0,1,w,4]]) {
+    target.fill(255);
+    const expected=new Uint8Array(target);
+    if(box){
+      const [x,y,cols,rows]=box, start=y*w+x,end=start+(rows-1)*w+cols;
+      expected.set(source.subarray(start,end),start);
+      assert.equal(copyWindSpeciesBand(target,source,w,box),end-start);
+    }else assert.equal(copyWindSpeciesBand(target,source,w,box),0);
+    assert.deepEqual(target,expected);
+  }
+}
 
 // Advance the same inputs with replies arriving before or after the next
 // CPU tick. Check the bytes visible at the tick boundary, not just order.
@@ -264,3 +280,20 @@ for(const action of ["cancel","pause","speed"]){
   assert.equal(s.ticks,0);
 }
 console.log("Wind pipeline: early and late replies, reset, copied inputs, WASM growth, calm, deadline and cancellation passed.");
+
+// Narrow preview policy: select a contiguous span only up to the transfer cap.
+{
+  const w=20,h=20,n=w*h, source=Uint8Array.from({length:n},(_,i)=>i%157);
+  const target=new Uint8Array(4*n);
+  for(const b of [null,[1,1,5,7],[0,0,w,h]]) {
+    target.fill(211);
+    assert.equal(copyWindSpeciesBand(target,source,w,b,n>>>2),n);
+    assert.deepEqual(target.slice(0,n),source);
+    assert.equal(target[n],211);
+  }
+  target.fill(211);
+  assert.equal(copyWindSpeciesBand(target,source,w,[2,1,4,4],n>>>2),64);
+  assert.equal(target[21],211);
+  assert.deepEqual(target.slice(22,86), source.slice(22,86));
+  assert.equal(target[86],211);
+}

@@ -1,8 +1,10 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import {createFluidContext, startFluid as solve} from "./fluid";
-import {windPipeline} from "./wind-pipeline.mjs";
+import {windPipeline,copyWindSpeciesBand} from "./wind-pipeline.mjs";
 
-const mode=new URLSearchParams(location.search).get("wind");
+const params=new URLSearchParams(location.search);
+const mode=params.get("wind");
+const bandPreview=params.get("speciesBand")==="1";
 const ios=/^(iPad|iPhone|iPod)( Simulator)?$/.test(navigator.platform) ||
   (navigator.userAgent.includes("Mac") && "ontouchend" in document);
 const layer=()=>document.getElementById("fluid-canvas");
@@ -79,9 +81,11 @@ export async function connectFluid(universe,context,wake,lost) {
         const ptr=universe.pack_wind_species();
         const rect=universe.wind_species_rect();
         const buffer=wasm.memory.buffer;
-        target.set(new Uint8Array(buffer,ptr,grids.width*grids.height));
-        if(first)return [0,0,grids.width,grids.height];
-        return rect ? Array.from(new Uint32Array(buffer,rect,4)) : null;
+        const source=new Uint8Array(buffer,ptr,grids.width*grids.height);
+        const box=first ? [0,0,grids.width,grids.height] : rect ? Array.from(new Uint32Array(buffer,rect,4)) : null;
+        if(bandPreview && grids.width===450 && grids.height===450)copyWindSpeciesBand(target,source,grids.width,box,source.length>>>2);
+        else target.set(source);
+        return box;
       };
     }
     const pipe=windPipeline(grids,(data,transfer=[])=>{

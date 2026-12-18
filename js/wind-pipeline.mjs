@@ -26,6 +26,23 @@ export function copySources(target,source,width,box,narrow) {
   else target.fill(0,4*start,4*end);
 }
 
+// The worker reads only the R8 rectangle and its original row stride.
+export function copyWindSpeciesBand(target,source,width,box,maxSpan=Infinity) {
+  if(!box){
+    if(maxSpan===Infinity)return 0;
+    target.set(source);
+    return source.length;
+  }
+  const [x,y,cols,rows]=box;
+  const start=y*width+x, end=start+(rows-1)*width+cols;
+  if(end-start>maxSpan || (start===0 && end===source.length)){
+    target.set(source);
+    return source.length;
+  }
+  target.set(source.subarray(start,end),start);
+  return end-start;
+}
+
 // Only the worker waits for readPixels. CPU step k+1 uses the wind from
 // solve k-1, exactly as in the WebGL2 pixel pack buffer path. Results that
 // arrive early wait here, never in WASM. No world memory leaves this thread.

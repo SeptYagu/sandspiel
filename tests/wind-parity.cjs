@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 
 // Compare the actual WebGL2 solver against the unclipped WebGL1-compatible
 // programs on the same GPU. These counters are injected by the test only.
-async function trial(browser,url,size,reference,scene,serial=false,threaded=false,missRead=false){
+async function trial(browser,url,size,reference,scene,serial=false,threaded=false,missRead=false,band=false){
   const scalar=threaded==="worker-scalar";
   const fullOnly=threaded==="worker-full";
   const rowsOnly=threaded==="worker-rows";
@@ -133,8 +133,21 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
     });
     const mode=threaded ? (threaded===true ? "" : threaded)
       : reference ? "reference" : serial ? "serial" : "main";
-    await page.goto(url+"?size="+size+(mode?"&wind="+mode:""));
+    await page.goto(url+"?size="+size+(mode?"&wind="+mode:"")+(band?"&speciesBand=1":""));
     await page.waitForFunction(n=>window.UI?.state.worldStorage.ready && window.u.width()===n,size);
+    if(threaded)await page.evaluate(n=>{
+      const set=Uint8Array.prototype.set;
+      const cells=n*n;
+      window.speciesCopy={bytes:0,calls:0};
+      Uint8Array.prototype.set=function(source,offset){
+        if(window.metrics && this.byteOffset===0 && this.byteLength===4*cells &&
+            this.buffer.byteLength===8*cells && source?.buffer instanceof ArrayBuffer &&
+            source.length<=cells && source.buffer.byteLength>8*cells) {
+          speciesCopy.bytes+=source.length; speciesCopy.calls++;
+        }
+        return Reflect.apply(set,this,arguments);
+      };
+    },size);
     const worker=threaded && page.workers()[0];
     if(threaded){
       assert(worker && await page.locator("#fluid-canvas").getAttribute("data-wind")==="worker",
@@ -513,6 +526,7 @@ async function trial(browser,url,size,reference,scene,serial=false,threaded=fals
       assert.equal(density.error,0);
       assert.equal(density.retries,missRead?2:0);
       if(missRead)assert.equal(retries.length,2);
+      result.speciesCopy=await page.evaluate(()=>window.speciesCopy);
       result.cellBytes=density.cellBytes;
       if(threaded==="worker-wide-cells")assert.equal(density.ids,null);
       else {
@@ -679,6 +693,24 @@ function checkSmoke(size,scene,rgba,compact){
 }
 
 module.exports=async (browser,url,options={})=>{
+  if(options.bandOnly){
+    let saved=0;
+    for(const [size,scene,mode] of [[300,"corner","worker"],[300,"delayed","worker"],[450,"brush","worker-packed-clamp"],[450,"broad","worker-packed-clamp"]]){
+      const a=await trial(browser,url,size,false,scene,false,mode,false,false);
+      const b=await trial(browser,url,size,false,scene,false,mode,false,true);
+      assert.deepEqual(a.state,b.state);
+      for(const k of ["velocity","pressure","image","burnHash","readPixels","cellBytes","packedSteps","clampedDraws","steps"])
+        assert.equal(a[k],b[k],"species band changed "+k);
+      assert(a.speciesCopy.bytes>0 && a.speciesCopy.calls>0);
+      assert(b.speciesCopy.bytes>0 && b.speciesCopy.bytes<=a.speciesCopy.bytes);
+      if(size===300)assert.equal(b.speciesCopy.bytes,a.speciesCopy.bytes);
+      if(scene==="brush")assert(b.speciesCopy.bytes<a.speciesCopy.bytes*0.85,"450-cell brush did not reduce packet bytes");
+      saved+=a.speciesCopy.bytes-b.speciesCopy.bytes;
+      console.log("WIND_CELL_BAND",JSON.stringify({size,scene,mode,steps:a.steps,base:a.speciesCopy,new:b.speciesCopy}));
+    }
+    assert(saved>0);
+    return;
+  }
   const {allowDefaultPackedClamp}=await import('../js/packed-clamp-policy.mjs');
   assert(allowDefaultPackedClamp("ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"));
   for(const r of [null,"WebKit WebGL","ANGLE (Google, Vulkan SwiftShader, SwiftShader Device)","ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti, Direct3D11)","ANGLE (Intel, Intel(R) UHD Graphics 630, Metal)","ANGLE (Intel, Intel(R) UHD Graphics 730, Direct3D11)"])
