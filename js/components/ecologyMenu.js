@@ -50,7 +50,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],deaths:[],deathDay:null,waterReading:null};
+  state={data:null,rows:[],births:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -75,6 +75,40 @@ export default class EcologyMenu extends React.Component {
           <p className="world-storage-note" data-water-tick={water.tick}>{t("Sampled at step ","采样步数：")}{water.tick} · {t("Total: ","合计：")}{water.values.reduce((total,n)=>total+n,0)}</p>
           <div className="ecology-counts">{waterCompartments.map(([en,zh],i)=><div key={en}><small>{t(en,zh)}</small><strong data-water-part={i}>{water.values[i]}</strong></div>)}</div>
         </> : <p className="world-storage-note">{t("Water details unavailable.","水量分项不可用。")}</p>}
+      </div>}
+    </details>;
+  }
+  measureVegetation=()=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const epoch=waterEditEpoch(), tick=universe.simulation_ticks();
+    let values=null;
+    try {
+      const rows=Array.from(universe.ecology_vegetation_cover());
+      const [width,grass,leaves,union]=rows;
+      if(rows.length===4 && rows.every(n=>Number.isSafeInteger(n)&&n>=0) &&
+        width===universe.width() && width>0 && union<=width &&
+        union>=Math.max(grass,leaves) && union<=grass+leaves)values=rows;
+    } catch {}
+    this.setState({coverReading:{universe,worldIdentity,epoch,tick,values}});
+  };
+  renderVegetation(t,ticks){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const reading=this.state.coverReading;
+    const cover=reading?.universe===universe && reading.worldIdentity===worldIdentity &&
+      reading.epoch===waterEditEpoch() && reading.tick<=ticks ? reading : null;
+    const metrics=[["Grass","草本"],["Tree foliage","树叶"],["Either","合计覆盖"]];
+    return <details className="ecology-water-details ecology-cover-details">
+      <summary>{t("Vegetation coverage","植被覆盖")}</summary>
+      <p className="world-storage-note">{t("Share of world columns containing grass or tree leaves. An overlapping column counts once in the total. Roots and stems are not counted.","统计有草本或树叶的列占全图宽度的比例。两者重叠的列在合计中只算一次，不计树根和树干。")}</p>
+      <div className="ecology-controls"><button type="button" className="ecology-cover-measure" onClick={this.measureVegetation}>{t("Measure now","现在测量")}</button></div>
+      {cover&&<div role="status">
+        {cover.values ? <>
+          <p className="world-storage-note" data-cover-tick={cover.tick}>{t("Sampled at step ","采样步数：")}{cover.tick}</p>
+          <div className="ecology-counts">{metrics.map(([en,zh],i)=>{
+            const count=cover.values[i+1], width=cover.values[0];
+            return <div key={en}><small>{t(en,zh)}</small><strong data-cover-part={i} data-covered-columns={count}>{(100*count/width).toFixed(1)}%</strong><small>{count} / {width}</small></div>;
+          })}</div>
+        </> : <p className="world-storage-note">{t("Vegetation coverage unavailable.","植被覆盖不可用。")}</p>}
       </div>}
     </details>;
   }
@@ -206,6 +240,7 @@ export default class EcologyMenu extends React.Component {
           {this.renderBirths(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}
           {this.renderWater(t,c.ticks)}
+          {this.renderVegetation(t,c.ticks)}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
         </div>

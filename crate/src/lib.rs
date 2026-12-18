@@ -462,6 +462,27 @@ impl Universe {
     }
     /// Optional read-only modeled water breakdown in eight disjoint compartments.
     pub fn ecology_water_ledger(&self) -> Vec<u32> { water_ledger::census(self) }
+    /// Horizontal modeled vegetation occupancy. Grass and foliage may share
+    /// a column; the union counts that column once. No writes or RNG draws.
+    pub fn ecology_vegetation_cover(&self) -> Vec<u32> {
+        let height = self.height as usize;
+        if height == 0 || self.width <= 0 { return vec![]; }
+        let (mut grass, mut leaves, mut either) = (0u32, 0u32, 0u32);
+        // The cell layout is column-major.
+        for column in self.cells.chunks_exact(height) {
+            let (mut g, mut l) = (false, false);
+            for c in column {
+                g |= c.species == Species::Plant;
+                l |= c.species == Species::TreeLeaf;
+                if g && l { break; }
+            }
+            grass += u32::from(g);
+            leaves += u32::from(l);
+            either += u32::from(g || l);
+        }
+        vec![self.width as u32, grass, leaves, either]
+    }
+
     pub fn birth_stamps(&self) -> *const u16 {self.birth.as_ptr()}
     pub fn life_stage_at(&self,x:i32,y:i32)->Vec<i32> {
         if x<0||y<0||x>=self.width||y>=self.height {return vec![-1,-1];}
@@ -1433,5 +1454,24 @@ impl Universe {
         {self.test_generous_ecology}
         #[cfg(not(test))]
         {true}
+    }
+}
+
+#[cfg(test)]
+mod vegetation_cover_tests {
+    use super::*;
+    #[test]
+    fn vegetation_cover_counts_columns_without_overlap_or_roots() {
+        let mut u = Universe::new(5, 4);
+        assert_eq!(u.ecology_vegetation_cover(), vec![5,0,0,0]);
+        for (x,y,s) in [
+            (0,0,Species::Plant),(0,2,Species::Plant),(0,3,Species::TreeLeaf),
+            (1,1,Species::TreeLeaf),(2,2,Species::TreeRoot),(3,0,Species::TreeStem),
+            (4,3,Species::Plant)
+        ] { let i = u.get_index(x,y); u.cells[i].species=s; }
+        let before = u.cells.clone();
+        assert_eq!(u.ecology_vegetation_cover(), vec![5,2,2,3]);
+        assert!(u.cells.iter().zip(&before).all(|(a,b)| a.species==b.species && a.ra==b.ra && a.rb==b.rb && a.clock==b.clock));
+        assert_eq!(u.simulation_ticks(),0);
     }
 }

@@ -1,0 +1,62 @@
+name: Vegetation coverage snapshot preview
+on:
+  push:
+    branches: ['dot/vegetation-cover-1319']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Restore WASM pack
+        id: wasm
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install WASM pack
+        if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Install dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+      - name: Validate column counts and overlaps
+        run: cargo test --release --manifest-path crate/Cargo.toml --lib vegetation_cover_counts_columns_without_overlap_or_roots
+      - name: Build exact preview
+        run: |
+          pnpm run build
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
+      - name: Browser regression
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/vegetation-browser" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/vegetation-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server --bind 127.0.0.1 --directory dist 8080 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in {1..30}; do
+            curl -fsS http://127.0.0.1:8080/build-commit.txt >/dev/null && break
+            sleep 1
+          done
+          mkdir -p proof
+          DOT_PLAYWRIGHT="$RUNNER_TEMP/vegetation-browser/node_modules/playwright" node tests/vegetation-cover.cjs | tee proof/browser.txt
+          cp dist/build-commit.txt proof/source.txt
+          tar -C dist -czf proof/www.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vegetation-cover-${{ github.sha }}
+          path: proof
+          retention-days: 7
+          if-no-files-found: error
