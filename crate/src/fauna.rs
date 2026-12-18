@@ -122,7 +122,7 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     let share=if w>=2{1}else{0};
     let parent_cost=if u.generous_ecology(){36}else{45};
     #[cfg(test)]
-    let parent_cost=if u.habitat.food_base_mode>=2 && u.generous_ecology() && a.species==Species::Mite {26}else{parent_cost};
+    let parent_cost=if u.habitat.food_base_mode==2 && u.generous_ecology() && a.species==Species::Mite {26}else{parent_cost};
     u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
     #[cfg(test)]
     if let Some(trial) = &mut u.life_trial {
@@ -321,7 +321,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     } else {0};
 
     #[cfg(test)]
-    let prey_recovery=u.habitat.food_base_mode>=2 && generous && c.species==Species::Mite;
+    let prey_recovery=u.habitat.food_base_mode==2 && generous && c.species==Species::Mite;
     #[cfg(not(test))]
     let prey_recovery=false;
     if prey_recovery && !resting && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) && cost>0 {

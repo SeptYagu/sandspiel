@@ -240,9 +240,13 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     let generous=u.generous_ecology();
     #[cfg(test)]
-    let recovery=generous && u.habitat.food_base_mode>=1;
+    let recovery=generous && (1..=2).contains(&u.habitat.food_base_mode);
     #[cfg(not(test))]
     let recovery=false;
+    #[cfg(test)]
+    let renewal=generous && u.habitat.food_base_mode==3;
+    #[cfg(not(test))]
+    let renewal=false;
     match c.species {
         Species::Seed=>{
             lifecycle::ensure(u,i);
@@ -258,7 +262,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     Species::Organic => water(u.cells[j].ra)>0 && nutrient(u.cells[j].ra)>0,
                     _=>false
                 };
-                if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
+                if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if renewal{1}else if generous{2}else{4})==0 {
                     // Loaded seeds may already carry the maximum legal
                     // reserves. Leave any excess in the bed.
                     let dw=u8::from(water(c.rb)<MAX_WATER);
@@ -367,10 +371,10 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
                     // Short autumn days favour seed production over new shoots.
-                    let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+                    let seed_chance=(if renewal{1}else if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
                         * if matches!(stage,Stage::Old){2}else{1};
                     let mature=matches!(stage,Stage::Mature|Stage::Old);
-                    let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+                    let species=if mature&&e>=(if renewal{65}else if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
                     n-=1;e-=if recovery {22}else{30};
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.
@@ -482,7 +486,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 // Hyphae can also extend onto nearby open ground. Only
                 // mature tissue establishes an independent cohort there;
                 // young/old vegetative growth inherits the colony's age.
-                if e>=(if recovery{52}else if generous{68}else{80})&&nt>0&&wt>=2&&u.rng.gen_range(0..if generous{u.brood_interval(if recovery{3}else{6})}else{16})==0 {
+                let moist_bed=renewal && ns.iter().flatten().any(|&j|fungus_water_source(u,j));
+                if e>=(if renewal{44}else if recovery{52}else if generous{68}else{80})&&nt>0&&(wt>=2||(wt>0&&moist_bed))&&u.rng.gen_range(0..if generous{u.brood_interval(if renewal{2}else if recovery{3}else{6})}else{16})==0 {
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|
                         u.cells[j].species==Species::Empty&&j%h+1<h&&solid(u.cells[j+1].species)) {
                         wt-=1;nt-=1;e-=20;

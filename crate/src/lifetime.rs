@@ -929,3 +929,56 @@ fn food_base_recovery_screen() {
       }
     }
 }
+
+
+#[test]
+#[ignore]
+fn producer_renewal_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    assert!(season<4);
+    for seed in [409,467,569,719,823] {
+      for grazed in [false,true] {
+        let mut arms=Vec::new();
+        for mode in [0,1,3] {
+            let mut s=Scenario::new(40,26);
+            s.u.seed_initial_simulation(seed);
+            s.soil(0,19,40,25,6,7);
+            for x in 0..40{s.set(x,25,Species::Wall);}
+            // Depleted but not sterile: keep widely spaced parent plants and
+            // fungus patches. The full initial grid is identical across arms.
+            for x in (4..36).step_by(4) {
+                s.set_with(x,18,Plant,72,botany::pack(2,1));
+                s.set_with(x+1,18,Seed,28,botany::pack(1,1));
+                s.set(x+2,18,Species::Wood);
+                if x%8==4 {
+                    s.set_with(x+2,17,Fungus,54,botany::pack(2,1));
+                    s.set_with(x+3,17,Species::Organic,botany::pack(2,3),0);
+                }
+            }
+            if grazed {for x in [7,15,23,31]{s.set(x,16,Mite);}}
+            s.u.restore_simulation_ticks(start);
+            s.u.habitat.food_base_mode=mode;
+            Trial::start(&mut s.u,no_expiry);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut days=Vec::new();
+            for day in 1..=8 {
+                s.run(DAY_TICKS);
+                let t=s.u.life_trial.as_ref().unwrap();
+                t.audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                let seeds=t.records.iter().filter(|r|r.species==Seed&&r.parent.is_some());
+                let made=seeds.clone().count();
+                let sprouted=seeds.filter(|r|matches!(r.finish,Some((_,Outcome::Germinated)))).count();
+                let fungus_brood=t.records.iter().filter(|r|r.species==Fungus&&r.parent.is_some()&&!r.arrival).count();
+                let tissue=s.u.cells.iter().filter(|r|r.species==Plant&&r.ra>=46).count();
+                let founders=t.records.iter().filter(|r|r.species==Fungus&&r.parent.is_none()&&!r.arrival&&r.finish.is_none()).count();
+                days.push([day,made,sprouted,fungus_brood,tissue,s.count(Plant),s.count(Fungus),s.count(Mite),founders,s.count(Seed)]);
+            }
+            arms.push(days);
+        }
+        println!("PRODUCER_RENEWAL {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"grazed":grazed,"arms":arms}));
+      }
+    }
+}
