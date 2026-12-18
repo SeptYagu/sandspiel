@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {DAY_TICKS as D} from "../js/observation-history.mjs";
+import {DEATH_ROW_WIDTH as W,validateDeathObservation as read} from "../js/death-observation.mjs";
+const row=(d,n=0)=>[d,...Array(10).fill(n)];
+assert.equal(W,11);
+assert.equal(read(undefined,74800),undefined);
+const one=[D/2-2,...row(0,1),...row(1,2)];
+assert.deepEqual(read(one,D/2),one);
+assert.notEqual(read(one,D/2),one);
+const bounded=[0,...Array.from({length:28},(_,i)=>row(i+2)).flat()];
+assert.deepEqual(read(bounded,29*D),bounded);
+for(const [stage,t] of [[one,D/2-1],[[0,...row(0),...row(2)],D/2],[[0,...row(0,"0")],1],[[0,...row(0,-1)],0],[[0,...row(0,2**32)],0],[[0,0,1,1],1],[[0,...row(0)],2**32]])assert.throws(()=>read(stage,t),/Invalid animal death observation/);
+console.log("PASS death observation coverage, midnight, legacy optional and malformed/or oversized values");

@@ -23,6 +23,7 @@ mod colonization;
 mod dispatch;
 mod botany;
 mod birth_observation;
+mod death_observation;
 mod fauna;
 mod lifecycle;
 mod woodland;
@@ -135,6 +136,7 @@ pub struct Universe {
     temperatures: Vec<i16>,
     birth: Vec<u16>,
     birth_observation: birth_observation::BirthObservation,
+    death_observation: death_observation::DeathObservation,
     thermal_tick: u8,
     simulation_ticks: u32,
     undo_stack: VecDeque<undo::Snapshot>,
@@ -355,6 +357,7 @@ impl<'a> SandApi<'a> {
 impl Universe {
     pub fn reset(&mut self) {
         self.birth_observation.reset(self.simulation_ticks);
+        self.death_observation.reset(self.simulation_ticks);
         self.fluid_source=None;
         for x in 0..self.width {
             for y in 0..self.height {
@@ -385,8 +388,16 @@ impl Universe {
             true
         } else {false}
     }
+    pub fn animal_death_observation(&self) -> Vec<u32> { self.death_observation.export(self.simulation_ticks) }
+    pub fn restore_animal_death_observation(&mut self, values:Vec<u32>) -> bool {
+        if let Some(next)=death_observation::DeathObservation::decode(&values,self.simulation_ticks) {
+            self.death_observation=next;
+            true
+        } else {false}
+    }
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.birth_observation.reset(ticks);
+        self.death_observation.reset(ticks);
         self.simulation_ticks=ticks;
         self.thermal_tick=ticks as u8;
     }
@@ -811,6 +822,7 @@ impl Universe {
         self.rng = state.rng;
         self.climate = state.climate;
         self.birth_observation = state.birth_observation;
+        self.death_observation = state.death_observation;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
         self.fluid_source=None;
         self.burns.fill(Wind { dx:0,dy:0,pressure:0,density:0 });
@@ -908,6 +920,7 @@ impl Universe {
             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
             birth:vec![0;(width*height) as usize],
             birth_observation: Default::default(),
+            death_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,
             undo_stack: VecDeque::with_capacity(50),

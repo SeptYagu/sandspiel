@@ -2,6 +2,7 @@ import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { observationCsv } from "../observation-history.mjs";
 import { observationDay } from "../birth-observation.mjs";
+import { DEATH_ROW_WIDTH } from "../death-observation.mjs";
 import { downloadText } from "../download";
 import { markWorldChanged } from "../worlds";
 import { metrics, metricById } from "../dataOverlay";
@@ -44,8 +45,38 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[]};
+  state={data:null,rows:[],births:[],deaths:[],deathDay:null};
   readBirths=()=>Array.from(this.props.universe.animal_birth_observation());
+  readDeaths=()=>Array.from(this.props.universe.animal_death_observation());
+  toggleDeaths=e=>{
+    this.deathsOpen=e.currentTarget.open;
+    this.setState({deaths:this.deathsOpen?this.readDeaths():[],deathDay:null});
+  };
+  renderDeaths(t,ticks){
+    const [since,...values]=this.state.deaths;
+    const latest=values.length-DEATH_ROW_WIDTH;
+    const start=values.findIndex((day,i)=>i%DEATH_ROW_WIDTH===0&&day===this.state.deathDay);
+    const selected=start>=0?start:latest;
+    const causes=[["Old age","到龄"],["Exhaustion","耗竭"],["Extreme temperature","极端温度"],["Nearby hazard","邻近危险"],["Eaten","被捕食"]];
+    const partial=day=>day===observationDay(ticks)||(day===observationDay(since)&&(since+DAY_TICKS/2)%DAY_TICKS!==0);
+    return <details className="ecology-deaths" onToggle={this.toggleDeaths}>
+      <summary>{t("Recorded animal deaths","动物死因记录")}</summary>
+      {selected>=0&&<>
+        <label>{t("Simulation day","模拟日")} <select data-death-day value={start>=0&&start!==latest?values[start]:"latest"}
+          onChange={e=>this.setState({deathDay:e.target.value==="latest"?null:Number(e.target.value)})}>
+          <option value="latest">{t("Latest","最新")} ({values[latest]+1}{partial(values[latest])?"*":""})</option>
+          {Array.from({length:latest/DEATH_ROW_WIDTH},(_,i)=>values[latest-(i+1)*DEATH_ROW_WIDTH])
+            .map(day=><option key={day} value={day}>{day+1}{partial(day)?"*":""}</option>)}
+        </select></label>
+        <table aria-label={t("Deaths by recorded cause","按已记录死因统计")}>
+          <thead><tr><th scope="col">{t("Cause","死因")}</th><th scope="col">{t("Mites","螨虫")}</th><th scope="col">{t("Predators","捕食者")}</th></tr></thead>
+          <tbody>{causes.map(([en,zh],i)=><tr key={en}><th scope="row">{t(en,zh)}</th>
+            <td data-death-mites={i}>{values[selected+i+1]}</td><td data-death-predators={i}>{values[selected+i+6]}</td></tr>)}</tbody>
+        </table>
+      </>}
+      <p className="world-storage-note">{t("Up to 28 observed days. * Partial day. Only these five causes are counted; painting and direct cell replacement are excluded. Kept in local saves and manual backups, not cloud sync.","最多保留 28 个已观测日，* 为未观测整日。只记录表中五类死因，不计画笔删改或格子直接替换。随本机存档和手动备份保留，暂不同步到云端。")}</p>
+    </details>;
+  }
   toggleBirths=e=>{
     this.birthsOpen=e.currentTarget.open;
     this.setState({births:this.birthsOpen?this.readBirths():[]});
@@ -86,7 +117,7 @@ export default class EcologyMenu extends React.Component {
     if(this.props.paused && previous===cached && this.rowsRevision===rowsRevision)return;
     const rows=this.rowsRevision===rowsRevision?this.lastRows:observationHistory();
     this.rowsRevision=rowsRevision; this.lastRows=rows;
-    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{})});
+    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{}),...(this.deathsOpen?{deaths:this.readDeaths()}:{})});
   };
   exportHistory=()=>{
     // A download does not sample, advance time, or mark the world dirty.
@@ -141,6 +172,7 @@ export default class EcologyMenu extends React.Component {
           <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           {this.renderBirths(t,c.ticks)}
+          {this.renderDeaths(t,c.ticks)}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
         </div>
