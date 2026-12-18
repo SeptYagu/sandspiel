@@ -1,0 +1,69 @@
+name: MAP01 release-candidate smoke (no deploy)
+on:
+  push:
+    branches: [dot/map01-meadow-smoke-2157]
+concurrency:
+  group: dot-map01-meadow-smoke-2157
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  structure-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ee75ab6cb5c05fe893013aadf3030abd36b572c2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Revalidate permanent tests from exact candidate checkout
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object js/worldgen-wet-meadow.mjs)" = a15363f5ad836eb058bcc04ddbe28dafa94cb728
+          test "$(git rev-parse HEAD)" = ee75ab6cb5c05fe893013aadf3030abd36b572c2
+          git rev-parse HEAD > evidence/tested-sha.txt
+          node tests/map00-replay.mjs | tee evidence/v1.txt
+          node tests/world-backup.mjs | tee evidence/backup.txt
+          node tests/map01-worldgen.mjs | tee evidence/v2.txt
+      - name: Build and check the player-facing create / backup / import path
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          wasm-pack --version | grep -Fx "wasm-pack 0.15.1"
+          GITHUB_SHA=ee75ab6cb5c05fe893013aadf3030abd36b572c2 pnpm run build | tee evidence/build.txt
+          test -s dist/index.html
+          grep -Fq ee75ab6cb5c05fe893013aadf3030abd36b572c2 dist/index.html
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/map-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node <<'JS' | tee evidence/browser.txt
+          const { chromium }=require("playwright");
+          (async()=>{const b=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});try{
+            await require("./tests/map01-browser.cjs")(b,"http://127.0.0.1:8080/");
+            await require("./tests/map00-backup-browser.cjs")(b,"http://127.0.0.1:8080/");
+          }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map01-release-candidate-exact-ee75ab6cb5c05fe893013aadf3030abd36b572c2
+          path: evidence/
+          retention-days: 30
