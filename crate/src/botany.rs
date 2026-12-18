@@ -176,7 +176,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
         }
     }
 }
-fn fungus_water_source(u:&Universe,j:usize)->bool {
+pub(super) fn fungus_water_source(u:&Universe,j:usize)->bool {
     let c=u.cells[j];
     match c.species {
         Species::Soil=>c.rb>0 && u.temperatures[j]>0,
@@ -463,6 +463,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         let lw=if wt>0 {wt-=1;1}else{0};
                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
                         u.temperatures[j]=t;e=(e+26).min(100);
+                        #[cfg(test)]
+                        super::lifetime::fungal_feed(u,i);
                     }
                 }
                 // Colonising litter inherits its water and minerals, so the
@@ -495,6 +497,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                         // moisture, so this does not drain the ground.
                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
                         e=(e+8).min(100);
+                        #[cfg(test)]
+                        super::lifetime::fungal_feed(u,i);
                     }
                 }
                 // Hyphae can also extend onto nearby open ground. Only

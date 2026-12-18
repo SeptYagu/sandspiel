@@ -22,6 +22,10 @@ struct Individual {
     birth: u32,
     finish: Option<(u32,Outcome)>,
     last_brood:Option<u32>,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    fungal_landing:Option<[bool;2]>,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    first_fungal_feed:Option<u32>,
     matured:bool,
     // Total fragments, functional roots and stems. A neighbouring tree
     // cannot substitute its own root for one lost by this individual.
@@ -30,7 +34,7 @@ struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,fungal_landing:None,first_fungal_feed:None,matured:false,parts:[0;3]}
     }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
@@ -181,6 +185,26 @@ pub(super) fn arrive(u:&mut Universe,i:usize,s:Species) {
         assert_eq!(u.cells[i].species,Species::Empty);
         t.register(i,s,u.simulation_ticks,None);
         t.records.last_mut().unwrap().arrival=true;
+    }
+}
+
+pub(super) fn fungal_landing(u:&mut Universe,i:usize,local:[bool;2]) {
+    if let Some(t)=&mut u.life_trial {
+        let id=t.positions[i].expect("missing fungal arrival ID");
+        let a=&mut t.records[id];
+        assert!(a.arrival && a.species==Fungus && a.fungal_landing.is_none());
+        a.fungal_landing=Some(local);
+    }
+}
+
+pub(super) fn fungal_feed(u:&mut Universe,i:usize) {
+    if u.habitat.fungal_arrival_trial.is_none() {return;}
+    if let Some(t)=&mut u.life_trial {
+        let id=t.positions[i].expect("missing feeding fungus ID");
+        let a=&mut t.records[id];
+        if a.fungal_landing.is_some() && a.first_fungal_feed.is_none() {
+            a.first_fungal_feed=Some(u.simulation_ticks);
+        }
     }
 }
 
@@ -517,6 +541,10 @@ fn dormant_seed_lifetime_diagnostic() {
 #[derive(Default)]
 pub(super) struct Habitat {
     pub food_base_mode:u8,
+    /// Some(0): original; Some(1): cluster signal only; Some(2): viable landing.
+    pub fungal_arrival_trial:Option<u8>,
+    /// [eligible anchor, accepted anchor, accepted nearby, no local site].
+    pub fungal_arrival_counts:[u32;4],
     pub fertile_grass:bool,
     pub fertile_mites:bool,
     pub food_cluster_arrivals:bool,
@@ -1025,6 +1053,75 @@ fn layered_food_colonization_screen() {
             arms.push(serde_json::json!({"days":days,"founders":founders}));
         }
         println!("LAYERED_FOOD_ARRIVAL {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
+      }
+    }
+}
+
+#[test]
+#[ignore]
+fn fungal_landing_recruitment_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [269,317,443,509,607,733] {
+      for mixed in [false,true] {
+        let mut arms=Vec::new();
+        for mode in 0..3 {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.fungal_arrival_trial=Some(mode);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut daily=Vec::new();
+            for _ in 1..=12 {
+                s.run(DAY_TICKS);
+                s.u.life_trial.as_ref().unwrap().audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                daily.push([s.count(Plant),s.count(TreeStem),s.count(Fungus),s.count(Mite),s.count(Predator)]);
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let now=s.u.simulation_ticks;
+            let mut founders=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+            let mut arrivals=Vec::new();
+            let mut fungal_broods=0;
+            let mut descendants=vec![(0,0);t.records.len()];
+            for a in &t.records {
+                if a.species==Fungus {
+                    if let Some(parent)=a.parent {
+                        assert_eq!(t.records[parent].species,Fungus);
+                        fungal_broods+=1;
+                        descendants[parent].0+=1;
+                        descendants[parent].1+=usize::from(a.finish.is_none());
+                    }
+                }
+            }
+            for (i,a) in t.records.iter().enumerate() {
+                let lived=a.finish.map_or(now,|v|v.0)-a.birth;
+                if a.arrival && a.species==Fungus {
+                    let local=a.fungal_landing.expect("unmeasured fungal arrival");
+                    if mode==2 {assert_eq!(local,[true,true]);}
+                    assert!(a.first_fungal_feed.map_or(true,|x| a.birth<=x && x<=a.birth+lived));
+                    arrivals.push(serde_json::json!({
+                        "landing":local,"born":a.birth-start,"observed":lived,
+                        "firstFeed":a.first_fungal_feed.map(|x|x-a.birth),
+                        "offspring":descendants[i].0,"offspringAlive":descendants[i].1,
+                        "alive":a.finish.is_none(),
+                        "outcome":a.finish.map(|e|format!("{:?}",e.1))
+                    }));
+                }
+                if a.arrival || a.parent.is_some(){continue;}
+                let k=match a.species{Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                founders[k].push((lived,a.finish.is_none()));
+            }
+            assert_eq!([founders[0].len(),founders[1].len(),founders[2].len(),founders[3].len()],[1,4,4*usize::from(mixed),25]);
+            let decisions=s.u.habitat.fungal_arrival_counts;
+            if mode!=0 {
+                assert_eq!(decisions[0],decisions[1]+decisions[2]+decisions[3]);
+                assert_eq!(arrivals.len(),(decisions[1]+decisions[2]) as usize);
+            }
+            arms.push(serde_json::json!({"ecology":daily,"founders":founders,"arrivals":arrivals,
+                "choices":decisions,"fungalBroods":fungal_broods}));
+        }
+        println!("FUNGAL_LANDING {}",
+            serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
       }
     }
 }

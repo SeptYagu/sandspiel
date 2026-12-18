@@ -77,7 +77,79 @@ fn pay(u:&mut Universe,i:usize,s:Species)->bool {
     true
 }
 
+#[cfg(test)]
+fn fungal_local_inputs(u:&Universe,site:usize,base:usize,before_payment:bool)->[bool;2] {
+    let h=u.height as usize;
+    let x=site/h;
+    let y=site%h;
+    let neighbors=[
+        (y>0).then(||site-1), (y+1<h).then(||site+1),
+        (x>0).then(||site-h), (x+1<u.width as usize).then(||site+h)
+    ];
+    let mut food=false;
+    let mut drink=false;
+    for j in neighbors.iter().flatten().copied() {
+        let c=u.cells[j];
+        // The funding base loses one mineral and one water unit for a
+        // fungal arrival. Count only food/water still available afterward.
+        let will_pay=before_payment && j==base;
+        let usable_litter=botany::fungus_can_colonize_litter(u,j) && (!will_pay || nutrient(c.ra)>1);
+        food |= c.species==Wood || usable_litter || botany::fungus_can_digest_litter(u,j);
+        let available=if c.species==Soil {c.rb} else {water(c.ra)};
+        drink |= botany::fungus_water_source(u,j) && (!will_pay || available>1);
+    }
+    [food,drink]
+}
+
+#[cfg(test)]
+fn funded_fungal_site(u:&Universe,base:usize)->bool {
+    let h=u.height as usize;
+    let y=base%h;
+    let x=base/h;
+    if y==0 || u.cells[base-1].species!=Empty ||
+        !(5..=37).contains(&u.temperatures[base-1]) || u.temperatures[base]<=0 {return false;}
+    let c=u.cells[base];
+    let pays=match c.species {
+        Soil=>c.ra>0 && c.rb>0,
+        Organic=>nutrient(c.ra)>0 && water(c.ra)>0,
+        _=>false,
+    };
+    pays && (x.saturating_sub(1)..=(x+1).min(u.width as usize-1)).all(|boundary_x|
+        (y.saturating_sub(2)..=y).all(|boundary_y|
+            !matches!(u.cells[boundary_x*h+boundary_y].species,Fire|Lava|Acid)))
+}
+
+#[cfg(test)]
+fn try_fungal_cluster(u:&mut Universe,base:usize,roll:u32,mode:u8) {
+    let h=u.height as usize;
+    let x=base/h;
+    let y=base%h;
+    if !funded_fungal_site(u,base) {return;}
+    let p=patch(u,x as i32,y as i32,true);
+    if p.fungus_food<3 || p.fungi>=2 {return;}
+    u.habitat.fungal_arrival_counts[0]+=1;
+    let mut candidates=[
+        Some(base),(x>0).then(||base-h),(x+1<u.width as usize).then(||base+h),
+    ];
+    if roll&4!=0 {candidates.swap(1,2);}
+    let choice=if mode==1 {Some(base)} else {
+        candidates.iter().flatten().copied().find(|&i|
+            funded_fungal_site(u,i) && fungal_local_inputs(u,i-1,i,true)==[true,true] &&
+            (i==base || patch(u,(i/h) as i32,y as i32,true).fungi<2))
+    };
+    if let Some(i)=choice {
+        assert!(pay(u,i,Fungus));
+        if mode==2 {assert_eq!(fungal_local_inputs(u,i-1,i,false),[true,true]);}
+        u.habitat.fungal_arrival_counts[if i==base {1}else{2}]+=1;
+        place(u,i,Fungus);
+    } else {u.habitat.fungal_arrival_counts[3]+=1;}
+}
+
 fn establish(u:&mut Universe,i:usize,roll:u32) {
+    #[cfg(test)]
+    if let Some(mode @ 1..=2)=u.habitat.fungal_arrival_trial {
+        if roll%4==1 {try_fungal_cluster(u,i,roll,mode);return;}
+    }
     let h=u.height as usize;
     let y=i%h;
     if y==0 || u.cells[i-1].species!=Empty || !(5..=37).contains(&u.temperatures[i-1]) {return;}
@@ -109,7 +181,6 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
         3 if p.grass>=4 && p.mites<2=>Mite,
         _=>return,
     }};
-    let site=i-1;
     let x=(i/h) as i32;
     for dx in -1..=1 {
         if x+dx<0 || x+dx>=u.width {continue;}
@@ -119,13 +190,24 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
     }
     if !pay(u,i,s) && !(base==Plant && y+1<h && matches!(u.cells[i+1].species,Soil|Organic)
         && pay(u,i+1,s)) {return;}
+    place(u,i,s);
+}
+
+fn place(u:&mut Universe,i:usize,s:Species) {
+    let site=i-1;
     let (energy,reserve)=match s {
         Seed|TreeSeed=>(25,0),
         Fungus=>(30,1),
         _=>(40,1),
     };
     #[cfg(test)]
-    super::lifetime::arrive(u,site,s);
+    {
+        super::lifetime::arrive(u,site,s);
+        if s==Fungus && u.habitat.fungal_arrival_trial.is_some() {
+            let local=fungal_local_inputs(u,site,i,false);
+            super::lifetime::fungal_landing(u,site,local);
+        }
+    }
     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
     lifecycle::born(u,site);
 }
@@ -319,5 +401,85 @@ mod tests {
             establish(&mut u,i,route);
             assert_eq!(u.cells,after);
         }
+    }
+}
+
+#[cfg(test)]
+mod fungal_landing_test {
+    use super::*;
+    use super::super::lifetime::Trial;
+
+    fn setup(mode:u8)->(Universe,usize) {
+        let mut u=Universe::new(13,11);
+        u.habitat.fungal_arrival_trial=Some(mode);
+        for v in &mut u.temperatures {*v=20;}
+        let base=put(&mut u,6,6,Soil,4,3);
+        for x in [3,9,10] {put(&mut u,x,6,Wood,0,0);}
+        (u,base)
+    }
+
+    fn put(u:&mut Universe,x:i32,y:i32,species:Species,ra:u8,rb:u8)->usize {
+        let i=u.get_index(x,y);
+        u.cells[i]=Cell{species,ra,rb,clock:0};
+        i
+    }
+
+    #[test]
+    fn food_cluster_without_access_does_not_spawn() {
+        for mode in [1,2] {
+            let (mut u,base)=setup(mode);
+            Trial::start(&mut u,true);
+            let before=u.cells.clone();
+            let ledger=u.ecology_stats()[25..=26].to_vec();
+            assert_eq!(fungal_local_inputs(&u,base-1,base,true),[false,true]);
+            establish(&mut u,base,1);
+            assert_eq!(u.ecology_stats()[25..=26],ledger);
+            if mode==1 {
+                assert_eq!(u.cells[base-1].species,Fungus);
+            } else {
+                assert_eq!(u.cells,before);
+                assert_eq!(u.habitat.fungal_arrival_counts,[1,0,0,1]);
+            }
+        }
+    }
+
+    #[test]
+    fn relocation_requires_accessible_food_and_water_after_payment() {
+        for supply in [1,3] {
+            let (mut u,base)=setup(2);
+            let alt=put(&mut u,7,6,Soil,4,supply);
+            put(&mut u,8,5,Wood,0,0);
+            Trial::start(&mut u,false);
+            let before=u.cells.clone();
+            let ledger=u.ecology_stats()[25..=26].to_vec();
+            let rng=u.simulation_random_state();
+            assert_eq!(fungal_local_inputs(&u,alt-1,alt,true),[true,supply>1]);
+            establish(&mut u,base,1);
+            assert_eq!(u.cells[base-1].species,Empty);
+            assert_eq!(u.ecology_stats()[25..=26],ledger);
+            assert_eq!(u.simulation_random_state(),rng);
+            if supply>1 {
+                assert_eq!(u.cells[alt-1].species,Fungus);
+                assert_eq!((u.cells[alt].ra,u.cells[alt].rb),(3,2));
+                assert_eq!(u.habitat.fungal_arrival_counts,[1,0,1,0]);
+            } else {
+                assert_eq!(u.cells,before);
+                assert_eq!(u.habitat.fungal_arrival_counts,[1,0,0,1]);
+            }
+        }
+    }
+
+    #[test]
+    fn nearby_founder_is_never_replaced() {
+        let (mut u,base)=setup(2);
+        put(&mut u,7,6,Soil,4,3);
+        let occupied=put(&mut u,7,5,Fungus,60,pack(2,1));
+        put(&mut u,8,5,Wood,0,0);
+        Trial::start(&mut u,false);
+        let before=u.cells.clone();
+        establish(&mut u,base,1);
+        assert_eq!(u.cells,before);
+        assert_eq!(u.cells[occupied].species,Fungus);
+        assert_eq!(u.habitat.fungal_arrival_counts,[1,0,0,1]);
     }
 }
