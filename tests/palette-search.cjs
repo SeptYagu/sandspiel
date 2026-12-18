@@ -27,6 +27,7 @@ module.exports=async function checkPaletteSearch(browser,base){
    await pg.evaluate(()=>{if(!UI.state.paused)UI.pause();});
    const original=await state(), all=await visible(),box0=await boxes();
    A.ok(all.length>=25);A.ok(!box0.overflow);
+   const frame=pg.locator(".palette-frame"), initialFrame=await frame.boundingBox();
    A.equal(await toggle.getAttribute('aria-expanded'),'false');
    await toggle.press('Enter');A.equal(await input.evaluate(e=>document.activeElement===e),true);
    A.equal(await toggle.getAttribute('aria-expanded'),'true');
@@ -34,6 +35,8 @@ module.exports=async function checkPaletteSearch(browser,base){
    A.deepEqual(await visible(),['TreeSeed']);
    A.deepEqual(await state(),original);
    const current=await boxes(); A.deepEqual(current.canvas,box0.canvas);A.ok(!current.overflow);
+   A.equal((await frame.boundingBox()).height,initialFrame.height);
+   A.equal(await pg.locator(".palette-reserve button").count(),0);
    const overlap=(a,b)=>Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])>1&&Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])>1;
    A.equal(overlap(current.canvas,current.panel),false);
    await input.dispatchEvent('keydown',{key:'Enter',code:'Enter',keyCode:229,isComposing:true});A.equal(await input.count(),1);A.deepEqual(await state(),original);
@@ -44,6 +47,7 @@ module.exports=async function checkPaletteSearch(browser,base){
    A.equal(await pg.locator('[data-species="TreeSeed"]').getAttribute('aria-pressed'),'true');
    await toggle.press('Enter');await input.fill('no_match_xyz');A.deepEqual(await visible(),[]);
    A.match(await pg.locator('#palette-search-status').textContent(),lang==='zh'?/没有匹配/:/No matching/);
+   A.deepEqual((await boxes()).canvas,box0.canvas);
    await input.press('Escape');A.equal(await toggle.evaluate(e=>document.activeElement===e),true);
    await toggle.press('Enter');
    await input.fill(lang==='zh'?'ＦＵＮＧＵＳ':'真菌');A.deepEqual(await visible(),['Fungus']);

@@ -672,7 +672,7 @@ class Index extends React.Component {
     const searchKey=event=>{
       if(event.nativeEvent?.isComposing||event.keyCode===229||event.altKey||event.ctrlKey||event.metaKey)return;
       if(event.key==="Escape"){event.preventDefault();event.stopPropagation();this.setPaletteSearch(false);}
-      if(event.key==="Enter"&&!event.repeat&&tokens.length&&results.length===1){
+      if(event.currentTarget.querySelector("input")===event.target&&event.key==="Enter"&&!event.repeat&&tokens.length&&results.length===1){
         event.preventDefault();
         const id=({ Wind:-1,Heat:-2,Cool:-3 })[results[0]] ?? Species[results[0]];
         this.chooseElement(id);this.setPaletteSearch(false);
@@ -786,26 +786,39 @@ class Index extends React.Component {
           title={t("Redo the next edit checkpoint","恢复下一编辑检查点")} style={{fontSize:27}}>↝</button>
         </div>
         {inlineData ? ecologyPanel : <>
-        {paletteSearchOpen && <div className="palette-search">
-          <input id="palette-search" ref={node=>{this.paletteInput=node;}} type="search" autoComplete="off" spellCheck="false"
-            placeholder={t("Find an element","查找元素")} aria-label={t("Find an element","查找元素")}
-            aria-describedby="palette-search-status" value={paletteQuery} maxLength={48}
-            onChange={event=>this.setState({paletteQuery:event.target.value})} onKeyDown={searchKey}/>
-          <span id="palette-search-status" role="status">
-            {results.length ? t(results.length+" found",results.length+" 项") : t("No matching elements","没有匹配的元素")}
-          </span>
-        </div>}
-        <div className="element-palette">
-          {shownGroups.map(([en,cn,names])=>names.map((name,i)=>
-            ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
-          {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
+        <div className="palette-frame">
+          {paletteSearchOpen ? <>
+            <div className="element-palette palette-reserve" aria-hidden="true">
+              {groups.flatMap(([, , names])=>names).map(name=><span key={name}/>)}
+              {!this.state.ecologyDocked&&<span/>}
+            </div>
+            <div className="palette-find-overlay" onKeyDown={searchKey}>
+              <div className="palette-search">
+                <input id="palette-search" ref={node=>{this.paletteInput=node;}} type="search" autoComplete="off" spellCheck="false"
+                  placeholder={t("Find an element","查找元素")} aria-label={t("Find an element","查找元素")}
+                  aria-describedby="palette-search-status" value={paletteQuery} maxLength={48}
+                  onChange={event=>this.setState({paletteQuery:event.target.value})}/>
+                <span id="palette-search-status" role="status">
+                  {results.length ? t(results.length+" found",results.length+" 项") : t("No matching elements","没有匹配的元素")}
+                </span>
+              </div>
+              <div className="element-palette">
+                {shownGroups.map(([en,cn,names])=>names.map((name,i)=>
+                  ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
+              </div>
+            </div>
+          </> : <div className="element-palette">
+            {groups.map(([en,cn,names])=>names.map((name,i)=>
+              ElementButton(name,panMode?null:selectedElement,this.chooseElement,language,t(en,cn),i===0)))}
+            {!this.state.ecologyDocked && <button type="button" className={"element-button ecology-button"+(this.state.dataLayer?" selected":"")} data-species="Data" aria-label={t("Ecology data","生态数据")} aria-expanded={this.state.ecologyMenuOpen} aria-pressed={!!this.state.dataLayer} onClick={()=>this.setState({ecologyMenuOpen:true})}>{t("Data","数据")}</button>}
+          </div>}
         </div>
         <section className="element-description" aria-live="polite" aria-atomic="true">
           <button type="button" className="palette-search-toggle" ref={node=>{this.paletteToggle=node;}}
             aria-label={paletteSearchOpen?t("Close element search","关闭元素搜索"):t("Find an element","查找元素")} aria-expanded={paletteSearchOpen}
             aria-controls={paletteSearchOpen ? "palette-search" : undefined}
             onClick={()=>this.setPaletteSearch(!paletteSearchOpen)}>
-            {t(paletteSearchOpen?"Close search":"Find",paletteSearchOpen?"关闭搜索":"查找")}
+            {t("Find","查找")}
           </button>
           {panMode ? <>
             <strong>{t("Pan","空手移动")}</strong>
