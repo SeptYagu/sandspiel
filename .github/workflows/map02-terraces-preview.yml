@@ -1,0 +1,21 @@
+name: MAP02 terrace static proof (preview only)
+on:
+  push:
+    branches: [dot/map02-terraced-proof-2304]
+permissions:
+  contents: read
+jobs:
+  development-cells-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm no production difference from MAP-01 candidate
+        run: |
+          test "$(git rev-parse HEAD^)" = ee75ab6cb5c05fe893013aadf3030abd36b572c2
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/**' ':!.github/workflows/map02-terraces-preview.yml' ':!docs/upgrade/MAP-02-TERRACES-PROOF.md'
+      - name: Inspect both sizes, 16 development seeds per size; no holdout or game build
+        run: node tests/map02-terraces/proof.mjs
