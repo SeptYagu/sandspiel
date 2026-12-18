@@ -26,7 +26,7 @@ fn parts_grass(_u:&Universe)->bool {
     { true }
 }
 pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
-fn food(s:Species,t:Species)->bool {
+pub(super) fn food(s:Species,t:Species)->bool {
     // Mites graze plants, seeds and fungal tissue: the colony's natural
     // consumer, so a bloom can be suppressed by animals rather than only by
     // erasing it.

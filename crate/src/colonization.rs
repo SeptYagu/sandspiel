@@ -18,15 +18,27 @@ fn draw(position:u64,tick:u32,i:usize)->u32 {
 struct Patch {
     litter:u8, grass:u8, leaves:u8, stems:u8,
     seeds:u8, trees:u8, fungi:u8, mites:u8, predators:u8,
+    wet_seed_bed:u8, wet_tree_bed:u8, fungus_food:u8, mite_food:u8,
 }
 
-fn patch(u:&Universe,x:i32,y:i32)->Patch {
+fn patch(u:&Universe,x:i32,y:i32,food_clusters:bool)->Patch {
     let mut p=Patch::default();
     for dx in -4i32..=4 {
         if x+dx<0 || x+dx>=u.width {continue;}
         let span=4-dx.abs();
         for b in (y-span).max(0)..=(y+span).min(u.height-1) {
-            let c=u.cells[u.get_index(x+dx,b)];
+            let j=u.get_index(x+dx,b);
+            let c=u.cells[j];
+            if food_clusters {
+                let warm=u.temperatures[j]>0;
+                let soil=warm&&c.species==Soil&&c.ra>0&&c.rb>0;
+                let litter=warm&&c.species==Organic&&water(c.ra)>0&&nutrient(c.ra)>0;
+                p.wet_seed_bed+=u8::from(soil||litter);
+                p.wet_tree_bed+=u8::from(soil);
+                p.fungus_food+=u8::from(c.species==Wood||botany::fungus_can_colonize_litter(u,j)||
+                    botany::fungus_can_digest_litter(u,j));
+                p.mite_food+=u8::from(super::fauna::food(Mite,c.species));
+            }
             match c.species {
                 Organic if nutrient(c.ra)>0=>p.litter+=1,
                 Plant if c.ra>=40=>p.grass+=1,
@@ -71,16 +83,27 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
     if y==0 || u.cells[i-1].species!=Empty || !(5..=37).contains(&u.temperatures[i-1]) {return;}
     let base=u.cells[i].species;
     if !matches!(base,Organic|Soil|Plant|TreeLeaf|TreeStem) || u.temperatures[i]<=0 {return;}
-    let p=patch(u,(i/h) as i32,y as i32);
+    #[cfg(test)]
+    let food_clusters=u.habitat.food_cluster_arrivals;
+    #[cfg(not(test))]
+    let food_clusters=false;
+    let p=patch(u,(i/h) as i32,y as i32,food_clusters);
     let ground=matches!(base,Organic|Soil);
-    let s=match roll%4 {
+    let s=if food_clusters {match roll%4 {
+        0 if ground && p.wet_seed_bed>=4 && p.seeds==0 && p.grass<4=>Seed,
+        1 if ground && p.fungus_food>=3 && p.fungi<2=>Fungus,
+        2 if base==Soil && p.wet_tree_bed>=4 && p.trees==0 && p.stems==0=>TreeSeed,
+        3 if p.mites>=3 && p.predators==0=>Predator,
+        3 if p.mite_food>=4 && p.mites<2=>Mite,
+        _=>return,
+    }} else {match roll%4 {
         0 if ground && p.litter>=3 && p.seeds==0 && p.grass<4=>Seed,
         1 if ground && p.litter>=3 && p.fungi<2=>Fungus,
         2 if base==Soil && p.grass>=4 && p.trees==0 && p.stems==0=>TreeSeed,
         3 if p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
         3 if p.grass>=4 && p.mites<2=>Mite,
         _=>return,
-    };
+    }};
     let site=i-1;
     let x=(i/h) as i32;
     for dx in -1..=1 {
@@ -249,5 +272,46 @@ mod tests {
         }
         for count in counts {assert!(count>0 && count<64,"arrival counts {:?}",counts);}
         println!("COLONIZATION seed fungus treeSeed mite predator {:?}",counts);
+    }
+
+    #[test]
+    fn food_clusters_cover_every_existing_food_and_producer_bed() {
+        for (food,want,route,n) in [
+            (Organic,Fungus,1,3),(Wood,Fungus,1,3),
+            (Plant,Mite,3,4),(Seed,Mite,3,4),(TreeSeed,Mite,3,4),
+            (TreeLeaf,Mite,3,4),(Fungus,Mite,3,4),(Mite,Predator,3,3),
+            (Soil,Seed,0,3),(Soil,TreeSeed,2,3),(Organic,Seed,0,3)
+        ] {
+            let mut u=Universe::new(12,11);
+            let x=6;let y=6;
+            let i=u.get_index(x,y);
+            u.habitat.food_cluster_arrivals=true;
+            u.cells[i]=Cell{species:Soil,ra:5,rb:4,clock:0};
+            u.temperatures[i]=20;u.temperatures[i-1]=20;
+            let locations=[x-2,x-1,x+1,x+2].map(|a|u.get_index(a,y));
+            for (k,&j) in locations.iter().take(n).enumerate() {
+                let (ra,rb)=match food {Organic=>(pack(2,4),0),Soil=>(5,4),_=>(80,pack(2,1))};
+                if k+1<n {u.cells[j]=Cell{species:food,ra,rb,clock:0};u.temperatures[j]=20;}
+            }
+            establish(&mut u,i,route);
+            assert_eq!(u.cells[i-1].species,Empty,"too little {:?} for {:?}",food,want);
+            let last=locations[n-1];
+            let (ra,rb)=match food {Organic=>(pack(2,4),0),Soil=>(5,4),_=>(80,pack(2,1))};
+            u.cells[last]=Cell{species:food,ra,rb,clock:0};u.temperatures[last]=20;
+            let old=u.cells[i];
+            u.cells[i].rb=0;
+            establish(&mut u,i,route);
+            assert_eq!(u.cells[i-1].species,Empty,"dry site {:?}",want);
+            u.cells[i]=old;
+            let ledger=u.ecology_stats()[25..=26].to_vec();
+            let arr_state=u.simulation_random_state();
+            establish(&mut u,i,route);
+            assert_eq!(u.cells[i-1].species,want,"food {:?}",food);
+            assert_eq!(u.ecology_stats()[25..=26],ledger);
+            assert_eq!(u.simulation_random_state(),arr_state);
+            let after=u.cells.clone();
+            establish(&mut u,i,route);
+            assert_eq!(u.cells,after);
+        }
     }
 }

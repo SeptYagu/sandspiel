@@ -186,12 +186,12 @@ fn fungus_water_source(u:&Universe,j:usize)->bool {
     }
 }
 
-fn fungus_can_colonize_litter(u:&Universe,j:usize)->bool {
+pub(super) fn fungus_can_colonize_litter(u:&Universe,j:usize)->bool {
     let c=u.cells[j];
     c.species==Species::Organic && u.temperatures[j]>0 && nutrient(c.ra)>0
 }
 
-fn fungus_can_digest_litter(u:&Universe,j:usize)->bool {
+pub(super) fn fungus_can_digest_litter(u:&Universe,j:usize)->bool {
     let c=u.cells[j];
     c.species==Species::Organic && u.temperatures[j]>0 && c.rb<super::soil::DECAY_DONE
 }

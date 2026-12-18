@@ -519,6 +519,7 @@ pub(super) struct Habitat {
     pub food_base_mode:u8,
     pub fertile_grass:bool,
     pub fertile_mites:bool,
+    pub food_cluster_arrivals:bool,
     pub transmission:Option<u32>,
     pub growth:bool,
     pub brood:bool,
@@ -973,6 +974,55 @@ fn food_web_fertility_heldout() {
             arms.push(serde_json::json!({"daily":days,"founders":records}));
         }
         println!("FOOD_FERTILITY_HELDOUT {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
+      }
+    }
+}
+
+
+#[test]
+#[ignore]
+fn food_cluster_colonization_screen() {
+    let season:usize=std::env::var("FOOD_SEASON").unwrap().parse().unwrap();
+    let no_expiry=std::env::var("FOOD_OFF").unwrap()=="1";
+    let start=season as u32*10*DAY_TICKS;
+    for seed in [269,317,443,509,607,733] {
+      for mixed in [false,true] {
+        let mut arms=Vec::new();
+        for clusters in [false,true] {
+            let mut s=seasonal_basin_layout(seed,no_expiry,start,mixed);
+            s.u.habitat.food_cluster_arrivals=clusters;
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            let mut days=Vec::new();
+            for day in 1..=12 {
+                s.run(DAY_TICKS);
+                let t=s.u.life_trial.as_ref().unwrap();
+                t.audit(&s.u);
+                assert_eq!(s.u.ecology_stats()[25..=26],ledger);
+                let mut incoming=[0usize;5];
+                let mut remaining=[0usize;5];
+                let mut offspring=[0usize;5];
+                for r in &t.records {
+                    let k=match r.species {Seed=>0,TreeSeed=>1,Fungus=>2,Mite=>3,Predator=>4,_=>continue};
+                    if r.arrival {
+                        incoming[k]+=1;
+                        remaining[k]+=usize::from(r.finish.is_none());
+                    } else if r.parent.is_some(){offspring[k]+=1;}
+                }
+                days.push(serde_json::json!({"day":day,"incoming":incoming,"remaining":remaining,"offspring":offspring,
+                    "stocks":[s.count(Plant),s.count(TreeStem),s.count(Fungus),s.count(Mite),s.count(Predator)]}));
+            }
+            let t=s.u.life_trial.as_ref().unwrap();
+            let mut founders=[Vec::new(),Vec::new(),Vec::new(),Vec::new()];
+            for r in &t.records {
+                if r.arrival||r.parent.is_some(){continue;}
+                let k=match r.species {Predator=>0,Mite=>1,Fungus=>2,Plant=>3,_=>continue};
+                founders[k].push((r.finish.map_or(s.u.simulation_ticks,|v|v.0)-r.birth,r.finish.is_none()));
+            }
+            assert_eq!(founders[0].len(),1);
+            assert_eq!(founders[1].len(),4);
+            arms.push(serde_json::json!({"days":days,"founders":founders}));
+        }
+        println!("FOOD_CLUSTER_ARRIVAL {}",serde_json::json!({"season":season,"noExpiry":no_expiry,"seed":seed,"mixed":mixed,"arms":arms}));
       }
     }
 }
