@@ -39,3 +39,18 @@ Both sizes and both age settings see an establishment benefit; **map 07 does not
 Water and terminal modeled mineral totals were unchanged in summed worlds per mode (195870 and 207912); water was audited per world each day. Native final summed grass cells **2954→1998** and mites **42→144**; not an independent proof of a specific causal chain, but relevant adverse composition change. Fully preserved material/identity provenance is not outcome parity. Both originals and candidates had 188 full passive twin parity checkpoints per world (9024 in all), including weather/RNG, cells, heat, native births, shared slots and lineage ledger. Original outcome/route/gap objects were also compared in full to the archived unmodified audit, and the first world-level legal decision witness agreed across arms before the intervention. Static original terrain/resource/seed checks and both age replays remained intact. Separate microfixtures exercised 4 horizontal coordinates × 16 aperture masks (mirror ties, closed corners, both edges), ID, heat/reserves, underlying tissue, unchanged RNG and native same-tick dispatch mark; single-layer healthy parking, other supports and TreeSeed controls kept ordinary mechanics.
 
 No holdout or production step. Any future narrower direction must be separately preregistered and grounded in the observed coupled losses, preferably in producer establishment without sacrificing established mothers. No LIFE-120 or hardware-speed conclusion.
+
+## Paired maternal chronology from existing normal-age logs (no new run)
+Bank numbers below are zero-based. “None” means no **tracked natural focal F1** from either of the two preregistered mothers germinated by T48000, not that nothing else grew. Root loss is first discontinuity of the original root; it is not interchangeable with biological death. Times are engine ticks. Non-focal births/causal agent not reconstructed here.
+
+|World, bank|Original first root loss / maternal death|Candidate first root loss / maternal death|Candidate focal F1 germinations anywhere in this world|
+|---|---|---|---|
+|300/07/A, 1|47720 / alive|38912 / 39416 exhausted|None|
+|300/07/B, 1|root intact / alive|35840 / alive|44816, same bank (not an actual shedder, right-censored)|
+|450/01/A, 0|25600 / alive|25600 / 40272 exhausted|None|
+|450/01/C, 0|33920 / alive|26768 / 44480 exhausted|9824 and 9920 from **the other bank**, proved rooted at 19424 / 19520|
+|450/07/A, 0|root intact / alive|36160 / 43840 exhausted|None|
+|450/07/B, 1|43840 / 45904 exhausted|45760 / alive|None; this is the one offsetting survival gain|
+|450/07/C, 0|44800 / alive|35840 / 44800 exhausted|None|
+
+Thus four of the five lost maternal survival endpoints occurred with **no focal F1 germination in that world**; the fifth followed the other bank's two verified daughters. Of the two newly broken maternal original-root endpoints, one preceded the world's late germination by 8,976 ticks, and the other had no focal germination. All five extra maternal ends carry the native game label `Exhausted`, not proof of a specific neighbor, shortage or new seed as cause. In 450/01/A original and candidate even lost the root at exactly the same tick although only the candidate mother died before terminal. Every affected mother's initial seed-to-F0 time matched in its two arms. Compare full case artifacts before proposing any intervention; these timings cannot distinguish RNG propagation, grazing, competition and other mechanisms on their own.
