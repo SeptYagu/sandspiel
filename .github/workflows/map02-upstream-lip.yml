@@ -1,4 +1,4 @@
-name: MAP02 one-day unpulsed lake product screen (preview only)
+name: MAP02 frozen living shoreline seed screen (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -27,31 +27,32 @@ jobs:
           key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
       - if: steps.wasm.outputs.cache-hit != 'true'
         run: cargo install wasm-pack --version 0.15.1 --locked
-      - name: Freeze candidate, engine and registered geometry before all simulations
+      - name: Freeze candidate, engine and shared planting sites
         run: |
-          test "$(git rev-parse HEAD^)" = 1215d21e954789e47aa778e575b41e972ef41d75
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/natural-lake.mjs' ':!docs/upgrade/MAP-02-NATURAL-LAKE.md' ':!.github/workflows/map02-upstream-lip.yml'
-          grep -Fx 'pub const DAY_TICKS:u32=9600;' crate/src/climate.rs
+          test "$(git rev-parse HEAD^)" = 86a251faa69bb122e217a42820b9fd6442a5f610
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/seeded-shore.mjs' ':!tests/map02-terraces/seeded-shore-plan.mjs' ':!docs/upgrade/MAP-02-LIVING-SHORE.md' ':!.github/workflows/map02-upstream-lip.yml'
+          sed -n '/^function outlines/,/^function liquidRegions/p' tests/map02-terraces/natural-lake.mjs | head -n -1 | sed '/./,$!d' > "$RUNNER_TEMP/frozen-water.txt"
+          sed -n '/^function outlines/,/^function run/p' tests/map02-terraces/seeded-shore.mjs | head -n -1 | sed '/./,$!d' | cmp "$RUNNER_TEMP/frozen-water.txt" -
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
           mkdir proof
           cp "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" proof/sandtable_bg.wasm
           printf '%s\n' "$GITHUB_SHA" > proof/sha.txt
-          node tests/map02-terraces/subsurface-fixture.mjs proof/manifest.json
+          node tests/map02-terraces/seeded-shore-plan.mjs proof/manifest.json
           (cd proof && sha256sum sandtable_bg.wasm manifest.json > checksums.txt)
           test "$(head -1 proof/checksums.txt | cut -d' ' -f1)" = 427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f
       - uses: actions/upload-artifact@v4
         with:
-          name: map02-lake-frozen-inputs-${{ github.sha }}
+          name: map02-living-shore-inputs-${{ github.sha }}
           path: proof/
           retention-days: 14
-  lake:
-    name: Lake ${{ matrix.n }} / ${{ matrix.start }}
+  plants:
+    name: Shore ${{ matrix.n }} / ${{ matrix.seed }}
     needs: prepare
     strategy:
       fail-fast: false
       matrix:
         n: [300,450]
-        start: [1,3,5,7,9,11,13,15]
+        seed: [2,5,8,11,14]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,22 +63,22 @@ jobs:
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
         with:
-          name: map02-lake-frozen-inputs-${{ github.sha }}
+          name: map02-living-shore-inputs-${{ github.sha }}
           path: proof/
-      - name: Measure T9600 unpulsed lower pool and physical shores
+      - name: Observe live grass founders and zero-seed controls
         env:
           SIZE: ${{ matrix.n }}
-          START: ${{ matrix.start }}
+          SEED_ID: ${{ matrix.seed }}
         run: |
           test "$(cat proof/sha.txt)" = "$GITHUB_SHA"
           (cd proof && sha256sum -c checksums.txt)
           mkdir evidence
           cp proof/sha.txt evidence/
-          node tests/map02-terraces/natural-lake.mjs proof/sandtable_bg.wasm evidence/lake.json proof/manifest.json "$SIZE" "$START" | tee evidence/summary.jsonl
-          test "$(grep -Ec '^MAP02_LAKE_(PAIR|EXCLUSION) ' evidence/summary.jsonl)" -eq 4
+          node tests/map02-terraces/seeded-shore.mjs proof/sandtable_bg.wasm evidence/shore.json proof/manifest.json "$SIZE" "$SEED_ID" | tee evidence/summary.jsonl
+          test "$(grep -c '^MAP02_SEEDED_SHORE ' evidence/summary.jsonl)" -eq 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-lake-${{ matrix.n }}-${{ matrix.start }}-${{ github.sha }}
+          name: map02-living-shore-${{ matrix.n }}-${{ matrix.seed }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
