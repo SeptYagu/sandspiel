@@ -1,0 +1,55 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1017,3 +1017,52 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass10_batch_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++    fn fixture()->Scenario {
++        let mut s=Scenario::new(5,5);
++        s.set_with(2,2,Species::Plant,80,pack(2,3));
++        s.set_with(2,3,Species::Soil,4,4);
++        // First seed already committed by ordinary branch logic.
++        s.set_with(2,1,Species::Seed,30,pack(1,0));
++        Trial::start(&mut s.u,false);
++        s
++    }
++    #[test]
++    fn grass10_batch_creates_only_paid_real_distinct_grains_and_keeps_mother() {
++        let mut s=fixture();
++        let i=s.idx(2,2);let budget=s.u.ecology_stats()[25..=26].to_vec();
++        let (mut e,mut n)=(80,3);
++        let ns=near(2,2,5,5);
++        grass_finish_branch_brood(&mut s.u,i,&ns,&mut e,&mut n,20,0);
++        assert_eq!((e,n),(56,1));
++        s.u.cells[i].ra=e;s.u.cells[i].rb=pack(2,n);
++        assert_eq!(s.count(Species::Seed),3);
++        assert_eq!(s.u.cells[i].species,Species::Plant);
++        assert_eq!(s.u.ecology_stats()[25..=26],budget);
++        let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
++        let parent=tr.positions[i].unwrap();
++        let l=tr.positions[s.idx(1,2)].unwrap();let r=tr.positions[s.idx(3,2)].unwrap();
++        assert_ne!(l,r);assert_eq!(tr.records[l].parent,Some(parent));assert_eq!(tr.records[r].parent,Some(parent));
++        assert_eq!(s.u.cells[s.idx(1,2)].rb,0);
++    }
++    #[test]
++    fn grass10_batch_gate_has_reachable_exact_floor_and_refuses_spend_when_blocked(){
++        let mut s=fixture();
++        let i=s.idx(2,2);let ns=near(2,2,5,5);
++        let left=s.idx(1,2);s.set(1,2,Species::Wall);
++        let (mut e,mut n)=(52,2);
++        grass_finish_branch_brood(&mut s.u,i,&ns,&mut e,&mut n,20,0);
++        assert_eq!((e,n),(40,1));assert_eq!(s.count(Species::Seed),2);
++        assert_eq!(s.u.cells[left].species,Species::Wall);
++        let before=s.u.cells.clone();
++        for (mut e,mut n) in [(51,1),(80,0),(80,1)] {
++            let budgets=(e,n);
++            grass_finish_branch_brood(&mut s.u,i,&ns,&mut e,&mut n,20,0);
++            assert_eq!((e,n),budgets);assert_eq!(s.u.cells,before);
++        }
++    }
++}
