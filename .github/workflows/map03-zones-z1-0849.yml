@@ -1,0 +1,40 @@
+name: Z1 finite landscape developer panel
+on:
+  push:
+    branches: [dot/map03-zones-z1-0849]
+    paths:
+      - 'experiments/map03-zones-z1/**'
+      - '.github/workflows/map03-zones-z1-0849.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: No changes to live tree or fixtures
+        run: |
+          git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 HEAD -- js crate tests static dist
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          git rev-parse HEAD
+      - name: v1 frozen replay
+        run: node tests/worldgen.mjs
+      - name: Independent fresh processes, exact all-row determinism
+        run: |
+          node experiments/map03-zones-z1/probe.mjs z1.json
+          node experiments/map03-zones-z1/probe.mjs second.json > repeat.log
+          cmp z1.json second.json
+          echo "Z1REPLAY $(sha256sum z1.json)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measured-z1-worlds
+          path: z1.json
+      - name: Frozen scientific gate
+        run: node -e "if (!require('./z1.json').passed) process.exit(1)"
