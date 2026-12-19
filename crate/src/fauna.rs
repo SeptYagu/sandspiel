@@ -380,6 +380,36 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 if safe(u,a,b)&&(dy>=0||support(u,a,b))&&distance(a,b)>score {best=index(u,a,b);score=distance(a,b);}
             }
             if let Some(j)=best {move_to(u,i,j);return;}
+            // A trapped mite can cross one live tuft in a single retreat. Neither the
+            // tuft nor its lineage is displaced, and the destination is genuinely empty.
+            #[cfg(test)]
+            let cover_on=fc1519::enabled();
+            #[cfg(not(test))]
+            let cover_on=true;
+            if cover_on && species(u,tx,ty)==Species::Predator {
+                let d0=distance(x,y);
+                let mut via=None;let mut gain=d0;
+                for (dx,dy) in adjacent() {
+                    let (a,b)=(x+dx,y+dy); let (c,d)=(a+dx,b+dy);
+                    if let (Some(k),Some(j))=(index(u,a,b),index(u,c,d)) {
+                        let farther=distance(c,d);
+                        if u.cells[k].species==Species::Plant && comfortable(u,a,b,k)
+                            && distance(a,b)>=d0 && u.cells[j].species==Species::Empty
+                            && comfortable(u,c,d,j) && (dy>=0 || support(u,c,d))
+                            && farther>gain {
+                            via=Some((k,j));gain=farther;
+                        }
+                    }
+                }
+                if let Some((_k,j))=via {
+                    #[cfg(test)]
+                    let snapshot=fc1519::before(u,i,_k,j,d0,gain);
+                    move_to(u,i,j);
+                    #[cfg(test)]
+                    fc1519::after(u,i,_k,j,d0,gain,snapshot);
+                    return;
+                }
+            }
         }
     }
     // A kill consumes a whole mite. Leave it alive until the predator
@@ -969,3 +999,6 @@ mod tests {
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
 }
+
+#[cfg(test)]
+pub(crate) mod fc1519;
