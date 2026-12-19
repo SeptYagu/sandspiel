@@ -638,9 +638,9 @@ export const worlds = {
     });
   },
   async importBackup(file) {
-    return exclusive(async () => {
+    const rejected=await exclusive(async () => {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
-        throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
+        return tr("Choose a non-empty backup no larger than 3 MiB.", "请选择非空且不超过 3 MiB 的世界备份。");
       }
       let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations;
       try {
@@ -661,8 +661,8 @@ export const worlds = {
         grassGerminations=validateGrassGerminations(incoming.grassGerminations,incoming.ticks);
         animalDeaths=validateDeathObservation(incoming.animalDeaths,incoming.ticks);
       } catch (error) {
-        throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
-                       "这个文件不是可读取的沙盒备份，当前世界没有被替换。"));
+        return tr("This is not a readable Sandspiel backup. The current world was not replaced.",
+                  "这个文件不是可读取的沙盒备份，当前世界没有被替换。");
       }
       await save(true);
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
@@ -671,6 +671,9 @@ export const worlds = {
       const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed,grassGerminations);
       navigate(created);
     });
+    // Reject the incoming file in the dialog, not in the active world’s save status.
+    // Genuine persistence failures still propagate through exclusive() and fail().
+    if(rejected)throw Error(rejected);
   },
   async rename(worldId, name) {
     return exclusive(async () => {
