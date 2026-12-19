@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { terracedFixture } from "./terraced-fixture.mjs";
 import { inspectTerraces } from "./inspect-terraces.mjs";
 import { compactSaddle, variants } from "./compact-saddle.mjs";
@@ -22,7 +23,7 @@ function vector(u,name) {
   try{return Array.from(new Uint32Array(w.memory.buffer,ptr,len));}
   finally{w.__wbindgen_free(ptr,len*4,4);}
 }
-function assay(n, pristine, g, evolutionSeed, pulse) {
+export function assay(n, pristine, g, evolutionSeed, pulse, diagnostic=null) {
   const u=w.universe_new(n,n);
   try{
     w.universe_reset(u);
@@ -49,7 +50,7 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
       for(let x=g.up.lo;x<=g.up.hi;x++)for(let y=g.spillY-2;y<g.up.line;y++){
         const p=index(x,y);
         assert.equal(dest[p],AIR);
-        dest.set([LIQUID,110,0,0],p);
+        dest.set([LIQUID,110+(diagnostic?.pulseParity??0),0,0],p);
         added++;
       }
     }
@@ -57,6 +58,7 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
     assert.equal(afterPulse[0]-initial[0],added);
     assert.equal(total(afterPulse)-startTotal,added);
     const first={crestSpillRow:null,downstreamNeighbor:null,downhillRunoff:null,sideEdge:null};
+    const crossingBand=diagnostic?.bands?{crest:null,landing:null}:null;
     const checkpoints=[];
     let peakReceivingLiquid=-1;
     let atPeakTick=0;
@@ -64,6 +66,8 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
     for(let tick=0;tick<=HORIZON;tick++){
       const b=cells();
       const at=(x,y)=>b[index(x,y)];
+      if(crossingBand) for(const name of ["crest","landing"])
+        if(crossingBand[name]===null && diagnostic.bands[name].some(i=>b[i]===LIQUID))crossingBand[name]=tick;
       if(at(g.crestX,g.spillY)===LIQUID)first.crestSpillRow??=tick;
       if([g.spillY,g.spillY+1].some(y=>at(x1,y)===LIQUID))first.downstreamNeighbor??=tick;
       const mouth=g.direction===1?g.down.lo:g.down.hi;
@@ -100,10 +104,11 @@ function assay(n, pristine, g, evolutionSeed, pulse) {
     assert.equal(bowlHistory[0],g.down.volume);
     assert.ok(Object.values(first).every(t=>t!==0),"experiment crossed at initialization");
     return {initial,afterPulse,added,startTotal,first,checkpoints,peakReceivingLiquid,atPeakTick,
-      digestAtHorizon:fingerprint(cells()),history,bowlHistory};
+      digestAtHorizon:fingerprint(cells()),history,bowlHistory,...(crossingBand?{crossingBand}:{})};
   }finally{w.__wbg_universe_free(u,0);}
 }
 
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const records=[];
 for(const n of [300,450]) for(const id of SEED_IDS) for(const variant of variants){
   const seed="rw2-baseline-"+String(id).padStart(2,"0");
@@ -138,3 +143,5 @@ for(const n of [300,450]) for(const id of SEED_IDS) for(const variant of variant
 console.log("MAP02_PULSE_SUMMARY "+JSON.stringify({pairs:records.length,
   budgetClean:records.filter(x=>x.budgetOk).length,
   observedDelivery:records.filter(x=>x.observedDelivery).length}));
+
+}
