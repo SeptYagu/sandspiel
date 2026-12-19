@@ -1,0 +1,59 @@
+name: Rehearse immutable public-entry checks on archived bytes (no build or publication)
+on:
+  push:
+    branches: [dot/release-smoke-rehearsal-1534]
+    paths: ['.github/workflows/archived-smoke-1534.yml', 'tests/release-probe/**']
+permissions: {contents: read}
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      V264: f37829912585c0b737ce0f62fd0c9e63bdd4b584
+      DIST: ed38f6b8999ea39a64497506be145d1908e4fc86
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fetch only immutable inputs and extract already built archived distribution
+        run: |
+          set -eu
+          git fetch --no-tags --depth=1 origin "$DIST" bbc2915cba0352db5eca21be1ba0c001f3d6d919 6abd4ed221eb7c72641593398d9bdf582d602ddd 88400944297bd7aca37f7fd5285c8c4c61b56878 f50365e02243ff7ea0b85bec4a21dd6f93f1a5af 500ac3c7e5a63c1d389d4661a0e22b330a5c6343
+          mkdir -p served evidence
+          git archive "$DIST" | tar -C served -xf -
+      - name: Rehearse complete canonical tree, cache variants, fail-closed byte proof and pinned UI adapters
+        run: |
+          set -euo pipefail
+          python3 -m http.server --bind 127.0.0.1 --directory served 8138 >/tmp/archive-server 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8138/ -o /dev/null
+          verify(){ python3 tests/release-probe/verify.py --repo . --source "$V264" --dist "$DIST" --base http://127.0.0.1:8138 --out evidence; }
+          verify | tee evidence/archive.json
+          python3 -c 'import json; assert json.load(open("evidence/archive.json"))["file_count"]==55'
+          echo garbage >>served/LICENSE.txt
+          if verify >evidence/unexpected.txt 2>evidence/mismatch.txt; then exit 1; fi
+          grep -F 'wrong bytes' evidence/mismatch.txt
+          git show "$DIST:LICENSE.txt" >served/LICENSE.txt
+          i=0; for sha in bbc2915cba0352db5eca21be1ba0c001f3d6d919 eddc2670d5ad7c0c881530bc1374ed9b15067360 045c330529564074a740c497200d2e0da6187445 a28c74f5621bf91ab2a431c9adac3f710dcaad72 2312b582c28ca5ee7554c00e101c5dfe5e79d56d; do
+            i=$((i+1))
+            python3 tests/release-probe/ui.py --repo . --base http://127.0.0.1:8138 --manifest evidence/manifest.json --source "$sha" --stage "$i" --prepare-only
+          done
+      - name: Install browser only into ephemeral runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/probe" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/probe/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise actual archived baseline through same-origin byte-checked browser route
+        run: |
+          set -euo pipefail
+          python3 -m http.server --bind 127.0.0.1 --directory served 8138 >/tmp/archive-ui 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8138/ -o /dev/null
+          export NODE_PATH="$RUNNER_TEMP/probe/node_modules"
+          for i in 2 3 4 5; do
+            python3 tests/release-probe/ui.py --repo . --base http://127.0.0.1:8138 --manifest evidence/manifest.json --source "$V264" --stage "$i" --baseline-rehearsal | tee "evidence/baseline-$i.jsonl"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archived-public-probe-receipt
+          path: evidence/
