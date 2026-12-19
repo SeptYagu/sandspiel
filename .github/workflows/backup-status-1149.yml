@@ -1,0 +1,55 @@
+name: Preview backup import error isolation
+on:
+  push:
+    branches: [dot/state-backup-status-1149]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ed38f6b8999ea39a64497506be145d1908e4fc86
+          path: v264-reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasmcache
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasmcache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build isolated commit
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          pnpm run build
+          grep -q "$GITHUB_SHA" dist/index.html
+          grep -Fx f37829912585c0b737ce0f62fd0c9e63bdd4b584 v264-reference/build-commit.txt
+      - name: Compare actual v264 to current build with isolated browser saves
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/backup-browser" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/backup-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8130 --bind 127.0.0.1 --directory v264-reference > /tmp/reference-http.log 2>&1 &
+          python3 -m http.server 8131 --bind 127.0.0.1 --directory dist > /tmp/candidate-http.log 2>&1 &
+          trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+          for port in 8130 8131; do curl --retry 5 --retry-connrefused -fsS "http://127.0.0.1:$port/" -o /dev/null; done
+          NODE_PATH="$RUNNER_TEMP/backup-browser/node_modules" node tests/backup-import-status.cjs | tee backup-report.jsonl
+          echo "$GITHUB_SHA" > preview-sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-status-evidence
+          path: |
+            backup-report.jsonl
+            preview-sha.txt
