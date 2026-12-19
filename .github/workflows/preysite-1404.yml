@@ -1,0 +1,95 @@
+name: "P1 native paid-slot prey site gate, frozen development cohort"
+on:
+  push:
+    branches: ['dot/o1-prey-site-1404']
+    paths: ['.github/workflows/preysite-1404.yml','tests/preysite1404/**']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and verify bounded, single paid slot mechanics
+        run: |
+          set -euo pipefail
+          git diff --exit-code 61c5207646c5993bc5ee894651b2ad3288544e61 -- crate/ js/worldgen.mjs tests/ordinary0804/ tests/routes0819/ tests/o1surface/ tests/consumer1349/
+          node tests/ordinary0804/prepare.mjs
+          python tests/ordinary0804/stage.py
+          python tests/routes0819/stage.py
+          python tests/o1surface/stage.py
+          python tests/consumer1349/stage.py ledger
+          python tests/preysite1404/stage.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > artifacts.jsonl
+          runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' artifacts.jsonl | tail -1)
+          test -x "$runner"; cp "$runner" p1-runner
+          ./p1-runner --exact colonization::p1_paid_exact_attack_sites --nocapture | tee micro.log
+          grep -F '1 passed; 0 failed' micro.log
+          ./p1-runner 'colonization::tests::' --nocapture | tee legacy.log
+          grep -F '4 passed; 0 failed' legacy.log
+          ./p1-runner --exact species::o1_geometry_micro --nocapture | tee grass.log
+          grep -F '1 passed; 0 failed' grass.log
+          sha256sum p1-runner > binary.sha; tar czf p1-kit.tgz cases p1-runner binary.sha
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p1-kit-${{ github.sha }}', path: p1-kit.tgz, retention-days: 7}
+  cases:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        case:
+          - {env: grassland, season: 2}
+          - {env: mountain, season: 1}
+          - {env: wetland, season: 2}
+          - {env: grassland, season: 0}
+        arm:
+          - {id: v264, o1: 0, rule: 0}
+          - {id: long, o1: 4, rule: 0}
+          - {id: prey, o1: 4, rule: 1}
+          - {id: both, o1: 4, rule: 2}
+    env:
+      CASE_ENV: ${{ matrix.case.env }}
+      CASE_SEASON: ${{ matrix.case.season }}
+      O1: ${{ matrix.arm.o1 }}
+      PREY_RULE: ${{ matrix.arm.rule }}
+      CASE_MODE: normal
+      CASE_BUFFER: 0
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'p1-kit-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        if: matrix.arm.rule == 0
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50492650016
+          name: o1-${{ matrix.arm.o1 == 0 && 'zero' || 'arms' }}-${{ matrix.case.env }}-${{ matrix.case.season }}-normal-2f715f56639da7c1dbc2825188307b8143db572a
+          path: prior
+      - name: Run preregistered native arm & compare exact controls
+        run: |
+          set -euo pipefail
+          tar xzf p1-kit.tgz; sha256sum -c binary.sha; mkdir out
+          DIAG=out/diagnostic.json O1TRACE=out/events.json ROUTES=out/routes.json REPORT=out/arm.json ./p1-runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee out/native.log
+          grep -F '1 passed; 0 failed' out/native.log
+          if [[ "$PREY_RULE" == 0 ]]; then for k in arm routes events; do cmp "out/$k.json" "prior/$k$O1.json"; done; fi
+      - uses: actions/upload-artifact@v4
+        with: {name: '${{ matrix.case.env }}-${{ matrix.case.season }}-${{ matrix.arm.id }}', path: out/, retention-days: 21}
+  collect:
+    needs: cases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: '*-*-*', path: out/}
+      - name: Report nulls and adverse local results too
+        run: |
+          python tests/preysite1404/collect.py out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p1-summary-${{ github.sha }}', path: out/summary.json, retention-days: 30}
