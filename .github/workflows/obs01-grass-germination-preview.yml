@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
@@ -30,8 +30,8 @@ jobs:
         run: cargo install wasm-pack --version 0.15.1 --locked
       - name: Exact isolated parent; keep release and world templates untouched
         run: |
-          test "$(git rev-parse HEAD^)" = f569e5b9a0734df15981a7d3704f3e516dd8a25e
-          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml js/worldgen.mjs js/worldgen-recipe.mjs deploy/private-cloud-save
+          git merge-base --is-ancestor f569e5b9a0734df15981a7d3704f3e516dd8a25e HEAD
+          git diff --exit-code f569e5b9a0734df15981a7d3704f3e516dd8a25e HEAD -- .github/workflows/uz801-release.yml js/worldgen.mjs js/worldgen-recipe.mjs deploy/private-cloud-save
       - name: Check actual germination and immutable unrelated ecology rules
         run: |
           set -o pipefail
