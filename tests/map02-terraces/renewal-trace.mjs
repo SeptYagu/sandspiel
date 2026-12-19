@@ -9,6 +9,7 @@ export function traceGrass(n,site,redirectEnabled=false) {
   const inside=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1;
   const at=(x,y)=>(x-x0)*sw+(y-y0);
   const qk=new Uint8Array((x1-x0+1)*sw),qr=new Uint8Array(qk.length),qb=new Uint16Array(qk.length);
+  const seenPositions=new Map();
   const traces=[],other={freshSightings:0,escapedOrUnknown:0},active=[];
   function local(x,y,r){
     const acc=[];
@@ -45,6 +46,7 @@ export function traceGrass(n,site,redirectEnabled=false) {
           if(!inside(x,y)){t.ended={tick,why:"left observation aperture"};other.escapedOrUnknown++;continue;}
           const below=y<n-1?b[4*(j+1)]:0,moist=below===SOIL?b[4*(j+1)+2]>0:below===ORGANIC?(b[4*(j+1)+1]&15)>0:false;
           if(j===p&&warm(below)&&moist&&t.landed===null)t.landed={tick,p:j,substrate:below,displaced:j!==t.born.p};
+          seenPositions.set(t,{tick,p:j});
           active.push({p:j,t,otherSeedsAround:local(x,y,2).filter(k=>k!==j&&b[4*k]===SEED).length});continue;
         }
         const y=p%n,below=y<n-1?b[4*(p+1)]:0;
@@ -75,12 +77,13 @@ export function traceGrass(n,site,redirectEnabled=false) {
       const t={born:{tick,p,x,y,route:head?"founder seed head":moved?"redirected founder head":"founder-adjacent new seed",
         ...(moved?{headSource:{x:headSources[0],y}}:{})},
         birthStamp:stamp,landed:null,germ:null,established:null,rootLoss:null,ended:null};
-      traces.push(t);active.push({p,t,otherSeedsAround:local(x,y,2).filter(k=>k!==p&&b[4*k]===SEED).length});
+      traces.push(t);seenPositions.set(t,{tick,p});active.push({p,t,otherSeedsAround:local(x,y,2).filter(k=>k!==p&&b[4*k]===SEED).length});
     }
     phaseCount++;
   }
   function result(now){
     return {bounds:[x0,x1,y0,y1],phaseCount,other,records:traces,
+      observationalPositions:traces.map(t=>({born:t.born,last:seenPositions.get(t),active:active.some(v=>v.t===t)})),
       counts:{born:traces.length,landed:traces.filter(x=>x.landed).length,
         displacedLanded:traces.filter(x=>x.landed?.displaced).length,
         germinated:traces.filter(x=>x.germ).length,

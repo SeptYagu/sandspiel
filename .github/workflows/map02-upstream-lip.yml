@@ -1,4 +1,4 @@
-name: MAP02 bounded mature-head drop-lane screen (preview only)
+name: MAP02 frozen 17-head physical lane and storage audit (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
@@ -29,15 +29,16 @@ jobs:
         run: cargo install wasm-pack --version 0.15.1 --locked
       - name: Freeze previously inaccessible inner-bank pocket before simulation
         run: |
-          test "$(git rev-parse HEAD^)" = 8306070c6be75f1dc5a15705139a2d1775c712e1
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/renewal-trace.mjs' ':!tests/map02-terraces/head-lane-screen.mjs' ':!docs/upgrade/MAP-02-HEAD-LANE.md' ':!crate/Cargo.toml' ':!crate/src/botany.rs' ':!.github/workflows/map02-upstream-lip.yml'
+          test "$(git rev-parse HEAD^)" = 662fcac4875780ef0defe4ca62bd6bffcdd5b34d
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/renewal-trace.mjs' ':!tests/map02-terraces/lane-geometry-replay.mjs' ':!tests/map02-terraces/lane-observe.mjs' ':!docs/upgrade/MAP-02-LANE-GEOMETRY.md' ':!.github/workflows/map02-upstream-lip.yml'
           sed -n '/^function outlines/,/^function liquidRegions/p' tests/map02-terraces/natural-lake.mjs | head -n -1 | sed '/./,$!d' > "$RUNNER_TEMP/frozen-water.txt"
-          sed -n '/^function outlines/,/^function run/p' tests/map02-terraces/head-lane-screen.mjs | head -n -1 | sed '/./,$!d' | cmp "$RUNNER_TEMP/frozen-water.txt" -
+          sed -n '/^function outlines/,/^function run/p' tests/map02-terraces/lane-geometry-replay.mjs | head -n -1 | sed '/./,$!d' | cmp "$RUNNER_TEMP/frozen-water.txt" -
 
-          cargo test --manifest-path crate/Cargo.toml --features map02-head-lane-probe map02_head_lane -- --nocapture
-          git worktree add --detach "$RUNNER_TEMP/map02-frozen" HEAD^
+          node tests/map02-terraces/lane-observe.mjs --self-test
+          git worktree add --detach "$RUNNER_TEMP/map02-frozen" 8306070c6be75f1dc5a15705139a2d1775c712e1
+          git worktree add --detach "$RUNNER_TEMP/map02-feature-src" 662fcac4875780ef0defe4ca62bd6bffcdd5b34d
           (cd "$RUNNER_TEMP/map02-frozen" && wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm")
-          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-feature" --features map02-head-lane-probe
+          (cd "$RUNNER_TEMP/map02-feature-src" && wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-feature" --features map02-head-lane-probe)
           mkdir proof
           cp "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" proof/frozen.wasm
           cp "$RUNNER_TEMP/map02-feature/sandtable_bg.wasm" proof/head-lane.wasm
@@ -48,7 +49,7 @@ jobs:
           test "$(head -1 proof/checksums.txt | cut -d' ' -f1)" = 427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f
       - uses: actions/upload-artifact@v4
         with:
-          name: map02-head-lane-inputs-${{ github.sha }}
+          name: map02-lane-geometry-inputs-${{ github.sha }}
           path: proof/
           retention-days: 14
   plants:
@@ -69,7 +70,7 @@ jobs:
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
         with:
-          name: map02-head-lane-inputs-${{ github.sha }}
+          name: map02-lane-geometry-inputs-${{ github.sha }}
           path: proof/
       - name: Run exact frozen and opted-in seed-head lane and contact/lineage comparisons
         env:
@@ -80,13 +81,13 @@ jobs:
           (cd proof && sha256sum -c checksums.txt)
           mkdir evidence
           cp proof/sha.txt evidence/
-          node tests/map02-terraces/head-lane-screen.mjs proof/frozen.wasm evidence/frozen.json proof/manifest.json "$SIZE" "$SEED_ID" frozen | tee evidence/frozen.jsonl
-          node tests/map02-terraces/head-lane-screen.mjs proof/head-lane.wasm evidence/head-lane.json proof/manifest.json "$SIZE" "$SEED_ID" head-lane | tee evidence/head-lane.jsonl
-          test "$(grep -c '^MAP02_HEAD_LANE ' evidence/frozen.jsonl)" -eq 2
-          test "$(grep -c '^MAP02_HEAD_LANE ' evidence/head-lane.jsonl)" -eq 2
+          node tests/map02-terraces/lane-geometry-replay.mjs proof/frozen.wasm evidence/frozen.json proof/manifest.json "$SIZE" "$SEED_ID" frozen | tee evidence/frozen.jsonl
+          node tests/map02-terraces/lane-geometry-replay.mjs proof/head-lane.wasm evidence/head-lane.json proof/manifest.json "$SIZE" "$SEED_ID" head-lane | tee evidence/head-lane.jsonl
+          test "$(grep -c '^MAP02_LANE_GEOMETRY ' evidence/frozen.jsonl)" -eq 2
+          test "$(grep -c '^MAP02_LANE_GEOMETRY ' evidence/head-lane.jsonl)" -eq 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-head-lane-${{ matrix.n }}-${{ matrix.seed }}-${{ github.sha }}
+          name: map02-lane-geometry-${{ matrix.n }}-${{ matrix.seed }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
