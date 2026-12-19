@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const WATER=3,CLOUD=21,SOIL=22,ORGANIC=23,ICE=9,STEAM=20;
 const width=9, inner=7;
 const nearGround=(p,idx)=>p[idx]===SOIL||p[idx]===ORGANIC||p[idx]===ICE;
-export function edgeOriginAudit(n,pristine,g){
+export function edgeOriginAudit(n,pristine,g,{forensic=false}={}){
   const region=[[0,width],[n-width,n]];
   const outerSize=width*n*4;
   let previous=region.map(()=>new Uint8Array(outerSize));
@@ -75,10 +75,31 @@ export function edgeOriginAudit(n,pristine,g){
         if(proof)active.set(i,proof);
         if(x!==edge)continue;
         const pos=(lo+x)*n+y,connected=liquidPath(b,pos);
-        contacts.push({side:side===0?"left":"right",x:lo+x,y,bankY:banks[side],spillY:g.spillY,
+        const contact={side:side===0?"left":"right",x:lo+x,y,bankY:banks[side],spillY:g.spillY,
           kind:connected?"pond-connected":proof?"atmospheric":"unresolved",proof,connected,
           previousHere:[...p.slice(i*4,i*4+4)],now:[...out.slice(i*4,i*4+4)],
-          candidates:{liquid:nearbyLiquid.length,otherPhase:phaseCompetitors.length,mayRelease:soilCouldRelease}});
+          candidates:{liquid:nearbyLiquid.length,otherPhase:phaseCompetitors.length,mayRelease:soilCouldRelease}};
+        if(forensic&&contact.kind==="unresolved"){
+          // Evidence only. Do not feed a diagnostic inference back to tags,
+          // original unresolved labels, edge eligibility, or the simulation.
+          const rows=[];
+          for(let xx=Math.max(0,x-3);xx<=Math.min(width-1,x+3);xx++)for(let yy=Math.max(0,y-3);yy<=Math.min(n-1,y+3);yy++){
+            const q=(xx*n+yy)*4;
+            rows.push({x:lo+xx,y:yy,before:[...p.slice(q,q+4)],after:[...out.slice(q,q+4)]});
+          }
+          const immediate=rows.find(z=>z.x===lo+x&&z.y===y-1), fromAbove=immediate?.before[0]===WATER;
+          const switchedVacancy=fromAbove&&immediate.after[0]===0;
+          const soilOrClimate=tick%8===0,thermal=tick%2===0;
+          const switchablePhases=rows.filter(z=>thermal&&(z.before[0]===9 || z.before[0]===20&&z.before[2]!==128)||
+            soilOrClimate&&(z.before[0]===21 || z.before[0]===20&&z.before[2]===128));
+          const soilCandidates=rows.filter(z=>soilOrClimate&&[22,23].includes(z.before[0])&&
+            ((z.y===y&&Math.abs(z.x-(lo+x))<=1)||(z.x===lo+x&&z.y===y-1)));
+          const matchingCandidate=fromAbove&&nearbyLiquid.length===1&&switchedVacancy;
+          contact.forensic={rows,soilOrClimate,thermal,
+            sourceAbove:fromAbove?immediate:null,switchablePhases,soilCandidates,
+            directFallSupported:matchingCandidate&&switchablePhases.length===0&&soilCandidates.length===0};
+        }
+        contacts.push(contact);
       }
       tags[side]=active;
     }
