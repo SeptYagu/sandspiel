@@ -5,6 +5,7 @@ p=argparse.ArgumentParser()
 for k in ('repo','base','source','manifest'):p.add_argument('--'+k,required=True)
 p.add_argument('--stage',type=int,choices=range(1,6),required=True)
 p.add_argument('--baseline-rehearsal',action='store_true')
+p.add_argument('--prepare-only',action='store_true')
 a=p.parse_args()
 versions=['bbc2915cba0352db5eca21be1ba0c001f3d6d919','eddc2670d5ad7c0c881530bc1374ed9b15067360','045c330529564074a740c497200d2e0da6187445','a28c74f5621bf91ab2a431c9adac3f710dcaad72','2312b582c28ca5ee7554c00e101c5dfe5e79d56d']
 src,path=[
@@ -55,4 +56,6 @@ async function lockedRoutes(ctx){
 with tempfile.TemporaryDirectory() as td:
  f=pathlib.Path(td)/path;f.write_text(guard+'\n'+'\n'.join(lines)+'\n')
  subprocess.run(['node','--check',str(f)],check=True)
+ if a.prepare_only:
+  print('Prepared one syntax-checked exact fixture:',path);raise SystemExit(0)
  subprocess.run(['node',str(f)],env={**os.environ,'SAND_BASE':base,'SAND_MANIFEST':str(pathlib.Path(a.manifest).resolve()),'EXPECTED_SHA':a.source,'BASE':'1' if a.baseline_rehearsal else '0'},check=True)
