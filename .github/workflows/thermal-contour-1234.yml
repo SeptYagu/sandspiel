@@ -1,0 +1,30 @@
+name: Observe narrow thermal gradients on archived v264
+on:
+  push:
+    branches: [dot/obs-low-temp-1234]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ed38f6b8999ea39a64497506be145d1908e4fc86
+          path: release
+      - name: Reproduce on exact published bytes
+        run: |
+          set -euo pipefail
+          export EXPECTED_SHA=f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          test "$(cat release/build-commit.txt)" = "$EXPECTED_SHA"
+          npm install --prefix "$RUNNER_TEMP/probe" playwright
+          "$RUNNER_TEMP/probe/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory release >/tmp/http.log 2>&1 &
+          trap 'kill $!' EXIT
+          NODE_PATH="$RUNNER_TEMP/probe/node_modules" BASE=1 node tests/thermal-contour-1234.cjs | tee thermal-base.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermal-base-${{ github.sha }}
+          path: thermal-base.txt
