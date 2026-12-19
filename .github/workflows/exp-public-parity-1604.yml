@@ -1,0 +1,78 @@
+name: Public archive and initial-fungus parity only (isolated 1604)
+on:
+  push:
+    branches: [exp/v264-life-public-parity-1604]
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          path: exact-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ed38f6b8999ea39a64497506be145d1908e4fc86
+          path: archive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify exact pins and attach test-only files outside shipping code
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-source rev-parse HEAD)" = f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          test "$(git -C archive rev-parse HEAD)" = ed38f6b8999ea39a64497506be145d1908e4fc86
+          test "$(cat archive/build-commit.txt)" = f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          d=scripts/diagnostics/public-parity-1604
+          mkdir proof
+          echo "PROOF=$PWD/proof" >> "$GITHUB_ENV"
+          cp "$d/native.inc.rs" exact-source/crate/src/public_rule_parity.inc
+          printf '\n#[cfg(test)] include!("public_rule_parity.inc");\n' >> exact-source/crate/src/shared_bed.rs
+          cp "$d/fungi.inc.rs" exact-source/crate/src/lifetime/fungal_founder.rs
+          printf '\n#[cfg(test)] mod fungal_founder;\n' >> exact-source/crate/src/lifetime.rs
+          node "$d/archive.cjs" archive/47bf28a576c337741393.module.wasm > proof/archive.json
+      - name: Explicit flag ON versus legacy OFF, organic parking and exact public binary
+        run: |
+          set -euo pipefail
+          cargo test --release --manifest-path exact-source/crate/Cargo.toml --lib explicit_rule_actual_archive_parity -- --nocapture
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          def get(n): return json.loads(Path('proof/'+n+'.json').read_text())
+          a,n,f=get('archive'),get('native-true'),get('native-false')
+          assert len(n['rows'])==len(f['rows'])==len(a['rows'])==257
+          for i,(x,y) in enumerate(zip(n['rows'],a['rows'])): assert x==y,(i,x,y)
+          assert n['rows'][0]==f['rows'][0] and f['first'] is None and not any(r['words'] for r in f['rows'])
+          assert n['first']==a['witness']['t']==1 and n['seedId']==f['seedId'] and n['hostId']==f['hostId']
+          print('PUBLIC_PARITY',a['witness'],n['seedId'],n['hostId'],'rows',len(n['rows']),'emergence',a['emergence'])
+          PY
+      - name: Four spring worlds; uninterrupted eight-day native LIFE sentinel
+        env:
+          FUNGAL_SEASON: '0'
+        run: |
+          set -euo pipefail
+          for h in mixed forest; do FUNGAL_HABITAT=$h FUNGAL_OUT="$PROOF/fungi-$h.jsonl" cargo test --release --manifest-path exact-source/crate/Cargo.toml --lib fungal_founder_life_reference -- --ignored --nocapture; done
+          python3 - <<'PY'
+          import json, pathlib
+          for h in ['mixed','forest']:
+              rows=[json.loads(line) for line in pathlib.Path('proof/fungi-'+h+'.jsonl').read_text().splitlines()]
+              assert len(rows)==8
+              a,b=([x for x in rows if x['noExpiry']==m] for m in (False,True))
+              assert [(x['id'],x['birthTick'],x['founderOrigin']) for x in a]==[(x['id'],x['birthTick'],x['founderOrigin']) for x in b]
+              for arm in (a,b):
+                  assert len(arm)==4 and len(set(x['id'] for x in arm))==4 and all(x['sharedBed'] for x in arm)
+                  other=arm[0]['laterFungi']
+                  assert all(o['id'] not in [x['id'] for x in arm] for o in other)
+                  print('F0',h,arm[0]['noExpiry'],[(x['id'],x['observedTicks'],x['cause'],x['censored']) for x in arm], 'mean_days', sum(x['observedTicks'] for x in arm)/38400,'arrivals',sum(x['arrival'] for x in other),'children',sum(x['parent'] is not None for x in other),'uncategorized',sum(not x['arrival'] and x['parent'] is None for x in other), 'ledger',arm[0]['waterMinerals'],'occupiedSamples',arm[0]['occupiedSamples'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-feature-proof-1604-${{ github.sha }}
+          path: proof/
