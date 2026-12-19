@@ -1,4 +1,4 @@
-name: MAP02 frozen upstream lip development cohort (preview only)
+name: MAP02 frozen lip incident diagnostics (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -15,10 +15,7 @@ jobs:
       matrix:
         trial:
           - {label: pilot, args: 'pilot', expected: 8}
-          - {label: 300-low, args: '300 2,3,4,5,6,8,9', expected: 14}
-          - {label: 300-high, args: '300 10,11,12,13,14,15,16', expected: 14}
-          - {label: 450-low, args: '450 2,3,4,5,6,8,9', expected: 14}
-          - {label: 450-high, args: '450 10,11,12,13,14,15,16', expected: 14}
+          - {label: incidents, args: 'diagnose', expected: 4}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,8 +37,8 @@ jobs:
         run: cargo install wasm-pack --version 0.15.1 --locked
       - name: Require frozen fixture and unchanged engine
         run: |
-          test "$(git rev-parse HEAD^)" = 8ab00e1da00ea9870e944c36f7ba6c2212a45707
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-SPREAD.md' ':!.github/workflows/map02-upstream-lip.yml'
+          test "$(git rev-parse HEAD^)" = 90699199fe7c641da406fa3a6058cf94e80f474d
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-INCIDENTS.md' ':!tests/map02-terraces/edge-bowl-trace.mjs' ':!.github/workflows/map02-upstream-lip.yml'
           git show HEAD^:tests/map02-terraces/upstream-lip.mjs | sed -n '/^function upperLip/,/^}/p' > "$RUNNER_TEMP/frozen-lip.mjs"
           sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/upstream-lip.mjs | cmp "$RUNNER_TEMP/frozen-lip.mjs" -
       - name: Build unmodified game engine to runner temporary storage only
@@ -64,6 +61,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-upstream-spread-${{ matrix.trial.label }}-${{ github.sha }}
+          name: map02-upstream-incidents-${{ matrix.trial.label }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
