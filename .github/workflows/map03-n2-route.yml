@@ -36,7 +36,11 @@ jobs:
           name: n2-case-300-1-C-normal-f450ad8bb908287887a6b0e815c52a565aef74fe
           path: previous
       - name: Dual native five-day replay; live state parity
-        run: cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features -- lifetime::n2_native::n2_fixed_natural_family --exact --ignored --nocapture
+        run: |
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json > build.jsonl
+          runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$runner"
+          "$runner" --exact lifetime::n2_native::n2_fixed_natural_family --ignored --nocapture
       - name: Match the complete previously published trial, print unique F1 diagnostics
         run: |
           python - <<'PY'
