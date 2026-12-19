@@ -30,7 +30,8 @@ fn n2_grass_buffer_finite_and_isolated() {
         assert_eq!((a.cells[4].species,b.cells[4].species),(Organic,Organic));
         assert!(a.simulation_ticks<b.simulation_ticks && b.simulation_ticks-base<=23*40*8);
         assert!(b.n2_cost_audit[2]>0 && b.n2_cost_audit[4]>0);
-        assert_eq!(a.simulation_random_state(),b.simulation_random_state());
+        // At two different death times the generation byte must not match: compare the two words of actual RNG state.
+        assert_eq!(a.simulation_random_state()[..2],b.simulation_random_state()[..2]);
         assert_eq!(initial[25..27],b.ecology_stats()[25..27]);
     }
     // Fixed nonqualifying native pathways: pre-/post-maturity, wet, heated, chilled, fire, seed, fungus.
