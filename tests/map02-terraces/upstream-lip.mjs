@@ -43,17 +43,40 @@ function upperLip(n,clean,g) {
   return {board,cols};
 }
 
-const pairs=[];
-for(const n of [300,450])for(const id of [1,7]){
+const options=process.argv.slice(4);
+const declared=[2,3,4,5,6,8,9,10,11,12,13,14,15,16];
+const pilot=options.length===0 || options[0]==="pilot";
+const sizes=pilot?[300,450]:[Number(options[0])];
+const ids=pilot?[1,7]:options[1].split(",").map(Number);
+assert.ok(pilot||(sizes.every(n=>[300,450].includes(n))&&ids.length===7&&new Set(ids).size===ids.length&&
+  [declared.slice(0,7),declared.slice(7)].some(shard=>shard.every((v,i)=>ids[i]===v))),"unregistered cohort");
+const pairs=[], rejected=[];
+for(const n of sizes)for(const id of ids){
   const sid=String(id).padStart(2,"0"), seed="rw2-baseline-"+sid, evo=0x4d415000+id;
-  const {cells:base,budget}=compactSaddle(n,terracedFixture(n,seed),"thin-bedrock-thread");
-  const reference=upperLip(n,base,inspectTerraces(n,base));
+  let base,budget,reference;
+  function reject(mirrored,stage,error){
+    if(pilot)throw error;
+    if(!(error instanceof assert.AssertionError)&&error.message!=="overlapping terrain knots")throw error;
+    const row={n,sid,mirrored,stage,reason:error.message};
+    rejected.push(row);
+    console.log("MAP02_TOPOLOGY_REJECT "+JSON.stringify(row));
+  }
+  try{
+    ({cells:base,budget}=compactSaddle(n,terracedFixture(n,seed),"thin-bedrock-thread"));
+  }catch(e){for(const mirrored of [false,true])reject(mirrored,"static-reference",e);continue;}
+  try{
+    reference=upperLip(n,base,inspectTerraces(n,base));
+  }catch(e){for(const mirrored of [false,true])reject(mirrored,"cap-reference",e);continue;}
   for(const mirrored of [false,true]){
-    const raw=mirrored?mirror(n,base):base,g=inspectTerraces(n,raw);
-    const variation=upperLip(n,raw,g);
-    assert.deepEqual(variation.board,mirrored?mirror(n,reference.board):reference.board);
-    const layout=receiver(n,raw,g),z=regions(n,g,layout),bc=bands(n,g,raw);
-    const pin=pins[[n,sid,+mirrored].join("/")],dose=pin[3];
+    let raw,g,variation,layout,z,bc;
+    try {
+      raw=mirrored?mirror(n,base):base;g=inspectTerraces(n,raw);
+      variation=upperLip(n,raw,g);
+      assert.deepEqual(variation.board,mirrored?mirror(n,reference.board):reference.board);
+      layout=receiver(n,raw,g);z=regions(n,g,layout);bc=bands(n,g,raw);
+    }catch(e){reject(mirrored,"cap-mirror",e);continue;}
+    const pin=pins[[n,sid,+mirrored].join("/")],dose=(g.up.hi-g.up.lo+1)*(g.freeboard+2);
+    if(pin)assert.equal(dose,pin[3]);
     const arms=[];
     for(const [index,board] of [raw,variation.board].entries()){
       const mode=index?"upperLip":"original";
@@ -87,7 +110,7 @@ for(const n of [300,450])for(const id of [1,7]){
       const {crest,landing}=pulse.crossingBand;
       const clean=ctrl.first.sideEdge===null&&pulse.first.sideEdge===null;
       const crossing=crest!==null&&landing!==null&&crest<=landing+1&&ctrl.crossingBand.crest===null&&ctrl.crossingBand.landing===null&&clean;
-      if(!index)assert.deepEqual([start,ctrl.digestAtHorizon,pulse.digestAtHorizon,pulse.added,ctrl.crossingBand,pulse.crossingBand,ctrl.first.sideEdge,pulse.first.sideEdge,terminal,lateMin],pin);
+      if(!index&&pin)assert.deepEqual([start,ctrl.digestAtHorizon,pulse.digestAtHorizon,pulse.added,ctrl.crossingBand,pulse.crossingBand,ctrl.first.sideEdge,pulse.first.sideEdge,terminal,lateMin],pin);
       const info={mode,start,initial:ctrl.initial,before,lower,counts,dose,clean,crossing,
         ctrlBand:ctrl.crossingBand,pulseBand:pulse.crossingBand,side:[ctrl.first.sideEdge,pulse.first.sideEdge],
         trace,lateMin,terminal,strictTerminal:crossing&&terminal>0,strictLate:crossing&&lateMin>0};
@@ -96,7 +119,7 @@ for(const n of [300,450])for(const id of [1,7]){
     const [a,b]=arms;
     for(const k of ["initial","before","lower","counts","dose"])assert.deepEqual(a[k],b[k]);
     const score=b.terminal-a.terminal;
-    const report={n,sid,direction:g.direction,count:variation.cols.length,dose,
+    const report={n,sid,mirrored,direction:g.direction,topology:{spillY:g.spillY,head:g.head,sourceVolume:g.up.volume,lowerVolume:g.down.volume},count:variation.cols.length,dose,
       arms:arms.map(a=>({mode:a.mode,clean:a.clean,crossing:a.crossing,ctrlBand:a.ctrlBand,pulseBand:a.pulseBand,side:a.side,lateMin:a.lateMin,terminal:a.terminal,
         key:[64,128,256,H].map(t=>({tick:t,...keyCounts(a.trace.find(r=>r.tick===t))}))})),score};
     console.log("MAP02_UPPER_LIP "+JSON.stringify(report));
@@ -106,13 +129,14 @@ for(const n of [300,450])for(const id of [1,7]){
 function group(mode,index) {
   const arms=pairs.map(r=>r.full[index]);
   const sumKeys=k=>sum(arms.map(a=>keyCounts(a.trace.at(-1))[k]));
-  return [mode,{pairs:arms.length,dose:sum(arms.map(a=>a.dose)),clean:arms.filter(a=>a.clean).length,crossing:arms.filter(a=>a.crossing).length,
+  return [mode,{pairs:arms.length,registered:2*sizes.length*ids.length,dose:sum(arms.map(a=>a.dose)),clean:arms.filter(a=>a.clean).length,crossing:arms.filter(a=>a.crossing).length,
     terminal:arms.filter(a=>a.strictTerminal).length,sustained:arms.filter(a=>a.strictLate).length,
     standing:sumKeys("standing"),upperLiquid:sumKeys("upperLiquid"),upperApproachSoil:sumKeys("upperApproachSoil"),
     lowerLiquid:sumKeys("lowerLiquid"),lowerSoil:sumKeys("mouthSoil")+sumKeys("remainderSoil")}];
 }
 const summary=Object.fromEntries([group("original",0),group("upperLip",1)]);
 const gain=d=>pairs.filter(r=>r.direction===d&&r.full[1].strictLate&&r.score>0).length;
-const meetsDevelopmentScreen=summary.upperLip.clean===pairs.length&&summary.upperLip.sustained>=summary.original.sustained+2&&gain(-1)>0&&gain(1)>0;
-console.log("MAP02_UPPER_LIP_SUMMARY "+JSON.stringify({summary,gainLeft:gain(-1),gainRight:gain(1),meetsDevelopmentScreen,deltaOfDeltas:pairs.map(r=>r.score)}));
-writeFileSync(process.argv[3],JSON.stringify({pairs,summary,meetsDevelopmentScreen})+"\n");
+assert.equal(pairs.length+rejected.length,2*sizes.length*ids.length);
+const meetsDevelopmentScreen=rejected.length===0&&summary.upperLip.clean===pairs.length&&summary.upperLip.sustained>=summary.original.sustained+2&&gain(-1)>0&&gain(1)>0;
+console.log("MAP02_UPPER_LIP_SUMMARY "+JSON.stringify({summary,gainLeft:gain(-1),gainRight:gain(1),meetsDevelopmentScreen,deltaOfDeltas:pairs.map(r=>r.score),rejected}));
+writeFileSync(process.argv[3],JSON.stringify({pairs,summary,meetsDevelopmentScreen,rejected})+"\n");

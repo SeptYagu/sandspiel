@@ -1,4 +1,4 @@
-name: MAP02 upstream lip permeability (preview only)
+name: MAP02 frozen upstream lip development cohort (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -9,6 +9,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   water-engine:
+    name: Budget ${{ matrix.trial.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        trial:
+          - {label: pilot, args: 'pilot', expected: 8}
+          - {label: 300-low, args: '300 2,3,4,5,6,8,9', expected: 14}
+          - {label: 300-high, args: '300 10,11,12,13,14,15,16', expected: 14}
+          - {label: 450-low, args: '450 2,3,4,5,6,8,9', expected: 14}
+          - {label: 450-high, args: '450 10,11,12,13,14,15,16', expected: 14}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,8 +40,10 @@ jobs:
         run: cargo install wasm-pack --version 0.15.1 --locked
       - name: Require frozen fixture and unchanged engine
         run: |
-          test "$(git rev-parse HEAD^)" = 7144fc87ae60d85a8610e145c955e6f8ad4b1b3c
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!tests/map02-terraces/receiver-budget.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-LIP.md' ':!.github/workflows/map02-upstream-lip.yml'
+          test "$(git rev-parse HEAD^)" = 8ab00e1da00ea9870e944c36f7ba6c2212a45707
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-SPREAD.md' ':!.github/workflows/map02-upstream-lip.yml'
+          git show HEAD^:tests/map02-terraces/upstream-lip.mjs | sed -n '/^function upperLip/,/^}/p' > "$RUNNER_TEMP/frozen-lip.mjs"
+          sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/upstream-lip.mjs | cmp "$RUNNER_TEMP/frozen-lip.mjs" -
       - name: Build unmodified game engine to runner temporary storage only
         run: |
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
@@ -40,15 +52,18 @@ jobs:
           sha256sum "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/engine.sha256
           test "$(cut -d' ' -f1 evidence/engine.sha256)" = 427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f
       - name: Record inclusive paired water budgets twice
+        env:
+          COHORT: ${{ matrix.trial.args }}
+          EXPECT: ${{ matrix.trial.expected }}
         run: |
-          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/budget.json | tee evidence/budget-summary.jsonl
-          test "$(grep -c '^MAP02_UPPER_LIP ' evidence/budget-summary.jsonl)" -eq 8
-          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/budget-repeat.json" > "$RUNNER_TEMP/budget-repeat.jsonl"
+          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/budget.json $COHORT | tee evidence/budget-summary.jsonl
+          test "$(grep -Ec '^MAP02_(UPPER_LIP|TOPOLOGY_REJECT) ' evidence/budget-summary.jsonl)" -eq "$EXPECT"
+          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/budget-repeat.json" $COHORT > "$RUNNER_TEMP/budget-repeat.jsonl"
           cmp evidence/budget.json "$RUNNER_TEMP/budget-repeat.json"
           cmp evidence/budget-summary.jsonl "$RUNNER_TEMP/budget-repeat.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-upstream-lip-${{ github.sha }}
+          name: map02-upstream-spread-${{ matrix.trial.label }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
