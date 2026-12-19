@@ -1,0 +1,113 @@
+name: Grass REPRO-10 terminal-time matched panels (native diagnostic, no deploy)
+on:
+  push:
+    branches: [dot/test-repro10-grass-2342-terminal-r4b]
+permissions:
+  contents: read
+concurrency:
+  group: native-repro10-grass-2342-terminal-r4b
+  cancel-in-progress: false
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arm: [control, terminal]
+        case: [0, 1, 4, 5]
+    env:
+      ARM: ${{ matrix.arm }}
+      GRASS10_CASE: ${{ matrix.case }}
+      G10: experiments/repro10-grass-2342-terminal-r4b
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify pin and exact additive allowlist; forbid changing v267 fauna
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-repro10-grass-2342-terminal-r4b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/repro10-grass-2342-terminal-r4b.yml; printf '%s\n' "$G10"/{PREREG.md,classify.py,common-harness.patch,terminal-micro.patch,terminal-window.patch}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+      - name: Prepare exact test arm; only extra anchored terminal permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$ARM" "$GRASS10_CASE" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          sha256sum "$G10"/*.patch >> proof/meta.txt
+          git apply --check "$G10/common-harness.patch"
+          git apply "$G10/common-harness.patch"
+          if [ "$ARM" = terminal ]; then
+            git apply --check "$G10/terminal-window.patch"
+            git apply "$G10/terminal-window.patch"
+            git apply --check "$G10/terminal-micro.patch"
+            git apply "$G10/terminal-micro.patch"
+            cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass10_terminal_micro -- --nocapture 2>&1 | tee proof/micro.log
+            grep -q '^test result: ok\. 2 passed; 0 failed;' proof/micro.log
+          else
+            test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+            test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          fi
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          git diff --exit-code -- crate/src/fauna.rs .github/workflows/uz801-release.yml
+      - name: Run actual normal F0 founders, carry real resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 1800 cargo test --locked --release --manifest-path crate/Cargo.toml --lib hundred_grass_founders_real_f1_yield -- --ignored --nocapture 2>&1 | tee proof/full.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/full.log
+          test "$(grep -c '^GRASS10_PARENT ' proof/full.log)" = 100
+          test "$(grep -c '^GRASS10_DONE ' proof/full.log)" = 1
+          sha256sum proof/*.log >> proof/meta.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass10-${{ matrix.arm }}-${{ matrix.case }}
+          path: proof/
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    if: always()
+    needs: paired
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grass10-*
+          path: raw
+      - name: Classify complete founder panels and edible food evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.paired.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          python3 experiments/repro10-grass-2342-terminal-r4b/classify.py raw 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass10-paired-summary
+          path: analysis.txt
+          if-no-files-found: error
+          retention-days: 14
