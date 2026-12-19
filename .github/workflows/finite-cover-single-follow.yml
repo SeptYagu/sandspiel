@@ -1,0 +1,72 @@
+name: Isolated 1519 cover follow-up for one right-censored founder
+on:
+  push:
+    branches: ['exp/v264-finite-cover-1519']
+    paths: ['.github/workflows/finite-cover-single-follow.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify previous seed 9 output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/SeptYagu/sandspiel/actions/artifacts/17316471669/zip > "$RUNNER_TEMP/previous.zip"
+          echo "0d22397e3ea5877d7f8c1e6f7077943972a86c3a3a6e56159ee3853bc63498ee  $RUNNER_TEMP/previous.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/previous.zip" -d "$RUNNER_TEMP/previous"
+          f=$(find "$RUNNER_TEMP/previous" -name 9-1-1.json -print -quit)
+          test -f "$f"
+          echo "REFERENCE_JSON=$f" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resume and observe founder without altering age, resources, or source rules
+        run: |
+          set -euo pipefail
+          cat >> crate/src/lifetime/checkpoint.rs <<'RUST'
+          #[test]
+          #[ignore]
+          fn cover_censor_exact_1525(){
+              use crate::fauna::fc1519 as audit;
+              let archived:serde_json::Value=serde_json::from_slice(&fs::read(env::var("REFERENCE_JSON").unwrap()).unwrap()).unwrap();
+              let sha="f37829912585c0b737ce0f62fd0c9e63bdd4b584";
+              let start=20*DAY_TICKS;let id=13;
+              audit::set(true);
+              let mut w=seasonal_basin(9,true,start);let ledger0=ledger(&w.u);
+              assert_eq!(archived["seed"],9);assert_eq!(archived["age_off"],true);assert_eq!(archived["candidate"],true);
+              assert_eq!(archived["initial"],digest(&bytes(&State::capture(&w.u))));
+              for (n,&dt) in ENDS.iter().enumerate(){
+                  advance(&mut w,start+dt,&ledger0);
+                  let state=State::capture(&w.u);
+                  assert_eq!(archived["checkpoints"][n]["state_hash"],digest(&bytes(&state)),"candidate state mismatch at {dt}");
+                  w=state.restore();
+              }
+              let founder=&w.u.life_trial.as_ref().unwrap().records[id];
+              assert_eq!(founder.birth,start);assert_eq!(founder.species,super::Mite);
+              assert!(founder.finish.is_none() && founder.parent.is_none() && !founder.arrival);
+              let mut witnesses=vec![];
+              while w.u.simulation_ticks<start+160*DAY_TICKS {
+                  let now=w.u.simulation_ticks;
+                  advance(&mut w,now+120,&ledger0);
+                  let f=&w.u.life_trial.as_ref().unwrap().records[id];
+                  if f.finish.is_some(){break}
+                  let dt=w.u.simulation_ticks-start;
+                  if dt%(10*DAY_TICKS)==0 {
+                     let state=State::capture(&w.u);
+                     witnesses.push((dt,digest(&bytes(&state))));w=state.restore();
+                  }
+              }
+              let f=&w.u.life_trial.as_ref().unwrap().records[id];
+              let obs=f.finish.map(|(t,c)|(t-start,format!("{:?}",c)));let age=obs.as_ref().map_or(160*DAY_TICKS,|p|p.0);
+              let report=serde_json::json!({"seed":9,"off":true,"id":id,"finish":obs,"censored":f.finish.is_none(),"endpoint":f.endpoint,"lower_or_exact_age_ticks":age,"cohort_sum_ticks":579656u32+age,"cohort_days":(579656u32+age) as f64/(20.*DAY_TICKS as f64),"reference_product":sha,"reproduced_prior_states":7,"followup_states":witnesses,"water_mineral":ledger0});
+              println!("FC-FOLLOW {}",report);fs::write("finite-cover-follow.json",bytes(&report)).unwrap();
+          }
+          RUST
+          cargo test --release --manifest-path crate/Cargo.toml --lib cover_censor_exact_1525 -- --ignored --nocapture | tee "$RUNNER_TEMP/follow.log"
+          test -s finite-cover-follow.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finite-cover-single-follow-${{ github.sha }}
+          path: finite-cover-follow.json
