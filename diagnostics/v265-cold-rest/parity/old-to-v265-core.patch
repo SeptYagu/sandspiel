@@ -1,0 +1,112 @@
+--- a/scripts/diagnostics/public-parity-1604/normal-archive.cjs
++++ b/scripts/diagnostics/public-parity-1604/normal-archive.cjs
+@@ -1,21 +1,22 @@
+ 'use strict';
+ const fs=require('node:fs'), assert=require('node:assert/strict'),crypto=require('node:crypto');
+ const bytes=fs.readFileSync(process.argv[2]);
+-assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f');
++assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'79acca5ce5b84a894a0b2be62cd347e2a70a232189c58fa573c4d62f34b16794');
+ const mod=new WebAssembly.Module(bytes), imports={};
+ for(const {module:m,name,kind} of WebAssembly.Module.imports(mod)){assert.equal(kind,'function');(imports[m]??={})[name]=()=>{throw Error('unexpected import '+name);};}
+ const w=new WebAssembly.Instance(mod,imports).exports;
+ function vec(name,u){let [p,n]=w['universe_'+name](u);let out=Array.from(new Uint32Array(w.memory.buffer,p,n));w.__wbindgen_free(p,4*n,4);return out;}
+-function restore(u,data){let p=w.__wbindgen_malloc(data.length*4,4);new Uint32Array(w.memory.buffer,p,data.length).set(data);return w.universe_restore_shared_bed_checkpoint(u,p,data.length);}
+ // A preregistered source-vs-archive test: exact-canonicalize and retain the first field difference.
+-const dir=process.env.PROOF,dev=process.env.FUNGAL_DEVSEED!==undefined,seed=dev?Number(process.env.FUNGAL_DEVSEED):1151, start=dev?Number(process.env.FUNGAL_SEASON)*96000:0; const names=['header','cells','temperatures','births','winds','burns','rng','weather','shared-bed','ecology','water-ledger','animal-births','animal-deaths'];
+-const src=(h,i)=>fs.readFileSync(dir+'/'+h+'-'+String(i).padStart(6,'0')+'.bin');
++assert.equal(bytes.length,189844);
++for(const k of ['universe_grass_germination_observation','universe_restore_grass_germination_observation','__wbindgen_malloc','__wbindgen_free']) assert.equal(typeof w[k],'function',k);
++const dir=process.env.PROOF,seed=Number(process.env.FUNGAL_DEVSEED),season=Number(process.env.FUNGAL_SEASON); assert.ok([17040001,17040002].includes(seed)&&[1,3].includes(season)); const start=season*96000; const names=['header','cells','temperatures','births','winds','burns','rng','weather','shared-bed','ecology','water-ledger','animal-births','animal-deaths','grass-germinations'];
++const src=(h,i)=>fs.readFileSync(dir+'/raw-'+h+'-false-'+String(i).padStart(6,'0')+'.bin');
+ function parse(b){let cursor=0,ret=[];for(let i=0;i<names.length;i++){const n=b.readUInt32LE(cursor);cursor+=4;assert.ok(cursor+n<=b.length);ret.push(b.subarray(cursor,cursor+n));cursor+=n;}assert.equal(cursor,b.length);return ret;}
+ function words(a){const b=Buffer.alloc(a.length*4);a.forEach((v,i)=>b.writeUInt32LE(v>>>0,i*4));return b;}
+ function binary(name,u,n){const p=w['universe_'+name](u);return Buffer.from(new Uint8Array(w.memory.buffer,p,n));}
+ function snapshot(u,n){return [words([w.universe_width(u),w.universe_height(u),w.universe_simulation_ticks(u)]),...[
+ ['cells',4],['temperatures',2],['birth_stamps',2],['winds',4],['burns',4]].map(([name,k])=>binary(name,u,n*k)),
+-...['simulation_random_state','weather_checkpoint','shared_bed_checkpoint','ecology_stats','ecology_water_ledger','animal_birth_observation','animal_death_observation'].map(name=>words(vec(name,u)))];}
++...['simulation_random_state','weather_checkpoint','shared_bed_checkpoint','ecology_stats','ecology_water_ledger','animal_birth_observation','animal_death_observation','grass_germination_observation'].map(name=>words(vec(name,u)))];}
+ const results=[];
+ for(const [habitat,width,height] of [['mixed',40,26],['forest',64,64]]){
+  const pristine=parse(src(habitat,start)),u=w.universe_new(width,height);
+@@ -28,6 +29,10 @@
+  for(let t=0;t<=76800;t+=1200){
+   if(t)for(let k=0;k<1200;k++)w.universe_tick(u);
+   const fields=snapshot(u,width*height),expect=parse(src(habitat,start+t));count++;
++  const g=fields[13], day=k=>Math.floor((k+4800)/9600), first=Math.max(day(start),day(start+t)-27);
++  assert.equal(g.readUInt32LE(0),start);assert.equal(g.length,4+12*(day(start+t)-first+1));
++  for(let k=first;k<=day(start+t);k++)assert.equal(g.readUInt32LE(4+12*(k-first)),k);
++  if(!t)assert.deepEqual(g,words([start,day(start),0,0]));
+   if(t&&fields[8].length)sampledBank++;
+   let diffs=[];
+   for(let i=0;i<names.length;i++){
+@@ -38,13 +43,8 @@
+   if(!diffs.length)matches++;else if(firstDifference===null)firstDifference={t,diffs};
+  }
+  w.__wbg_universe_free(u,0);
+- results.push({habitat,count,matches,firstDifference,sampledBank,wasmCanonicalHistorySHA256:digest.digest('hex')});
++ results.push({seed,season,normal:true,fields:names,habitat,count,matches,firstDifference,sampledBank,wasmCanonicalHistorySHA256:digest.digest('hex')});
+ }
+ fs.writeFileSync(dir+'/normal-world-parity.json',JSON.stringify(results,null,2));
+ console.log('NORMAL_ARCHIVE',JSON.stringify(results));
+ assert.ok(results.every(x=>x.matches===65),'actual official-binary divergence (data retained); not parity');
+-
+-if(!dev){
+-require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'first-meal','report.py')],{stdio:'inherit'});
+-require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'dev-cal','analyze.py')],{stdio:'inherit'});
+-}
+--- a/scripts/diagnostics/public-parity-1604/normal-fields.inc.rs
++++ b/scripts/diagnostics/public-parity-1604/normal-fields.inc.rs
+@@ -11,6 +11,7 @@
+  add(words(u.simulation_random_state()));add(u.weather_checkpoint().into_iter().flat_map(i32::to_le_bytes).collect());
+  add(words(u.shared_bed_checkpoint()));add(words(u.ecology_stats()));add(words(u.ecology_water_ledger()));
+  add(words(u.animal_birth_observation()));add(words(u.animal_death_observation()));
++ add(words(u.grass_germination_observation()));
+  let dir=std::env::var("PROOF").unwrap();
+  std::fs::write(format!("{}/{}-{:06}.bin",dir,habitat,u.simulation_ticks),out).unwrap();
+ }
+--- a/scripts/diagnostics/public-parity-1604/fungi.inc.rs
++++ b/scripts/diagnostics/public-parity-1604/fungi.inc.rs
+@@ -5,22 +5,18 @@
+ #[test]
+ #[ignore]
+ fn fungal_founder_life_reference() {
+-    const SEEDS:[[u32;5];4]=[
+-        [1151,1153,1163,1171,1181],
+-        [1187,1193,1201,1213,1217],
+-        [1223,1229,1231,1237,1249],
+-        [1259,1277,1279,1283,1289],
+-    ];
+     let season:usize=std::env::var("FUNGAL_SEASON").unwrap().parse().unwrap();
+     let habitat=std::env::var("FUNGAL_HABITAT").unwrap();
+     let sha=std::env::var("GITHUB_SHA").unwrap();
+     assert_eq!(sha.len(),40);
+     let mut out=std::io::BufWriter::new(std::fs::File::create(std::env::var("FUNGAL_OUT").unwrap()).unwrap());
++    assert!(matches!(season,1|3));
+     let start=season as u32*10*DAY_TICKS;
+     const DAYS:u32=8;
+     let mean=lifecycle::design_mean_ticks(Species::Fungus);
+     assert_eq!(mean*6/5,39600);
+-    for seed in [std::env::var("FUNGAL_DEVSEED").ok().map(|v| v.parse::<u32>().unwrap()).unwrap_or(SEEDS[season][0])] {
++    for seed in [std::env::var("FUNGAL_DEVSEED").unwrap().parse::<u32>().unwrap()] {
++        assert!(matches!(seed,17040001|17040002));
+         let mut matched=None;
+         for no_expiry in [false,true] {
+             let mut s:Scenario=match habitat.as_str(){
+@@ -49,10 +45,17 @@
+             assert_eq!(founders.len(),4);
+             let mut daily=Vec::new();
+             let founder_origin:Vec<_>=founders.iter().map(|&id|(id,initial.positions.iter().position(|p|*p==Some(id)).unwrap())).collect();
++            let capture=|u:&crate::Universe|{
++                dump_public_fields(u,&format!("raw-{}-{}",habitat,no_expiry));
++                let path=format!("{}/id-{}-{}-{:06}.json",std::env::var("PROOF").unwrap(),habitat,no_expiry,u.simulation_ticks);
++                std::fs::write(path,serde_json::to_vec(u.life_trial.as_ref().unwrap()).unwrap()).unwrap();
++            };
+             let mut observed_occupied=0;
++            capture(&s.u);
+             for day in 1..=DAYS {
+                 for _ in 0..DAY_TICKS/1200 {
+                     s.run(1200);
++                    capture(&s.u);
+                     if !s.u.shared_bed_checkpoint().is_empty(){observed_occupied+=1;}
+                     let t=s.u.life_trial.as_ref().unwrap();
+                     t.audit(&s.u);

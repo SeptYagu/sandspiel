@@ -1,0 +1,73 @@
+name: Isolated v265 cold-rest panel (evidence only)
+on:
+  push:
+    branches: ['dot/test-v265-cold-rest-2019']
+permissions: {}
+concurrency:
+  group: v265-cold-rest-2019
+  cancel-in-progress: false
+jobs:
+  evidence:
+    if: github.event_name == 'push' && github.repository == 'SeptYagu/sandspiel' && github.ref == 'refs/heads/dot/test-v265-cold-rest-2019'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 115
+    steps:
+      - name: Anonymous fixed checkouts; reject modified release workflows and non-lab paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/panel/evidence"
+          cd "$RUNNER_TEMP/panel"
+          # Calibration 50526683123 / job 155903801142; record drift, refuse a different compiler before comparison.
+          . /etc/os-release
+          rustc -vV > evidence/rustc-version.txt
+          { printf 'RUNNER_ARCH=%s\nVERSION_ID=%s\nImageVersion=%s\n' "$RUNNER_ARCH" "$VERSION_ID" "${ImageVersion:-unknown}"; cargo -V; node -v; python3 --version; git --version; } > evidence/runner.txt
+          test "$RUNNER_ARCH" = X64 && test "$VERSION_ID" = 26.04
+          grep -Fx 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf' evidence/rustc-version.txt
+          grep -Fx 'host: x86_64-unknown-linux-gnu' evidence/rustc-version.txt
+          grep -Fx 'release: 1.100.1' evidence/rustc-version.txt
+          grep -Fx 'LLVM version: 23.1.5' evidence/rustc-version.txt
+          cargo -V | grep -E '^cargo 1\.100\.1 '
+          node -p 'Number(process.versions.node.split(".")[0])' | grep -Fx '24'
+          url=https://github.com/SeptYagu/sandspiel.git
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          for spec in "design:$GITHUB_SHA" "A:bbc2915cba0352db5eca21be1ba0c001f3d6d919" "archive:977da68a762e15935acb3e629a51d58a0565fe45"; do
+            dir=${spec%%:*}; sha=${spec#*:}
+            git init -q "$dir"
+            git -C "$dir" -c credential.helper= fetch -q --no-tags --depth=2 "$url" "$sha"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+          done
+          test "$(git -C design rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA bbc2915cba0352db5eca21be1ba0c001f3d6d919"
+          python3 - <<'PY'
+          import subprocess
+          paths = subprocess.check_output(['git','-C','design','diff','--name-only','-z','HEAD^','HEAD']).split(b'\0')[:-1]
+          if not paths or any(x != b'.github/workflows/v265-cold-rest.yml' and not x.startswith(b'diagnostics/v265-cold-rest/') for x in paths): raise SystemExit('branch scope mismatch')
+
+          lab=b'diagnostics/v265-cold-rest/'
+          allowed={b'.github/workflows/v265-cold-rest.yml'} | {lab+s.encode() for s in 'README.md PREREG.md archived-margins.csv cold-rest-32-to-64.patch observe.py compare.py run.py pipeline.yml SHA256SUMS baseline.py archive-window-hashes.json parity/SHA256SUMS parity/README.md parity/old-to-v265-core.patch parity/normal-fields.inc.rs parity/normal-archive.cjs parity/fungi.inc.rs parity/prepare-untreated.py parity/validate.py'.split()}
+          if set(paths)!=allowed:raise SystemExit('set of artifacts differs from this reviewed branch')
+          for p in paths:
+            obj=subprocess.check_output(['git','-C','design','ls-tree','HEAD','--',p])
+            if not obj.startswith(b'100644 blob '):raise SystemExit('symlink, submodule or executable not allowed')
+          PY
+          cd design/diagnostics/v265-cold-rest
+          cmp pipeline.yml ../../.github/workflows/v265-cold-rest.yml
+          sha256sum --check --strict SHA256SUMS
+          cd parity; sha256sum --check --strict SHA256SUMS
+      - name: Untreated parity then individually paired native arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/panel"
+          python3 -I design/diagnostics/v265-cold-rest/run.py "$PWD" 2>&1 | tee evidence/run.log
+      - name: Upload only isolated lab evidence, including failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: winter-cold-v265-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/panel/evidence/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6

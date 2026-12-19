@@ -1,0 +1,13 @@
+diff --git a/crate/src/botany.rs b/crate/src/botany.rs
+index bb293e426ad0bbffa2b033bff5d49746713572b2..ce416da4a657f29d12f95a4fff48a02260f270d6 100644
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -419,7 +419,7 @@
+             // time instead of either pausing it forever or ignoring water.
+             let active=suitable&&wt>0;
+             let cost=if !suitable {
+-                if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
++                if t<=TEMP_MIN {if (phase+i)%64==0 {1}else{0}}else{2}
+             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
+                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
