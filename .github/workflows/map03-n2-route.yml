@@ -25,6 +25,8 @@ jobs:
         run: |
           git diff --exit-code f450ad8bb908287887a6b0e815c52a565aef74fe -- crate/ tests/map03-n2-native tests/fixtures/map03-n2-benches.mjs tests/map03-n2-static.mjs
           git diff --exit-code ccb8560176d13aa864d8e2ee6d015f78e107d7b8 -- docs/upgrade/MAP-03-N2-ROUTE-PROBE.md
+          node tests/map03-n2-static.mjs > static.log
+          grep STATIC_PASS_ONLY static.log
           node tests/map03-n2-native/prepare.mjs
           python tests/map03-n2-native/stage.py && python tests/map03-n2-route/stage.py
       - uses: actions/download-artifact@v4
