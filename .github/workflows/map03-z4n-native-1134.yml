@@ -1,0 +1,122 @@
+name: Native development-only Z4-N recruitment (not a release)
+on:
+  push:
+    branches: [dot/map03-z4n-native-1134]
+    paths: ['experiments/map03-z4n-native/**','.github/workflows/map03-z4n-native-1134.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Frozen archived generator and game controls
+        run: |
+          set -eu
+          git diff --exit-code 174da6bd036d947fe08340aa465cd575d4abadc3 HEAD -- crate js tests static dist experiments/map03-z4n-companion experiments/map03-z3l-refuge experiments/map03-z2c-mesic experiments/map03-zones-z1 experiments/map03-z2-placement experiments/map03-z2-moisture
+          git diff --exit-code dbd5fe4c869e59cc4baf8e81dbbbe17c175bf4f0 HEAD -- crate js/worldgen.mjs
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          node tests/worldgen.mjs
+          node experiments/map03-zones-z1/probe.mjs z1.json
+          node experiments/map03-z2-placement/probe.mjs z1.json p.json
+          node experiments/map03-z2-moisture/probe.mjs z1.json m.json
+          node experiments/map03-z2c-mesic/probe.mjs z1.json p.json m.json z2c.json
+          node experiments/map03-z3l-refuge/probe.mjs z1.json z2c.json z3l.json > l.log
+          node experiments/map03-z4n-companion/probe.mjs z1.json z2c.json z3l.json z4n.json > n.log
+          sha256sum -c <<'SUMS'
+          a34396e01910b8cb600ffa211a042d749d63f51aafe49970a9611f4a093f21d0  z1.json
+          9f1b87c80376c885e30ae1c709dfb980ef7ce73f9505f700dc106d3f9d6fe3f0  p.json
+          4c4f7d4e122465d82ee1161341a8ac740eabd67afce4fbd5aff8035567311f37  m.json
+          20ebdbd081de0227b59064dd5730750f46c3feea4ccc0e69eccb2c914f3ae120  z2c.json
+          2b94e799f4804c878debdd18da689ed69a0e101aea338fb82e51183010e32c20  z3l.json
+          c85318ef995e9eff5273ef15b482803dd43364e84e0c14491cb7a97f25d06983  z4n.json
+          SUMS
+          node experiments/map03-z4n-native/inputs.mjs
+      - name: Exact passive native instrumentation and build
+        run: |
+          set -euo pipefail
+          git archive dbd5fe4c869e59cc4baf8e81dbbbe17c175bf4f0 tests/ordinary0804 tests/routes0819 | tar xf -
+          node tests/ordinary0804/prepare.mjs
+          python tests/ordinary0804/stage.py
+          python tests/routes0819/stage.py
+          python experiments/map03-z4n-native/adapt.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > build.jsonl
+          R=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$R"; cp "$R" runner
+          printf '%s\n' "$GITHUB_SHA" > source
+          sha256sum runner > runner.sha256
+          tar czf inputs.tgz native-cases case-manifest.json runner runner.sha256 source cases/grassland-300
+      - uses: actions/upload-artifact@v4
+        with: {name: 'native-inputs-${{ github.sha }}', path: inputs.tgz, retention-days: 14}
+  replay:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'native-inputs-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50464865360
+          github-token: ${{ github.token }}
+          name: 'routes-world-grassland-0-normal-dbd5fe4c869e59cc4baf8e81dbbbe17c175bf4f0'
+          path: old
+      - name: Unchanged archived native world, exact individual and day traces
+        env: {CASE_ENV: grassland, CASE_MODE: normal, CASE_BUFFER: 0, CASE_SEASON: 0, REPORT: observed.json, ROUTES: routes.json}
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz; test "$(cat source)" = "$GITHUB_SHA"; sha256sum -c runner.sha256
+          ./runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee run.log
+          grep -F '1 passed; 0 failed' run.log
+          cmp observed.json old/observed.json; cmp routes.json old/routes.json
+          sha256sum observed.json routes.json
+  worlds:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {size: [300,450], id: [1,5,9,13], arm: [stock,LB,NB,LC,NC]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'native-inputs-${{ github.sha }}'}
+      - name: Paired true native world
+        env:
+          NATIVE_CASE: native-cases/${{ matrix.size }}-${{ matrix.id }}-${{ matrix.arm }}
+          CASE_ENV: grassland
+          CASE_MODE: normal
+          CASE_SEASON: 0
+          CASE_BUFFER: 0
+          REPORT: observed.json
+          ROUTES: routes.json
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz; test "$(cat source)" = "$GITHUB_SHA"; sha256sum -c runner.sha256
+          ./runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee run.log
+          grep -F '1 passed; 0 failed' run.log
+      - uses: actions/upload-artifact@v4
+        with: {name: 'native-world-${{ matrix.size }}-${{ matrix.id }}-${{ matrix.arm }}-${{ github.sha }}', path: "observed.json\nroutes.json", retention-days: 14}
+  report:
+    needs: worlds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: 'native-inputs-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'native-world-*-${{ github.sha }}', path: raw}
+      - name: Full finite raw data, conservation and predeclared paired decision
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz case-manifest.json
+          python experiments/map03-z4n-native/report.py
+          sha256sum result.json case-manifest.json
+          tar czf raw-and-result.tgz raw result.json case-manifest.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'native-final-${{ github.sha }}', path: "result.json\nraw-and-result.tgz", retention-days: 14}
