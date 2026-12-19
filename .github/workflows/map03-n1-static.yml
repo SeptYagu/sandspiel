@@ -1,0 +1,44 @@
+name: MAP-03-N1 static gate; no simulation or deployment
+on:
+  push:
+    branches: [dot/map03-n1-static-0549]
+permissions:
+  contents: read
+jobs:
+  frozen-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d3759efe90950edb49bc619f52479d7be3788121
+          path: frozen
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify immutable MAP-01 inputs; native v264 not invoked at tick zero
+        run: |
+          set -euo pipefail
+          test "$(git -C frozen rev-parse HEAD)" = d3759efe90950edb49bc619f52479d7be3788121
+          test "$(git hash-object frozen/js/worldgen-wet-meadow.mjs)" = a15363f5ad836eb058bcc04ddbe28dafa94cb728
+          test "$(git hash-object frozen/js/worldgen-meadow-resources.mjs)" = 4169608bba0259db3ffbb175199f8ed6caa68761
+      - name: 16 fresh development texts per size, static A/B/C arrays only
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          node tests/map03-n1-static.mjs | tee evidence/rows.log
+          test "$(grep -c '^N1_ROW ' evidence/rows.log)" -eq 32
+          test -s evidence/maps.json
+          test -s evidence/summary.json
+          echo '**Tick-zero screening only; a failed scientific gate is a valid complete census.**' >> "$GITHUB_STEP_SUMMARY"
+          cat evidence/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map03-n1-static-${{ github.sha }}
+          path: evidence/
+          retention-days: 14
