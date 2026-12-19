@@ -1,6 +1,7 @@
 extern crate sha2;
 mod uzpilot_checkpoint;
 mod uzpilot_governor;
+mod uzpilot_rate;
 
 // Built ONLY on the pilot branch. CI appends this main to an exact copy of
 // v263 lib.rs, next to the unchanged engine modules. No fixture/test-only
@@ -10,6 +11,8 @@ mod pilot {
     use std::{env, fs, process, thread,path::PathBuf};
     use super::uzpilot_checkpoint::{State,MAX_TICK,map_name,map_seed};
     use super::uzpilot_governor::{self,Gate,Limits};
+    use super::uzpilot_rate;
+
     use std::os::unix::io::AsRawFd;
     use std::sync::atomic::{AtomicBool,Ordering};
     use std::time::{Duration,Instant};
@@ -93,10 +96,14 @@ mod pilot {
     pub fn run()->i32{
         let mut args=env::args().skip(1);let mut seconds=600;let mut ticks=None;let mut rss_cap=24576;let mut tps=5;let mut inspect=false;let mut preset=None;
         let (mut path,mut resume)=(None,None);
+        let mut rate_path=None;
         while let Some(a)=args.next(){match &*a{
             "--seconds"=>seconds=bounded(args.next(),1,86400),
             "--ticks"=>ticks=Some(bounded(args.next(),1,2592000)),
-            "--tps"=>tps=bounded(args.next(),5,30),
+            "--tps"=>tps=bounded(args.next(),uzpilot_rate::MIN,uzpilot_rate::MAX),
+            "--rate-file" if rate_path.is_none()=>match args.next().map(PathBuf::from){
+                Some(path) if uzpilot_rate::canonical(&path)=>rate_path=Some(path),_=>return 64,
+            },
             "--check-state" if !inspect=>inspect=true,
             "--preset" if preset.is_none()=>match args.next().as_deref(){Some("riverbend-meadow")=>preset=Some(1),_=>return 64},
             "--rss-kib"=>rss_cap=bounded(args.next(),1,24576), // stricter only
@@ -105,15 +112,14 @@ mod pilot {
             "--resume" if resume.is_none()=>resume=Some(true),
             _=>return 64,
         }}
-        if inspect&&(path.is_none()||resume.is_some()){return 64;}
+        if inspect&&(path.is_none()||resume.is_some()||rate_path.is_some()){return 64;}
         if preset.is_some()&&resume!=Some(false){return 64;}
         if inspect{resume=Some(true);}
         let persistent=path.is_some();
         if persistent!=resume.is_some(){return 64;}
-        let maximum=tps*if persistent{86400}else{600};
+        let maximum=rate_path.as_ref().map_or(tps,|_|uzpilot_rate::MAX)*if persistent{86400}else{600};
         let ticks=ticks.unwrap_or(maximum);
         if ticks>maximum||(!persistent&&seconds>600){return 64;}
-        let period=period(tps);
         let lock=match fs::File::open("/proc/self/exe"){Ok(f)=>f,Err(_)=>return 69};
         // LOCK_EX|LOCK_NB on this exact executable inode plus the state dir.
         if unsafe{flock(lock.as_raw_fd(),2|4)}!=0{return 73;}
@@ -132,12 +138,25 @@ mod pilot {
         if inspect{println!("{{\"event\":\"state_verified\",\"tick\":{initial_tick},\"engine\":\"{ENGINE}\",\"compat\":\"{ENGINE_ID}\",\"map\":\"{}\",\"seed\":{}}}",map_name(map),map_seed(SEED,map));return 0;}
         let end_tick=initial_tick.saturating_add(ticks).min(MAX_TICK);
         if end_tick<=initial_tick{return 78;}
+        let mut rate_problem=None;
+        if let Some(path)=&rate_path{
+            match uzpilot_rate::read(path){Ok(n)=>tps=n,Err(c)=>rate_problem=Some(c)}
+        }
+        let mut spacing=period(tps);
         println!("{{\"event\":\"start\",\"engine\":\"{}\",\"build\":\"{}\",\"map\":\"{}\",\"worlds\":1,\"size\":300,\"seed\":{},\"max_tps\":{},\"compat\":\"{}\",\"seconds\":{},\"max_ticks\":{},\"initial_tick\":{},\"persistent\":{},\"gpu_wind\":false}}",ENGINE,env!("GITHUB_SHA"),map_name(map),map_seed(SEED,map),tps,ENGINE_ID,seconds,ticks,initial_tick,persistent);
         let mut last=None;let mut minimum=None;let mut longest=Duration::ZERO;
+        let mut epoch_minimum:Option<Duration>=None;
+        if rate_path.is_some(){
+            println!("{{\"event\":\"rate_control\",\"tps\":{tps},\"tick\":{initial_tick},\"pid\":{},\"poll_ms\":1000}}",process::id());
+            if let Some(reason)=rate_problem{
+                println!("{{\"event\":\"rate_file_issue\",\"reason\":\"{reason}\",\"tps\":{tps},\"tick\":{initial_tick}}}");
+            }
+        }
         emit("initial",&world,start,minimum,longest);
         let mut paused_since=gate.reason().map(|c|{emit_hold("paused",c,&world,start,Duration::ZERO);Instant::now()});
         let mut hold_seen=false;
-        let mut due=Instant::now()+period;let mut census=start+Duration::from_secs(60);let mut guard_at=start;
+        let mut due=Instant::now()+spacing;let mut census=start+Duration::from_secs(60);let mut guard_at=start;
+        let mut rate_at=Instant::now()+Duration::from_secs(1);
         // Four durable updates per full day; a separate final write only if there
         // are unsaved ticks. No writes on an exhausted-memory or I/O-error exit.
         const SAVE_INTERVAL:Duration=Duration::from_secs(6*3600);
@@ -164,13 +183,35 @@ mod pilot {
                     (Some(c),None)=>{
                         let paused=paused_since.take().map_or(Duration::ZERO,|s|now.duration_since(s));
                         emit_hold("resumed",c,&world,start,paused);
-                        due=now+period;
+                        due=if rate_path.is_some(){Instant::now()+spacing}else{now+spacing};
                     },
                     (Some(before),Some(after)) if before!=after=>
                         emit_hold("paused_reason_changed",after,&world,start,paused_since.map_or(Duration::ZERO,|s|now.duration_since(s))),
                     _=>{}
                 }
                 guard_at=now+Duration::from_secs(if gate.reason().is_some(){10}else{2});
+            }
+            if let Some(path)=rate_path.as_ref().filter(|_|now>=rate_at){
+                let observed=uzpilot_rate::read(path);
+                let applied=Instant::now();
+                if applied>=end{break ("deadline",0);}
+                rate_at=applied+Duration::from_secs(1);
+                match observed {
+                    Ok(next)=>{
+                        rate_problem=None;
+                        if next!=tps{
+                            let prior=tps;
+                            tps=next;spacing=period(tps);due=applied+spacing;
+                            println!("{{\"event\":\"rate_changed\",\"pid\":{},\"from\":{prior},\"tps\":{tps},\"tick\":{},\"elapsed_ms\":{},\"prior_min_interval_us\":{},\"paused\":{}}}",process::id(),world.simulation_ticks(),start.elapsed().as_millis(),epoch_minimum.take().map_or(0,|d|d.as_micros()),gate.reason().is_some());
+                        }
+                    },
+                    Err(reason) if rate_problem!=Some(reason)=>{
+                        rate_problem=Some(reason);
+                        println!("{{\"event\":\"rate_file_issue\",\"reason\":\"{reason}\",\"tps\":{tps},\"tick\":{}}}",world.simulation_ticks());
+                    },
+                    _=>{}
+                }
+                continue;
             }
             if let Some(c)=gate.reason(){
                 if now>=census{
@@ -183,8 +224,11 @@ mod pilot {
             // Refer to the *actual* start; never repay ticks missed under load.
             let step=Instant::now();
             if step>=end{break ("deadline",0);}
-            if let Some(prev)=last{let dt=step.duration_since(prev);minimum=Some(minimum.map_or(dt,|m:Duration|m.min(dt)));}
-            last=Some(step);due=step+period;world.tick();longest=longest.max(step.elapsed());
+            if let Some(prev)=last{
+                let dt=step.duration_since(prev);minimum=Some(minimum.map_or(dt,|m:Duration|m.min(dt)));
+                if rate_path.is_some(){epoch_minimum=Some(epoch_minimum.map_or(dt,|m|m.min(dt)));}
+            }
+            last=Some(step);due=step+spacing;world.tick();longest=longest.max(step.elapsed());
             let current_day=super::climate::calendar_day(world.simulation_ticks());
             if current_day!=day{
                 // Label this as a new-day census, not a full survival-day estimate.
@@ -208,6 +252,9 @@ mod pilot {
                 }
             }
         };
+        if rate_path.is_some(){
+            println!("{{\"event\":\"rate_final\",\"tps\":{tps},\"pid\":{},\"tick\":{},\"elapsed_ms\":{},\"min_interval_us\":{}}}",process::id(),world.simulation_ticks(),start.elapsed().as_millis(),epoch_minimum.map_or(0,|d|d.as_micros()));
+        }
         if let Some(ref mut state)=state{
             if matches!(code,0|130)&&saved_tick!=Some(world.simulation_ticks()){
                 let snapshot=sample_memory();
