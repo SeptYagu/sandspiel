@@ -1,0 +1,30 @@
+name: MAP-03 E1 isolated receiving geometry
+on:
+  push:
+    branches: ['dot/map03-receiving-edges-0834']
+    paths: ['tests/edge0834/**', '.github/workflows/map03-edge-0834.yml']
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Protect public runtime and v1 default
+        run: git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 -- js/ crate/
+      - name: Independently measure all preregistered boards
+        id: geometry
+        run: node tests/edge0834/geometry.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map03-e1-geometry
+          path: edge-geometry.json
+          if-no-files-found: error
+          retention-days: 14
