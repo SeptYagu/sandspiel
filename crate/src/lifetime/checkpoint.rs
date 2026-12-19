@@ -187,3 +187,48 @@ fn segments_reject_wrong_lineage_and_wrong_arm() {
     segment.run.no_expiry=false;
     assert!(std::panic::catch_unwind(||checked(&data,&segment.run,0,"parent")).is_err());
 }
+
+#[test]
+#[ignore]
+fn finite_cover_1519_archived_pairs(){
+    use crate::fauna::fc1519 as audit;
+    use serde_json::json;
+    let seed=env::var("COVER_SEED").unwrap().parse::<u32>().unwrap();
+    assert!((8..=12).contains(&seed));
+    let root=std::path::PathBuf::from(env::var("LIFE_ARCHIVE").unwrap());
+    let out=std::path::PathBuf::from(env::var("COVER_OUT").unwrap());
+    let sha="f37829912585c0b737ce0f62fd0c9e63bdd4b584";
+    for no_expiry in [false,true] {for candidate in [false,true] {
+        audit::set(candidate);
+        let start=20*DAY_TICKS;
+        let mut w=seasonal_basin(seed,no_expiry,start);
+        let run=Run{sha:sha.into(),rules:RULES.into(),season:2,seed,start,no_expiry,initial:digest(&bytes(&State::capture(&w.u))),ledger:ledger(&w.u)};
+        let dir=root.join(format!("2-{seed}-{}",u8::from(no_expiry)));
+        let mut prev=run.initial.clone();let mut witnesses=Vec::new();
+        for (n,&endpoint) in ENDS.iter().enumerate(){
+            let original=fs::read(dir.join(format!("{n}.json"))).unwrap();
+            assert_eq!(digest(&original),fs::read_to_string(dir.join(format!("{n}.sha256"))).unwrap());
+            let expected=checked(&original,&run,n,&prev);
+            prev=digest(&original);
+            advance(&mut w,start+endpoint,&run.ledger);
+            let state=State::capture(&w.u);let exact=bytes(&state)==bytes(&expected.state);
+            if !candidate {assert!(exact,"archive divergence seed {seed} at {endpoint}");}
+            let mut counts=std::collections::BTreeMap::<String,[usize;4]>::new();
+            for r in &state.trial.records {
+                let name=format!("{:?}",r.species);
+                let v=counts.entry(name).or_default();
+                v[0]+=usize::from(r.finish.is_none());v[1]+=usize::from(r.parent.is_some());v[2]+=usize::from(r.arrival);v[3]+=usize::from(r.birth==start && !r.arrival && r.parent.is_none() && r.finish.is_none());
+            }
+            witnesses.push(json!({"dt":endpoint,"state_hash":digest(&bytes(&state)),"archive_byte_equal":exact,"water_mineral":ledger(&w.u),"pop":[ "alive","cumulative_offspring","cumulative_arrivals","live_F0" ],"counts":counts}));
+            w=state.restore();
+        }
+        let trial=w.u.life_trial.as_ref().unwrap();
+        let founders=trial.records.iter().enumerate().filter(|(_,r)|r.birth==start && !r.arrival && r.parent.is_none()).map(|(id,r)| {
+            let dt=r.finish.map_or(ENDS[6],|(tick,_)|tick-start);
+            json!({"id":id,"sp":format!("{:?}",r.species),"age":dt,"cause":r.finish.map(|(_,o)|format!("{:?}",o)),"endpoint":r.endpoint})
+        }).collect::<Vec<_>>();
+        let result=json!({"seed":seed,"age_off":no_expiry,"candidate":candidate,"horizon":ENDS[6],"initial":run.initial,"checkpoints":witnesses,"founders":founders,"escapes":audit::events()});
+        let path=out.join(format!("{}-{}-{}.json",seed,u8::from(no_expiry),u8::from(candidate)));
+        fs::write(path,bytes(&result)).unwrap();
+    }}
+}
