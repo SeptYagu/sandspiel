@@ -1,0 +1,26 @@
+name: N2 compact exact-artifact readout (no new simulation)
+on:
+  push:
+    branches: [dot/map03-n2-grass-buffer-0734]
+    paths: ['.github/workflows/map03-n2-buffer-readout.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  readout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50461085867'
+          artifact-ids: '17299057409'
+          merge-multiple: true
+      - name: Print paired per-world records from the finished artifact, no new physics
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          fs=list(pathlib.Path('.').rglob('summary.json'));assert len(fs)==1,fs
+          s=json.loads(fs[0].read_text());assert len(s['cases'])==24
+          a=['original','candidate','buffer','combo']
+          for r in s['cases']:
+              print('N2ROW '+json.dumps([r['key'],{k:[[r['counts'][k][t] for t in ['born','bed','germ','strict','f0alive','f0root']],r['germinations'][k]] for k in a}],separators=(',',':')))
+          PY
