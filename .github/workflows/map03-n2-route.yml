@@ -1,0 +1,51 @@
+name: MAP-03-N2 first native route replay (isolated)
+on:
+  push:
+    branches: [dot/map03-n2-route-0634]
+    paths: ['tests/map03-n2-route/**','.github/workflows/map03-n2-route.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      N2_SIZE: '300'
+      N2_ID: '1'
+      N2_ARM: C
+      N2_MODE: normal
+      N2_CASE: cases/300-1-C
+      N2_OUTPUT: outcome.json
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Freeze previous code and exact sample
+        run: |
+          git diff --exit-code f450ad8bb908287887a6b0e815c52a565aef74fe -- crate/ tests/map03-n2-native tests/fixtures/map03-n2-benches.mjs tests/map03-n2-static.mjs
+          git diff --exit-code ccb8560176d13aa864d8e2ee6d015f78e107d7b8 -- docs/upgrade/MAP-03-N2-ROUTE-PROBE.md
+          node tests/map03-n2-native/prepare.mjs
+          python tests/map03-n2-native/stage.py && python tests/map03-n2-route/stage.py
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50454113434'
+          name: n2-case-300-1-C-normal-f450ad8bb908287887a6b0e815c52a565aef74fe
+          path: previous
+      - name: Dual native five-day replay; live state parity
+        run: cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features -- lifetime::n2_native::n2_fixed_natural_family --exact --ignored --nocapture
+      - name: Match the complete previously published trial, print unique F1 diagnostics
+        run: |
+          python - <<'PY'
+          import json
+          a=json.load(open('outcome.json'));assert a==json.load(open('previous/outcome.json'))
+          r=json.load(open('route.json'));assert r['checks']==188,r['checks']
+          ids={str(x['id']) for x in a['f1']};assert set(r['by_id'])<=ids
+          for x in a['f1']:
+            rr=r['by_id'].get(str(x['id']),{})
+            print('SEED', json.dumps({'id':x['id'],'bank':x['bank'],'source':x['source'],'end':x['seed_finish'],'alive':x['seed_alive_censored_at_end'],'events':[(k,v['count'],v['first']['t'],v['last']['t']) for k,v in rr.items()]}))
+          print('PARITY',r['checks'],'OUTCOME_MATCH',len(ids))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-route-300-01-C-normal-${{ github.sha }}', path: "outcome.json\nroute.json", retention-days: 14}
