@@ -35,9 +35,11 @@ function windDir(x,y,t){
 function graph(rows,label) {  if(!rows.length)return null;
   const x0=rows[0][0],span=Math.max(1,rows[rows.length-1][0]-x0);
   const peak=Math.max(1,...rows.map(r=>Math.max(...r.slice(1,6))));
+  // Counts are integers: place each distinct tick at its actual data coordinate.
+  const axisValues=[...new Set([0,1,2,3].map(k=>Math.round(peak*(3-k)/3)))];
   const firstOnly=rows.length===1;
   return <svg className="ecology-chart" viewBox="0 0 300 124" role="img" aria-label={label}>
-    {[0,1,2,3].map(k=><g key={k}><line x1="32" x2="296" y1={10+30*k} y2={10+30*k} stroke="#c8c8c8" strokeWidth=".6"/><text x="29" y={13+30*k} textAnchor="end" fontSize="9" fill="#555">{Math.round(peak*(3-k)/3)}</text></g>)}
+    {axisValues.map(value=>{const y=100-90*value/peak;return <g key={value}><line x1="32" x2="296" y1={y} y2={y} stroke="#c8c8c8" strokeWidth=".6"/><text x="29" y={y+3} textAnchor="end" fontSize="9" fill="#555">{value}</text></g>})}
     {firstOnly
       ? lines.map(l=><circle key={l.i} cx="164" cy={100-90*rows[0][l.i]/peak} r="2.5" fill={l.color}/>)
       : lines.map(l=><polyline key={l.i} fill="none" stroke={l.color} strokeWidth="1.7" points={rows.map(r=>[32+264*(r[0]-x0)/span,100-90*r[l.i]/peak].join(",")).join(" ")}/>)}
