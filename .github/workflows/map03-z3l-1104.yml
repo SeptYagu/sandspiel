@@ -1,0 +1,50 @@
+name: Isolated MAP03 Z3-L preregistered bilateral upland refuge screen
+on:
+  push:
+    branches: [dot/map03-z3l-refuge-1104]
+    paths:
+      - 'experiments/map03-z3l-refuge/**'
+      - '.github/workflows/map03-z3l-1104.yml'
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Frozen live files and previous independent probes
+        run: |
+          git diff --exit-code e8f81237c6daa011f26a6de054c77ec9a882e882 HEAD -- js crate tests static dist experiments/map03-z2c-mesic experiments/map03-zones-z1 experiments/map03-z2-placement experiments/map03-z2-moisture
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          git rev-parse HEAD
+      - name: Legacy v1 fixed replay
+        run: node tests/worldgen.mjs
+      - name: Three independently frozen controls
+        run: |
+          node experiments/map03-zones-z1/probe.mjs z1.json
+          node experiments/map03-z2-placement/probe.mjs z1.json p.json
+          node experiments/map03-z2-moisture/probe.mjs z1.json m.json
+          echo 'a34396e01910b8cb600ffa211a042d749d63f51aafe49970a9611f4a093f21d0  z1.json' | sha256sum -c -
+          echo '9f1b87c80376c885e30ae1c709dfb980ef7ce73f9505f700dc106d3f9d6fe3f0  p.json' | sha256sum -c -
+          echo '4c4f7d4e122465d82ee1161341a8ac740eabd67afce4fbd5aff8035567311f37  m.json' | sha256sum -c -
+          node experiments/map03-z2c-mesic/probe.mjs z1.json p.json m.json z2c.json
+          echo '20ebdbd081de0227b59064dd5730750f46c3feea4ccc0e69eccb2c914f3ae120  z2c.json' | sha256sum -c -
+      - name: Two processes, same preregistered 64 pairs
+        run: |
+          node experiments/map03-z3l-refuge/probe.mjs z1.json z2c.json z3l.json
+          node experiments/map03-z3l-refuge/probe.mjs z1.json z2c.json again.json > replay.log
+          cmp z3l.json again.json
+          sha256sum z3l.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z3l-frozen-64-development-worlds
+          path: z3l.json
+      - name: Strict pre-registered scientific gate
+        run: node -e "if(!require('./z3l.json').passed)process.exit(1)"
