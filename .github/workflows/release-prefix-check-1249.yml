@@ -1,0 +1,107 @@
+name: Release prefix qualification (read-only, no deployment)
+on:
+  push:
+    branches: [dot/release-prefix-check-1249]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { stage: 2, source: 'eddc2670d5ad7c0c881530bc1374ed9b15067360', parent: 'bbc2915cba0352db5eca21be1ba0c001f3d6d919', path: 'js/worlds.js' }
+          - { stage: 3, source: '045c330529564074a740c497200d2e0da6187445', parent: 'eddc2670d5ad7c0c881530bc1374ed9b15067360', path: 'js/index.js' }
+          - { stage: 4, source: 'a28c74f5621bf91ab2a431c9adac3f710dcaad72', parent: '045c330529564074a740c497200d2e0da6187445', path: 'js/dataOverlay.js' }
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact clean single-parent commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ matrix.source }}"
+          test "$(git show -s --format=%P HEAD)" = "${{ matrix.parent }}"
+          test "$(git diff --name-only HEAD^ HEAD)" = "${{ matrix.path }}"
+      - uses: actions/checkout@v4
+        with:
+          ref: ed38f6b8999ea39a64497506be145d1908e4fc86
+          path: archive264
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6abd4ed221eb7c72641593398d9bdf582d602ddd
+          path: harness0
+          sparse-checkout: tests/backup-import-status.cjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 88400944297bd7aca37f7fd5285c8c4c61b56878
+          path: harness1
+          sparse-checkout: tests/recovery-undo-1219.cjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f50365e02243ff7ea0b85bec4a21dd6f93f1a5af
+          path: harness2
+          sparse-checkout: tests/thermal-contour-1234.cjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build exact clean source with its own identity
+        run: |
+          set -euo pipefail
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          test "$GITHUB_SHA" = "${{ matrix.source }}"
+          cat archive264/build-commit.txt | grep -Fx f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+          grep -Fq "$GITHUB_SHA" dist/index.html
+          mkdir -p evidence
+          git show --format=fuller --stat HEAD > evidence/prefix.txt
+          sha256sum dist/index.html dist/*.wasm > evidence/dist-fingerprints.txt
+          node tests/grass-germination-observation.mjs
+          node tests/grass-germination-wasm.mjs dist/*.module.wasm
+          node tests/world-backup.mjs
+      - name: Test prior archived interactions against this release prefix
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/probe" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/probe/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8130 --bind 127.0.0.1 --directory archive264 >/tmp/a.log 2>&1 &
+          python3 -m http.server 8131 --bind 127.0.0.1 --directory dist >/tmp/b.log 2>&1 &
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist >/tmp/c.log 2>&1 &
+          trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+          for port in 8130 8131 8080; do curl -fsS --retry 5 --retry-connrefused "http://127.0.0.1:$port/" -o /dev/null; done
+          export NODE_PATH="$RUNNER_TEMP/probe/node_modules" EXPECTED_SHA="$(git rev-parse HEAD)"
+          node harness0/tests/backup-import-status.cjs | tee evidence/backup.jsonl
+          if [ "${{ matrix.stage }}" -ge 3 ]; then node harness1/tests/recovery-undo-1219.cjs | tee evidence/recovery.txt; fi
+          if [ "${{ matrix.stage }}" -ge 4 ]; then node harness2/tests/thermal-contour-1234.cjs | tee evidence/thermal.txt; fi
+          node - <<'NODE' | tee evidence/obs-browser.txt
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{await require('./tests/ecology-csv.cjs')(b,'http://127.0.0.1:8080/')}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prefix-${{ matrix.stage }}-${{ matrix.source }}
+          path: evidence/
