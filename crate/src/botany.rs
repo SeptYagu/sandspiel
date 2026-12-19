@@ -419,7 +419,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // time instead of either pausing it forever or ignoring water.
             let active=suitable&&wt>0;
             let cost=if !suitable {
-                if t<=TEMP_MIN {if (phase+i)%32==0 {1}else{0}}else{2}
+                if t<=TEMP_MIN {if (phase+i)%64==0 {1}else{0}}else{2}
             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
