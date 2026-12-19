@@ -24,6 +24,7 @@ pub(super) struct Snapshot {
     pub climate: Climate,
     pub shared_bed: super::shared_bed::Bank,
     pub birth_observation: super::birth_observation::BirthObservation,
+    pub grass_observation: super::grass_observation::GrassObservation,
     pub death_observation: super::death_observation::DeathObservation,
 }
 
@@ -95,6 +96,7 @@ impl Snapshot {
             climate: u.climate.clone(),
             shared_bed:u.shared_bed.clone(),
             birth_observation: u.birth_observation.clone(),
+            grass_observation: u.grass_observation.clone(),
             death_observation: u.death_observation.clone(),
         };
         (state, bytes)

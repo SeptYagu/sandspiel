@@ -77,6 +77,18 @@ module.exports=async function checkEcologyCsv(browser,base){
    a.deepEqual(await deaths(),[1200,0,...Array(10).fill(0)]);
    const deathFixture=[77,0,1,3,4,5,6,0,7,0,0,0];
    a.equal(await p.evaluate(data=>u.restore_animal_death_observation(Uint32Array.from(data)),deathFixture),true);
+   const germ=()=>p.evaluate(()=>Array.from(u.grass_germination_observation()));
+   a.deepEqual(await germ(),[1200,0,0,0]);
+   const grassFixture=[77,0,5,2];
+   a.equal(await p.evaluate(values=>u.restore_grass_germination_observation(Uint32Array.from(values)),grassFixture),true);
+   const gm=p.locator(".ecology-germinations summary");
+   a.equal(await gm.textContent(),lang==="zh"?"草籽发芽记录":"Grass germination");
+   await gm.press("Enter");
+   a.equal(await p.locator("[data-germination-direct]").textContent(),"5");
+   a.equal(await p.locator("[data-germination-shared]").textContent(),"2");
+   a.deepEqual(await snapshot(),boxes);
+   await gm.press("Enter");
+   a.deepEqual(await germ(),grassFixture);
    const dm=p.locator(".ecology-deaths summary");
    a.equal(await dm.textContent(),lang==="zh"?"动物死因记录":"Recorded animal deaths");
    await dm.press("Enter");
@@ -92,6 +104,7 @@ module.exports=async function checkEcologyCsv(browser,base){
      await p.waitForFunction(v=>UI.state.worldStorage.current.revision>v,revision);
      await p.reload();
      await p.waitForFunction(()=>window.UI?.state?.worldStorage?.ready&&window.u);
+     a.deepEqual(await germ(),grassFixture);
      a.deepEqual(await readBirths(),fixture);
      a.deepEqual(await deaths(),deathFixture);
      await p.locator(".world-manager-button").click();
@@ -100,6 +113,7 @@ module.exports=async function checkEcologyCsv(browser,base){
      const payload=fs.readFileSync(file);
      a.deepEqual(JSON.parse(payload).snapshot.animalBirths,fixture);
      a.deepEqual(JSON.parse(payload).snapshot.animalDeaths,deathFixture);
+     a.deepEqual(JSON.parse(payload).snapshot.grassGerminations,grassFixture);
      const wid=await p.evaluate(()=>UI.state.worldStorage.current.id);
      await p.locator(".world-backup-file").setInputFiles({name:"birth-observation.sandspiel.json",mimeType:"application/json",buffer:payload});
      await p.waitForFunction(old=>{
@@ -108,6 +122,15 @@ module.exports=async function checkEcologyCsv(browser,base){
      },wid);
      a.deepEqual(await readBirths(),fixture);
      a.deepEqual(await deaths(),deathFixture);
+     a.deepEqual(await germ(),grassFixture);
+     const old=JSON.parse(payload);
+     delete old.snapshot.grassGerminations;
+     if(!(await p.locator(".world-backup-file").count()))await p.locator(".world-manager-button").click();
+     const oldWid=await p.evaluate(()=>UI.state.worldStorage.current.id);
+     await p.locator(".world-backup-file").setInputFiles({name:"legacy-before-grass-germination.sandspiel.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(old))});
+     await p.waitForFunction(id=>window.u&&UI.state.worldStorage.ready&&UI.state.worldStorage.current?.id!==id,oldWid);
+     a.deepEqual(await germ(),[1200,0,0,0]);
+     a.deepEqual(await readBirths(),fixture);
    }
    a.deepEqual(errs,[]);
    console.log("PASS birth observation",tag,lang,"actual panel, read-only interaction and retained checkpoint");

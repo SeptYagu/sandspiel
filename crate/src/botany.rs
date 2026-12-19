@@ -224,6 +224,12 @@ const DRY_CEILING:u8=56;
 const DRY_MAINTENANCE_STRIDE:usize=8;
 
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+    step_cell_impl(u,x,y,light,true);
+}
+pub(super) fn step_parked_seed(u:&mut Universe,x:usize,y:usize) {
+    step_cell_impl(u,x,y,0,false);
+}
+fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
     let c=u.cells[i];
@@ -270,6 +276,7 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                     super::lifetime::germinate(u,i,None);
                     lifecycle::born(u,i);
                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                    if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
                 }
             }
         },
@@ -866,6 +873,7 @@ mod tests {    use super::*;
         u.cells[i]=new_cell(Species::Seed,30,0,0);
         u.cells[i+1]=new_cell(Species::Soil,4,0,0);
         step_cell(&mut u,1,1,100);assert_eq!(u.cells[i].species,Species::Seed);
+        assert_eq!(u.grass_germination_observation(),vec![0,0,0,0]);
         u.cells[i+1].rb=2;
         assert_eq!(blocker(&u,1,1,0),0);
         let before=totals(&u);
@@ -875,6 +883,7 @@ mod tests {    use super::*;
             if u.cells[i].species==Species::Plant { break; }
         }
         assert_eq!(u.cells[i].species,Species::Plant);
+        assert_eq!(u.grass_germination_observation(),vec![0,0,1,0]);
         assert_eq!(totals(&u),before);
     }
     #[test]

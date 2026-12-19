@@ -50,7 +50,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -143,6 +143,31 @@ export default class EcologyMenu extends React.Component {
       <p className="world-storage-note">{t("Up to 28 observed days. * Partial day. Only these five causes are counted; painting and direct cell replacement are excluded. Kept in local saves and manual backups, not cloud sync.","最多保留 28 个已观测日，* 为未观测整日。只记录表中五类死因，不计画笔删改或格子直接替换。随本机存档和手动备份保留，暂不同步到云端。")}</p>
     </details>;
   }
+
+  readGerminations=()=>Array.from(this.props.universe.grass_germination_observation());
+  toggleGerminations=e=>{
+    this.germinationsOpen=e.currentTarget.open;
+    this.setState({germinations:this.germinationsOpen?this.readGerminations():[]});
+  };
+  renderGerminations(t,ticks){
+    const [since,...values]=this.state.germinations;
+    const rows=[];
+    for(let i=values.length-3;i>=0;i-=3){
+      const [day,direct,shared]=values.slice(i,i+3);
+      const partial=day===observationDay(ticks)||
+        (day===observationDay(since)&&(since+DAY_TICKS/2)%DAY_TICKS!==0);
+      rows.push(<tr key={day} data-germination-day={day+1}><th scope="row">{day+1}{partial?"*":""}</th>
+        <td data-germination-direct>{direct}</td><td data-germination-shared>{shared}</td></tr>);
+    }
+    return <details className="ecology-germinations" onToggle={this.toggleGerminations}>
+      <summary>{t("Grass germination","草籽发芽记录")}</summary>
+      {rows.length>0&&<table aria-label={t("Grass germination by simulation day","按模拟日统计草籽发芽")}>
+        <thead><tr><th scope="col">{t("Day","日")}</th><th scope="col">{t("Regular bed","普通种床")}</th><th scope="col">{t("Shared bed","共享籽床")}</th></tr></thead>
+        <tbody>{rows}</tbody>
+      </table>}
+      <p className="world-storage-note">{t("Only seeds that actually sprout count. Placing grass or seeds, parking a seed, and growing branches do not count. Up to 28 observed days; * partial day. Older, unobserved days are unknown. Local saves and manual backups only.","只计实际出苗。放置草或种子、种子进入共享籽床、枝条长出都不计。最多记录 28 个观测日，* 表示未观测整天；旧档的未观测日期不补记。仅本机存档和手动备份保存。")}</p>
+    </details>;
+  }
   toggleBirths=e=>{
     this.birthsOpen=e.currentTarget.open;
     this.setState({births:this.birthsOpen?this.readBirths():[]});
@@ -183,7 +208,7 @@ export default class EcologyMenu extends React.Component {
     if(this.props.paused && previous===cached && this.rowsRevision===rowsRevision)return;
     const rows=this.rowsRevision===rowsRevision?this.lastRows:observationHistory();
     this.rowsRevision=rowsRevision; this.lastRows=rows;
-    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{}),...(this.deathsOpen?{deaths:this.readDeaths()}:{})});
+    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{}),...(this.germinationsOpen?{germinations:this.readGerminations()}:{}),...(this.deathsOpen?{deaths:this.readDeaths()}:{})});
   };
   exportHistory=()=>{
     // A download does not sample, advance time, or mark the world dirty.
@@ -238,6 +263,7 @@ export default class EcologyMenu extends React.Component {
           <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           {this.renderBirths(t,c.ticks)}
+          {this.renderGerminations(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}
           {this.renderWater(t,c.ticks)}
           {this.renderVegetation(t,c.ticks)}

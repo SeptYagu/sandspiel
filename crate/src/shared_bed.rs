@@ -65,11 +65,11 @@ impl Bank{
         // Thermal exchange with the current bed occurs only after attachment; the transfer
         // itself retains the seed temperature. Standard lethal-temperature logic remains active.
         q.temp=t;put(u,k,q);
-        botany::step_cell(u,k/h,y,0);
+        botany::step_parked_seed(u,k/h,y);
         let next=pop(u,k);put(u,k,host);
         let ready=u.cells[k-1].species==Empty;
         match next.cell.species{
-            Plant=>{assert!(ready);put(u,k-1,next);true}
+            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
             Seed=>{self.slots.insert(k,next);false}
             Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
             other=>panic!("unexpected botanical response {other:?}")
@@ -202,7 +202,7 @@ fn shared_bed_single_seed_ownership_and_real_emergence(){
         let trial=u.life_trial.as_ref().unwrap();let child=trial.positions[i].unwrap();
         assert_ne!(id,child);assert_eq!(trial.records[child].parent,Some(id));assert_eq!(trial.positions[host],host_id);
         assert_ne!(u.cells[host+1],substrate);assert_eq!(u.cells[i].rb,botany::pack(3,4));assert_eq!(before,ledger(&b,u));
-        trial.audit(u);emerged+=1;
+        trial.audit(u);assert_eq!(u.grass_germination_observation(),vec![0,0,0,1]);emerged+=1;
     }}
     println!("SHARED_FIXTURE entered={accepted}/32 germinated={emerged}/32 tree_enter={tree}/32");
 }
@@ -222,7 +222,7 @@ fn shared_bed_declines_full_sealed_and_unsuitable(){
         if mode==7{s.u.temperatures[k]=1;}
         let before=ledger(&b,&s.u);
         for _ in 0..64{s.u.simulation_ticks+=8;s.u.marks.clear();assert!(!b.visit(&mut s.u,k));}
-        assert_eq!(s.u.cells[k].species,Plant);assert_eq!(b.slots[&k].cell.species,Seed);assert_eq!(before,ledger(&b,&s.u));assert_eq!(h,7);
+        assert_eq!(s.u.cells[k].species,Plant);assert_eq!(b.slots[&k].cell.species,Seed);assert_eq!(s.u.grass_germination_observation(),vec![0,0,0,0]);assert_eq!(before,ledger(&b,&s.u));assert_eq!(h,7);
     }
 }
 #[test]

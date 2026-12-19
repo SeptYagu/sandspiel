@@ -1,0 +1,73 @@
+name: OBS01 grass germination preview (no deployment)
+on:
+  push:
+    branches: [dot/obs01-grass-germination-0434]
+permissions:
+  contents: read
+concurrency:
+  group: obs01-grass-germination-0434
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Exact isolated parent; keep release and world templates untouched
+        run: |
+          test "$(git rev-parse HEAD^)" = f569e5b9a0734df15981a7d3704f3e516dd8a25e
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml js/worldgen.mjs js/worldgen-recipe.mjs deploy/private-cloud-save
+      - name: Check actual germination and immutable unrelated ecology rules
+        run: |
+          set -o pipefail
+          cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native.log"
+          node tests/grass-germination-observation.mjs
+          node tests/birth-observation.mjs
+          node tests/death-observation.mjs
+          node tests/observation-history.mjs
+          node tests/world-backup.mjs
+          node tests/recovery-format.mjs
+      - name: Build actual preview and check native and Wasm replay
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+          node tests/grass-germination-wasm.mjs dist/*.module.wasm
+          node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/native.log"
+          node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native.log"
+      - name: Check local reload/backup and three layout-language pairs with browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'NODE'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {await require('./tests/ecology-csv.cjs')(browser,'http://127.0.0.1:8080/');}
+            finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: obs01-grass-native-${{ github.sha }}
+          path: ${{ runner.temp }}/native.log
+          retention-days: 14

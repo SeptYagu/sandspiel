@@ -7,7 +7,7 @@ import { validateCells as validate, validateBiology } from "./snapshot-validatio
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
-import { validateBirthObservation } from "./birth-observation.mjs";
+import { validateBirthObservation, validateGrassGerminations } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";
 import { validateWeatherCheckpoint } from "./weather-checkpoint.mjs";
 import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
@@ -151,6 +151,7 @@ function sameDraft({meta, snapshot}, draft, size) {
     snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]) &&
     snapshot.heat instanceof Int16Array && snapshot.heat.length === draft.heat.length &&
     snapshot.heat.every((temperature,i) => temperature === draft.heat[i]) &&
+    (draft.grassGerminations===undefined ? snapshot.grassGerminations===undefined : Array.isArray(snapshot.grassGerminations) && snapshot.grassGerminations.length===draft.grassGerminations.length && draft.grassGerminations.every((word,i)=>word===snapshot.grassGerminations[i])) &&
     (draft.sharedBed===undefined ? snapshot.sharedBed===undefined : Array.isArray(snapshot.sharedBed) && snapshot.sharedBed.length===draft.sharedBed.length && draft.sharedBed.every((word,i)=>word===snapshot.sharedBed[i]));
 }
 
@@ -215,6 +216,7 @@ function decodeRecovery(journal, meta) {
     if (observation && journal.random !== undefined) observation.random = validateRandomCheckpoint(journal.random);
     if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
     if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
+    if (observation && journal.grassGerminations !== undefined) observation.grassGerminations = validateGrassGerminations(journal.grassGerminations,journal.ticks);
     if (observation && journal.animalBirths !== undefined) observation.animalBirths = validateBirthObservation(journal.animalBirths,journal.ticks);
     if (observation && journal.animalDeaths !== undefined) observation.animalDeaths = validateDeathObservation(journal.animalDeaths,journal.ticks);
     return {format,bytes,heat,observation};
@@ -290,9 +292,10 @@ function snapshotForOpen(meta,snapshot) {
   const random=snapshot.random===undefined?undefined:validateRandomCheckpoint(snapshot.random);
   const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
   const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
+  const grassGerminations=validateGrassGerminations(snapshot.grassGerminations,snapshot.ticks);
   const animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   const animalDeaths=validateDeathObservation(snapshot.animalDeaths,snapshot.ticks);
-  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths, sharedBed:bank };
+  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths, grassGerminations, sharedBed:bank };
 }
 
 // Check an inactive world without promoting a checkpoint, touching the
@@ -377,7 +380,7 @@ function decodeHeat(encoded, size) {
 }
 function checkpoint() {
   return {...captureSharedBed(universe,current.size),...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
-    weather:Array.from(universe.weather_checkpoint()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
+    weather:Array.from(universe.weather_checkpoint()),grassGerminations:Array.from(universe.grass_germination_observation()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
 }
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
@@ -472,6 +475,7 @@ export function attachWorld(u, snapshot) {
   if (snapshot.format < 4) { u.migrate_legacy_animals(); dirty = true; }
   if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
   restoreObservation(u,snapshot.ticks,snapshot.history);
+  if(snapshot.grassGerminations&&!u.restore_grass_germination_observation(Uint32Array.from(snapshot.grassGerminations)))throw Error("Invalid grass germination observation");
   if(snapshot.animalBirths&&!u.restore_animal_birth_observation(Uint32Array.from(snapshot.animalBirths)))throw Error("Invalid animal birth observation");
   if(snapshot.animalDeaths&&!u.restore_animal_death_observation(Uint32Array.from(snapshot.animalDeaths)))throw Error("Invalid animal death observation");
   if(snapshot.random)u.restore_simulation_random_state(...snapshot.random);
@@ -561,6 +565,7 @@ export async function savedBackup(worldId) {
   if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
   if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
   if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
+  if(snapshot.grassGerminations!==undefined)data.grassGerminations=validateGrassGerminations(snapshot.grassGerminations,snapshot.ticks);
   if(snapshot.animalBirths!==undefined)data.animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   if(snapshot.animalDeaths!==undefined)data.animalDeaths=validateDeathObservation(snapshot.animalDeaths,snapshot.ticks);
   return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
@@ -637,7 +642,7 @@ export const worlds = {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
         throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed;
+      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
@@ -653,6 +658,7 @@ export const worlds = {
         if(incoming.birth!==undefined)birth=decodeBirth(incoming.birth,incoming.size);
         if(incoming.weather!==undefined)weather=validateWeatherCheckpoint(incoming.weather,incoming.size);
         animalBirths=validateBirthObservation(incoming.animalBirths,incoming.ticks);
+        grassGerminations=validateGrassGerminations(incoming.grassGerminations,incoming.ticks);
         animalDeaths=validateDeathObservation(incoming.animalDeaths,incoming.ticks);
       } catch (error) {
         throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
@@ -662,7 +668,7 @@ export const worlds = {
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
       const entry={id:id(),name,size:clean.snapshot.size,format:clean.snapshot.format,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed,grassGerminations);
       navigate(created);
     });
   },
@@ -790,13 +796,13 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed) {
+function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: meta.format, bytes, heat, ticks, history, ...(sharedBed===undefined?{}:{sharedBed}), ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
+      snapshots.put({ id: meta.id, format: meta.format, bytes, heat, ticks, history, ...(sharedBed===undefined?{}:{sharedBed}), ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}) });
       done(meta);
       return;
     }
@@ -809,7 +815,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
       }
       const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
       store.put(next);
-      snapshots.put({ id: next.id, format: next.format, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) });
+      snapshots.put({ id: next.id, format: next.format, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}) });
       done(next);
     };
   });

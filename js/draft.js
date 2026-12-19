@@ -1,6 +1,6 @@
 import { BANK_FORMAT, readSharedBed, captureSharedBed, restoreSharedBed } from "./shared-bed-checkpoint.mjs";
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
-import { validateBirthObservation } from "./birth-observation.mjs";
+import { validateBirthObservation, validateGrassGerminations } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";
 import { validateCells, validateBiology } from "./snapshot-validation";
 
@@ -26,9 +26,10 @@ export function decodeDraft(saved, size) {
   const bytes = validateCells(Uint8Array.from(atob(saved.cells), c => c.charCodeAt(0)), size);
   validateBiology(bytes, format);
   const animalBirths=validateBirthObservation(saved.animalBirths,ticks);
+  const grassGerminations=validateGrassGerminations(saved.grassGerminations,ticks);
   const animalDeaths=validateDeathObservation(saved.animalDeaths,ticks);
   const sharedBed=readSharedBed(format,saved.sharedBed,size);
-  return { bytes, format, ticks, ...(sharedBed===undefined?{}:{sharedBed}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}) };
+  return { bytes, format, ticks, ...(sharedBed===undefined?{}:{sharedBed}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}) };
 }
 
 export function hasClassicDraft() {
@@ -72,13 +73,14 @@ export function installDraft(universe) {
     }
   }
   if (draft) {
-    const { bytes, format, ticks, animalBirths, animalDeaths } = draft;
+    const { bytes, format, ticks, animalBirths, animalDeaths, grassGerminations } = draft;
     for (let i = 3; i < bytes.length; i += 4) bytes[i] = 0;
     restoreSharedBed(universe,draft.sharedBed);
     view().set(bytes);
     if (format < 3) universe.migrate_legacy_biology();
     if (format < 4) universe.migrate_legacy_animals();
     universe.restore_simulation_ticks(ticks);
+    if(grassGerminations)universe.restore_grass_germination_observation(Uint32Array.from(grassGerminations));
     if(animalBirths)universe.restore_animal_birth_observation(Uint32Array.from(animalBirths));
     if(animalDeaths)universe.restore_animal_death_observation(Uint32Array.from(animalDeaths));
     universe.initialize_temperatures();
@@ -104,7 +106,7 @@ export function installDraft(universe) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 24000));
       }
       const fields=captureSharedBed(universe,width);
-      const raw = JSON.stringify({ ...fields, format: fields.sharedBed ? BANK_FORMAT : 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary), animalBirths:Array.from(universe.animal_birth_observation()), animalDeaths:Array.from(universe.animal_death_observation()) });
+      const raw = JSON.stringify({ ...fields, format: fields.sharedBed ? BANK_FORMAT : 5, ticks: universe.simulation_ticks(), cols: width, rows: height, cells: btoa(binary), animalBirths:Array.from(universe.animal_birth_observation()), animalDeaths:Array.from(universe.animal_death_observation()),grassGerminations:Array.from(universe.grass_germination_observation()) });
       sessionStorage.setItem(storageKey, raw);
       expected = raw;
       dirty = false;

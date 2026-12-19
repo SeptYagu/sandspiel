@@ -19,3 +19,8 @@ export function validateBirthObservation(value,tick) {
   }
   return value.slice();
 }
+
+export function validateGrassGerminations(value,tick) {
+  try { return validateBirthObservation(value,tick); }
+  catch { throw Error("Invalid grass germination observation"); }
+}
