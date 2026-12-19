@@ -1,0 +1,36 @@
+"""Run only after frozen N2 observer stage in a disposable CI checkout."""
+from pathlib import Path
+def replace(path, a, b):
+ p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a,s.count(a));p.write_text(s.replace(a,b))
+root='crate/src/'
+life=root+'lifetime.rs';bot=root+'botany.rs';shared=root+'shared_bed.rs';sp=root+'species.rs';test=root+'lifetime/n2_native.rs'
+P='crate::lifetime::n2_route::'
+replace(life,'mod n2_native;', 'mod n2_native;\npub(crate) mod n2_route;')
+Path(root+'lifetime/n2_route.rs').write_text("//! Native test observer. All reads on real native branches; no RNG/board writes.\nuse super::super::{Universe,Species,Species::*,botany,sprout};\nuse serde::Serialize;\nuse std::{cell::RefCell,collections::BTreeMap};\n#[derive(Serialize,Clone)]\nstruct Pos {t:u32,x:usize,y:usize,top:Option<Species>,below:Option<Species>,under2:Option<Species>,temp:i16,bedtemp:Option<i16>,water:Option<u8>,nutrient:Option<u8>}\n#[derive(Serialize,Clone)]\nstruct Span {count:u32, first:Pos,last:Pos}\n#[derive(Default)]\nstruct Obs {on:bool,initial:Vec<usize>,rows:BTreeMap<usize,BTreeMap<String,Span>>}\nthread_local!{static OBS:RefCell<Obs>=RefCell::new(Obs::default());}\npub fn arm(v:&[usize]){OBS.with(|o|{let mut v0=o.borrow_mut();v0.initial=v.to_vec();v0.on=true;});}\npub fn on(x:bool){OBS.with(|o|o.borrow_mut().on=x);}\npub fn data()->serde_json::Value{OBS.with(|o|serde_json::to_value(&o.borrow().rows).unwrap())}\nfn focal(u:&Universe,id:usize,o:&Obs)->bool{\n let Some(t)=u.life_trial.as_ref() else{return false};let a=&t.records[id];\n if a.species!=Seed||a.birth>28800{return false;}\n let Some(p)=a.parent else{return false};let p=&t.records[p];\n p.species==Plant&&p.parent.is_some_and(|s|o.initial.contains(&s))\n}\nfn eligible_id(u:&Universe,id:Option<usize>)->bool{OBS.with(|o|{let v=o.borrow();v.on&&id.is_some_and(|id|focal(u,id,&v))})}\nfn pid(u:&Universe,i:usize)->Option<usize>{u.life_trial.as_ref().and_then(|t|t.positions[i])}\nfn below(u:&Universe,i:usize,k:usize)->Option<Species>{\n let h=u.height as usize;(i%h+k<h).then(||u.cells[i+k].species)\n}\nfn pos(u:&Universe,i:usize)->Pos{\n let h=u.height as usize;let y=i%h;let j=(y+1<h).then_some(i+1);\n let water=j.and_then(|q|{let c=u.cells[q];match c.species{Soil=>Some(c.rb),Organic=>Some(botany::water(c.ra)),_=>None}});\n let nutrient=j.and_then(|q|{let c=u.cells[q];match c.species{Soil=>Some(c.ra),Organic=>Some(botany::nutrient(c.ra)),_=>None}});\n Pos{t:u.simulation_ticks,x:i/h,y,top:(y>0).then(||u.cells[i-1].species),below:below(u,i,1),under2:below(u,i,2),temp:u.temperatures[i],bedtemp:j.map(|q|u.temperatures[q]),water,nutrient}\n}\nfn hit(u:&Universe,id:usize,i:usize,key:String){let p=pos(u,i);OBS.with(|o|{let mut v=o.borrow_mut();let s=v.rows.entry(id).or_default().entry(key).or_insert_with(||Span{count:0,first:p.clone(),last:p.clone()});s.count+=1;s.last=p;});}\npub fn event(u:&Universe,i:usize,id:Option<usize>,s:&str){if eligible_id(u,id){hit(u,id.unwrap(),i,s.to_owned());}}\npub fn here(u:&Universe,i:usize,s:&str){event(u,i,pid(u,i),s)}\npub fn physics(u:&Universe,i:usize,b:Species,up:Species,loose:bool){let id=pid(u,i);if !eligible_id(u,id){return;}\n let key=if loose&&up==Water{\"physics:rises-through-water\".into()}\n else if matches!(b,Empty|Fungus){format!(\"physics:fall-into:{b:?}\")}\n else{format!(\"physics:stays-over:{b:?}\")};hit(u,id.unwrap(),i,key);\n}\npub fn bot(u:&Universe,i:usize,shared:bool){\n let id=pid(u,i);if !eligible_id(u,id){return;}let id=id.unwrap();let p=pos(u,i);\n let path=if shared{\"shared\"}else{\"grid\"};let family=format!(\"bot:{path}:\");\n let tbad=!(botany::TEMP_MIN..=botany::TEMP_MAX).contains(&p.temp);\n let cv=sprout::cover_blocker(u,i,p.y);let substrate=matches!(p.below,Some(Soil|Organic));\n let dry=p.water==Some(0);let infert=p.nutrient==Some(0);let cold=p.bedtemp.is_some_and(|v|v<=0);\n let key=if tbad{\"seed-temperature\".to_string()}else if p.below.is_none(){\"no-lower-cell\".into()}else if cv!=0{format!(\"cover-code-{cv}\")}\n else if !substrate{format!(\"wrong-support-{:?}\",p.below.unwrap())}\n else if dry||infert{format!(\"{}{}\",if dry{\"dry\"}else{\"\"},if infert{\"-no-mineral\"}else{\"\"})}\n else if cold{\"bed-temperature\".into()}else{\"eligible\".into()};\n hit(u,id,i,family.clone()+\"first:\"+&key);\n if substrate{hit(u,id,i,format!(\"{family}direct:{:?}:seed-temp-bad={tbad}:cover={cv}:dry={dry}:no-mineral={infert}:cold={cold}\",p.below.unwrap()));}\n}\nthread_local!{static SHARED:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}\npub fn set_shared(b:bool){SHARED.with(|v|v.set(b));}\npub fn shared()->bool{SHARED.with(|v|v.get())}\n")
+# Below is the actual native physics decision, after an unsuccessful shared admission.
+orig='    if loose && api.get(0,-1).species==Species::Water {'
+replace(sp,orig,'    #[cfg(test)] if cell.species==Species::Seed { '+P+'physics(api.universe,api.universe.get_index(api.x,api.y),below,api.get(0,-1).species,loose); }\n'+orig)
+orig='    if low_bed(u,src).is_none(){return false;}'
+replace(shared,orig,'''    #[cfg(test)] {
+        let h=u.height as usize;
+        let why=if src%h+2>=h{"park:bottom-boundary"} else if u.cells[src+2].species==Plant{"park:multi-grass"} else if !matches!(u.cells[src+2].species,Soil|Organic){"park:grass-not-on-bed"} else if low_bed(u,src).is_none(){"park:sealed"} else if u.shared_bed.slots.len()>=MAX_SLOTS{"park:capacity"} else if u.shared_bed.slots.contains_key(&(src+1)){"park:slot-occupied"} else {"park:eligible"};
+        '''+P+'''here(u,src,why);
+    }
+'''+orig)
+orig='lifecycle::ensure(u,src);let q=pop(u,src);self.slots.insert(k,q);true'
+replace(shared,orig,'#[cfg(test)] '+P+'here(u,src,"park:admitted");\n        '+orig)
+orig='        if y==0||y+1>=h||u.cells[k].species!=Plant||!matches!(u.cells[k+1].species,Soil|Organic){'
+replace(shared,orig,orig+'\n            #[cfg(test)] if let Some(q)=self.slots.get(&k) { '+P+'event(u,k,q.id,"shared:lost-host-or-bed"); }')
+orig='        if !danger&&!expiry&&u.cells[k-1].species!=Empty{return false;}'
+replace(shared,orig,'''        if !danger&&!expiry&&u.cells[k-1].species!=Empty{
+            #[cfg(test)] '''+P+'''event(u,k,q.id,"shared:wait-emergence-occupied");return false;}''')
+orig='        botany::step_cell(u,k/h,y,0);'
+replace(shared,orig,'        #[cfg(test)] { '+P+'here(u,k,"shared:visiting"); '+P+'set_shared(true); }\n'+orig+'\n        #[cfg(test)] '+P+'set_shared(false);')
+orig='            if suitable&&y+1<h&&super::sprout::cover_blocker(u,i,y)==0 {'
+replace(bot,orig,'            #[cfg(test)] '+P+'bot(u,i,'+P+'shared());\n'+orig)
+orig='    let init=u.ecology_water_ledger();'
+replace(test,orig,'    '+P+'arm(&founder_seed);\n    let mut shadow=from_case(&dir,n,sim_seed); Trial::start(&mut shadow,mode=="ageoff");let mut checks=0;\n'+orig)
+orig='        u.tick();'
+replace(test,orig,'        '+P+'on(true);u.tick();'+P+'on(false);shadow.tick();\n        if now%256==0||now==END {parity(&u,&shadow);let a=u.life_trial.as_ref().unwrap();let b=shadow.life_trial.as_ref().unwrap();assert!(a==b,"identity or native observer divergence");checks+=1;}')
+orig='    fs::write(env::var("N2_OUTPUT")'
+replace(test,orig,'    fs::write("route.json",serde_json::to_vec_pretty(&json!({"checks":checks,"by_id":'+P+'data()})).unwrap()).unwrap();\n'+orig)
