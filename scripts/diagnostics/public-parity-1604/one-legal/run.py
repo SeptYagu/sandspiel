@@ -48,7 +48,7 @@ s=one(s,'            if active {','''            if active {
 for n,k,fam in [(8,0,'wood'),(4,1,'lit')]:
  a='let hit=u.rng.gen_range(0..%d)==0;'%n
  s=one(s,a,a+f'if u.test_one_first_meal && !hit {{missed_{fam}=first_meal::mask(u,&ns,{k});}}')
-for a in ['u.temperatures[j]=t;e=(e+26).min(100);','e=(e+8).min(100);']:
+for a in ['e=(e+26).min(100);','e=(e+8).min(100);']:
  s=one(s,a,a+'super::lifetime::mark_actual_meal(u,i);')
 s=one(s,'                // Hyphae can also extend', '''                // Isolated test-only rule. No reroll; both ordinary digestion decisions have already run.
                 if u.test_one_first_meal && matches!(stage,Stage::Young) && (missed_wood!=0 || missed_lit!=0)
