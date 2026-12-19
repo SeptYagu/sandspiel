@@ -317,7 +317,7 @@ function redo(){return moveEditHistory(true);}
 document.addEventListener("keydown", function (event) {
   // The world manager is modal: do not change the canvas behind it.
   // Returning leaves the input field’s native Undo/Redo behavior alone.
-  if (window.UI?.state.worldMenuOpen || event.isComposing) return;
+  if (recovering || window.UI?.state.worldMenuOpen || event.isComposing) return;
   if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return;
   if (event.target?.isContentEditable ||
       event.target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
