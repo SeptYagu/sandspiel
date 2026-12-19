@@ -1,0 +1,140 @@
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,4 +8,5 @@
+ mod checkpoint;
+ mod satiety;
++mod rb_bed_ab;
+ 
+ fn organism(role:Species)->Species {
+@@ -105,4 +106,5 @@
+     fn remove(&mut self,i:usize,cell:Cell,temp:i16,tick:u32,outcome:Outcome) {
++        rb_bed_ab::observe_remove(cell.species,tick,outcome);
+         let role=cell.species;
+         let id=self.positions[i].take().expect("tissue removal without identity");
+         let record=&mut self.records[id];
+diff --git a/crate/src/lifetime/rb_bed_ab.rs b/crate/src/lifetime/rb_bed_ab.rs
+new file mode 100644
+--- /dev/null
++++ b/crate/src/lifetime/rb_bed_ab.rs
+@@ -0,0 +1,120 @@
++// Offline Riverbend B1 hypothesis only. Staged solely in a throwaway Actions test crate.
++use super::*;
++use crate::{botany,soil,Cell,Species,Universe};
++use std::collections::{BTreeMap,BTreeSet};
++const ACTUAL:u32=39976960;
++const HELD:[u32;3]=[39977017,39977053,39977089];
++const SLOTS:[(usize,usize,usize,usize);13]=[(65,243,65,249),(78,243,79,249),(91,243,91,249),(104,243,104,249),(117,243,118,249),(130,243,130,249),(143,243,143,249),(156,243,157,249),(169,243,169,249),(182,243,182,249),(195,243,196,249),(208,242,208,248),(221,241,221,247)];
++    fn physical_layout(rng_seed:u32)->Universe {
++        let preset=1u8;
++        let mut u=Universe::new(300,300);
++        u.seed_initial_simulation(rng_seed);
++        // Damp soil under a shallow pond and a mixed meadow. Deterministic
++        // laboratory map, not a browser save or browser map-generator replay.
++        let mut place=|x:usize,y:usize,s:Species,ra:u8,rb:u8|{
++            u.cells[x*300+y]=Cell{species:s,ra,rb,clock:0};
++        };
++        for x in 0..300 {
++            for y in 298..300 {place(x,y,Species::Wall,0,0);}
++            let top=if x<65 {264} else if preset==1&&x>=190 {251-(x-190)/11} else {251};
++            let stored_water=if preset==1&&x>=190 {if x<240{3}else{1}}else{soil::CAPACITY};
++            for y in top..298 {place(x,y,Species::Soil,soil::INITIAL_FERTILITY,stored_water);}
++            if x<65 {for y in 251..264 {place(x,y,Species::Water,110,0);}}
++            else if x<226 {
++                for y in (if x%3==0{top-5}else{top-1})..top {
++                    place(x,y,Species::Plant,60,botany::pack(3,3));
++                }
++                if x%12==0 {place(x,top-6,Species::Mite,70,botany::pack(2,2));}
++                if x%61==0 {place(x,top-7,Species::Predator,80,botany::pack(2,2));}
++                if x%13==0 {place(x,top-8,Species::Seed,30,botany::pack(2,2));}
++            } else {
++                if preset==0||x%3!=0 {place(x,top-1,Species::Organic,botany::pack(2,7),0);}
++                if x%11==0 {place(x,top-2,Species::Wood,110,0);}
++                if x%11==1 {place(x,top-2,Species::Fungus,55,botany::pack(2,2));}
++                if x%17==0 {place(x,top-3,Species::TreeSeed,30,botany::pack(2,2));}
++            }
++        }
++        u.initialize_temperatures();
++        u.confirm_calm_wind();
++        u
++    }
++
++fn initial(seed:u32,arm:bool)->Universe{
++    let mut u=physical_layout(seed);
++    u.test_shared_bed=true; // Native non-test value. This test hook defaults false.
++    let before=u.ecology_stats();
++    let rng=u.simulation_random_state();
++    let mut pos=BTreeSet::new();
++    for &(x,y,a,b) in &SLOTS {
++        assert!(x<300 && a<300 && y<298 && b<297 && b>0);
++        let (i,j)=(x*300+y,a*300+b);
++        assert!(pos.insert(i)&&pos.insert(j));
++        assert_eq!(u.cells[i].species,Species::Seed);
++        assert_eq!(u.cells[j].species,Species::Empty);
++        assert_eq!(u.cells[j-1].species,Species::Empty);
++        assert_eq!(u.cells[j+1].species,Species::Plant);
++        assert_eq!(u.cells[j+2].species,Species::Soil);
++        assert!(u.cells[j+2].rb>=3 && u.cells[j+2].ra>0);
++    }
++    assert_eq!(before[11],377); assert_eq!(before[19],13);
++    assert_eq!((before[15],before[24],before[18],before[27]),(13,2,7,4));
++    for &(x,y,a,b) in &SLOTS {if arm{u.cells.swap(x*300+y,a*300+b);u.temperatures.swap(x*300+y,a*300+b);}}
++    assert_eq!(before,u.ecology_stats()); assert_eq!(rng,u.simulation_random_state());
++    u
++}
++
++std::thread_local!{
++    static OBS:std::cell::RefCell<Option<BTreeMap<String,u64>>> =std::cell::RefCell::new(None);
++}
++pub(super) fn observe_remove(role:Species,tick:u32,cause:Outcome){
++    if role==Species::Plant && (325627..=331887).contains(&tick){
++        OBS.with(|o|{if let Some(hist)=o.borrow_mut().as_mut(){
++            let window=if tick<331200{"early"}else if tick<=331208{"edge"}else{"late"};
++            *hist.entry(format!("{}:{:?}",window,cause)).or_default()+=1;
++        }});
++    }
++}
++fn csv(t:&Trial, tick:u32, seed:u32,arm:bool,start:usize, s:&[u32],founders:&BTreeSet<usize>){
++    let mut plants=BTreeSet::new();let mut germ=0;let mut durable=0;let mut offspring=0;
++    let mut new_post25_live=0;let mut durable_live=0;
++    for (id,r) in t.records.iter().enumerate(){
++        if r.species==Species::Plant && r.parent.is_some_and(|p|founders.contains(&p)){
++            germ+=1; plants.insert(id);
++            let lived=r.finish.map_or(tick,|q|q.0)-r.birth;
++            if lived>=9600 {durable+=1;if r.finish.is_none(){durable_live+=1;}}
++        }
++        if r.species==Species::Plant && r.birth>=25*9600 && !r.arrival && r.finish.is_none() && r.parent.is_some_and(|p|t.records[p].species==Species::Seed){new_post25_live+=1;}
++    }
++    for r in &t.records {if r.species==Species::Seed && !r.arrival && r.parent.is_some_and(|p|plants.contains(&p)){offspring+=1;}}
++    let animals=|sp|t.records[start..].iter().filter(|r|r.species==sp && !r.arrival && r.parent.is_some()).count();
++    println!("RB seed={seed} arm={} tick={tick} p={} loose_and_shared_seed={} m={} pred={} fungi={} trees={} water={} mineral={} founder_germ={germ}/13 founder_plants_lived_9600={durable} founder_plants_live9600={durable_live} new_seeds_from_founder_plants={offspring} own_plants_born_after25d_live={new_post25_live} mite_births={} pred_births={} fungus_births={}",if arm{"B"}else{"A"},s[11],s[19],s[15],s[24],s[18],s[27],s[25],s[26],animals(Species::Mite),animals(Species::Predator),animals(Species::Fungus));
++}
++#[test]
++#[ignore = "isolated CI only, never the live observer"]
++fn rb_bed_pair(){
++    let seed:u32=std::env::var("RB_RNG").unwrap_or_else(|_|ACTUAL.to_string()).parse().unwrap();
++    assert!(seed==ACTUAL || HELD.contains(&seed));
++    let arm=match std::env::var("RB_ARM").as_deref(){Ok("A")=>false,Ok("B")=>true,_=>panic!("specify A or B")};
++    let cap:u32=std::env::var("RB_CAP").unwrap_or_else(|_|"345600".into()).parse().unwrap();
++    assert!([9600,115200,345600,480000,1149100].contains(&cap));
++    let mut u=initial(seed,arm);
++    let ledger=u.ecology_stats()[25..=26].to_vec();
++    Trial::start(&mut u,false); // ordinary age death remains ON; not LIFE-120
++    let tr=u.life_trial.as_ref().unwrap();let start=tr.records.len();
++    let founders:BTreeSet<usize>=SLOTS.iter().map(|&(x,y,a,b)|tr.positions[if arm{a*300+b}else{x*300+y}].unwrap()).collect();
++    assert_eq!(founders.len(),13);assert!(founders.iter().all(|&id|tr.records[id].species==Species::Seed));
++    OBS.with(|o|*o.borrow_mut()=Some(Default::default()));
++    let mut checkpoints:Vec<u32>=vec![0, 8,64,1024,325627,331184,331192,331199,331200,331201,331208,331216,331887,336504,1149100,cap];
++    checkpoints.extend((1..=cap/9600).map(|d|d*9600));checkpoints.sort_unstable();checkpoints.dedup();
++    for tick in checkpoints.into_iter().filter(|v|*v<=cap){
++        while u.simulation_ticks()<tick {u.tick();}
++        let stat=u.ecology_stats();assert_eq!(&stat[25..=26],ledger.as_slice());let tr=u.life_trial.as_ref().unwrap();
++        tr.audit(&u);csv(tr,tick,seed,arm,start,&stat,&founders);
++        if tick==331887{OBS.with(|o|println!("RB_cumulative_grass_cell_removals_325627_to_331887 {:?}",*o.borrow()));}
++        if seed==ACTUAL&&!arm {
++            let expected=match tick{325627=>Some((582,8,0)),331887=>Some((4,6,0)),336504=>Some((9,4,0)),1149100=>Some((3,1,0)),_=>None};
++            if let Some(v)=expected {assert_eq!((stat[11],stat[19],stat[15]),v,"CONTROL DIVERGES FROM PHYSICAL ORIGINAL: withdraw replica-causal claims");}
++        }
++    }
++    OBS.with(|o|*o.borrow_mut()=None);
++}

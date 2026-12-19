@@ -1,0 +1,73 @@
+name: Riverbend historical bed and cohort test (no deployment)
+on:
+  push:
+    branches: [dot/test-riverbend-bed-cliff-2214]
+permissions: {}
+concurrency:
+  group: riverbend-bed-cliff-2214-private-test
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'SeptYagu/sandspiel' && github.event_name == 'push' && github.ref == 'refs/heads/dot/test-riverbend-bed-cliff-2214'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    env:
+      RB_BASE: 951416e629cb7dddf7dbb3c74002807bec5f123e
+      RB_CRATE: 08255017e4a4fe884228ac19780fa67e3353c773
+      RB_DIR: experiments/riverbend-bed-cliff-2214
+    steps:
+      - name: Anonymous checkout of exactly the pushed child, verify source and changed paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          git init --quiet .
+          git -c credential.helper= fetch --quiet --no-tags --depth=2 https://github.com/SeptYagu/sandspiel.git "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$RB_BASE"
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" -eq 2
+          test "$(git rev-parse "$RB_BASE:crate")" = "$RB_CRATE"
+          test "$(git rev-parse HEAD:crate)" = "$RB_CRATE"
+          grep -Fx "    branches: [dot/uz801-observer-263-15tps]" .github/workflows/uz801-bounded-arm-pilot.yml
+          python3 - <<'PY'
+          import subprocess
+          f=".github/workflows/riverbend-bed-cliff-2214.yml"
+          d="experiments/riverbend-bed-cliff-2214/"
+          want={f}|{d+n for n in ("Cargo.lock","check_geometry.py","riverbend-bed-ab.patch","native.rs.in","prepare.py","analyze.py","run-ci.sh","PROTOCOL.md")}
+          rows=subprocess.check_output(["git","diff-tree","--no-commit-id","--name-status","--no-renames","-r","HEAD"],text=True).splitlines()
+          assert all(r.startswith("A\t") for r in rows) and {r[2:] for r in rows}==want,(rows,want)
+          assert subprocess.check_output(["git","ls-tree","HEAD",f,*sorted(want-{f})],text=True).splitlines() and all(subprocess.check_output(["git","ls-tree","HEAD",p],text=True).startswith("100644 blob ") for p in want)
+          PY
+          mkdir evidence
+          git rev-parse HEAD HEAD^ HEAD:crate >evidence/source.txt
+          git diff-tree --no-commit-id --name-status -r HEAD >>evidence/source.txt
+          sha256sum "$RB_DIR"/* .github/workflows/riverbend-bed-cliff-2214.yml >evidence/input-shas.txt
+      - name: Exact historical ARM environment and read-only, synthetic test build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          rustup toolchain install 1.100.1 --profile minimal --no-self-update
+          export RUSTUP_TOOLCHAIN=1.100.1 CARGO_TARGET_DIR="$PWD/crate/target"
+          rustc -vV | tee evidence/rustc.txt
+          grep -Fx 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf' evidence/rustc.txt
+          grep -Fx 'host: aarch64-unknown-linux-gnu' evidence/rustc.txt
+          python3 "$RB_DIR/prepare.py" | tee evidence/static.log
+          cargo build --release --no-default-features --locked --manifest-path crate/Cargo.toml --bin rb-gold-ci
+          cargo test --no-run --lib --release --no-default-features --locked --manifest-path crate/Cargo.toml --message-format=json > "$RUNNER_TEMP/rb-cargo.jsonl"
+          exe=$(python3 -c 'import json,sys; a=[q["executable"] for q in map(json.loads,open(sys.argv[1])) if q.get("reason")=="compiler-artifact" and q.get("executable") and q["profile"]["test"] and q["target"]["src_path"].endswith("/crate/src/lib.rs")]; assert len(a)==1,a; print(a[0])' "$RUNNER_TEMP/rb-cargo.jsonl")
+          test -x "$exe"; test -x crate/target/release/rb-gold-ci
+          "$exe" --list | grep -Fx 'lifetime::rb_bed_ab::rb_bed_pair: test'
+          echo "RB_TEST=$exe" >> "$GITHUB_ENV"
+      - name: Original historical calibration then paired existing seeds, with timeouts
+        shell: bash
+        run: bash "$RB_DIR/run-ci.sh"
+      - name: Retain aggregate game evidence even for mismatch or timeout
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: riverbend-bed-cliff-2214-evidence
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 4

@@ -1,0 +1,49 @@
+use super::{Universe,Species,Cell,botany,soil};
+const SEED:u32=0x02630001;
+fn map_seed(seed:u32,n:u8)->u32 {if n==1{seed^0x10001}else{seed}}
+    fn make_world(preset:u8)->Universe {
+        let mut u=Universe::new(300,300);
+        u.seed_initial_simulation(map_seed(SEED,preset));
+        // Damp soil under a shallow pond and a mixed meadow. Deterministic
+        // laboratory map, not a browser save or browser map-generator replay.
+        let mut place=|x:usize,y:usize,s:Species,ra:u8,rb:u8|{
+            u.cells[x*300+y]=Cell{species:s,ra,rb,clock:0};
+        };
+        for x in 0..300 {
+            for y in 298..300 {place(x,y,Species::Wall,0,0);}
+            let top=if x<65 {264} else if preset==1&&x>=190 {251-(x-190)/11} else {251};
+            let stored_water=if preset==1&&x>=190 {if x<240{3}else{1}}else{soil::CAPACITY};
+            for y in top..298 {place(x,y,Species::Soil,soil::INITIAL_FERTILITY,stored_water);}
+            if x<65 {for y in 251..264 {place(x,y,Species::Water,110,0);}}
+            else if x<226 {
+                for y in (if x%3==0{top-5}else{top-1})..top {
+                    place(x,y,Species::Plant,60,botany::pack(3,3));
+                }
+                if x%12==0 {place(x,top-6,Species::Mite,70,botany::pack(2,2));}
+                if x%61==0 {place(x,top-7,Species::Predator,80,botany::pack(2,2));}
+                if x%13==0 {place(x,top-8,Species::Seed,30,botany::pack(2,2));}
+            } else {
+                if preset==0||x%3!=0 {place(x,top-1,Species::Organic,botany::pack(2,7),0);}
+                if x%11==0 {place(x,top-2,Species::Wood,110,0);}
+                if x%11==1 {place(x,top-2,Species::Fungus,55,botany::pack(2,2));}
+                if x%17==0 {place(x,top-3,Species::TreeSeed,30,botany::pack(2,2));}
+            }
+        }
+        u.initialize_temperatures();
+        u.confirm_calm_wind();
+        u
+    }
+pub fn golden(){
+ let mut w=make_world(1);
+ let cap:u32=std::env::var("RB_CAP").unwrap().parse().unwrap();
+ assert!([9600,115200,345600,403200,480000,1149100].contains(&cap));
+ let mut ticks=vec![0,8,64,1024,325627,331184,331192,331199,331200,331201,331208,331216,331887,336504,1147748,1148643,1149100,cap];
+ ticks.extend((1..=cap/9600).map(|d|d*9600));ticks.sort_unstable();ticks.dedup();
+ for t in ticks.into_iter().filter(|t|*t<=cap) {while w.simulation_ticks()<t{w.tick();} report(&w);}
+}
+fn report(w:&Universe) {
+ let s=w.ecology_stats();
+ let mut f=0xcbf29ce484222325u64;
+ for c in &w.cells {for n in &[c.species as u8,c.ra,c.rb,c.clock]{f^=*n as u64;f=f.wrapping_mul(0x100000001b3);}}
+ println!("STATE tick={} plants={} seeds={} mites={} pred={} fungi={} tree_seeds={} water={} mineral={} fnv={:016x} rng={:?}",w.simulation_ticks(),s[11],s[19],s[15],s[24],s[18],s[27],s[25],s[26],f,w.simulation_random_state());
+}
