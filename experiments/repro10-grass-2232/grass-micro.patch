@@ -1,0 +1,52 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1026,3 +1026,49 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass10_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++
++    fn rig(water:u8,mineral:u8,energy:u8) -> Scenario {
++        let mut s=Scenario::new(9,3);s.u.test_shared_bed=true;
++        s.set_with(4,1,Species::Plant,energy,pack(water,mineral));
++        s.set_with(4,2,Species::Soil,4,4);
++        Trial::start(&mut s.u,false);s
++    }
++    fn pulse(s:&mut Scenario, offset:usize)->bool {
++        let i=s.idx(4,1);let c=s.u.cells[i];
++        let (mut w,mut n,mut e)=(water(c.rb),nutrient(c.rb),c.ra);
++        let slot=(((i as u32).wrapping_mul(2654435761)>>12) as usize)%211;
++        let did=shed_grass_grain(&mut s.u,4,1,slot+offset,&mut e,&mut w,&mut n);
++        if did{s.u.cells[i].ra=e;s.u.cells[i].rb=pack(w,n);}
++        did
++    }
++    #[test]
++    fn grass10_actual_seed_debits_parent_and_never_crosses_wall(){
++        let mut s=rig(3,2,82);s.set(3,1,Species::Wall);s.set(7,1,Species::Wall);
++        let parent=s.idx(4,1);let dst=s.idx(6,1);
++        let ledger=s.u.ecology_stats()[25..=26].to_vec();
++        assert!(pulse(&mut s,0));assert_eq!(s.count(Species::Seed),1);
++        assert_eq!(s.u.cells[parent].species,Species::Plant);
++        assert_eq!((s.u.cells[parent].ra,s.u.cells[parent].rb),(58,pack(2,1)));
++        assert_eq!((s.u.cells[dst].species,s.u.cells[dst].ra,s.u.cells[dst].rb),(Species::Seed,24,pack(1,0)));
++        assert_eq!(s.u.cells[s.idx(8,1)].species,Species::Empty);
++        let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
++        let id=tr.positions[dst].unwrap();assert_eq!(tr.records[id].parent,tr.positions[parent]);
++        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
++    }
++    #[test]
++    fn grass10_blocked_unfunded_dry_offphase_fail_without_side_effects(){
++        for (w,n,e,offset,block) in [(0,1,88,0,false),(3,0,88,0,false),(3,1,59,0,false),
++            (3,1,88,1,false),(3,1,88,0,true)] {
++            let mut s=rig(w,n,e);
++            if block{s.set(3,1,Species::Wall);s.set(5,1,Species::Wall);}
++            let before=s.u.cells.clone();let life=s.u.life_trial.clone();let age=s.u.birth.clone();
++            assert!(!pulse(&mut s,offset));
++            assert_eq!(s.u.cells,before);assert_eq!(s.u.birth,age);assert_eq!(s.u.life_trial,life);
++        }
++    }
++}

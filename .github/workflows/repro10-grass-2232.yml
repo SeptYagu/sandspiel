@@ -1,0 +1,102 @@
+name: Grass F0 side-shedding paired trial (diagnostic only)
+on:
+  push:
+    branches: [dot/test-repro10-grass-2232]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arm: [control, candidate]
+        case: [0, 1]
+    env:
+      ARM: ${{ matrix.arm }}
+      GRASS10_CASE: ${{ matrix.case }}
+      G10: experiments/repro10-grass-2232
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Require pinned parent and exact six additive experiment paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-repro10-grass-2232
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/repro10-grass-2232.yml; printf '%s\n' "$G10"/{compare.py,grass-harness.patch,grass-micro.patch,grass-rule.patch,readme.md}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+      - name: Apply shared measurement; side mechanism and micro tests only on treatment runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$ARM" "$GRASS10_CASE" > proof/meta.txt
+          # Project has no checked-in crate/Cargo.lock. Generate once per lane, then lock all calls.
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          sha256sum "$G10"/*.patch >> proof/meta.txt
+          git apply --check "$G10/grass-harness.patch"
+          git apply "$G10/grass-harness.patch"
+          if [ "$ARM" = candidate ]; then
+            git apply --check "$G10/grass-rule.patch"
+            git apply "$G10/grass-rule.patch"
+            test "$(git hash-object crate/src/botany.rs)" = 46409eec6ec0cc69f7e9065441640258eb481503
+            git apply --check "$G10/grass-micro.patch"
+            git apply "$G10/grass-micro.patch"
+            cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass10_micro -- --nocapture 2>&1 | tee proof/micro.log
+            grep -q '^test result: ok\. 2 passed; 0 failed;' proof/micro.log
+          else
+            test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          fi
+      - name: 100 real founders; complete identities and physical resource ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib hundred_grass_founders_real_f1_yield -- --ignored --nocapture 2>&1 | tee proof/full.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/full.log
+          test "$(grep -c '^GRASS10_PARENT ' proof/full.log)" = 100
+          test "$(grep -c '^GRASS10_DONE ' proof/full.log)" = 1
+          sha256sum proof/*.log >> proof/meta.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass10-${{ matrix.arm }}-${{ matrix.case }}
+          path: proof/
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    if: always()
+    needs: paired
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grass10-*
+          path: raw
+      - name: Require all four complete receipts, distinguish gain from numeric target
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/repro10-grass-2232/compare.py raw 2>&1 | tee analysis.txt
+          test "${{ needs.paired.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass10-paired-summary
+          path: analysis.txt
+          if-no-files-found: error
+          retention-days: 14

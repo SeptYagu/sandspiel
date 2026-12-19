@@ -1,0 +1,110 @@
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++mod grass_f0_yield;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- /dev/null
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -0,0 +1,97 @@
++//! Standalone native-only F0 reproductive-yield receipt; no production telemetry.
++//! Run SAME module on untouched control and candidate. Long tests are explicit Actions lanes.
++use super::{botany,lifecycle,Scenario,Trial,DAY_TICKS};
++use super::super::Species::{Plant,Seed,Organic,Soil,Wall,Mite,Predator,Wood,Water};
++use std::collections::{HashMap,HashSet};
++use std::env;
++
++#[test]
++#[ignore]
++fn hundred_grass_founders_real_f1_yield() {
++    let case=env::var("GRASS10_CASE").expect("choose frozen case [0..5]").parse::<usize>().unwrap();
++    let &(rng,spacing,season,web)=
++        [(16u32,3usize,0u32,false),(73,3,0,false),(191,2,0,false),(191,3,10,false),
++         (73,3,0,true),(191,3,10,true)].get(case).unwrap();
++    let start=season*DAY_TICKS;
++    let mut s=Scenario::new(100*spacing+1,17);let (w,h)=(s.w,s.h);let y=9;
++    // Shipping builds always enable it; native test universes default to off for legacy controls.
++    s.u.test_shared_bed=true;
++    s.u.seed_initial_simulation(rng);
++    s.soil(0,y+1,w,h-1,4,super::super::soil::INITIAL_FERTILITY);
++    for x in 0..w {s.set(x,h-1,Wall);}
++    for k in 0..100 {s.set_with(1+spacing*k,y,Plant,55,botany::pack(1,1));}
++    if web {
++        // An ordinary mixed shore: closed initial resources, no maintenance/feed loop.
++        // Stay off the founder columns; every founder starts as one real, separate plant.
++        for patch in 0..10 {
++            let x=3+30*patch;s.set(x,y,Wood);
++            s.set_with(x+6,y,Organic,botany::pack(2,4),0);
++            s.set(x+12,y,Water);s.set(x+18,y-1,Mite);
++        }
++        for x in [35,185] {s.set(x,y-1,Predator);}
++    }
++    s.u.restore_simulation_ticks(start);Trial::start(&mut s.u,false);
++    let ids:Vec<_>=(0..100).map(|k|s.idx(1+spacing*k,y)).collect();
++    let f0:HashSet<_>=ids.iter().map(|&i|s.u.life_trial.as_ref().unwrap().positions[i].unwrap()).collect();
++    assert_eq!(f0.len(),100);assert_eq!(s.count(Plant),100);
++    let id_order:Vec<_>=ids.iter().map(|&i|s.u.life_trial.as_ref().unwrap().positions[i].unwrap()).collect();
++    let slot:HashMap<_,_>=id_order.iter().enumerate().map(|(idx,&id)|(id,idx)).collect();
++    for i in ids {lifecycle::born(&mut s.u,i);}
++    let ledger=s.u.ecology_stats()[25..=26].to_vec();
++    let mut contact_since=HashMap::<usize,u32>::new();
++    let mut rooted_day=HashSet::<usize>::new();
++    // Max grass expiry <36d from birth. +1d independently tracks the latest germinations.
++    // Never reseed, reset, harvest, manually skip ages, or discard an early-dead founder.
++    for quarter in 1..=(37*4) {
++        s.run(DAY_TICKS/4);
++        let now=s.u.simulation_ticks;
++        let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
++        assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());
++        // Independent offspring must be a newly registered grass derived from a DIRECT seed,
++        // and have its OWN tissue resting on soil/litter. The same ID must meet this at
++        // five consecutive quarter-day checks (sampled one-day persistence, not continuous).
++        let contact:HashSet<_>=tr.positions.iter().enumerate().filter_map(|(i,pos)|{
++            let id=(*pos)?;let a=&tr.records[id];let seed=a.parent?;
++            if a.species!=Plant || a.arrival || tr.records[seed].species!=Seed ||
++                tr.records[seed].arrival || !tr.records[seed].parent.is_some_and(|p|f0.contains(&p)) ||
++                i%h+1>=h || !matches!(s.u.cells[i+1].species,Soil|Organic) {return None;}
++            Some(id)
++        }).collect();
++        contact_since.retain(|id,_|contact.contains(id));
++        for id in contact {
++            let since=*contact_since.entry(id).or_insert(now);
++            if now-since>=DAY_TICKS{rooted_day.insert(id);}
++        }
++        if quarter%4==0 {
++            let direct=tr.records.iter().filter(|a|a.species==Seed&&!a.arrival&&a.parent.is_some_and(|p|f0.contains(&p))).count();
++            println!("GRASS10_DAY case={} day={} live_founders={} F0_seeds={} independent_rooted_day={}",
++                case,quarter/4,f0.iter().filter(|&&i|tr.records[i].finish.is_none()).count(),direct,rooted_day.len());
++        }
++    }
++    let tr=s.u.life_trial.as_ref().unwrap();
++    let mut per_parent=vec![0usize;100];
++    let mut seen_seed=HashSet::new();
++    let mut f1_plants=HashSet::new();
++    for (id,a) in tr.records.iter().enumerate() {
++        if a.arrival {continue;}
++        if a.species==Seed && a.parent.is_some_and(|p|f0.contains(&p)) {
++            let p=a.parent.unwrap();assert!(seen_seed.insert(id));per_parent[slot[&p]]+=1;
++            assert!(a.birth>=start && a.birth<=tr.records[p].finish.map_or(s.u.simulation_ticks,|v|v.0));
++        }
++        if a.species==Plant && a.parent.is_some_and(|p|seen_seed.contains(&p)) {f1_plants.insert(id);}
++    }
++    let censored=f0.iter().filter(|&&p|tr.records[p].finish.is_none()).count();
++    for (idx,&id) in id_order.iter().enumerate() {
++        println!("GRASS10_PARENT case={} id={} seeds={} finish={:?}",case,id,per_parent[idx],tr.records[id].finish);
++    }
++    let f0seed_stock=seen_seed.iter().filter(|&&id|tr.records[id].finish.is_none()).count();
++    println!("GRASS10_STOCK case={} F0_seed_live={} all_seeds_including_parked={} F0_censored={}",
++        case,f0seed_stock,s.u.ecology_stats()[Seed as usize],censored);
++    assert!(rooted_day.is_subset(&f1_plants));assert!(f1_plants.len()<=seen_seed.len());
++    assert_eq!(per_parent.iter().sum::<usize>(),seen_seed.len());per_parent.sort_unstable();
++    println!("GRASS10_DONE case={} rng={} founders=100 seeds={} zero={} median={} max={} F1_plants={} sampled_rooted_day={} water={} mineral={} pass={}",
++        case,rng,seen_seed.len(),per_parent.iter().filter(|&&n|n==0).count(),per_parent[49],
++        per_parent[99],f1_plants.len(),rooted_day.len(),ledger[0],ledger[1],seen_seed.len()>=1000);
++    // A baseline or incremental diagnostic receipt is valuable even when it fails the final target.
++    if env::var("GRASS10_REQUIRE_TARGET").as_deref()==Ok("1") {assert!(seen_seed.len()>=1000);}
++}
