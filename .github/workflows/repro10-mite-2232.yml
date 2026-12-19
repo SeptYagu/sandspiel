@@ -1,0 +1,129 @@
+name: Sandspiel REPRO-10 mite founder screen (evidence only)
+on:
+  push:
+    branches: ['dot/test-repro10-mite-2232']
+permissions: {}
+concurrency:
+  group: sandspiel-test-repro10-mite-2232
+  cancel-in-progress: false
+jobs:
+  screen:
+    if: github.event_name == 'push' && github.repository == 'SeptYagu/sandspiel' && github.ref == 'refs/heads/dot/test-repro10-mite-2232'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - world: grassland
+            seed: f0-meadow-01
+          - world: wetland
+            seed: f0-meadow-02
+    env:
+      WORLD: ${{ matrix.world }}
+      TERRAIN_SEED: ${{ matrix.seed }}
+      RUST_PIN: '1.100.1'
+      NODE_PIN: '22.16.0'
+      PIN: '34169fb5d793ed6dbf741dd193937aaeb153fe86'
+      REPRO_DOC_PIN: '5e62d7b3daf299836c3140e0040eff2e1e09ad19'
+      LOCK_SHA256: 'eeaf4db0f8dafb78646ed943f8d9b68b1c4d154206855e318c3337e1c03a40a9'
+      GIT_TERMINAL_PROMPT: '0'
+      GIT_CONFIG_NOSYSTEM: '1'
+      GIT_CONFIG_GLOBAL: /dev/null
+    steps:
+      - name: Verify commit, path and immutable source scope without repo credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/mite-repro10"/{proof,source}
+          cd "$RUNNER_TEMP/mite-repro10"
+          printf 'phase=checkout\n' > proof/status.txt
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-repro10-mite-2232
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init -q design
+          git -C design -c credential.helper= fetch -q --no-tags --depth=2 https://github.com/SeptYagu/sandspiel.git "$GITHUB_SHA"
+          git -C design checkout -q --detach FETCH_HEAD
+          test "$(git -C design rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          python3 -I - <<'PY'
+          import subprocess as sp
+
+          def git(*args):
+              return sp.check_output(('git','-C','design',*args))
+
+          allowed={b'.github/workflows/repro10-mite-2232.yml',
+                   b'diagnostics/repro10-mite-2232/README.md',
+                   b'diagnostics/repro10-mite-2232/candidate.patch',
+                   b'diagnostics/repro10-mite-2232/dependency.lock',
+                   b'diagnostics/repro10-mite-2232/SHA256SUMS'}
+          paths=set(git('diff','--name-only','--no-renames','-z','HEAD^','HEAD').split(b'\0')[:-1])
+          assert paths==allowed, paths
+          for p in paths:
+              assert git('ls-tree','HEAD','--',p).startswith(b'100644 blob '), p
+              assert not git('ls-tree','HEAD^','--',p), p
+          PY
+          lab=design/diagnostics/repro10-mite-2232
+          (cd "$lab"; sha256sum --strict --check SHA256SUMS)
+          printf '%s  %s\n' "$LOCK_SHA256" "$lab/dependency.lock" | sha256sum --check --strict
+          git -C design archive "$PIN" | tar -x -C source
+          cp "$lab/dependency.lock" source/crate/Cargo.lock
+          (
+            cd source
+            git apply --check "../$lab/candidate.patch"
+            git apply "../$lab/candidate.patch"
+          )
+          {
+            printf 'base=%s\ndesign=%s\nrequirements=%s\nworld=%s\nseed=%s\n' "$PIN" "$GITHUB_SHA" "$REPRO_DOC_PIN" "$WORLD" "$TERRAIN_SEED"
+            git -C design rev-parse 'HEAD^{tree}'
+            git -C design rev-parse "$PIN^{tree}"
+            sha256sum "$lab/candidate.patch" source/crate/Cargo.lock
+          } > proof/source.txt
+          printf 'phase=toolchain\n' >> proof/status.txt
+      - name: Pin Node for official terrain generator only
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Locked build, neutral tracker check, actual F0 and F1 cohorts
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/mite-repro10"
+          test "$(node --version)" = "v$NODE_PIN"
+          rustup toolchain install "$RUST_PIN" --profile minimal
+          rustc +"$RUST_PIN" --version | tee proof/rust.txt
+          grep -F "rustc $RUST_PIN " proof/rust.txt
+          printf 'phase=locked-build\n' >> proof/status.txt
+          cd source
+          cargo +"$RUST_PIN" test --locked --release --manifest-path crate/Cargo.toml --lib --no-run 2>&1 | tee ../proof/build.log
+          printf 'phase=unit-and-neutrality\n' >> ../proof/status.txt
+          cargo +"$RUST_PIN" test --locked --release --manifest-path crate/Cargo.toml --lib funded_window_preserves_old_slots_and_adds_two_even_reserve_slots 2>&1 | tee ../proof/unit.log
+          node tests/mite-f0-world.mjs "$WORLD" "$TERRAIN_SEED" "$PWD/../fixture.json"
+          (cd ..; sha256sum fixture.json >> proof/source.txt)
+          export MITE_F0_WORLD="$PWD/../fixture.json"
+          cargo +"$RUST_PIN" test --locked --release --manifest-path crate/Cargo.toml --lib mite_fecundity_tracker_neutral_first_ticks -- --ignored --nocapture 2>&1 | tee ../proof/neutral.log
+          grep -q '^MITE_F0_TRACKER_NEUTRAL ' ../proof/neutral.log
+          for arm in control candidate; do
+            printf 'phase=actual-%s\n' "$arm" >> ../proof/status.txt
+            MITE_F0_ARM="$arm" cargo +"$RUST_PIN" test --locked --release --manifest-path crate/Cargo.toml --lib measure_mite_founder_fecundity -- --ignored --nocapture 2>&1 | tee "../proof/$arm.log"
+          done
+          python3 -I tests/mite-f0-review.py --world "$WORLD" ../proof/control.log ../proof/candidate.log | tee ../proof/pair.txt
+          printf 'phase=screen-complete-not-release\n' >> ../proof/status.txt
+      - name: Fingerprint isolated proof including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mite-repro10/proof"
+          find . -maxdepth 1 -type f ! -name CHECKSUMS.txt -print0 | sort -z | xargs -0 sha256sum > CHECKSUMS.txt
+      - name: Upload evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mite-repro10-${{ matrix.world }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mite-repro10/proof/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 5
