@@ -53,6 +53,9 @@ function readField(u,m,field) {
 }
 function niceStep(m,range){
   if(m.id!=="temperature")return m.step;
+  // Heat is stored in whole degrees. Keep a real, visible interval when the
+  // entire field spans fewer than five degrees; a uniform field draws no lines.
+  if(range>0&&range<5)return 1;
   return [5,10,20,50,100,200,500].find(n=>range/n<=12)||500;
 }
 // Marching squares on cell centers. A square with a missing value is
