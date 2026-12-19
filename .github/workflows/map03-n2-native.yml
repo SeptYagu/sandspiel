@@ -1,0 +1,76 @@
+name: MAP-03-N2 natural F1 lineage pilot (isolated; no publish)
+on:
+  push:
+    branches: [dot/map03-n2-native-0619]
+    paths: ['tests/map03-n2-native/**', '.github/workflows/map03-n2-native.yml']
+permissions: {contents: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate frozen inputs and build a test-only native runner
+        run: |
+          set -euo pipefail
+          git diff --exit-code 630d8e1297d0074d550c51b5537e6696a06a5c18 -- docs/upgrade/MAP-03-N2-NATIVE-PILOT.md
+          git diff --exit-code d0a7fce207fa2d5450ae8ea639c12d690d39cca6 -- tests/fixtures/map03-n2-benches.mjs tests/map03-n2-static.mjs
+          git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 -- crate/
+          node tests/map03-n2-static.mjs > static.log
+          grep 'STATIC_PASS_ONLY' static.log
+          node tests/map03-n2-native/prepare.mjs
+          python tests/map03-n2-native/stage.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json > build.jsonl
+          runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$runner"; cp "$runner" n2runner
+          ./n2runner --list | grep -F 'lifetime::n2_native::n2_fixed_natural_family: test'
+          printf '%s\n' "$GITHUB_SHA" > source
+          sha256sum n2runner > runner.sha256
+          tar -czf inputs.tgz cases n2runner source runner.sha256 evidence/boards.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-pilot-runner-${{ github.sha }}', path: inputs.tgz, retention-days: 14}
+  trace:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {n: [300, 450], id: [1, 7], arm: [A, B, C], mode: [normal, ageoff]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'n2-pilot-runner-${{ github.sha }}'}
+      - name: Observe native seed custody and actual emerged roots every tick
+        env:
+          N2_SIZE: ${{ matrix.n }}
+          N2_ID: ${{ matrix.id }}
+          N2_ARM: ${{ matrix.arm }}
+          N2_MODE: ${{ matrix.mode }}
+          N2_CASE: cases/${{ matrix.n }}-${{ matrix.id }}-${{ matrix.arm }}
+          N2_OUTPUT: outcome.json
+        run: |
+          set -euo pipefail
+          tar -xzf inputs.tgz
+          test "$(cat source)" = "$GITHUB_SHA"
+          sha256sum -c runner.sha256
+          ./n2runner --exact lifetime::n2_native::n2_fixed_natural_family --ignored --nocapture
+          test -s outcome.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-case-${{ matrix.n }}-${{ matrix.id }}-${{ matrix.arm }}-${{ matrix.mode }}-${{ github.sha }}', path: outcome.json, retention-days: 14}
+  report:
+    needs: trace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'n2-case-*-${{ github.sha }}', path: outputs}
+      - run: node tests/map03-n2-native/summary.mjs
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-development-result-${{ github.sha }}', path: summary.json, retention-days: 14}
