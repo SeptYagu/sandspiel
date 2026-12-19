@@ -1,13 +1,13 @@
 name: Read-only graphics recovery keyboard (no deploy)
 on:
   push:
-    branches: [dot/recovery-undo-1219]
+    branches: [dot/recovery-undo-fix-1219]
 permissions:
   contents: read
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -24,3 +24,37 @@ jobs:
           python3 -m http.server 8080 --bind 127.0.0.1 --directory release >/tmp/http.log 2>&1 &
           trap 'kill $!' EXIT
           NODE_PATH="$RUNNER_TEMP/probe/node_modules" BASE=1 node tests/recovery-undo-1219.cjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install WASM packaging tool
+        if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build and verify this SHA without publishing
+        run: |
+          set -euo pipefail
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+          grep -Fq "$GITHUB_SHA" dist/index.html
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist >/tmp/http-fixed.log 2>&1 &
+          trap 'kill $!' EXIT
+          export NODE_PATH="$RUNNER_TEMP/probe/node_modules" EXPECTED_SHA="$GITHUB_SHA"
+          node tests/recovery-undo-1219.cjs | tee recovery-undo-result.txt
+          node - <<'JS'
+          const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{await require('./tests/world-dialog-shortcuts.cjs')(b,'http://127.0.0.1:8080/');await require('./tests/startup.cjs')(b,'http://127.0.0.1:8080/')}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-undo-${{ github.sha }}
+          path: recovery-undo-result.txt
