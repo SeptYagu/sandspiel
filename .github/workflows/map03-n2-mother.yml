@@ -1,0 +1,104 @@
+name: "MAP-03 N2 maternal chronology (isolated; no publish)"
+on:
+  push:
+    branches: [dot/map03-n2-maternal-timeline-0719]
+    paths: ['tests/map03-n2-mother/**', '.github/workflows/map03-n2-mother.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Validate frozen inputs and build a test-only native runner
+        run: |
+          set -euo pipefail
+          git diff --exit-code 630d8e1297d0074d550c51b5537e6696a06a5c18 -- docs/upgrade/MAP-03-N2-NATIVE-PILOT.md
+          git diff --exit-code d0a7fce207fa2d5450ae8ea639c12d690d39cca6 -- tests/fixtures/map03-n2-benches.mjs tests/map03-n2-static.mjs
+          git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 -- crate/
+          node tests/map03-n2-static.mjs > static.log
+          grep 'STATIC_PASS_ONLY' static.log
+          node tests/map03-n2-native/prepare.mjs
+          git diff --exit-code 16d314737e75abb92cd5197f33dd5164feb9a1b7 -- docs/upgrade/MAP-03-N2-CANOPY-SHED-PROPOSAL.md tests/map03-n2-native tests/map03-n2-route
+          python tests/map03-n2-native/stage.py
+          python tests/map03-n2-route/stage.py
+          python tests/map03-n2-gap/stage.py
+          git diff --exit-code 02b38906b0f49aa40bcbd045ee399e1dcd5b83bc -- tests/map03-n2-gap
+          git diff --exit-code 442ecc424612d520cb4da56e084331a7c49a290b -- tests/map03-n2-shed
+          python tests/map03-n2-shed/stage.py
+          python tests/map03-n2-mother/stage.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > build.jsonl
+          runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$runner"; cp "$runner" n2runner
+          ./n2runner --list | grep -F 'lifetime::n2_native::n2_fixed_natural_family: test'
+          ./n2runner --exact lifetime::n2_native::n2_shed_geometry_identity_and_controls --nocapture | tee geometry.log
+          grep -E '1 passed; 0 failed' geometry.log
+          printf '%s\n' "$GITHUB_SHA" > source
+          sha256sum n2runner > runner.sha256
+          tar -czf inputs.tgz cases n2runner source runner.sha256 evidence/boards.json tests/map03-n2-mother/report.py geometry.log
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-mother-runner-${{ github.sha }}', path: inputs.tgz, retention-days: 14}
+  trace:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - {n: 300, id: 7, arm: A}
+          - {n: 450, id: 1, arm: A}
+          - {n: 450, id: 1, arm: C}
+          - {n: 450, id: 7, arm: A}
+          - {n: 450, id: 7, arm: C}
+          - {n: 450, id: 7, arm: B}
+          - {n: 300, id: 7, arm: B}
+          - {n: 300, id: 1, arm: C}
+          - {n: 300, id: 1, arm: B}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'n2-mother-runner-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50458064484'
+          name: n2-shed-case-${{ matrix.n }}-${{ matrix.id }}-${{ matrix.arm }}-normal-442ecc424612d520cb4da56e084331a7c49a290b
+          path: previous
+      - name: Native pair divergence and witnessed maternal timelines
+        env:
+          N2_SIZE: ${{ matrix.n }}
+          N2_ID: ${{ matrix.id }}
+          N2_ARM: ${{ matrix.arm }}
+          N2_MODE: normal
+          N2_CASE: cases/${{ matrix.n }}-${{ matrix.id }}-${{ matrix.arm }}
+          N2_OUTPUT: outcome.json
+        run: |
+          set -euo pipefail
+          tar -xzf inputs.tgz
+          test "$(cat source)" = "$GITHUB_SHA"
+          sha256sum -c runner.sha256
+          export N2_CASE="$PWD/$N2_CASE"
+          N2_POLICY=original ./n2runner --exact lifetime::n2_native::paired_maternal_first_differences --ignored --nocapture
+          for p in original candidate; do
+            mkdir "$p"
+            (cd "$p" && N2_POLICY="$p" ../n2runner --exact lifetime::n2_native::n2_fixed_natural_family --ignored --nocapture)
+          done
+          python tests/map03-n2-mother/report.py
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-mother-case-${{ matrix.n }}-${{ matrix.id }}-${{ matrix.arm }}-${{ github.sha }}', path: "*/timeline.tsv.gz\npair.json\ncase-summary.json", retention-days: 14}
+  report:
+    needs: trace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'n2-mother-case-*-${{ github.sha }}', path: results}
+      - run: python tests/map03-n2-mother/report.py all
+      - uses: actions/upload-artifact@v4
+        with: {name: 'n2-maternal-result-${{ github.sha }}', path: maternal-results.json, retention-days: 14}
