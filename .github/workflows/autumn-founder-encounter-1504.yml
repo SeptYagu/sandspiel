@@ -1,0 +1,46 @@
+name: Isolated v264 autumn founder encounter audit 1504
+on:
+  push:
+    branches: ['exp/v264-autumn-founder-encounter-1504']
+    paths:
+      - '.github/workflows/autumn-founder-encounter-1504.yml'
+      - 'tests/diagnostics/founder-exposure-*.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exact product and official archive identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(git hash-object crate/src/fauna.rs)" == 44763875895157f295fe289f690bdeb065484b89 ]]
+          [[ "$(git hash-object crate/src/lifetime/checkpoint.rs)" == 8fba5a148d5f63145e90a13896b671d07309b436 ]]
+          gh api repos/SeptYagu/sandspiel/actions/artifacts/17267271719/zip > "$RUNNER_TEMP/life-reference.zip"
+          echo '42bf6013eda45aae6c231149fd4ea9a9bfb48b70198afe554620c2f00879a685  '$RUNNER_TEMP/life-reference.zip | sha256sum -c -
+          mkdir "$RUNNER_TEMP/life-reference"
+          unzip -q "$RUNNER_TEMP/life-reference.zip" -d "$RUNNER_TEMP/life-reference"
+          find "$RUNNER_TEMP/life-reference" -name 0.json | wc -l
+          root=$(dirname "$(dirname "$(find "$RUNNER_TEMP/life-reference" -path '*/2-8-0/0.json' -print -quit)")")
+          test -f "$root/2-12-1/6.json"
+          echo "LIFE_ARCHIVE=$root" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Replay isolated branch with only read-only observation hooks
+        run: |
+          set -euo pipefail
+          python3 tests/diagnostics/founder-exposure-instrument.py
+          cargo test --release --manifest-path crate/Cargo.toml --lib archived_autumn_encounter_1504 -- --ignored --nocapture > "$RUNNER_TEMP/founder-native.log" || { tail -c 1800 "$RUNNER_TEMP/founder-native.log"; exit 1; }
+          python3 tests/diagnostics/founder-exposure-summary.py "$RUNNER_TEMP/founder-native.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archived-encounter-evidence-${{ github.sha }}
+          path: |
+            founder-exposure.json
+            ${{ runner.temp }}/founder-native.log
+          if-no-files-found: warn
