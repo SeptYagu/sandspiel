@@ -1,4 +1,4 @@
-name: MAP02 full unresolved boundary replay (preview only)
+name: MAP02 fixed subsurface retention development test (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -8,16 +8,8 @@ concurrency:
   group: map02-upstream-lip-0104
   cancel-in-progress: true
 jobs:
-  water-engine:
-    name: Budget ${{ matrix.trial.label }}
-    strategy:
-      fail-fast: false
-      matrix:
-        trial:
-          - {label: pilot, args: 'pilot', expected: 8}
-          - {label: forensic, args: 'forensic', expected: 6}
+  preregister:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +17,42 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - name: Freeze preregistered rule, exact upper lip and isolated diff
+        run: |
+          test "$(git rev-parse HEAD^)" = b255aaba4d40951a29505362fd6b83dd344dca9f
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/subsurface-fixture.mjs' ':!tests/map02-terraces/subsurface-retention.mjs' ':!docs/upgrade/MAP-02-SUBSURFACE-RETENTION.md' ':!.github/workflows/map02-upstream-lip.yml'
+          sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/upstream-lip.mjs | sed 's/[[:blank:]]*$//' > "$RUNNER_TEMP/frozen.mjs"
+          sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/subsurface-fixture.mjs | sed 's/[[:blank:]]*$//' | cmp "$RUNNER_TEMP/frozen.mjs" -
+      - name: Record every case and any static exclusion before the simulations
+        run: |
+          mkdir plan
+          node tests/map02-terraces/subsurface-fixture.mjs plan/manifest.json
+          (cd plan && sha256sum manifest.json > manifest.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map02-subsoil-plan-${{ github.sha }}
+          path: plan/
+          retention-days: 14
+  engine:
+    name: Subsoil ${{ matrix.n }} / ${{ matrix.start }}
+    needs: preregister
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [300,450]
+        start: [1,5,9,13]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: map02-subsoil-plan-${{ github.sha }}
+          path: plan/
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -35,37 +63,27 @@ jobs:
           key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
       - if: steps.wasm.outputs.cache-hit != 'true'
         run: cargo install wasm-pack --version 0.15.1 --locked
-      - name: Require frozen fixture and unchanged engine
+      - name: Build unchanged engine only on runner
         run: |
-          test "$(git rev-parse HEAD^)" = 14c12a2f41c72e3af40351ebd0ab089526f40b76
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-BOUNDARY-FORENSICS.md' ':!tests/map02-terraces/edge-origin-audit.mjs' ':!.github/workflows/map02-upstream-lip.yml'
-          git show HEAD^:tests/map02-terraces/upstream-lip.mjs | sed -n '/^function upperLip/,/^}/p' > "$RUNNER_TEMP/frozen-lip.mjs"
-          sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/upstream-lip.mjs | cmp "$RUNNER_TEMP/frozen-lip.mjs" -
-      - name: Build unmodified game engine to runner temporary storage only
-        run: |
+          (cd plan && sha256sum -c manifest.sha256)
           wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
           mkdir evidence
           printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
           sha256sum "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/engine.sha256
           test "$(cut -d' ' -f1 evidence/engine.sha256)" = 427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f
-      - name: Record inclusive paired water budgets twice
+      - name: Matched cap-only, cap-plus, and exact swap-back with repeat and ledger
         env:
-          COHORT: ${{ matrix.trial.args }}
-          EXPECT: ${{ matrix.trial.expected }}
-          MAP02_EDGE_AUDIT: '1'
+          SIZE: ${{ matrix.n }}
+          START: ${{ matrix.start }}
         run: |
-          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/budget.json $COHORT | tee evidence/budget-summary.jsonl
-          test "$(grep -Ec '^MAP02_(UPPER_LIP|TOPOLOGY_REJECT) ' evidence/budget-summary.jsonl)" -eq "$EXPECT"
-          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/budget-repeat.json" $COHORT > "$RUNNER_TEMP/budget-repeat.jsonl"
-          cmp evidence/budget.json "$RUNNER_TEMP/budget-repeat.json"
-          test "$(grep -c '^MAP02_EDGE_AUDIT ' evidence/budget-summary.jsonl)" -eq "$EXPECT"
-          if [ "$COHORT" = forensic ]; then
-            test "$(grep -c '^MAP02_FORENSIC ' evidence/budget-summary.jsonl)" -eq 3
-          fi
-          cmp evidence/budget-summary.jsonl "$RUNNER_TEMP/budget-repeat.jsonl"
+          node tests/map02-terraces/subsurface-retention.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/pairs.json plan/manifest.json "$SIZE" "$START" | tee evidence/summary.jsonl
+          test "$(grep -Ec '^MAP02_SUBSOIL_(PAIR|FROZEN_EXCLUSION) ' evidence/summary.jsonl)" -eq 8
+          node tests/map02-terraces/subsurface-retention.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/pairs-repeat.json" plan/manifest.json "$SIZE" "$START" > "$RUNNER_TEMP/summary-repeat.jsonl"
+          cmp evidence/pairs.json "$RUNNER_TEMP/pairs-repeat.json"
+          cmp evidence/summary.jsonl "$RUNNER_TEMP/summary-repeat.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-edge-forensics-${{ matrix.trial.label }}-${{ github.sha }}
+          name: map02-subsoil-${{ matrix.n }}-${{ matrix.start }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
