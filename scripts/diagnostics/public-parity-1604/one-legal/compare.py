@@ -70,6 +70,9 @@ for h in ['mixed','forest']:
    if mode=='baseline':offsets[off]=result
    else:assert result['waterMinerals']==offsets[off]['waterMinerals']
    print('REAL_FIRST_MEAL',mode,h,off,result['meanDays'],[(f['id'],f['age'],f['cause'],f['flow']['firstMeal']) for f in result['founders']], 'paid-grants',unique,flush=True)
+   print('FIRST_MEAL_COLLATERAL',h,mode,off,json.dumps(dict(collateral),separators=(',',':')),flush=True)
+   print('FIRST_MEAL_FLOW',h,mode,off,json.dumps(result['founders'],separators=(',',':')),flush=True)
+   print('FIRST_MEAL_EVENTS',h,mode,off,json.dumps([e for e in events if e['off']==off],separators=(',',':')),flush=True)
    summ.append(result)
 (P/'paired-founders-and-collateral.json').write_text(json.dumps(summ,indent=1))
 (P/'paired-bytes-snapshots.json').write_text(json.dumps(snapshots))
