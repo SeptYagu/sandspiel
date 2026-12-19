@@ -105,7 +105,6 @@ mod pilot {
             "--resume" if resume.is_none()=>resume=Some(true),
             _=>return 64,
         }}
-        if !matches!(tps,5|15|28|30){return 64;}
         if inspect&&(path.is_none()||resume.is_some()){return 64;}
         if preset.is_some()&&resume!=Some(false){return 64;}
         if inspect{resume=Some(true);}
