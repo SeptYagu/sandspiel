@@ -1,0 +1,36 @@
+name: MAP-03-N2 twin benches (static; no publish)
+on:
+  push:
+    branches: [dot/map03-n2-symmetric-0604]
+    paths: ['tests/map03-n2-static.mjs', 'tests/fixtures/map03-n2-benches.mjs', '.github/workflows/map03-n2-static.yml']
+permissions:
+  contents: read
+jobs:
+  frozen-geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm immutable preregistration; check independent scanner and save all static boards summaries
+        run: |
+          set -euo pipefail
+          git diff --exit-code dcbc86cab49ef3593b788cee8d26fa1658d94dcb -- docs/upgrade/MAP-03-N2-TWIN-BENCH.md
+          mkdir -p evidence
+          node tests/map03-n2-static.mjs | tee evidence/rows.log
+          test "$(grep -c '^N2_ROW ' evidence/rows.log)" -eq 32
+          test -s evidence/boards.json
+          test -s evidence/summary.json
+          echo 'Tick zero, independent array census only. No simulation, holdout or deployment.' >> "$GITHUB_STEP_SUMMARY"
+          grep '^N2_SUMMARY\|^N2_GATE\|^N2_NEGATIVES' evidence/rows.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map03-n2-geometry-${{ github.sha }}
+          path: evidence/
+          retention-days: 14
