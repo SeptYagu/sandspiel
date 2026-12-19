@@ -1,0 +1,51 @@
+name: MAP02 receiving margin soil sink (preview only)
+on:
+  push:
+    branches: [dot/map02-receiving-margin-0034]
+permissions:
+  contents: read
+concurrency:
+  group: map02-receiving-margin-0034
+  cancel-in-progress: true
+jobs:
+  water-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Require frozen static fixture and unchanged production engine
+        run: |
+          test "$(git rev-parse HEAD^)" = 2ddd38205e9852f389960d1faf5bb4f097234abf
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/water-pulse.mjs' ':!tests/map02-terraces/receiving-margin.mjs' ':!tests/map02-terraces/parity-split.mjs' ':!docs/upgrade/MAP-02-RECEIVING-MARGIN.md' ':!.github/workflows/map02-receiving-margin.yml'
+      - name: Build unmodified game engine to runner temporary storage only
+        run: wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
+      - name: Measure matched finite pulse vs no-pulse, then independently repeat
+        run: |
+          mkdir evidence
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          sha256sum "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/engine.sha256
+          node tests/map02-terraces/receiving-margin.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/margin.jsonl
+          test "$(grep -c '^MAP02_MARGIN ' evidence/margin.jsonl)" -eq 8
+          node tests/map02-terraces/receiving-margin.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" > "$RUNNER_TEMP/margin-repeat.jsonl"
+          cmp evidence/margin.jsonl "$RUNNER_TEMP/margin-repeat.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-receiving-margin-${{ github.sha }}
+          path: evidence/
+          retention-days: 14

@@ -68,6 +68,7 @@ export function assay(n, pristine, g, evolutionSeed, pulse, diagnostic=null) {
     for(let tick=0;tick<=HORIZON;tick++){
       const b=cells();
       const at=(x,y)=>b[index(x,y)];
+      diagnostic?.observe?.(tick,b); // read-only evidence on the post-tick board
       if(crossingBand) for(const name of ["crest","landing"])
         if(crossingBand[name]===null && diagnostic.bands[name].some(i=>b[i]===LIQUID))crossingBand[name]=tick;
       if(at(g.crestX,g.spillY)===LIQUID)first.crestSpillRow??=tick;
