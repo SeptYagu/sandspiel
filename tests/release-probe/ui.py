@@ -17,7 +17,7 @@ src,path=[
 base=a.base.rstrip('/')
 local=re.fullmatch(r'http://127\.0\.0\.1:[0-9]+',base)
 assert local or (base=='https://sandspiel.yagu1.us.ci' and os.environ.get('SAND_APPROVED_SMOKE_UA'))
-assert (not a.baseline_rehearsal and a.source==versions[a.stage-1]) or (a.baseline_rehearsal and local and a.stage in (2,3,4,5) and a.source=='f37829912585c0b737ce0f62fd0c9e63bdd4b584')
+assert (not a.baseline_rehearsal and a.source==versions[a.stage-1]) or (a.baseline_rehearsal and local and a.stage in (1,2,3,4,5) and a.source=='f37829912585c0b737ce0f62fd0c9e63bdd4b584')
 code=subprocess.check_output(['git','-C',a.repo,'show',src+':tests/'+path],text=True)
 def sub(old,new):
  global code
@@ -29,6 +29,11 @@ if a.stage==2:
 elif a.stage in (3,4,5):
  sub("'http://127.0.0.1:8080/?size='","process.env.SAND_BASE+'/?size='")
 if a.stage==1:
+ if a.baseline_rehearsal:
+  sub('   const germ=()=>', '''   a.equal(await p.evaluate(()=>typeof u.grass_germination_observation),'undefined');
+   a.equal(await p.locator('.ecology-germinations summary').count(),0);
+   console.log('PASS archived control: no germination API or UI section',tag,lang);continue;
+   const germ=()=>''')
  code+="\n;(async()=>{const b=await require('playwright').chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{await module.exports(b,process.env.SAND_BASE+'/')}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});\n"
 lines=code.splitlines()
 idx=[i for i,x in enumerate(lines) if '.route(' in x];assert len(idx)==1
@@ -43,12 +48,14 @@ async function lockedRoutes(ctx){
   const path=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname);
   if(req.method()!=='GET'||url.origin!==process.env.SAND_BASE||!Object.hasOwn(manifest,path))return route.abort();
   const headers=await req.allHeaders();delete headers.cookie;delete headers.authorization;
+  headers['accept-encoding']='identity';
   headers['user-agent']=process.env.SAND_APPROVED_SMOKE_UA||'offline-synthetic-smoke';
   try{
    const result=await route.fetch({headers,maxRedirects:0});
    const bytes=await result.body();
    if(result.status()!==200||require('crypto').createHash('sha256').update(bytes).digest('hex')!==manifest[path])throw Error('Wrong bytes/status: '+path);
-   await route.fulfill({response:result,body:bytes});
+   const served={...result.headers()}; for(const k of ['content-encoding','transfer-encoding','set-cookie','connection'])delete served[k];
+   served['content-length']=String(bytes.length); await route.fulfill({status:200,headers:served,body:bytes});
   }catch(e){process.exitCode=1;console.error('Asset verification failed',path,String(e));await route.abort().catch(()=>{});}
  });
 }
