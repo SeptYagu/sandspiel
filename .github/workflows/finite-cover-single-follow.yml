@@ -65,7 +65,8 @@ jobs:
           }
           RUST
           cargo test --release --manifest-path crate/Cargo.toml --lib cover_censor_exact_1525 -- --ignored --nocapture | tee "$RUNNER_TEMP/follow.log"
-          test -s finite-cover-follow.json
+          test -s crate/finite-cover-follow.json
+          cp crate/finite-cover-follow.json finite-cover-follow.json
       - uses: actions/upload-artifact@v4
         with:
           name: finite-cover-single-follow-${{ github.sha }}
