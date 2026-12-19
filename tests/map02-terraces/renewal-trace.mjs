@@ -2,7 +2,7 @@
 const WATER=3,SOIL=22,ORGANIC=23,PLANT=11,SEED=19,EMPTY=0;
 const PHASE=1200, MAT=4800, DEADLINE=19200, FOLLOW=9600;
 const warm=kind=>kind===SOIL||kind===ORGANIC;
-export function traceGrass(n,site) {
+export function traceGrass(n,site,redirectEnabled=false) {
   const pos=(x,y)=>x*n+y, xy=i=>[Math.floor(i/n),i%n];
   const x0=Math.max(0,site.x-48),x1=Math.min(n-1,site.x+48),
     y0=Math.max(0,site.bed-72),y1=Math.min(n-1,site.bed+20),sw=y1-y0+1;
@@ -68,8 +68,12 @@ export function traceGrass(n,site) {
       const possiblePriorSeed=local(x,y,2).some(j=>{const [xx,yy]=xy(j);return inside(xx,yy)&&qk[at(xx,yy)]===SEED;});
       const head=f0(x,y)&&f0(x,y+1);
       const branch=qk[i]===EMPTY&&b[4*p+1]===30&&(f0(x-1,y)||f0(x+1,y)||f0(x,y+1));
-      if(possiblePriorSeed||(!head&&!branch)){other.freshSightings++;continue;}
-      const t={born:{tick,p,x,y,route:head?"founder seed head":"founder-adjacent new seed"},
+      const headSources=redirectEnabled&&qk[i]===EMPTY&&b[4*p+1]<=30?[x-1,x+1].filter(xx=>
+        f0(xx,y)&&f0(xx,y+1)&&b[4*pos(xx,y)]===EMPTY):[];
+      const moved=headSources.length===1;
+      if(possiblePriorSeed||headSources.length>1||(!head&&!branch&&!moved)){other.freshSightings++;continue;}
+      const t={born:{tick,p,x,y,route:head?"founder seed head":moved?"redirected founder head":"founder-adjacent new seed",
+        ...(moved?{headSource:{x:headSources[0],y}}:{})},
         birthStamp:stamp,landed:null,germ:null,established:null,rootLoss:null,ended:null};
       traces.push(t);active.push({p,t,otherSeedsAround:local(x,y,2).filter(k=>k!==p&&b[4*k]===SEED).length});
     }

@@ -27,6 +27,8 @@ unfiltered-wind = []
 scalar-wind = []
 # Retain column traversal but disable thermal grouping for exact replay.
 scalar-thermal = []
+# Opt-in isolated mature-grass head dispersal measurement (never default).
+map02-head-lane-probe = []
 
 [dependencies]
 cfg-if = "0.1.7"

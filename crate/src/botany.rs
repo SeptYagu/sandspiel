@@ -223,6 +223,103 @@ pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
 const DRY_CEILING:u8=56;
 const DRY_MAINTENANCE_STRIDE:usize=8;
 
+// Disabled by default. This changes only where one already-ripe seed
+// is emitted. It never searches past a wall, water or another living cell.
+#[cfg(feature="map02-head-lane-probe")]
+fn existing_head_lane(u:&Universe,i:usize)->Option<usize> {
+    let h=u.height as usize;
+    let x=i/h;
+    let y=i%h;
+    let try_column=|nx:usize| {
+        let start=nx*h+y;
+        for dy in 0..=6usize {
+            if y+dy>=h {break;}
+            let j=start+dy;
+            let c=u.cells[j];
+            if c.species==Species::Empty {continue;}
+            if dy>=2 && c.species==Species::Soil && c.rb>0 && c.ra>0 &&
+                u.temperatures[j]>0 && (TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[j-1]) {
+                return Some((start,dy));
+            }
+            break;
+        }
+        None
+    };
+    let left=x.checked_sub(1).and_then(try_column);
+    let right=(x+1<u.width as usize).then(||x+1).and_then(try_column);
+    match (left,right) {
+        (Some((i,a)),Some((_,b))) if a<b=>Some(i),
+        (Some((_,a)),Some((j,b))) if b<a=>Some(j),
+        (Some((i,_)),None)|(None,Some((i,_)))=>Some(i),
+        _=>None, // same-height equal lanes: preserve the existing head and mirror symmetry
+    }
+}
+
+#[cfg(feature="map02-head-lane-probe")]
+fn redirect_existing_head(u:&mut Universe,i:usize,energy:u8,water:u8,minerals:u8)->bool {
+    let Some(j)=existing_head_lane(u,i) else { return false; };
+    #[cfg(test)]
+    if let Some(trial)=&mut u.life_trial {trial.transfer(i,j,false);}
+    lifecycle::clear(u,i);
+    lifecycle::born(u,j);
+    u.cells[i]=super::EMPTY_CELL;
+    u.cells[j]=new_cell(Species::Seed,energy.min(30),pack(water,minerals),u.generation.wrapping_add(1));
+    u.temperatures.swap(i,j);
+    u.marks.write(j);
+    true
+}
+
+#[cfg(all(test,feature="map02-head-lane-probe"))]
+mod map02_head_lane_probe {
+    use super::*;
+    #[test]
+    fn map02_head_lane_exchange_preserves_one_seed_and_all_reserves() {
+        for dir in [1isize,-1] {
+            let mut u=Universe::new(5,8);
+            let i=2*8+2;
+            let dest=((2isize+dir) as usize)*8+2;
+            u.cells[i]=new_cell(Species::Plant,55,pack(3,4),0);
+            lifecycle::born(&mut u,i);
+            u.cells[i+1]=new_cell(Species::Plant,55,pack(1,1),0);
+            u.cells[dest+4]=new_cell(Species::Soil,3,3,0);
+            let stock=u.ecology_stats()[25..27].to_vec();
+            assert_eq!(existing_head_lane(&u,i),Some(dest));
+            assert!(redirect_existing_head(&mut u,i,24,3,4));
+            assert_eq!(u.cells[i].species,Species::Empty);
+            assert_eq!(u.birth[i],0);
+            assert_eq!(u.cells[i+1].species,Species::Plant);
+            assert_eq!((u.cells[dest].species,u.cells[dest].ra,u.cells[dest].rb),(Species::Seed,24,pack(3,4)));
+            assert_eq!(u.birth[dest],lifecycle::stamp(u.simulation_ticks));
+            assert_eq!(u.cells.iter().filter(|c|c.species==Species::Seed).count(),1);
+            assert_eq!(u.ecology_stats()[25..27],stock);
+        }
+    }
+
+    #[test]
+    fn map02_head_lane_rejects_obstacle_tie_and_bad_substrate_without_any_change() {
+        let mut u=Universe::new(5,11);
+        let i=2*11+2;
+        let left=i-11;
+        let right=i+11;
+        u.cells[i]=new_cell(Species::Plant,55,pack(1,2),0);
+        for (kind,ra,rb) in [(Species::Stone,0,0),(Species::Soil,3,0),(Species::Soil,0,3),(Species::Water,0,0)] {
+            u.cells[left+3]=new_cell(kind,ra,rb,0);
+            let cells=u.cells.clone();
+            assert!(!redirect_existing_head(&mut u,i,30,1,2));
+            assert_eq!(u.cells,cells);
+        }
+        u.cells[left+3]=new_cell(Species::Soil,3,3,0);
+        u.cells[right+3]=u.cells[left+3];
+        let cells=u.cells.clone();
+        assert!(!redirect_existing_head(&mut u,i,30,1,2));
+        assert_eq!(u.cells,cells);
+        u.cells[left+1]=new_cell(Species::Stone,0,0,0);
+        assert_eq!(existing_head_lane(&u,i),Some(right));
+        u.cells[right+3]=super::super::EMPTY_CELL;
+        u.cells[right+7]=new_cell(Species::Soil,3,3,0);
+        assert_eq!(existing_head_lane(&u,i),None);
+    }
+}
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     let (w,h)=(u.width as usize,u.height as usize);
     let i=x*h+y;
@@ -350,6 +447,8 @@ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
                 #[cfg(test)]
                 super::lifetime::seed_head(u,i);
+                #[cfg(feature="map02-head-lane-probe")]
+                if redirect_existing_head(u,i,e,a,n) {return;}
                 lifecycle::born(u,i);
                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
                 return;
