@@ -1,0 +1,53 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -223,6 +223,24 @@
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
+ 
++// The additional reproductive slots are for terminal tips, not root tissue
++// or a detached shred. A bounded axial check uses existing cohort stamps;
++// native acceptance checks actual independent-parent IDs, not only stamps.
++fn grass_extra_head_anchored(u:&Universe,i:usize,x:usize,y:usize)->bool {
++    let (w,h)=(u.width as usize,u.height as usize);
++    let born=u.birth[i];
++    let ground=|j:usize|matches!(u.cells[j].species,Species::Soil|Species::Organic);
++    if born==0 || near(x,y,w,h)[..3].iter().flatten().copied().any(ground) {
++        return false;
++    }
++    for d in 1..=4.min(h-y-1) {
++        let j=i+d;
++        if u.cells[j].species!=Species::Plant || u.birth[j]!=born {return false;}
++        if near(x,y+d,w,h)[..3].iter().flatten().copied().any(ground) {return true;}
++    }
++    false
++}
++
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+@@ -352,14 +370,17 @@
+             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
+                 u.cells[i+1].species==Species::Plant &&
+                 matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
+-                // Stagger seed heads across the patch so some shoots
+-                // keep photosynthesizing while others ripen.
+-                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+-                #[cfg(test)]
+-                super::lifetime::seed_head(u,i);
+-                lifecycle::born(u,i);
+-                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+-                return;
++                // Retain the original per-column phase and all habitat gates;
++                // lift only the extra daily column lock for anchored tips.
++                (phase+x*13)%(if generous {96}else{192})==0 {
++                let old_head_window=(x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0;
++                if old_head_window||grass_extra_head_anchored(u,i,x,y) {
++                    #[cfg(test)]
++                    super::lifetime::seed_head_route(u,i,!old_head_window);
++                    lifecycle::born(u,i);
++                    u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                    return;
++                }
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
