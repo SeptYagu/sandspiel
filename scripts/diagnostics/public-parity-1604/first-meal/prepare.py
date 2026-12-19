@@ -18,10 +18,16 @@ p.write_text(s)
 for habitat in ['mixed','forest']:
  env=dict(os.environ,PROOF=str(ref),FUNGAL_HABITAT=habitat,FUNGAL_SEASON='0',FUNGAL_OUT=str(ref/('fungi-'+habitat+'.jsonl')))
  subprocess.run(['cargo','test','--quiet','--release','--manifest-path','exact-source/crate/Cargo.toml','--lib','fungal_founder_life_reference','--','--ignored'],env=env,check=True,stdout=sys.stderr)
+# The isolated development controls are compiled & advanced BEFORE any observation hooks.
+sys.path.insert(0,str(d.parent/'dev-cal'))
+from panel import worlds, run_native
+for sd,ss in worlds():
+ run_native(ref,sd,ss)
 with (base/'lifetime.rs').open('a') as f:
- f.write('''\npub(crate) fn first_meal_f0(u:&Universe,i:usize)->Option<(usize,bool)>{
+ f.write('''\nstatic FIRST_MEAL_F0_ORIGIN:std::sync::OnceLock<u32>=std::sync::OnceLock::new();
+pub(crate) fn first_meal_f0(u:&Universe,i:usize)->Option<(usize,bool)>{
  let t=u.life_trial.as_ref()?;let id=t.positions[i]?;let a=&t.records[id];
- if a.species==Species::Fungus && a.birth==0 && !a.arrival && a.parent.is_none() && a.finish.is_none(){Some((id,t.no_expiry))}else{None}
+ if a.species==Species::Fungus && a.birth==*FIRST_MEAL_F0_ORIGIN.get_or_init(||std::env::var("FUNGAL_SEASON").unwrap_or_else(|_|"0".into()).parse::<u32>().unwrap()*10*DAY_TICKS) && !a.arrival && a.parent.is_none() && a.finish.is_none(){Some((id,t.no_expiry))}else{None}
 }\n''')
 shutil.copyfile(d/'row.rs',base/'meal_ledger_row.inc')
 p=base/'botany.rs';full=p.read_text()

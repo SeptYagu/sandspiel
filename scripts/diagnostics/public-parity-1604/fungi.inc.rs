@@ -20,7 +20,7 @@ fn fungal_founder_life_reference() {
     const DAYS:u32=8;
     let mean=lifecycle::design_mean_ticks(Species::Fungus);
     assert_eq!(mean*6/5,39600);
-    for seed in [SEEDS[season][0]] {
+    for seed in [std::env::var("FUNGAL_DEVSEED").ok().map(|v| v.parse::<u32>().unwrap()).unwrap_or(SEEDS[season][0])] {
         let mut matched=None;
         for no_expiry in [false,true] {
             let mut s:Scenario=match habitat.as_str(){
