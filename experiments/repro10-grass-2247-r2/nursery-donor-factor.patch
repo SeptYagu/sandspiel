@@ -1,0 +1,24 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -269,7 +269,20 @@
+     shared
+ }
+ 
+-fn grass_grain_donor(_u:&Universe,_i:usize)->Option<usize> {None}
++// Second factor only: a basal shoot may draw a reserve from one soil cell
++// behind an authentic root contact. This is a paid replacement path; it cannot
++// consume the last two units needed by a seedling or pass dry/frozen topsoil.
++fn grass_grain_donor(u:&Universe,i:usize)->Option<usize> {
++    let (w,h)=(u.width as usize,u.height as usize);
++    for root in near(i/h,i%h,w,h)[..3].iter().flatten().copied() {
++        if u.cells[root].species!=Species::Soil || u.cells[root].rb==0 || u.temperatures[root]<TEMP_MIN {continue;}
++        if let Some(j)=near(root/h,root%h,w,h)[..3].iter().flatten().copied().find(|&j|
++            u.cells[j].species==Species::Soil && u.cells[j].rb>=2 && u.temperatures[j]>=TEMP_MIN && u.cells[j].ra>=3) {
++            return Some(j);
++        }
++    }
++    None
++}
+ 
+ fn grass_nursery_grain(u:&mut Universe,x:usize,y:usize,phase:usize,suitable:bool,
+                        energy:&mut u8,water:&mut u8,mineral:&mut u8)->bool {

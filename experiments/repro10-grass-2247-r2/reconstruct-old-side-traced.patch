@@ -1,0 +1,64 @@
+diff -urN base/crate/src/botany.rs previous/crate/src/botany.rs
+--- base/crate/src/botany.rs	2026-12-19 17:47:39.967908795 -0500
++++ previous/crate/src/botany.rs	2026-12-19 17:48:12.719810182 -0500
+@@ -223,6 +223,49 @@
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
+ 
++// Mature grass sets one paid grain at a time, separately from building a
++// whole branch. A staggered position phase avoids synchronizing a meadow.
++// Probe two open, short side corridors; never jump through matter, displace
++// a cell, store an invisible brood, or spend anything on a failed attempt.
++fn shed_grass_grain(u:&mut Universe,x:usize,y:usize,phase:usize,
++                    energy:&mut u8,water:&mut u8,mineral:&mut u8,suitable:bool,lit:bool)->bool {
++    let h=u.height as usize;let i=x*h+y;
++    if phase%211!=((i as u32).wrapping_mul(2654435761)>>12) as usize%211 {return false;}
++    #[cfg(test)]
++    super::lifetime::grass_gate(u,i,if !suitable{0}else if !lit{1}else if *energy<60{2}
++        else if *water==0{3}else if *mineral==0{4}else{5});
++    if !suitable || !lit || *energy<60 || *water==0 || *mineral==0 {return false;}
++    let right_first=((phase/211)^x^y)&1==0;
++    for right in [right_first,!right_first] {
++        let mut dst=None;
++        // A short cast to the farthest open square gives the grain room to
++        // fall beside its mother instead of always directly onto its crown.
++        for d in 1..=3usize {
++            let nx=if right{x.checked_add(d)}else{x.checked_sub(d)};
++            let Some(nx)=nx.filter(|&a|a<u.width as usize) else {break;};
++            let j=nx*h+y;
++            if u.cells[j].species!=Species::Empty {break;}
++            dst=Some(j);
++        }
++        if let Some(j)=dst {
++            // The seed takes one structural mineral and 24 energy. Only a
++            // well-watered parent gives it a water unit; dry seeds are legal.
++            let w=u8::from(*water>=3);*water-=w;*energy-=24;
++            *mineral-=1;
++            #[cfg(test)]
++            {
++                super::lifetime::grow(u,i,j,Species::Seed,true);
++                super::lifetime::grass_route(u,j,2);
++            }
++            lifecycle::born(u,j);u.marks.write(j);
++            u.cells[j]=new_cell(Species::Seed,24,pack(w,0),u.generation.wrapping_add(1));
++            u.temperatures[j]=u.temperatures[i];
++            return true;
++        }
++    }
++    false
++}
++
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+@@ -361,6 +404,10 @@
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 return;
+             }
++            if matches!(stage,Stage::Mature|Stage::Old) &&
++                shed_grass_grain(u,x,y,phase,&mut e,&mut a,&mut n,suitable,lit) {
++                u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
++            }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }

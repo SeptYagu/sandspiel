@@ -1,0 +1,58 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1077,3 +1077,55 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass10_nursery_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++
++    fn fire(s:&mut Scenario,mineral:u8)->bool {
++        let i=s.idx(4,3);
++        let (mut e,mut w,mut n)=(65,2,mineral);
++        let t=((i as u32).wrapping_mul(2654435761)>>12) as usize;
++        let phase=(GRASS_NURSERY_PERIOD-t%GRASS_NURSERY_PERIOD)%GRASS_NURSERY_PERIOD;
++        let did=grass_nursery_grain(&mut s.u,4,3,phase,true,&mut e,&mut w,&mut n);
++        if did {
++            assert_eq!(e,55);
++            assert_eq!(w,2);
++            s.u.cells[i].ra=e;s.u.cells[i].rb=pack(w,n);
++        }
++        did
++    }
++    fn rig(block:bool,mineral:u8)->Scenario{
++        let mut s=Scenario::new(9,7);
++        s.set_with(4,3,Species::Plant,65,pack(2,mineral));
++        s.set_with(6,4,Species::Soil,4,4);
++        if block {
++            s.set(4,2,Species::Wall);s.set(5,3,Species::Wall);s.set(3,3,Species::Wall);
++        }
++        Trial::start(&mut s.u,false);
++        s
++    }
++    #[test]
++    fn grass10_nursery_real_paid_particle_and_one_founder() {
++        let mut s=rig(false,2);
++        let src=s.idx(4,3);let dst=s.idx(6,3);let ledger=s.u.ecology_stats()[25..=26].to_vec();
++        assert!(fire(&mut s,2));
++        assert_eq!(s.u.cells[src].rb,pack(2,1));
++        assert_eq!(s.u.cells[dst],new_cell(Species::Seed,10,0,s.u.generation.wrapping_add(1)));
++        assert_eq!(s.u.ecology_stats()[25..=26],ledger);
++        let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
++        let id=t.positions[dst].unwrap();assert_eq!(t.records[id].parent,t.positions[src]);
++        assert!(matches!(s.u.cells[dst+1].species,Species::Soil));
++    }
++    #[test]
++    fn grass10_nursery_no_seed_through_barriers_or_barren_bed() {
++        for scenario in 0..3 {
++            let mut s=rig(scenario==0,if scenario==2{0}else{2});
++            if scenario==1 {let j=s.idx(6,4);s.u.cells[j].rb=0;}
++            let before=(s.u.cells.clone(),s.u.birth.clone());
++            assert!(!fire(&mut s,if scenario==2{0}else{2}));
++            assert_eq!((s.u.cells,s.u.birth),before);
++        }
++    }
++}
