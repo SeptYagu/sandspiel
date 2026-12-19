@@ -1,0 +1,59 @@
+name: Isolated native finite grass-cover retreat 1519
+on:
+  push:
+    branches: ['exp/v264-finite-cover-1519']
+    paths: ['.github/workflows/finite-cover-1519.yml','crate/src/fauna.rs','crate/src/fauna/fc1519.rs','crate/src/lifetime/checkpoint.rs','tests/diagnostics/finite-cover-1519-summary.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [8,9,10,11,12]
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+      - name: Authenticate immutable native reference archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/SeptYagu/sandspiel/actions/artifacts/17267271719/zip > "$RUNNER_TEMP/ref.zip"
+          echo "42bf6013eda45aae6c231149fd4ea9a9bfb48b70198afe554620c2f00879a685  $RUNNER_TEMP/ref.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/ref.zip" -d "$RUNNER_TEMP/ref"
+          root=$(dirname "$(dirname "$(find "$RUNNER_TEMP/ref" -path '*/2-8-0/0.json' -print -quit)")")
+          test -f "$root/2-12-1/6.json"
+          echo "LIFE_ARCHIVE=$root" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Native rule and paired 50-day reference
+        env:
+          COVER_SEED: ${{ matrix.seed }}
+          COVER_OUT: ${{ runner.temp }}/observations
+        run: |
+          set -euo pipefail
+          mkdir "$COVER_OUT"
+          cargo test --release --manifest-path crate/Cargo.toml --lib fauna::tests::
+          cargo test --release --manifest-path crate/Cargo.toml --lib finite_cover_1519_archived_pairs -- --ignored --nocapture > "$COVER_OUT/log-seed-$COVER_SEED.txt" || { tail -40 "$COVER_OUT/log-seed-$COVER_SEED.txt"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finite-cover-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/observations
+          if-no-files-found: warn
+  summary:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: finite-cover-seed-*
+          path: observations
+      - run: python3 tests/diagnostics/finite-cover-1519-summary.py observations
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finite-cover-summary-${{ github.sha }}
+          path: finite-cover-summary.json
