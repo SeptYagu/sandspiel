@@ -1,0 +1,80 @@
+name: Isolated grass observation backup rollback proof
+on:
+  push:
+    branches: [dot/obs01-rollback-browser-0504]
+permissions:
+  contents: read
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bbc2915cba0352db5eca21be1ba0c001f3d6d919
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ed38f6b8999ea39a64497506be145d1908e4fc86
+          path: official-v264
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Build exact candidate without deploying
+        run: |
+          test "$(git rev-parse HEAD)" = bbc2915cba0352db5eca21be1ba0c001f3d6d919
+          test "$(cat official-v264/build-commit.txt)" = f37829912585c0b737ce0f62fd0c9e63bdd4b584
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build
+      - name: Test actual two browser versions and backups
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8201 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/http-next.log" 2>&1 &
+          one=$!
+          python3 -m http.server 8202 --bind 127.0.0.1 --directory official-v264 > "$RUNNER_TEMP/http-old.log" 2>&1 &
+          two=$!
+          trap 'kill "$one" "$two" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'NODE'
+          const {chromium}=require('playwright'), a=require('node:assert/strict'), fs=require('node:fs'), crypto=require('node:crypto');
+          const hash=x=>crypto.createHash('sha256').update(x).digest('hex'), out=process.env.RUNNER_TEMP+'/rollback-proof/', origins=['http://127.0.0.1:8201','http://127.0.0.1:8202'];fs.mkdirSync(out,{recursive:true});
+          (async()=>{const b=await chromium.launch({args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try{
+          const ready=p=>p.waitForFunction(()=>!!window.UI?.state.worldStorage?.ready&&!!window.u);
+          async function open(origin){const c=await b.newContext({acceptDownloads:true,serviceWorkers:'block'});await c.addInitScript(()=>window.stopboot=true);await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());const p=await c.newPage();await p.goto(origin+'/?size=300&lang=en');await ready(p);await p.evaluate(()=>{if(!UI.state.paused)UI.pause()});return p}
+          async function mgr(p){if(!(await p.locator('.world-backup-export').isVisible()))await p.locator('.world-manager-button').click()}
+          async function exp(p){await mgr(p);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('.world-backup-export').click()]);return fs.readFileSync(await d.path())}
+          async function imp(p,v){await mgr(p);const id=await p.evaluate(()=>UI.state.worldStorage.current.id);await p.locator('.world-backup-file').setInputFiles({name:'rollback.sandspiel.json',mimeType:'application/json',buffer:v});await p.waitForFunction(prev=>!!window.u&&UI?.state?.worldStorage?.ready&&UI.state.worldStorage.current?.id!==prev,id);await p.evaluate(()=>{if(!UI.state.paused)UI.pause()});}
+          const live=p=>p.evaluate(()=>({cell:u.species_at(100,100),ticks:u.simulation_ticks(),rng:[...u.simulation_random_state()],births:[...u.animal_birth_observation()],deaths:[...u.animal_death_observation()],temperature:u.temperature_at(100,100)}));
+          const snap=v=>JSON.parse(v).snapshot; const base=x=>{const r={...x};delete r.grassGerminations;return r};
+          const fresh=await open(origins[0]);await fresh.evaluate(()=>{u.paint(100,100,1,species.Wall);u.restore_simulation_ticks(1200);});
+          await fresh.evaluate(()=>{if(!u.restore_animal_birth_observation(new Uint32Array([77,0,7,2]))||!u.restore_grass_germination_observation(new Uint32Array([77,0,5,2])))throw Error('fixture restore failed');});
+          await mgr(fresh);let rev=await fresh.evaluate(()=>UI.state.worldStorage.current.revision);await fresh.locator('.world-save').click();await fresh.waitForFunction(x=>UI.state.worldStorage.current.revision>x,rev);
+          const original=await exp(fresh), origHash=hash(original);fs.writeFileSync(out+'original-vNext.sandspiel.json',original);const expected=await live(fresh);a.deepEqual(snap(original).grassGerminations,[77,0,5,2]);a.equal(snap(original).ticks,1200);a.equal(expected.cell,await fresh.evaluate(()=>species.Wall));
+          const old=await open(origins[1]);a.equal(await old.evaluate(()=>typeof u.grass_germination_observation),'undefined');await imp(old,original);a.deepEqual(await live(old),expected);await old.reload();await ready(old);a.deepEqual(await live(old),expected);
+          const oldcopy=await exp(old);fs.writeFileSync(out+'resaved-v264.sandspiel.json',oldcopy);a.equal(Object.hasOwn(snap(oldcopy),'grassGerminations'),false);
+          const before=base(snap(original)),after=snap(oldcopy);a.deepEqual(Object.keys(before).sort(),Object.keys(after).sort());for(const k of Object.keys(before)){if(hash(JSON.stringify(before[k]))!==hash(JSON.stringify(after[k])))throw Error('v264 re-export differs in '+k);}
+          a.deepEqual(JSON.parse(original).terrain,JSON.parse(oldcopy).terrain);
+          const next=await open(origins[0]);await imp(next,oldcopy);a.deepEqual(await live(next),expected);a.deepEqual(await next.evaluate(()=>[...u.grass_germination_observation()]),[1200,0,0,0]);
+          await imp(next,original);a.deepEqual(await live(next),expected);a.deepEqual(await next.evaluate(()=>[...u.grass_germination_observation()]),[77,0,5,2]);a.equal(hash(fs.readFileSync(out+'original-vNext.sandspiel.json')),origHash);
+          const proof={source:'bbc2915cba0352db5eca21be1ba0c001f3d6d919',oldDist:'ed38f6b8999ea39a64497506be145d1908e4fc86',oldSource:'f37829912585c0b737ce0f62fd0c9e63bdd4b584',originalSHA256:origHash,resavedSHA256:hash(oldcopy),fieldsEqual:Object.keys(after),liveIdentical:expected,optionalHistoryOldAbsent:true,restoredOriginal:[77,0,5,2],reopenedOldCopy:[1200,0,0,0]};fs.writeFileSync(out+'evidence.json',JSON.stringify(proof,null,2));console.log('PASS',proof);
+          }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grass-rollback-proof
+          path: ${{ runner.temp }}/rollback-proof/
+          retention-days: 14
