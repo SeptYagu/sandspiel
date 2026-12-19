@@ -5,11 +5,12 @@ use sha2::{Digest,Sha256};
 
 #[test]
 fn native_replay() {
+    // The winter 300 end pins include the cold-rest debit change at step 120.
     for (w,h,day,steps,first,legacy) in [
         (93,79,0,512,72,
          "210310db1b9cc023b6641eacfe7917d548e37e0649d5ace8373954743be0cfcd"),
         (300,300,30,160,80,
-         "fd3063f3d9ebefc86f527731057a0e3a89bae2a6e3c306a40911948e335aee24"),
+         "66b390040b855fca5729cf5f87b7fe9807d1b507c5cd8ac636e23972a4367549"),
         (450,450,12,160,48,
          "48b16a27d3e0148296f5c18ba7811a22d5ef01a2bf29822d412ee7e7054ef71a"),
     ] {
@@ -37,7 +38,7 @@ fn native_replay() {
         assert_eq!(current.last().unwrap().2,ledger);
         let meal_hash=match w {
             93=>"1f6d689f97ff9117b2e10442d76e9da7e75944439ed41b716be960272598f2f9",
-            300=>"234e273d09efcf66f056b5cbebf646762b6f15c9bf7b95d24ea0c1d31f8b6ceb",
+            300=>"58ac92d38aa34967ba4d58bd2fe947a6f8815bc1915f233e9d9ee481e2a4780f",
             _=>"e2017bbe1342eb22e4f0486130548603ac1c1a1535dc40e871d0d94ff4dbaf38",
         };
         assert_eq!(current.last().unwrap().0,meal_hash,"pre-hydration replay {w}");

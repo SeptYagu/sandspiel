@@ -18,9 +18,10 @@ assert.equal(parity.length,104,"missing native replay samples");
 // Native replay retains the pre-meal and pre-hydration rules and pins.
 // Hydration first changes samples at steps 24/16/16. Local recruitment
 // and wicking change the 93 map at 40 with all resource pins intact.
+// The winter 300 final pin includes the cold-rest debit change at step 120.
 const cases=[
   [93,79,0,512,"9d925f2dc54709ac910525b8e714802f7122ee58c2bafbebd8e0771357b879dc"],
-  [300,300,30,160,"fe99511bbbc404198d2c4e820dc7ab20485e03c4ee07f8cc23105fc076862e40"],
+  [300,300,30,160,"5dfd7038e7c96b9ef21581816abfb64be147c88ef034cc9e2a3bed2c9934da08"],
   [450,450,12,160,"11d09521d25cc8a655dfbe72217a1b946c32559486c91f991468586d451a8ec6"]
 ];
 if(nativeOnly){
