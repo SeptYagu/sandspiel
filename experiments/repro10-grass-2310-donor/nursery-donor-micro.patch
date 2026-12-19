@@ -1,0 +1,68 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1142,3 +1142,65 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod grass10_donor_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++    // Mother has zero reserve mineral. Single qualified preexisting donor
++    // behind its actual basal contact, with ordinary viable soil at landing.
++    fn rig()->Scenario {
++        let mut s=Scenario::new(9,7);
++        s.set_with(4,3,Species::Plant,65,pack(2,0));
++        s.set_with(4,4,Species::Soil,0,1);
++        s.set_with(4,5,Species::Soil,3,2);
++        s.set_with(6,4,Species::Soil,4,4);
++        Trial::start(&mut s.u,false);s
++    }
++    fn pulse(s:&mut Scenario)->bool {
++        let i=s.idx(4,3);
++        let c=s.u.cells[i];
++        let (mut e,mut w,mut n)=(c.ra,water(c.rb),nutrient(c.rb));
++        let t=((i as u32).wrapping_mul(2654435761)>>12) as usize;
++        let phase=(GRASS_NURSERY_PERIOD-t%GRASS_NURSERY_PERIOD)%GRASS_NURSERY_PERIOD;
++        let ok=grass_nursery_grain(&mut s.u,4,3,phase,true,&mut e,&mut w,&mut n);
++        if ok {s.u.cells[i].ra=e;s.u.cells[i].rb=pack(w,n);}
++        ok
++    }
++    #[test]
++    fn grass10_donor_one_actual_unit_from_one_donor_and_keeps_substrate_floor(){
++        let mut s=rig();
++        let j=s.idx(4,5);let source=s.idx(4,3);let bed=s.idx(6,4);
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        let unchanged_bed=s.u.cells[bed];let unchanged_root=s.u.cells[source+1];
++        assert!(pulse(&mut s));
++        assert_eq!(s.u.cells[j].ra,2);assert_eq!(s.u.cells[j].rb,2);
++        assert_eq!((s.u.cells[source].ra,s.u.cells[source].rb),(55,pack(2,0)));
++        assert_eq!(s.u.cells[bed],unchanged_bed);
++        assert_eq!(s.u.cells[source+1],unchanged_root);
++        assert_eq!(s.u.cells[bed-1].species,Species::Seed);
++        assert_eq!(s.count(Species::Seed),1);
++        let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
++        let id=t.positions[bed-1].unwrap();
++        assert_eq!(t.records[id].parent,t.positions[source]);
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++        // At the floor no extra mineral may be consumed.
++        assert!(!pulse(&mut s));assert_eq!(s.u.cells[j].ra,2);
++    }
++    #[test]
++    fn grass10_donor_wet_unfrozen_chain_and_valid_landing_or_no_debit(){
++        for mode in 0..4 {
++            let mut s=rig();
++            let contact=s.idx(4,4);let donor=s.idx(4,5);let bed=s.idx(6,4);
++            match mode {
++                0=>s.u.cells[contact].rb=0,
++                1=>s.u.temperatures[donor]=0,
++                2=>s.u.cells[donor].ra=2,
++                _=>s.u.cells[bed].rb=0,
++            }
++            let before=(s.u.cells.clone(),s.u.birth.clone(),s.u.ecology_stats()[25..=26].to_vec());
++            assert!(!pulse(&mut s));
++            assert_eq!((s.u.cells.clone(),s.u.birth.clone(),s.u.ecology_stats()[25..=26].to_vec()),before);
++        }
++    }
++}

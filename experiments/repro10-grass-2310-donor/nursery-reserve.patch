@@ -1,0 +1,123 @@
+diff -urN base/crate/src/botany.rs candidate/crate/src/botany.rs
+--- base/crate/src/botany.rs	2026-12-19 17:47:39.967908795 -0500
++++ candidate/crate/src/botany.rs	2026-12-19 17:48:44.842563290 -0500
+@@ -223,6 +223,94 @@
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
+ 
++// A living crown releases one grain into a reachable, watered nursery instead
++// of converting a whole shoot. Space must physically be open all the way to
++// the selected landing. The receiving bed already qualifies for ordinary germination.
++const GRASS_NURSERY_PERIOD:usize=61;
++fn grass_nursery_target(u:&Universe,x:usize,y:usize,reverse:bool)->Option<usize> {
++    let (w,h)=(u.width as usize,u.height as usize);
++    let mut shared=None;
++    for rise in 0..=y.min(2) {
++        let cy=y-rise;
++        if rise>0 && u.cells[x*h+cy].species!=Species::Empty {break;}
++        for right in [reverse,!reverse] {
++            for side in 1..=3usize {
++                let offset=if right{x.checked_add(side)}else{x.checked_sub(side)};
++                let Some(nx)=offset.filter(|&v|v<w)else{break;};
++                let top=nx*h+cy;
++                if u.cells[top].species!=Species::Empty {break;}
++                let mut i=top;
++                while i%h+1<h && i-top<4 && u.cells[i+1].species==Species::Empty {i+=1;}
++                if i%h+1>=h {continue;}
++                if !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[i]) ||
++                    near(nx,i%h,w,h).iter().flatten().any(|&k|
++                        matches!(u.cells[k].species,Species::Fire|Species::Lava)) {continue;}
++                let on_grass=u.cells[i+1].species==Species::Plant;
++                if on_grass && i%h+2>=h {continue;}
++                let bed=i+1+usize::from(on_grass);
++                let material=u.cells[bed];
++                let viable=u.temperatures[bed]>=TEMP_MIN && match material.species {
++                    Species::Soil=>material.rb>0 && material.ra>0,
++                    Species::Organic=>water(material.ra)>0 && nutrient(material.ra)>0,
++                    _=>false,
++                };
++                if !viable {continue;}
++                if !on_grass {return Some(i);}
++                if shared.is_none() && super::shared_bed::grass_nursery_bed_available(u,i+1) {
++                    if (i%h>0 && u.cells[i-1].species==Species::Empty) ||
++                        (nx>0 && u.cells[i-h].species==Species::Empty) ||
++                        (nx+1<w && u.cells[i+h].species==Species::Empty) {
++                        shared=Some(i);
++                    }
++                }
++            }
++        }
++    }
++    shared
++}
++
++fn grass_grain_donor(_u:&Universe,_i:usize)->Option<usize> {None}
++
++fn grass_nursery_grain(u:&mut Universe,x:usize,y:usize,phase:usize,suitable:bool,
++                       energy:&mut u8,water:&mut u8,mineral:&mut u8)->bool {
++    let i=x*u.height as usize+y;
++    if (phase+((i as u32).wrapping_mul(2654435761)>>12) as usize)%GRASS_NURSERY_PERIOD!=0 {return false;}
++    let lock=if !suitable {Some(0)}
++        else if super::climate::daylight(u.simulation_ticks)<LIGHT_MIN {Some(1)}
++        else if *energy<44 {Some(2)}
++        else if *water==0 {Some(3)}
++        else {None};
++    if let Some(_gate)=lock {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,_gate);
++        return false;
++    }
++    let donor=if *mineral>0 {None} else {grass_grain_donor(u,i)};
++    if *mineral==0 && donor.is_none() {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,4);
++        return false;
++    }
++    let reverse=((phase/GRASS_NURSERY_PERIOD)^x^y)&1==0;
++    let Some(j)=grass_nursery_target(u,x,y,reverse) else {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,5);
++        return false;
++    };
++    // Seed production is distinct from plant tissue growth. Dry dispersal
++    // need not spend root water; germination still requires a real wet bed.
++    // One whole structural mineral and ten units of in-game vigor are paid.
++    if let Some(k)=donor {u.cells[k].ra-=1;} else {*mineral-=1;}
++    *energy-=10;
++    #[cfg(test)]
++    {
++        super::lifetime::grow(u,i,j,Species::Seed,true);
++        super::lifetime::grass_route(u,j,if donor.is_some(){4}else{3});
++        super::lifetime::grass_gate(u,i,if donor.is_some(){7}else{6});
++    }
++    lifecycle::born(u,j);u.marks.write(j);
++    u.cells[j]=new_cell(Species::Seed,10,0,u.generation.wrapping_add(1));
++    // Heat comes from this landing, not a remote heated/icy parent cell.
++    true
++}
++
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+@@ -346,6 +434,10 @@
+                 }
+             }
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
++            if matches!(stage,Stage::Mature|Stage::Old) &&
++                grass_nursery_grain(u,x,y,phase,suitable,&mut e,&mut a,&mut n) {
++                u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
++            }
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+diff -urN base/crate/src/shared_bed.rs candidate/crate/src/shared_bed.rs
+--- base/crate/src/shared_bed.rs	2026-12-19 17:47:39.975908989 -0500
++++ candidate/crate/src/shared_bed.rs	2026-12-19 17:48:12.751063878 -0500
+@@ -128,6 +128,10 @@
+     }
+ }
+ 
++// An advisory seed landing choice only; actual reservation stays in try_park.
++pub(super) fn grass_nursery_bed_available(u:&Universe,host:usize)->bool {
++    u.shared_bed.slots.len()<MAX_SLOTS && !u.shared_bed.slots.contains_key(&host)
++}
+ pub(super) fn try_park(u:&mut Universe,src:usize)->bool{
+     // Take only after a cheap geometric screen; a crowded lawn may have
+     // many ordinary seeds that cannot share any bed.
