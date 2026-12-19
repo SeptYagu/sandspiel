@@ -1,4 +1,4 @@
-name: MAP02 frozen lip incident diagnostics (preview only)
+name: MAP02 frozen upstream lip full origin audit (preview only)
 on:
   push:
     branches: [dot/map02-upstream-lip-0104]
@@ -15,7 +15,10 @@ jobs:
       matrix:
         trial:
           - {label: pilot, args: 'pilot', expected: 8}
-          - {label: incidents, args: 'diagnose', expected: 4}
+          - {label: 300-low, args: '300 2,3,4,5,6,8,9', expected: 14}
+          - {label: 300-high, args: '300 10,11,12,13,14,15,16', expected: 14}
+          - {label: 450-low, args: '450 2,3,4,5,6,8,9', expected: 14}
+          - {label: 450-high, args: '450 10,11,12,13,14,15,16', expected: 14}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,8 +40,8 @@ jobs:
         run: cargo install wasm-pack --version 0.15.1 --locked
       - name: Require frozen fixture and unchanged engine
         run: |
-          test "$(git rev-parse HEAD^)" = 90699199fe7c641da406fa3a6058cf94e80f474d
-          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-INCIDENTS.md' ':!tests/map02-terraces/edge-bowl-trace.mjs' ':!.github/workflows/map02-upstream-lip.yml'
+          test "$(git rev-parse HEAD^)" = ad02771b4242f0d30b8535c848e0b7f8a37ed15f
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!docs/upgrade/MAP-02-EDGE-ORIGIN-AUDIT.md' ':!tests/map02-terraces/edge-origin-audit.mjs' ':!.github/workflows/map02-upstream-lip.yml'
           git show HEAD^:tests/map02-terraces/upstream-lip.mjs | sed -n '/^function upperLip/,/^}/p' > "$RUNNER_TEMP/frozen-lip.mjs"
           sed -n '/^function upperLip/,/^}/p' tests/map02-terraces/upstream-lip.mjs | cmp "$RUNNER_TEMP/frozen-lip.mjs" -
       - name: Build unmodified game engine to runner temporary storage only
@@ -52,15 +55,17 @@ jobs:
         env:
           COHORT: ${{ matrix.trial.args }}
           EXPECT: ${{ matrix.trial.expected }}
+          MAP02_EDGE_AUDIT: '1'
         run: |
           node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/budget.json $COHORT | tee evidence/budget-summary.jsonl
           test "$(grep -Ec '^MAP02_(UPPER_LIP|TOPOLOGY_REJECT) ' evidence/budget-summary.jsonl)" -eq "$EXPECT"
           node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/budget-repeat.json" $COHORT > "$RUNNER_TEMP/budget-repeat.jsonl"
           cmp evidence/budget.json "$RUNNER_TEMP/budget-repeat.json"
+          test "$(grep -c '^MAP02_EDGE_AUDIT ' evidence/budget-summary.jsonl)" -eq "$EXPECT"
           cmp evidence/budget-summary.jsonl "$RUNNER_TEMP/budget-repeat.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: map02-upstream-incidents-${{ matrix.trial.label }}-${{ github.sha }}
+          name: map02-edge-origin-${{ matrix.trial.label }}-${{ github.sha }}
           path: evidence/
           retention-days: 14
