@@ -1,0 +1,108 @@
+name: "O1 three-world consumer diagnosis, reference vs observer (no release)"
+on:
+  push:
+    branches: ['dot/corridor-consumer-ledger-1349']
+    paths: ['tests/consumer1349/**','.github/workflows/consumer-trace-1349.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build same O1 source with passive snapshot; compile independent observer
+        run: |
+          set -euo pipefail
+          git diff --exit-code 2f715f56639da7c1dbc2825188307b8143db572a -- crate/ tests/ordinary0804/ tests/routes0819/ tests/o1surface/ js/worldgen.mjs
+          node tests/ordinary0804/prepare.mjs
+          python tests/ordinary0804/stage.py
+          python tests/routes0819/stage.py
+          python tests/o1surface/stage.py
+          for it in sample ledger; do
+            python tests/consumer1349/stage.py "$it"
+            cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > artifacts.jsonl
+            runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' artifacts.jsonl | tail -1)
+            test -x "$runner"; cp "$runner" "$it-runner"
+            ./"$it-runner" --list | grep -F 'lifetime::ordinary0804::ordinary_pair_arm: test'
+          done
+          sha256sum sample-runner ledger-runner > binaries.sha
+          tar czf kits.tgz sample-runner ledger-runner binaries.sha cases
+      - uses: actions/upload-artifact@v4
+        with: {name: 'native-toolkit-${{ github.sha }}', path: kits.tgz, retention-days: 7}
+  trace:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        case:
+          - {terrain: grassland, season: 2}
+          - {terrain: mountain, season: 1}
+          - {terrain: wetland, season: 2}
+        arm: [0,1,4]
+    env:
+      CASE_ENV: ${{ matrix.case.terrain }}
+      CASE_SEASON: ${{ matrix.case.season }}
+      O1: ${{ matrix.arm }}
+      CASE_MODE: normal
+      CASE_BUFFER: 0
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'native-toolkit-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50492650016
+          name: o1-${{ matrix.arm == 0 && 'zero' || 'arms' }}-${{ matrix.case.terrain }}-${{ matrix.case.season }}-normal-2f715f56639da7c1dbc2825188307b8143db572a
+          path: prior
+      - name: 9 fixed combinations; compare raw samples and exact archived reports
+        run: |
+          set -euo pipefail
+          tar xzf kits.tgz; sha256sum -c binaries.sha
+          mkdir out
+          export DIAG="out/consumer-$CASE_ENV-$CASE_SEASON-$O1.json"
+          for it in sample ledger; do
+            mkdir -p "$it/raw"
+            RAW_SAMPLES="$it/raw" O1TRACE="$it/events.json" ROUTES="$it/routes.json" REPORT="$it/arm.json" ./"$it-runner" --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee "$it/log"
+            grep -F '1 passed; 0 failed' "$it/log"
+            for key in arm routes events; do cmp "$it/$key.json" "prior/$key$O1.json"; done
+          done
+          test "$(find sample/raw -type f | wc -l)" = "6"
+          test "$(find ledger/raw -type f | wc -l)" = "6"
+          for f in sample/raw/*.bin; do cmp "$f" "ledger/raw/$(basename "$f")"; done
+          (cd sample/raw && sha256sum *.bin) > "out/sha-$CASE_ENV-$CASE_SEASON-$O1.txt"
+          wc -c sample/raw/*.bin > "out/sizes-$CASE_ENV-$CASE_SEASON-$O1.txt"
+          test -s "$DIAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ matrix.case.terrain }}-${{ matrix.case.season }}-${{ matrix.arm }}-${{ github.sha }}
+          path: out/
+          retention-days: 21
+  collect:
+    needs: trace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'audit-*-${{ github.sha }}', path: out, merge-multiple: true}
+      - name: Validate guard and case count; combine curated evidence
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib
+          root=pathlib.Path('out')
+          units=[json.loads(p.read_text()) for p in sorted(root.glob('consumer-*.json'))]
+          assert len(units)==9 and len(list(root.glob('sha-*.txt')))==9
+          for w in units:
+            pred=[u for u in w['units'] if u['species']=='Predator']
+            assert w['visits'][7]==sum(u['from']=='arrival' for u in pred),'unexpected alternative admission route'
+            print(w['world'],w['season'],w['arm'],'field',w['visits'],'pred',[(u['from'],u['birth'],u['end'],u['food'][:5]) for u in pred])
+          (root/'combined.json').write_text(json.dumps(units,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: 'complete-o1-consumer-${{ github.sha }}', path: out/, retention-days: 21}
