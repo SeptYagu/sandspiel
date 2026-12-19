@@ -1,0 +1,88 @@
+name: MAP02 genuine grass offspring receiving-habitat challenge (preview only)
+on:
+  push:
+    branches: [dot/map02-f1-receiver-0519]
+permissions:
+  contents: read
+concurrency:
+  group: map02-f1-receiver-0519
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Compile only the exact frozen engine and a diagnostic age-off twin
+        run: |
+          set -euo pipefail
+          node --check tests/map02-terraces/f1-receiver.mjs
+          git fetch --depth=1 origin 8306070c6be75f1dc5a15705139a2d1775c712e1
+          git worktree add --detach "$RUNNER_TEMP/base" 8306070c6be75f1dc5a15705139a2d1775c712e1
+          mkdir proof
+          for mode in normal ageoff; do
+            if test "$mode" = ageoff; then
+              python - "$RUNNER_TEMP/base/crate/src/lifecycle.rs" <<'PY'
+          import sys,pathlib
+          p=pathlib.Path(sys.argv[1]);s=p.read_text()
+          a='    let value = stage(u.cells[i].species, u.simulation_ticks, u.birth[i]);'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,a+'\n    if matches!(value, Stage::Expired) { return Stage::Old; }'))
+          PY
+            fi
+            (cd "$RUNNER_TEMP/base" && wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/wasm-$mode")
+            cp "$RUNNER_TEMP/wasm-$mode/sandtable_bg.wasm" "proof/$mode.wasm"
+          done
+          printf '%s\n' "$GITHUB_SHA" > proof/sha.txt
+          (cd proof && sha256sum *.wasm > sums && grep '^427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f  normal.wasm$' sums)
+      - uses: actions/upload-artifact@v4
+        with: {name: 'receiver-frozen-inputs-${{ github.sha }}', path: proof, retention-days: 14}
+  challenge:
+    name: Nursery ${{ matrix.n }} / ${{ matrix.id }} / ${{ matrix.mode }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [300,450]
+        id: [2,5,8,11,14,3,12]
+        mode: [normal,ageoff]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'receiver-frozen-inputs-${{ github.sha }}', path: proof}
+      - name: Track ordinary births, faithful handling controls and complete follow-up
+        run: |
+          set -euo pipefail
+          test "$(cat proof/sha.txt)" = "$GITHUB_SHA"
+          (cd proof && sha256sum -c sums)
+          node tests/map02-terraces/f1-receiver.mjs proof/${{ matrix.mode }}.wasm outcome.json ${{ matrix.n }} ${{ matrix.id }} ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'receiver-${{ matrix.n }}-${{ matrix.id }}-${{ matrix.mode }}-${{ github.sha }}', path: outcome.json, retention-days: 14}
+  summarize:
+    needs: challenge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'receiver-*-*-*-${{ github.sha }}', path: outcomes}
+      - run: node tests/map02-terraces/f1-receiver-summary.mjs outcomes > summary.json && cat summary.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'receiver-summary-${{ github.sha }}', path: summary.json, retention-days: 14}
