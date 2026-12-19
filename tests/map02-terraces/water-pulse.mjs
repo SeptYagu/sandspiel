@@ -50,7 +50,9 @@ export function assay(n, pristine, g, evolutionSeed, pulse, diagnostic=null) {
       for(let x=g.up.lo;x<=g.up.hi;x++)for(let y=g.spillY-2;y<g.up.line;y++){
         const p=index(x,y);
         assert.equal(dest[p],AIR);
-        dest.set([LIQUID,110+(diagnostic?.pulseParity??0),0,0],p);
+        const pulseBit=diagnostic?.pulseParityAt?.(x,y)??diagnostic?.pulseParity??0;
+        assert.ok(pulseBit===0 || pulseBit===1,"invalid pulse direction bit");
+        dest.set([LIQUID,110+pulseBit,0,0],p);
         added++;
       }
     }

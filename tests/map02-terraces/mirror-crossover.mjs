@@ -1,13 +1,14 @@
 // Factorial reversal of terrain orientation and the initial lateral intent bit.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { terracedFixture } from "./terraced-fixture.mjs";
 import { inspectTerraces } from "./inspect-terraces.mjs";
 import { compactSaddle } from "./compact-saddle.mjs";
 import { assay } from "./water-pulse.mjs";
 
 const hash=a=>createHash("sha256").update(a).digest("hex");
-function mirror(n,bytes) {
+export function mirror(n,bytes) {
   const out=new Uint8Array(bytes.length), stride=n*4;
   for(let x=0;x<n;x++)out.set(bytes.subarray(x*stride,(x+1)*stride),(n-x-1)*stride);
   return out;
@@ -20,11 +21,11 @@ function reverseIntent(bytes) {
   }
   return ans;
 }
-function orientationProjection(n,g) {
+export function orientationProjection(n,g) {
   const pool=p=>({...p,lo:n-1-p.hi,hi:n-1-p.lo});
   return {...g,up:pool(g.up),down:pool(g.down),crestX:n-1-g.crestX,direction:-g.direction};
 }
-function bands(n,g,board) {
+export function bands(n,g,board) {
   const make=(columns,yLow,yHigh)=>columns.flatMap(
     x=>Array.from({length:yHigh-yLow+1},(_,i)=>4*(x*n+yLow+i)).filter(i=>board[i]===0));
   const {crestX:c,direction:d,spillY:s}=g;
@@ -39,8 +40,9 @@ function bands(n,g,board) {
   assert.ok(result.landing.length>=8);
   return result;
 }
-const mirrorOffsets=(n,a)=>a.map(i=>4*n*(n-1-Math.floor(i/(4*n)))+i%(4*n));
-const trim=({history,bowlHistory,...a})=>a;
+export const mirrorOffsets=(n,a)=>a.map(i=>4*n*(n-1-Math.floor(i/(4*n)))+i%(4*n));
+export const trim=({history,bowlHistory,...a})=>a;
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const rows=[];
 for(const n of [300,450])for(const id of [1,7]) {
   const seed="rw2-baseline-"+String(id).padStart(2,"0"), evolutionSeed=0x4d415000+id;
@@ -95,3 +97,5 @@ const groups=Object.fromEntries([0,1].flatMap(parity=>[-1,1].map(direction=>
   [parity+"/"+direction,count(rows.filter(x=>x.parity===parity&&x.direction===direction))])));
 console.log("MAP02_MIRROR_SUMMARY "+JSON.stringify({all:count(rows),budgetClean:rows.filter(x=>x.budgetOk).length,
   aligned:count(rows.filter(x=>x.aligned)), opposed:count(rows.filter(x=>!x.aligned)), byParityDirection:groups}));
+
+}

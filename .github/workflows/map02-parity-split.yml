@@ -1,0 +1,51 @@
+name: MAP02 source and pulse parity split (preview only)
+on:
+  push:
+    branches: [dot/map02-parity-split-0019]
+permissions:
+  contents: read
+concurrency:
+  group: map02-parity-split-0019
+  cancel-in-progress: true
+jobs:
+  water-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Require frozen static fixture and unchanged production engine
+        run: |
+          test "$(git rev-parse HEAD^)" = 83985183e2242af939e59f3285a9660ce7ea2540
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/water-pulse.mjs' ':!tests/map02-terraces/mirror-crossover.mjs' ':!tests/map02-terraces/parity-split.mjs' ':!docs/upgrade/MAP-02-PARITY-SPLIT.md' ':!.github/workflows/map02-parity-split.yml'
+      - name: Build unmodified game engine to runner temporary storage only
+        run: wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
+      - name: Measure matched finite pulse vs no-pulse, then independently repeat
+        run: |
+          mkdir evidence
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          sha256sum "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/engine.sha256
+          node tests/map02-terraces/parity-split.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/split.jsonl
+          test "$(grep -c '^MAP02_SPLIT ' evidence/split.jsonl)" -eq 32
+          node tests/map02-terraces/parity-split.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" > "$RUNNER_TEMP/split-repeat.jsonl"
+          cmp evidence/split.jsonl "$RUNNER_TEMP/split-repeat.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-parity-split-${{ github.sha }}
+          path: evidence/
+          retention-days: 14
