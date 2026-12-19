@@ -1,0 +1,129 @@
+name: Isolated Sandspiel cold-release replay (artifact only)
+on:
+  push:
+    branches: ['dot/test-v265-release-replay-a2723a0']
+permissions: {}
+concurrency:
+  group: v265-release-replay-a2723a0
+  cancel-in-progress: false
+jobs:
+  evidence:
+    if: github.repository == 'SeptYagu/sandspiel' && github.ref == 'refs/heads/dot/test-v265-release-replay-a2723a0' && github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 28
+    steps:
+      - name: Check anonymous inputs and exact isolated branch delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/replay-a2723a0"
+          mkdir -p "$root/evidence"
+          cd "$root"
+          url=https://github.com/SeptYagu/sandspiel.git
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          candidate=a2723a00b641559920b112a526bb9ebdea551fc8
+          for pair in "design:$GITHUB_SHA" "candidate:$candidate" "control:bbc2915cba0352db5eca21be1ba0c001f3d6d919" "dist:977da68a762e15935acb3e629a51d58a0565fe45"; do
+            dir=${pair%%:*}; sha=${pair#*:}
+            git init -q "$dir"
+            git -C "$dir" -c credential.helper= fetch -q --no-tags --depth=2 "$url" "$sha"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$dir" rev-parse HEAD)" = "$sha"
+          done
+          test "$(git -C design rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $candidate"
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 3957bb2ef68b5e21a84e306db779f36a7f521f8c
+          python3 - <<'PY'
+          import subprocess
+          path=lambda *x:subprocess.check_output(['git','-C','design',*x])
+          d=b'diagnostics/cold-release-replay/'
+          good={b'.github/workflows/cold-release-replay.yml'} | {d+v.encode() for v in ['README.md','prepare.py','compare.py','receipt.inc.rs','pipeline.yml','SHA256SUMS']}
+          assert set(path('diff','--name-only','-z','HEAD^','HEAD').split(b'\0')[:-1])==good
+          for p in good:assert path('ls-tree','HEAD','--',p).startswith(b'100644 blob ')
+          PY
+          cd design/diagnostics/cold-release-replay
+          cmp pipeline.yml ../../.github/workflows/cold-release-replay.yml
+          sha256sum --strict --check SHA256SUMS
+      - name: Run the three unmodified candidate boundary tests independently
+        id: candidate_guards
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/replay-a2723a0"
+          printf 'FAIL\n' > evidence/candidate-guards.status
+          export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$PWD/native-B"
+          rustc -vV | tee evidence/rustc-guards.txt
+          grep -Fx 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf' evidence/rustc-guards.txt
+          grep -Fx 'release: 1.100.1' evidence/rustc-guards.txt
+          grep -Fx 'host: x86_64-unknown-linux-gnu' evidence/rustc-guards.txt
+          cargo generate-lockfile --manifest-path candidate/crate/Cargo.toml
+          cp candidate/crate/Cargo.lock evidence/Cargo.lock
+          cp evidence/Cargo.lock control/crate/Cargo.lock
+          cargo test --release --locked --manifest-path candidate/crate/Cargo.toml --lib lifetime::fungus_cold_rest:: -- --nocapture 2>&1 | tee evidence/candidate-guards.log
+          grep -F 'test result: ok. 3 passed; 0 failed;' evidence/candidate-guards.log
+          grep -F 'unsuitable_cold_spares_the_half_period_but_still_exhausts ... ok' evidence/candidate-guards.log
+          grep -F 'warm_active_water_uptake_and_dry_or_hot_maintenance_keep_existing_rules ... ok' evidence/candidate-guards.log
+          grep -F 'lethal_temperatures_fire_lava_and_age_do_not_use_cold_rest ... ok' evidence/candidate-guards.log
+          printf 'PASS\n' > evidence/candidate-guards.status
+      - name: Build exact candidate WASM, then compare native families and both real binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/replay-a2723a0"
+          export RUSTUP_TOOLCHAIN=stable
+          rustc -vV | tee evidence/rustc.txt
+          grep -Fx 'commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf' evidence/rustc.txt
+          grep -Fx 'release: 1.100.1' evidence/rustc.txt
+          grep -Fx 'host: x86_64-unknown-linux-gnu' evidence/rustc.txt
+          if test -f evidence/rustc-guards.txt; then cmp evidence/rustc-guards.txt evidence/rustc.txt; fi
+          rustup target add wasm32-unknown-unknown
+          if ! command -v wasm-pack || ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --locked --version 0.15.1 --root "$PWD/cargo-tools"
+            export PATH="$PWD/cargo-tools/bin:$PATH"
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          # If guard setup itself failed, try recording replay evidence once
+          # with the same single-lock rule, but never mark the guards passed.
+          if ! test -f evidence/Cargo.lock; then
+            cargo generate-lockfile --manifest-path candidate/crate/Cargo.toml
+            cp candidate/crate/Cargo.lock evidence/Cargo.lock
+          fi
+          cmp evidence/Cargo.lock candidate/crate/Cargo.lock
+          cp evidence/Cargo.lock control/crate/Cargo.lock
+          export CARGO_TARGET_DIR="$PWD/candidate-wasm-target"
+          wasm-pack build ./candidate/crate --target bundler --release --out-dir "$PWD/wpack" -- --locked 2>&1 | tee evidence/wasm-build.log
+          shopt -s nullglob
+          bins=("$PWD"/wpack/*_bg.wasm)
+          test "${#bins[@]}" -eq 1
+          sha256sum "${bins[0]}" > evidence/candidate-wasm-sha256.txt
+          # The repository explicitly ignores crate/Cargo.lock. Verify that
+          # exact path is still untracked and ignored in each fixed checkout;
+          # preparation asserts both checkouts have no other changed files.
+          for dir in candidate control; do
+            git -C "$dir" check-ignore -q crate/Cargo.lock
+            test -z "$(git -C "$dir" ls-files -- crate/Cargo.lock)"
+            cmp evidence/Cargo.lock "$dir/crate/Cargo.lock"
+          done
+          python3 -I design/diagnostics/cold-release-replay/prepare.py "$PWD"
+          cmp evidence/Cargo.lock candidate/crate/Cargo.lock
+          cmp evidence/Cargo.lock control/crate/Cargo.lock
+          cmd=(test --release --locked --lib)
+          CARGO_TARGET_DIR="$PWD/native-A" cargo "${cmd[@]}" --manifest-path control/crate/Cargo.toml replay::native_replay -- --exact --nocapture 2>&1 | tee evidence/A-old-golden.log
+          for pair in A:control B:candidate; do
+            k=${pair%%:*}; src=${pair#*:}
+            COLD_REPLAY_RECEIPT=1 CARGO_TARGET_DIR="$PWD/native-$k" cargo "${cmd[@]}" --manifest-path "$src/crate/Cargo.toml" replay::cold_release_replay_receipt -- --ignored --exact --nocapture 2>&1 | tee "$PWD/evidence/$k-native.log"
+            grep -q 'test result: ok. 1 passed;' "$PWD/evidence/$k-native.log"
+          done
+          node audit.cjs "$PWD/dist/2c1ec97c1c0e43478c40.module.wasm" evidence/A-native.log 2>&1 | tee evidence/A-wasm.log
+          node audit.cjs "${bins[0]}" evidence/B-native.log 2>&1 | tee evidence/B-wasm.log
+          python3 -I design/diagnostics/cold-release-replay/compare.py "$PWD/evidence"
+      - name: Upload replay evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cold-release-replay-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replay-a2723a0/evidence/
+          if-no-files-found: error
+          retention-days: 14
