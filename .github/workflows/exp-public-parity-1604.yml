@@ -36,6 +36,16 @@ jobs:
           printf '\n#[cfg(test)] include!("public_rule_parity.inc");\n' >> exact-source/crate/src/shared_bed.rs
           cp "$d/fungi.inc.rs" exact-source/crate/src/lifetime/fungal_founder.rs
           printf '\n#[cfg(test)] mod fungal_founder;\n' >> exact-source/crate/src/lifetime.rs
+          cat "$d/normal-fields.inc.rs" >> exact-source/crate/src/lifetime/fungal_founder.rs
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('exact-source/crate/src/lifetime/fungal_founder.rs')
+          text=p.read_text()
+          for a,b in [('let mut observed_occupied=0;', 'let mut observed_occupied=0; if !no_expiry {dump_public_fields(&s.u,&habitat);}'),('s.run(1200);','s.run(1200); if !no_expiry {dump_public_fields(&s.u,&habitat);}')]:
+              assert text.count(a)==1
+              text=text.replace(a,b)
+          p.write_text(text)
+          PY
           node "$d/archive.cjs" archive/47bf28a576c337741393.module.wasm > proof/archive.json
       - name: Explicit flag ON versus legacy OFF, organic parking and exact public binary
         run: |
@@ -71,6 +81,8 @@ jobs:
                   assert all(o['id'] not in [x['id'] for x in arm] for o in other)
                   print('F0',h,arm[0]['noExpiry'],[(x['id'],x['observedTicks'],x['cause'],x['censored']) for x in arm], 'mean_days', sum(x['observedTicks'] for x in arm)/38400,'arrivals',sum(x['arrival'] for x in other),'children',sum(x['parent'] is not None for x in other),'uncategorized',sum(not x['arrival'] and x['parent'] is None for x in other), 'ledger',arm[0]['waterMinerals'],'occupiedSamples',arm[0]['occupiedSamples'])
           PY
+      - name: Independently replay two normal worlds in official WASM, compare 13 exact fields
+        run: node scripts/diagnostics/public-parity-1604/normal-archive.cjs archive/47bf28a576c337741393.module.wasm
       - uses: actions/upload-artifact@v4
         if: always()
         with:
