@@ -46,3 +46,6 @@ assert.ok(results.every(x=>x.matches===65),'actual official-binary divergence (d
 
 // Stage 3: verify all four native controls as well as the two normal archived WASM worlds.
 require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'first-meal','report.py')],{stdio:'inherit'});
+
+// Follow-on at the end of the isolated parity workflow; ship no solver changes.
+require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'one-legal','run.py')],{stdio:'inherit'});
