@@ -1,0 +1,27 @@
+# v264: why two original game fungi got no first meal
+
+**Question & boundaries.** [Preregistered before observation](https://github.com/SeptYagu/sandspiel/commit/abc9db353f005cb29bfe1293439d51cb36251c9d). Original released source f37829912585c0b737ce0f62fd0c9e63bdd4b584, archived dist ed38f6b8999ea39a64497506be145d1908e4fc86. Spring, seed 1151, same mixed basin and forest floor, eight uninterrupted model days (76,800 ticks), all four F0 IDs per habitat, normal age and expiry-disabled, explicitly shared beds ON. Probe only; no change to gameplay, production, official LIFE scoring, browser or physical device.
+
+## First-meal ledger
+
+|Mixed founder|Actual metabolism dispatches until death|Active with a genuine opportunity|What was really eaten|Paid upkeep / growth|Last access / end (ticks)|
+|---|---:|---:|---|---:|---|
+|8|103 (all active)|2: both wood|0; wood roll did not open at ticks 8 and 16|52 / 0|16 / 824, exhausted|
+|25|102 (all active)|10: nine wood, one unfinished unfrozen litter|0; no corresponding roll opened|52 / 0|80 / 816, exhausted|
+
+Both results hold exactly in each age arm. The two founders each started on 52 energy, paid real maintenance on 52 updates, did not pay for growth, and gained zero energy. Neither cold nor insufficient stored water disabled its feeding update. In both cases the few truly available substrates were missed by the ordinary random rule; a success **despite** a closed predicate was never expected. No eligible successful gate skipped its target. This does not demonstrate biased randomness.
+
+- ID 8: last local food while at (12,17), then at (13,17) an edible material was exactly two Manhattan steps away for **101** updates (tick 24 through death). None of those were legal meals: ingestion only considers the four grid faces.
+- ID 25: last local opportunity at (29,16), tick 80. During the other **92** updates there was neither edible face-neighbor food nor edible material in the Manhattan-distance-two ring. Thus simply extending reach to distance two would not directly supply food during those 92 observed updates. That statement describes the original trajectory, not a rerun of a changed ecology.
+- In the same mixed arm, ID 1 actually consumed one wood and 242 litter meals (first credited energy tick 16); ID 17 consumed one wood and 433 litter meals (first tick 48). They lasted to ticks 21,240 and 27,832. The four original colonies' average is still 1.320625 days versus the 4.125-day LIFE target. Meals and work for larger colonies sum over their live tissues, not just their first cell.
+- All four forest F0s received a real meal by tick 96 (IDs 0/1/2/3 at 96/48/8/8); normal-arm wood/litter meals 5/706, 6/3997, 6/350, 12/2587. New forest colonists and descendants do not substitute for a founder. As before, two forest founders reach day 8 right-censored with age expiry disabled. Neither four founders nor the normal and age-off arms are independent replicated maps.
+
+## Reproducibility
+
+[Passing code 598d356](https://github.com/SeptYagu/sandspiel/commit/598d356d80e5e2811282f1e918ab4bb2a12587cb), [isolated Actions 50510944704](https://github.com/SeptYagu/sandspiel/actions/runs/50510944704), [raw evidence ZIP 17319221358](https://github.com/SeptYagu/sandspiel/actions/runs/50510944704/artifacts/17319221358), 7,998,619 bytes, SHA-256 `ccef8e8a8481bf2bd44ae186896c89ebfd3f9008e33cea7c7f442a705d17c527`. The earlier ab86db8 run built the clean controls but the test probe did not compile because it moved a non-Copy stage value; it is not a measured treatment. The passing code borrows the stage. No workflow was changed.
+
+Control binary compiled and ran before installation of observer code in the temporary exact-source checkout. Test-only native hooks record current founder ID (live F0, never migrant/child), selected resource's actual position, water/gain/cost, and the original two RNG results without performing a second draw. Wood and litter masks are evaluated at their respective real decision points, after other branches may have changed that cell. Colonization/extension expenditures are distinguished from digestion. Each traced metabolism dispatch satisfies exact energy balance after saturation; if an active successful roll finds an eligible target, the actual consumed cell must be the first eligible face. `*.jsonl.trace.gz` and `meal-trace-schema.json` contain raw rows and coordinate/mask definitions; `*-meal-summary.json` records first/last events. Root structures/initial identities/endpoints/later fungi and conservation checks match baseline.
+
+Clean vs traced runs have identical full bytes of all 13 public fields and trial identity JSON at **65 checkpoints × 4 worlds = 260 pairs**, plus all final ID receipts and ledgers. The original distributed WASM independently repeated 65/65 matches in each normal-age world with its canonical trajectory unchanged. Age-off and F0 identity are not a public WASM feature. Logs of physical opportunities, not whole-world stocks, establish only these local diagnoses.
+
+**What this narrows down:** sparse early access and actual availability after the first window matter more here than unconditional water or age changes. One founder stayed two steps from food, another lost even that nearby source. A subsequent test should distinguish duration/replenishment of accessible food vs distance; neither a broad default feeding-radius change nor a new LIFE-120 claim follows from this diagnostic.
