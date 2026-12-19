@@ -1,0 +1,95 @@
+name: 'P1 passive donor audit on archived opportunities'
+on:
+  push:
+    branches: ['dot/o1-payment-audit-1419']
+    paths: ['.github/workflows/payment-1419.yml','tests/payment1419/**']
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile exact P1 reference and audit on the hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code 2c9baa07ebd2e115b6e2eb0630b2ea6fdc915f52 -- crate/ js/ tests/preysite1404/ tests/ordinary0804/ tests/o1surface/ tests/consumer1349/ tests/routes0819/
+          node tests/ordinary0804/prepare.mjs
+          python tests/ordinary0804/stage.py
+          python tests/routes0819/stage.py
+          python tests/o1surface/stage.py
+          python tests/consumer1349/stage.py ledger
+          python tests/preysite1404/stage.py
+          python tests/consumer1349/stage.py sample
+          build() {
+            cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > build.jsonl
+            local runner=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+            test -x "$runner"; cp "$runner" "$1"
+          }
+          build reference
+          python tests/payment1419/stage.py
+          build observed
+          for check in colonization::dry_payment_matches_native_predator_and_site colonization::p1_paid_exact_attack_sites; do
+            ./observed --exact "$check" | tee micro.log; grep -F '1 passed; 0 failed' micro.log
+          done
+          sha256sum observed reference > binary.sha
+          tar czf kit.tgz cases reference observed binary.sha tests/payment1419/collect.py
+      - uses: actions/upload-artifact@v4
+        with: {name: 'payment-kit-${{ github.sha }}', path: kit.tgz, retention-days: 7}
+  replay:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - {env: grassland, season: 2}
+          - {env: wetland, season: 2}
+          - {env: mountain, season: 1}
+          - {env: grassland, season: 0}
+    env:
+      CASE_ENV: ${{ matrix.case.env }}
+      CASE_SEASON: ${{ matrix.case.season }}
+      CASE_MODE: normal
+      CASE_BUFFER: 0
+      PREY_RULE: 1
+      O1: 4
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'payment-kit-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50496986829
+          name: '${{ matrix.case.env }}-${{ matrix.case.season }}-prey'
+          path: archived
+      - name: Paired six-checkpoint state equality and original P1 outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar xzf kit.tgz; sha256sum -c binary.sha
+          for b in reference observed; do
+            dir=out-$b; mkdir -p "$dir/raw"; unset PAY_AUDIT
+            if [[ "$b" == observed ]]; then export PAY_AUDIT="$dir/payment.jsonl"; touch "$PAY_AUDIT"; fi
+            RAW_SAMPLES="$dir/raw" DIAG="$dir/diagnostic.json" O1TRACE="$dir/events.json" ROUTES="$dir/routes.json" REPORT="$dir/arm.json" "./$b" --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee "$dir/native.log"
+            grep -F '1 passed; 0 failed' "$dir/native.log"
+            for k in arm events routes diagnostic; do cmp archived/$k.json "$dir/$k.json"; done
+            test "$(ls -1 "$dir"/raw/*.bin | wc -l)" = 6
+          done
+          diff -qr out-reference/raw out-observed/raw
+          (cd out-observed/raw && sha256sum *.bin) > out-observed/raw-hashes.txt
+          python tests/payment1419/collect.py out-observed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 'payments-${{ matrix.case.env }}-${{ matrix.case.season }}'
+          path: |
+            out-observed/summary.json
+            out-observed/payment.jsonl
+            out-observed/raw-hashes.txt
+          retention-days: 30
