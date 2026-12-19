@@ -1,0 +1,44 @@
+name: Z2 founder placement static developer panel
+on:
+  push:
+    branches: [dot/map03-z2-founder-placement-0904]
+    paths:
+      - 'experiments/map03-z2-placement/**'
+      - '.github/workflows/map03-z2p-0904.yml'
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: No changes to previous experiment, old fixtures or live code
+        run: |
+          git diff --exit-code 05e11abec858fdc92c53ecc83757c7bf28b431e7 HEAD -- js crate tests static dist experiments/map03-zones-z1
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          git rev-parse HEAD
+      - name: Frozen v1 replay
+        run: node tests/worldgen.mjs
+      - name: Exact old Z1 controls and historical checksum
+        run: |
+          node experiments/map03-zones-z1/probe.mjs prior.json
+          echo 'a34396e01910b8cb600ffa211a042d749d63f51aafe49970a9611f4a093f21d0  prior.json' | sha256sum -c -
+      - name: Isolated Z2 matched placement and cross-process replay
+        run: |
+          node experiments/map03-z2-placement/probe.mjs prior.json z2.json
+          node experiments/map03-z2-placement/probe.mjs prior.json again.json > repeat.log
+          cmp z2.json again.json
+          sha256sum z2.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z2p-predeclared-all-worlds
+          path: z2.json
+      - name: Prespecified possibility of ecological-space disqualification
+        run: node -e "if (!require('./z2.json').passed) process.exit(1)"
