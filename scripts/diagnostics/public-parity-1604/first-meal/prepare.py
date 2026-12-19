@@ -31,7 +31,7 @@ def one(s,x,y):
 full=one(full,'// New offspring must not grow again','let mut mt=if c.species==Species::Fungus{first_meal::start(u,i)}else{None};\n    // New offspring must not grow again')
 full=one(full,'    if danger {die(u,i,','    if let Some(q)=mt.as_mut(){q.0[4]=1;}\n    if danger {die(u,i,')
 n=full.index('        Species::Fungus=>{',full.index('pub fn step_cell')); begin=full[:n];remain=full[n:];n=remain.index('        },_=>{}');s=remain[:n];end=remain[n:]
-s=one(s,"if matches!(stage,Stage::Expired)","if let Some(q)=mt.as_mut(){q.0[4]=(2) as i64;q.0[13]=(stage as u8) as i64;}\n            if matches!(stage,Stage::Expired)")
+s=one(s,"if matches!(stage,Stage::Expired)","if let Some(q)=mt.as_mut(){q.0[4]=(2) as i64;q.0[13]=(match &stage {Stage::Young=>0,Stage::Mature=>1,Stage::Old=>2,Stage::Expired=>3}) as i64;}\n            if matches!(stage,Stage::Expired)")
 s=one(s,"let (mut wt,mut nt)","if let Some(q)=mt.as_mut(){q.0[4]=(3) as i64;} \n            let (mut wt,mut nt)")
 s=one(s,"match u.cells[j].species {","if let Some(q)=mt.as_mut(){q.0[22]=(j) as i64;}\n                    match u.cells[j].species {")
 s=one(s,"let cost=if !suitable {","if let Some(q)=mt.as_mut(){q.0[14]=(suitable) as i64;q.0[15]=(active) as i64;q.0[23]=(wt) as i64;}\n            let cost=if !suitable {")

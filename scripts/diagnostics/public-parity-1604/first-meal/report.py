@@ -22,7 +22,8 @@ for h in ['mixed','forest']:
   if key not in summary:summary[key]=Counter();meta[key]={f:None for f in firsts}
   c=summary[key];m=meta[key];tag=d['tag'];c['dispatch']+=1;c[['skipFresh','hazard','age','metabolism'][tag]]+=1
   def first(k):
-   if m[k] is None:m[k]={'tick':d['tick'],'index':idx,'initialEnergy':d['preE'],'water':d['preW'],'degrees':d['temp']}
+   m['last'+k[5:]]={'tick':d['tick'],'index':idx,'initialEnergy':d['preE'],'water':d['preW'],'degrees':d['temp']}
+   if m[k] is None:m[k]=m['last'+k[5:]]
   if tag!=3:continue
   adj=(d['contactWood']>0 or d['contactLitter']>0);active=d['active']==1;ring=d['ring2Ed']>0
   if adj:c['startLocal']+=1;first('firstLocal')
@@ -60,6 +61,7 @@ for h in ['mixed','forest']:
   c=summary[k];m=meta[k];f=founders[k]
   row={'habitat':h,'noExpiry':bool(k[0]),'id':k[1],'finishOrCensorTick':f['observedTicks'],'cause':f['cause'],'censored':f['censored'],'distinctVisitedByAllFounderCells':len(places[k]),'counts':dict(sorted(c.items())),'first':m}
   out.append(row)
+  print('MEAL_DETAIL',json.dumps(row,separators=(',',':')))
   print('MEAL_LEDGER',h,k,f['observedTicks'],'active/total',c['active'],c['metabolism'],'local/ring/absent',c['startLocal'],c['onlyRing2'],c['neitherLocalNorRing2'],'real-opps',c['actualActiveOpportunity'],'meals',c['woodMeal'],c['litMeal'],'gains/paid/growth',c['woodEnergy']+c['litEnergy'],c['maintenancePaid'],c['growthSpent'],'firstGain',m['firstGain'])
  (proof/f'{h}-meal-summary.json').write_text(json.dumps(out,indent=1))
  with p.open('rb') as fi,gzip.open(str(p)+'.gz','wb') as fo:shutil.copyfileobj(fi,fo)
