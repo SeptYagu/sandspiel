@@ -43,3 +43,6 @@ for(const [habitat,width,height] of [['mixed',40,26],['forest',64,64]]){
 fs.writeFileSync(dir+'/normal-world-parity.json',JSON.stringify(results,null,2));
 console.log('NORMAL_ARCHIVE',JSON.stringify(results));
 assert.ok(results.every(x=>x.matches===65),'actual official-binary divergence (data retained); not parity');
+
+// Stage 3: verify all four native controls as well as the two normal archived WASM worlds.
+require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'first-meal','report.py')],{stdio:'inherit'});

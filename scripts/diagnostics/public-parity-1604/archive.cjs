@@ -2,6 +2,8 @@
 const fs=require('node:fs'), assert=require('node:assert/strict'),crypto=require('node:crypto');
 const bytes=fs.readFileSync(process.argv[2]);
 assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),'427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f');
+// Stage 3: collect unmodified-model control snapshots before preparing the observation-only twin (Actions only).
+require('node:child_process').execFileSync('python3',[require('node:path').join(__dirname,'first-meal','prepare.py')],{stdio:['ignore',2,2]});
 const mod=new WebAssembly.Module(bytes), imports={};
 for(const {module:m,name,kind} of WebAssembly.Module.imports(mod)){assert.equal(kind,'function');(imports[m]??={})[name]=()=>{throw Error('unexpected import '+name);};}
 const w=new WebAssembly.Instance(mod,imports).exports;
