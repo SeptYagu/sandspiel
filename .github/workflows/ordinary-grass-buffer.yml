@@ -1,0 +1,71 @@
+name: Ordinary public-v1 terrain and basin grass-buffer comparison (isolated, no release)
+on:
+  push:
+    branches: ['dot/grass-ordinary-cohort-0804']
+    paths: ['tests/ordinary0804/**','.github/workflows/ordinary-grass-buffer.yml']
+permissions: {contents: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Freeze the unmodified public crate and browser generator before staging the sole factor
+        run: |
+          set -euo pipefail
+          git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 -- crate/ js/worldgen.mjs
+          git diff --exit-code 3e348df1c1138ad69fcc96e9d7801718c5114c83 -- docs/upgrade/GRASS-ORDINARY-BUFFER-PREREG.md
+          node tests/ordinary0804/prepare.mjs
+          python tests/ordinary0804/stage.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > build.jsonl
+          R=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$R"; cp "$R" runner
+          ./runner --exact lifetime::ordinary0804::n2_grass_buffer_finite_and_isolated --nocapture | tee micro.log
+          grep -F '1 passed; 0 failed' micro.log
+          ./runner --list | grep -F 'lifetime::ordinary0804::ordinary_pair_arm: test'
+          printf '%s\n' "$GITHUB_SHA" > source
+          sha256sum runner > runner.sha256
+          tar czf inputs.tgz cases runner runner.sha256 source boards.json micro.log
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ordinary-inputs-${{ github.sha }}', path: inputs.tgz, retention-days: 14}
+  worlds:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {terrain: [grassland,wetland,mountain,desert,basin], season: [0,1,2,3], mode: [normal,ageoff]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'ordinary-inputs-${{ github.sha }}'}
+      - name: Native exact v264 and standalone buffer, identical input arrays
+        env:
+          CASE_ENV: ${{ matrix.terrain }}
+          CASE_SEASON: ${{ matrix.season }}
+          CASE_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz; test "$(cat source)" = "$GITHUB_SHA"; sha256sum -c runner.sha256
+          for arm in baseline buffer; do
+            flag=0; if [ "$arm" = buffer ]; then flag=1; fi
+            REPORT="$arm.json" CASE_BUFFER="$flag" ./runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee "$arm.log"
+            grep -F '1 passed; 0 failed' "$arm.log"; test -s "$arm.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ordinary-world-${{ matrix.terrain }}-${{ matrix.season }}-${{ matrix.mode }}-${{ github.sha }}', path: "baseline.json\nbuffer.json", retention-days: 14}
+  report:
+    needs: worlds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'ordinary-world-*-${{ github.sha }}', path: results}
+      - run: python tests/ordinary0804/report.py
+      - uses: actions/upload-artifact@v4
+        with: {name: 'ordinary-summary-${{ github.sha }}', path: ordinary-summary.json, retention-days: 14}
