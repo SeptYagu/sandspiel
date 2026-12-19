@@ -1,0 +1,54 @@
+name: MAP02 upstream lip permeability (preview only)
+on:
+  push:
+    branches: [dot/map02-upstream-lip-0104]
+permissions:
+  contents: read
+concurrency:
+  group: map02-upstream-lip-0104
+  cancel-in-progress: true
+jobs:
+  water-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - if: steps.wasm.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Require frozen fixture and unchanged engine
+        run: |
+          test "$(git rev-parse HEAD^)" = 7144fc87ae60d85a8610e145c955e6f8ad4b1b3c
+          git diff --exit-code HEAD^ HEAD -- . ':!tests/map02-terraces/upstream-lip.mjs' ':!tests/map02-terraces/receiver-budget.mjs' ':!docs/upgrade/MAP-02-UPSTREAM-LIP.md' ':!.github/workflows/map02-upstream-lip.yml'
+      - name: Build unmodified game engine to runner temporary storage only
+        run: |
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/map02-wasm"
+          mkdir evidence
+          printf '%s\n' "$GITHUB_SHA" > evidence/sha.txt
+          sha256sum "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" | tee evidence/engine.sha256
+          test "$(cut -d' ' -f1 evidence/engine.sha256)" = 427c459ce48eed5063d35858b99366e505d39c06fcaeb324c8978922aedd3c5f
+      - name: Record inclusive paired water budgets twice
+        run: |
+          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" evidence/budget.json | tee evidence/budget-summary.jsonl
+          test "$(grep -c '^MAP02_UPPER_LIP ' evidence/budget-summary.jsonl)" -eq 8
+          node tests/map02-terraces/upstream-lip.mjs "$RUNNER_TEMP/map02-wasm/sandtable_bg.wasm" "$RUNNER_TEMP/budget-repeat.json" > "$RUNNER_TEMP/budget-repeat.jsonl"
+          cmp evidence/budget.json "$RUNNER_TEMP/budget-repeat.json"
+          cmp evidence/budget-summary.jsonl "$RUNNER_TEMP/budget-repeat.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-upstream-lip-${{ github.sha }}
+          path: evidence/
+          retention-days: 14

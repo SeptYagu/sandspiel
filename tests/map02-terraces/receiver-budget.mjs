@@ -1,5 +1,7 @@
+import { writeFileSync } from "node:fs";
 // MAP-02 static, paired Eulerian (stock, not lineage) accounting only.
 // No changes to water, terrain, simulation seeds, model, fixture or acceptance.
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { terracedFixture } from "./terraced-fixture.mjs";
@@ -113,6 +115,8 @@ function keyCounts(row){
     mouthSoil:soil(6),remainderSoil:soil(7),sideLiquid:d[0][0],upperLiquid:d[1][0],throatLiquid:d[2][0]+d[3][0],
     landingLiquid:d[4][0],descentLiquid:d[5][0],lowerLiquid:d[6][0]+d[7][0],standing,standingMouth};
 }
+export {receiver,regions,collect,keyCounts};
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const pairs=[];
 for(const n of [300,450])for(const id of [1,7]){
   const sid=String(id).padStart(2,"0"),sim=0x4d415000+id;
@@ -172,5 +176,6 @@ console.log("MAP02_BUDGET_SUMMARY "+JSON.stringify({names,labels,samples:pairs.r
   capped:summarize(pairs.filter(x=>x.type==="capped")),
   witnessedOriginal:summarize(pairs.filter(x=>x.type==="original"&&x.clean&&x.crossing)),
   witnessedCapped:summarize(pairs.filter(x=>x.type==="capped"&&x.clean&&x.crossing))}));
-import { writeFileSync } from "node:fs";
 writeFileSync(process.argv[3],JSON.stringify({names,labels,pairs})+"\n");
+
+}
