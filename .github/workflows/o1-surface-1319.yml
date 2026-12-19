@@ -1,0 +1,123 @@
+name: "O1 canopy surface: fixed native ordinary cohorts (no release)"
+on:
+  push:
+    branches: ['dot/seed-canopy-surface-1319']
+    paths: ['tests/o1surface/**','.github/workflows/o1-surface-1319.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check frozen engine and zero-treatment passive stage harness
+        run: |
+          set -euo pipefail
+          git diff --exit-code f37829912585c0b737ce0f62fd0c9e63bdd4b584 -- crate/ js/worldgen.mjs
+          git diff --exit-code 3e348df1c1138ad69fcc96e9d7801718c5114c83 -- docs/upgrade/GRASS-ORDINARY-BUFFER-PREREG.md
+          node tests/ordinary0804/prepare.mjs
+          git diff --exit-code 94c2d089418b6c33de45c53618880bd3c2c8d23a -- tests/ordinary0804
+          python tests/ordinary0804/stage.py
+          python tests/routes0819/stage.py
+          git diff --exit-code 2132ea55858eb39d33ff3bede54b5347d19ab61a -- docs/upgrade/GRASS-SURFACE-CORRIDOR-O1.md
+          python tests/o1surface/stage.py
+          python -m py_compile tests/o1surface/report.py
+          cargo test --manifest-path crate/Cargo.toml --release --lib --no-default-features --no-run --message-format=json-render-diagnostics > build.jsonl
+          R=$(jq -r 'select(.reason=="compiler-artifact" and .profile.test and .target.name=="sandtable") | .executable' build.jsonl | tail -1)
+          test -x "$R"; cp "$R" runner
+          ./runner --exact lifetime::ordinary0804::n2_grass_buffer_finite_and_isolated --nocapture | tee micro.log
+          grep -F '1 passed; 0 failed' micro.log
+          ./runner --exact species::o1_geometry_micro --nocapture | tee o1-micro.log
+          grep -F '1 passed; 0 failed' o1-micro.log
+          ./runner --list | grep -F 'lifetime::ordinary0804::ordinary_pair_arm: test'
+          printf '%s\n' "$GITHUB_SHA" > source
+          sha256sum runner > runner.sha256
+          tar czf inputs.tgz cases runner runner.sha256 source boards.json micro.log o1-micro.log
+      - uses: actions/upload-artifact@v4
+        with: {name: 'o1-inputs-${{ github.sha }}', path: inputs.tgz, retention-days: 14}
+  zero:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {terrain: [grassland,wetland,mountain,desert,basin], season: [0,1,2,3], mode: [normal,ageoff]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'o1-inputs-${{ github.sha }}'}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50464865360
+          github-token: ${{ github.token }}
+          name: 'routes-world-${{ matrix.terrain }}-${{ matrix.season }}-${{ matrix.mode }}-dbd5fe4c869e59cc4baf8e81dbbbe17c175bf4f0'
+          path: original
+      - name: Run zero-pressure arm and demand archived byte-parity for original world and trajectories
+        env:
+          CASE_ENV: ${{ matrix.terrain }}
+          CASE_SEASON: ${{ matrix.season }}
+          CASE_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz; test "$(cat source)" = "$GITHUB_SHA"; sha256sum -c runner.sha256
+          O1=0 O1TRACE=events0.json ROUTES=routes0.json REPORT=arm0.json CASE_BUFFER=0 ./runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee run.log
+          grep -F '1 passed; 0 failed' run.log
+          cmp arm0.json original/observed.json; cmp routes0.json original/routes.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'o1-zero-${{ matrix.terrain }}-${{ matrix.season }}-${{ matrix.mode }}-${{ github.sha }}', path: "arm0.json\nroutes0.json\nevents0.json", retention-days: 14}
+  gate:
+    needs: zero
+    runs-on: ubuntu-latest
+    outputs: {qualifies: '${{ steps.g.outputs.qualifies }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'o1-zero-*-${{ github.sha }}', path: raw}
+      - id: g
+        run: python tests/o1surface/report.py gate
+      - uses: actions/upload-artifact@v4
+        with: {name: 'o1-gate-${{ github.sha }}', path: o1-gate.json, retention-days: 14}
+  arms:
+    needs: [prepare,gate]
+    if: needs.gate.outputs.qualifies == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: {terrain: [grassland,wetland,mountain,desert,basin], season: [0,1,2,3], mode: [normal,ageoff]}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: 'o1-inputs-${{ github.sha }}'}
+      - name: Compare short and corridor on identical opening boards
+        env:
+          CASE_ENV: ${{ matrix.terrain }}
+          CASE_SEASON: ${{ matrix.season }}
+          CASE_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          tar xzf inputs.tgz; test "$(cat source)" = "$GITHUB_SHA"; sha256sum -c runner.sha256
+          for r in 1 4; do
+            O1="$r" O1TRACE="events$r.json" ROUTES="routes$r.json" REPORT="arm$r.json" CASE_BUFFER=0 ./runner --exact lifetime::ordinary0804::ordinary_pair_arm --ignored --nocapture | tee run.log
+            grep -F '1 passed; 0 failed' run.log
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'o1-arms-${{ matrix.terrain }}-${{ matrix.season }}-${{ matrix.mode }}-${{ github.sha }}', path: "arm?.json\nroutes?.json\nevents?.json", retention-days: 14}
+  report:
+    needs: arms
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'o1-zero-*-${{ github.sha }}', path: raw}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'o1-arms-*-${{ github.sha }}', path: raw}
+      - run: python tests/o1surface/report.py report
+      - uses: actions/upload-artifact@v4
+        with: {name: 'o1-report-${{ github.sha }}', path: o1-report.json, retention-days: 14}
