@@ -1,0 +1,96 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1035,3 +1035,93 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass14_crown_micro {
++    use super::{new_cell,pack,step_cell,stable_crown_cover,near,Species,Universe};
++    use super::super::{climate::DAY_TICKS,lifecycle, lifetime::Trial};
++
++    fn world(old_day:u32)->(Universe,usize) {
++        let mut u=Universe::new(5,8);
++        u.temperatures.fill(20);
++        let i=u.get_index(2,5);
++        u.cells[i]=new_cell(Species::Plant,60,pack(2,1),0);
++        u.cells[i+1]=new_cell(Species::Soil,6,2,0);
++        u.cells[i-1]=new_cell(Species::Organic,pack(2,3),0,0);
++        Trial::start(&mut u,false);
++        lifecycle::born(&mut u,i);
++        u.restore_simulation_ticks(old_day*DAY_TICKS);
++        (u,i)
++    }
++
++    #[test]
++    fn established_crown_uses_real_cover_and_preserves_living_parent_and_age_without_rng() {
++        for day in [2,27] {
++            let (mut u,i)=world(day);
++            let old_age=u.birth[i];
++            let rng=u.simulation_random_state();
++            let tally=u.ecology_stats()[25..=26].to_vec();
++            let owner=u.life_trial.as_ref().unwrap().positions[i];
++            assert!(owner.is_some());
++            step_cell(&mut u,2,5,0);
++            assert_eq!(u.cells[i-1].species,Species::Plant);
++            assert_eq!(u.cells[i].species,Species::Plant);
++            assert_eq!(u.birth[i-1],old_age);
++            let trial=u.life_trial.as_ref().unwrap();
++            assert_eq!(trial.positions[i-1],owner);
++            assert_eq!(trial.positions[i],owner);
++            assert_eq!(u.cells[i-1-8].species,Species::Organic);
++            assert_eq!(u.simulation_random_state(),rng);
++            assert_eq!(&u.ecology_stats()[25..=26],tally.as_slice());
++            trial.audit(&u);
++        }
++    }
++
++    #[test]
++    fn no_escape_through_frozen_transient_capped_or_deep_cover_detached_crown_or_expired_age() {
++        for case in 0..6 {
++            let (mut u,i)=world(if case==5 {40} else {2});
++            match case {
++                0=>u.temperatures[i-1]=0,
++                1=>u.cells[i-1]=new_cell(Species::Water,0,0,0),
++                2=>u.cells[i-2]=new_cell(Species::Wall,0,0,0),
++                3=>for up in 1..=4 {u.cells[i-up]=new_cell(Species::Soil,4,2,0);},
++                4=>u.cells[i+1]=new_cell(Species::Empty,0,0,0),
++                _=>(),
++            }
++            if case!=5 {assert!(!stable_crown_cover(&u,i,5,&near(2,5,5,8)));}
++            let top=u.cells[i-1];
++            let tally=u.ecology_stats()[25..=26].to_vec();
++            let rng=u.simulation_random_state();
++            step_cell(&mut u,2,5,0);
++            assert_eq!(u.cells[i-1],top);
++            assert_eq!(u.cells[i].species,if case==5 {Species::Organic}else{Species::Plant});
++            assert_eq!(u.simulation_random_state(),rng);
++            assert_eq!(&u.ecology_stats()[25..=26],tally.as_slice());
++            u.life_trial.as_ref().unwrap().audit(&u);
++        }
++    }
++
++    #[test]
++    fn blocked_lateral_material_uses_existing_incorporation_only_when_paid() {
++        for paid in [false,true] {
++            let (mut u,i)=world(2);
++            u.cells[i-1-8]=new_cell(Species::Wall,0,0,0);
++            u.cells[i-1+8]=new_cell(Species::Wall,0,0,0);
++            u.cells[i].rb=0;
++            u.cells[i-1].ra=if paid {pack(2,3)}else{pack(0,0)};
++            let tally=u.ecology_stats()[25..=26].to_vec();
++            let rng=u.simulation_random_state();
++            step_cell(&mut u,2,5,0);
++            if paid {
++                assert_eq!(u.cells[i-1].species,Species::Plant);
++                assert_eq!(u.cells[i-1].rb,pack(2,2));
++            } else {
++                assert_eq!(u.cells[i-1].species,Species::Organic);
++            }
++            assert_eq!(u.simulation_random_state(),rng);
++            assert_eq!(&u.ecology_stats()[25..=26],tally.as_slice());
++            u.life_trial.as_ref().unwrap().audit(&u);
++        }
++    }
++}
