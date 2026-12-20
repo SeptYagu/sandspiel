@@ -1,0 +1,88 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -156,7 +156,11 @@
+         for j in near(x,y,w,h).iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+-            if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
++            if a<MAX_WATER && u.cells[j].rb>0 {
++                u.cells[j].rb-=1;a+=1;
++                #[cfg(test)]
++                super::lifetime::grass19_exhaustion::paid(u,i,j);
++            }
+             else if a<=1&&u.cells[j].rb==0 {
+                 #[cfg(not(test))]
+                 let allow=true;
+@@ -169,7 +173,11 @@
+                     let available=near(j/h,j%h,w,h)[..3].iter().flatten().copied()
+                         .filter(|&src|u.cells[src].species==Species::Soil&&u.temperatures[src]>0&&u.cells[src].rb>0)
+                         .max_by_key(|&src|u.cells[src].rb);
+-                    if let Some(src)=available {u.cells[src].rb-=1;a+=1;}
++                    if let Some(src)=available {
++                        u.cells[src].rb-=1;a+=1;
++                        #[cfg(test)]
++                        super::lifetime::grass19_exhaustion::paid(u,i,src);
++                    }
+                 }
+             }
+             // Draw a small working reserve instead of stopping at two units, so
+@@ -347,7 +355,11 @@
+                     }
+                 }
+             }
+-            if e==0 {die(u,i,Outcome::Exhausted);return;}
++            if e==0 {
++                #[cfg(test)]
++                super::lifetime::grass19_exhaustion::depleted(u,i,a,light,suitable,lit,&stage,maintenance);
++                die(u,i,Outcome::Exhausted);return;
++            }
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -161,6 +161,8 @@
+             }
+         }
+     }
++    #[cfg(test)]
++    super::lifetime::grass19_exhaustion::after_soil(u);
+ }
+ 
+ #[cfg(test)]
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -10,6 +10,7 @@
+ mod fungus_cold_rest;
+ mod grass_f0_yield;
+ pub(super) mod grass18_detach_audit;
++pub(super) mod grass19_exhaustion;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -41,6 +41,7 @@
+         for x in [35,185] {s.set(x,y-1,Predator);}
+     }
+     s.u.restore_simulation_ticks(start);Trial::start(&mut s.u,false);
++    super::grass19_exhaustion::begin();
+     let ids:Vec<_>=(0..100).map(|k|s.idx(1+spacing*k,y)).collect();
+     let f0:HashSet<_>=ids.iter().map(|&i|s.u.life_trial.as_ref().unwrap().positions[i].unwrap()).collect();
+     assert_eq!(f0.len(),100);assert_eq!(s.count(Plant),100);
+@@ -293,6 +294,15 @@
+                 id,mother,seed,a.grass_parked_birth,tick,a.birth,at/h,at%h,u8::from(rooted_day.contains(&id)));
+         }
+     }
++    for (id,a) in tr.records.iter().enumerate() {
++        if !f0.contains(&id)&&!f1_plants.contains(&id){continue;}
++        let (layer,mother,seed)=super::grass19_exhaustion::cohort(tr,id).expect("direct owner lineage");
++        let stop=a.finish.map(|(tick,cause)|serde_json::json!({"tick":tick,"cause":format!("{cause:?}"),"pos":a.endpoint.unwrap().0}));
++        println!("GRASS19_AUTHORITATIVE {}",serde_json::json!({
++            "id":id,"layer":layer,"mother":mother,"seed":seed,"birth":a.birth,
++            "route":a.grass_parked_birth,"terminal":stop}));
++    }
++    super::grass19_exhaustion::emit(&s.u);
+     println!("GRASS18_STATE case={} ticks={} rng={:?} fingerprint={:016x}",
+         case,s.u.simulation_ticks,s.u.simulation_random_state(),super::grass18_detach_audit::state(&s.u));
+     assert_eq!(per_parent.iter().sum::<usize>(),seen_seed.len());per_parent.sort_unstable();
