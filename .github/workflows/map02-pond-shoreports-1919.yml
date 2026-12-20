@@ -1,0 +1,137 @@
+name: MAP-02 optional Stone floor with fixed shallow shoreline contact, 14-day evidence only
+on:
+  push:
+    branches: [dot/test-map02-pond-shoreports-1919]
+permissions:
+  contents: read
+concurrency:
+  group: map02-pond-shoreports-1919
+  cancel-in-progress: false
+env:
+  LAB: experiments/map02-pond-shoreports-1919
+  PARENT: 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify exact stock and actual soil-port intake and bankward transfer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 400 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_rock_ledger_guard -- --nocapture 2>&1 | tee proof/guard.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/guard.log
+          test "$(grep -c '^POND_SHORE_GUARD ' proof/guard.log)" -eq 1
+          test "$(grep -c '^POND_ROCK_GUARD ' proof/guard.log)" -eq 1
+          test "$(grep -c '^TWIN_GUARD ' proof/guard.log)" -eq 1
+          (cd proof && sha256sum meta.txt guard.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-rock-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  world:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [300-1,300-4,300-5,450-1,450-4,450-5]
+    env:
+      CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact v2 layout, independent repeat and only the actual supported deep Stone-for-Soil exchange
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$CASE" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> proof/meta.txt
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/map" | tee proof/setup.log
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/repeat" > "$RUNNER_TEMP/setup.log"
+          diff -r "$RUNNER_TEMP/map" "$RUNNER_TEMP/repeat"
+          cmp proof/setup.log "$RUNNER_TEMP/setup.log"
+          for arm in rock porous; do
+            log=swap; receipt=floor
+            if [ "$arm" = porous ]; then log=porous; receipt=porous; fi
+            node "$LAB/rock.mjs" "$RUNNER_TEMP/map/v2" "$RUNNER_TEMP/map/$arm" "$arm" | tee "proof/$log.log"
+            node "$LAB/rock.mjs" "$RUNNER_TEMP/repeat/v2" "$RUNNER_TEMP/repeat/$arm" "$arm" > "$RUNNER_TEMP/$log.log"
+            diff -r "$RUNNER_TEMP/map/$arm" "$RUNNER_TEMP/repeat/$arm"
+            cmp "proof/$log.log" "$RUNNER_TEMP/$log.log"
+            cp "$RUNNER_TEMP/map/$arm/receipts.json" "proof/$receipt.json"
+          done
+          cp "$RUNNER_TEMP/map/layout.json" proof/layout.json
+      - name: Three independent 14-day stock mechanics runs, actual closure, wetlands and births
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in v2 rock porous; do
+            export TWIN_ARM="$arm" TWIN_FIXTURE="$RUNNER_TEMP/map/$arm" TWIN_WITNESS="$RUNNER_TEMP/out-$arm"
+            mkdir "proof/$arm" "$TWIN_WITNESS"
+            timeout --signal=TERM 820 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_rock_native -- --ignored --nocapture 2>&1 | tee "proof/$arm/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$arm/run.log"
+            test "$(grep -c '^TWIN_DAY ' "proof/$arm/run.log")" -eq 15
+            test "$(grep -c '^POND_ROCK_PREFIX ' "proof/$arm/run.log")" -eq 5
+            for name in opened.cells opened.heat final.state; do
+              test -s "$TWIN_WITNESS/$name"
+              sha256sum < "$TWIN_WITNESS/$name" | cut -d ' ' -f 1
+            done > "proof/$arm/state.txt"
+            cmp "$TWIN_FIXTURE/cells.bin" "$TWIN_WITNESS/opened.cells"
+            cmp "$TWIN_FIXTURE/heat.bin" "$TWIN_WITNESS/opened.heat"
+          done
+          (cd proof && sha256sum meta.txt layout.json setup.log floor.json swap.log porous.json porous.log */run.log */state.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-rock-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  audit:
+    if: always()
+    needs: [guard,world]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pond-rock-*
+          path: raw
+      - name: Compare physical retention and grass/feeding safeguards without release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.world.result }}" != success ]; then
+            echo 'RECEIPT_CLASS=INCOMPLETE_NATIVE_LANES' > analysis.txt; exit 1
+          fi
+          for d in raw/pond-rock-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          grep 'crate/Cargo.lock$' raw/pond-rock-guard/meta.txt > "$RUNNER_TEMP/lock"
+          for d in raw/pond-rock-*; do grep 'crate/Cargo.lock$' "$d/meta.txt" | diff - "$RUNNER_TEMP/lock"; done
+          python3 "$LAB/check.py" raw summary.json "$GITHUB_SHA" "$PARENT" 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-rock-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+

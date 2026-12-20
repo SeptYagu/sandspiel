@@ -1,0 +1,48 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::map02_twin_1649::bite(b.species,j);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod map02_twin_1649;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -14,16 +14,24 @@
+ 
+ pub(super) fn absorb(u: &mut Universe, soil: usize, water: usize) {
+     debug_assert!(u.cells[soil].rb < CAPACITY);
++    #[cfg(test)]
++    let prior = (u.cells[soil],u.cells[water]);
+     let n = u.cells[soil].rb as i32 + 1;
+     u.temperatures[soil] = ((u.temperatures[soil] as i32 * n + u.temperatures[water] as i32) / (n + 1)) as i16;
+     u.cells[soil].rb += 1;
+     u.cells[water] = EMPTY_CELL;
+     u.temperatures[water] = super::thermal::AMBIENT;
++    #[cfg(test)]
++    super::lifetime::map02_twin_1649::shore_intake(u,soil,water,prior);
+ }
+ 
+ fn transfer(u: &mut Universe, from: usize, to: usize) {
++    #[cfg(test)]
++    let prior=(u.cells[from].rb,u.cells[to].rb);
+     u.cells[from].rb -= 1;
+     u.cells[to].rb += 1;
++    #[cfg(test)]
++    super::lifetime::map02_twin_1649::shore_transfer(u,from,to,prior);
+ }
+ 
+ fn release(u: &mut Universe, from: usize, to: usize) {
