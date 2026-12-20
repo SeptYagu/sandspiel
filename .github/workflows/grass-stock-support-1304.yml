@@ -1,0 +1,136 @@
+name: First stock support transition after G2 germination (evidence only)
+on:
+  push:
+    branches: [dot/test-grass-stock-support-1319-b]
+permissions:
+  contents: read
+concurrency:
+  group: native-grass-stock-support-1304
+  cancel-in-progress: false
+jobs:
+  witnesses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        world: [m300-h1, m300-f1, m300-n1, m300-n2, m450-h1, m450-f1, m450-n1, m450-n2]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+      LAB: experiments/grass-full-fate-0704
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify exact stock source and allowed experiment paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-stock-support-1319-b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$P"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-stock-support-1304.yml; printf '%s\n' "$LAB"/{PREREG.md,PREREG-FIRST-ROOT.md,PREREG-SUPPORT.md,archived-f0.json,archived-meadow.json,archived-r22-meadow.json,classify.py,compare-first.py,compare-support.py,layout.mjs,module.patch,native.rs,first_root.rs,support.rs}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lib.rs)" = 6ad48169876b7a088ea2c7faaf5ae4ef982e725e
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$P" "$FATE_CASE" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          node --version >> proof/meta.txt
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/grass-fate-fixture" 2>&1 | tee proof/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/setup.log)" -eq 1
+          fi
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          test ! -e crate/src/lifetime/grass_full_fate_0704.rs
+          cp "$LAB/native.rs" crate/src/lifetime/grass_full_fate_0704.rs
+          test ! -e crate/src/lifetime/grass_first_root_0734.rs
+          cp "$LAB/first_root.rs" crate/src/lifetime/grass_first_root_0734.rs
+          test ! -e crate/src/lifetime/grass_support_1304.rs
+          cp "$LAB/support.rs" crate/src/lifetime/grass_support_1304.rs
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lib.rs crate/src/lifetime.rs crate/src/shared_bed.rs '  
+          git diff --exit-code -- js crate/src/soil.rs crate/src/fauna.rs crate/src/lifecycle.rs .github/workflows/uz801-release.yml
+      - name: Real native lifetime fates and selected observer-off parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 220 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_full_fate_0704_micro -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          timeout --signal=TERM 70 cargo test --locked --release --manifest-path crate/Cargo.toml --lib first_root_0734_micro_checker -- --nocapture 2>&1 | tee proof/first-micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/first-micro.log
+          timeout --signal=TERM 70 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_stock_support_1304_micro -- --nocapture 2>&1 | tee proof/support-micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/support-micro.log
+          export FATE_FIXTURE="$RUNNER_TEMP/grass-fate-fixture"
+          count=36
+          for mode in on off; do
+            export FATE_OBSERVE="$mode" FATE_STATE="$RUNNER_TEMP/fate-$mode.state"
+            timeout --signal=TERM 690 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_full_fate_0704_native -- --ignored --nocapture 2>&1 | tee "proof/$mode.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode.log"
+            test "$(grep -c '^GRF_DAY ' "proof/$mode.log")" -eq "$count"
+            test "$(grep -c '^GRF_FATE_COUNT ' "proof/$mode.log")" -eq 1
+            test "$(grep -c '^GFR_FIRST_COUNT ' "proof/$mode.log")" -eq 1
+            test "$(grep -c '^GFS_SUPPORT_COUNT ' "proof/$mode.log")" -eq 1
+            test -s "$FATE_STATE"
+            sha256sum < "$FATE_STATE" > "proof/$mode.state"
+          done
+          if [ -e proof/off.state ]; then
+            cmp proof/on.state proof/off.state
+            diff <(grep -E '^GRF_(DAY|LEDGER|EXPECTED) ' proof/on.log) <(grep -E '^GRF_(DAY|LEDGER|EXPECTED) ' proof/off.log)
+          fi
+          (cd proof && sha256sum *.log *.state meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-full-fate-${{ matrix.world }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witnesses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grass-full-fate-*
+          path: raw
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          for d in raw/grass-full-fate-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 experiments/grass-full-fate-0704/compare-support.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-stock-support-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+

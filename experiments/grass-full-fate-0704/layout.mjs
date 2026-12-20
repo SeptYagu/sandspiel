@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {generateWorld,VERSION} from "../../js/worldgen.mjs";
+const S={Empty:0,Wall:1,Water:3,Stone:13,Seed:19,Soil:22};
+const n=Number(process.argv[2]), short=process.argv[3], dest=process.argv[4];
+const cases={"h1":"world02-closed-shelves-holdout-01","h2":"world02-closed-shelves-holdout-02",
+             "f1":"world02-fertile-fresh-01","f2":"world02-fertile-fresh-02"};
+const fresh=short==="n1"||short==="n2";
+assert.ok([300,450].includes(n)&&(Object.hasOwn(cases,short)||fresh)&&dest&&VERSION===1);
+const seed=fresh?`grass-support-opening-stock-20261220-${n}-${short}`:cases[short];
+const habitat=short==="n2"?"wetland":"grassland";
+const base=generateWorld(n,seed,habitat,S);
+const stock=fresh?null:JSON.parse(readFileSync(new URL("./archived-meadow.json",import.meta.url))).rows[n+":"+seed];
+const h=Buffer.alloc(2*n*n);
+for(let i=0;i<base.heat.length;i++)h.writeInt16LE(base.heat[i],i*2);
+const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
+if(stock){
+  assert.equal(hash(base.cells),stock.cells);
+  assert.equal(hash(h),stock.heat);
+  assert.equal(base.terrain.simulationSeed,stock.rngSeed);
+}
+const {liquid,soilWater,minerals,seeds}=base.ledger;
+const meta={size:n,seed,short,habitat,fresh,rngSeed:base.terrain.simulationSeed,water:liquid+soilWater,mineral:minerals+seeds,seeds,cells:hash(base.cells),heat:hash(h)};
+mkdirSync(dest,{recursive:true});
+writeFileSync(join(dest,"meta.json"),JSON.stringify(meta));
+writeFileSync(join(dest,"cells.bin"),base.cells);
+writeFileSync(join(dest,"heat.bin"),h);
+console.log("GRF_MAP_SETUP",JSON.stringify(meta));
