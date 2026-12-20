@@ -1,0 +1,222 @@
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -59,6 +59,8 @@
+     // Sample stock and exposure on exactly the existing quarter boundaries;
+     // no changes to the world, tick count, or gameplay instrumentation.
+     let mut day_sum=[0u64;5];
++    let mut crown_late_leaf_quarters=0u64;
++    let mut crown_today=0u64;
+     // Max grass expiry <36d from birth. +1d independently tracks the latest germinations.
+     // Never reseed, reset, harvest, manually skip ages, or discard an early-dead founder.
+     for quarter in 1..=(37*4) {
+@@ -130,6 +132,7 @@
+         let owned_root:HashSet<_>=tr.positions.iter().enumerate().filter_map(|(i,id)|
+             if s.u.cells[i].species==Plant && is_root(i) {*id}else{None}).collect();
+         let mut edible_exposed=0usize;
++        let mut crown_exposed=0usize;
+         let mut litter_contact=0usize;
+         for (i,cell) in s.u.cells.iter().enumerate() {
+             if cell.species!=Plant {continue;}
+@@ -144,9 +147,15 @@
+             if cell.ra>=46 && tr.positions[i].is_some_and(|id|owned_root.contains(&id)) &&
+                 axes.iter().flatten().any(|&idx|matches!(s.u.cells[idx].species,super::super::Species::Empty|Mite|super::super::Species::Fungus)) {
+                 edible_exposed+=1;
++                if let Some(&owner)=tr.crown_tissues.get(&i) {
++                    assert_eq!(tr.positions[i],Some(owner),"inherited crown tissue identity changed");
++                    crown_exposed+=1;
++                }
+             }
+         }
+         if quarter>14*4 {late_exposed+=edible_exposed as u64;late_litter_contacts+=litter_contact as u64;}
++        if quarter>14*4 {crown_late_leaf_quarters+=crown_exposed as u64;}
++        crown_today+=crown_exposed as u64;
+         day_sum[0]+=edible_exposed as u64;
+         day_sum[1]+=mites as u64;
+         day_sum[2]+=u64::from(edible_exposed>0);
+@@ -156,6 +165,10 @@
+             println!("GRASS13_DAY case={} day={} rooted_leaf_quarters={} mite_quarters={} quarters_with_leaf={} quarters_with_mite={} rooted_leaf_mite_quarters={}",
+                 case,quarter/4,day_sum[0],day_sum[1],day_sum[2],day_sum[3],day_sum[4]);
+             day_sum=[0;5];
++            println!("GRASS14_DAY case={} day={} covered={} affordable={} emitted={} eligible_owners={} actual_owners={} exposed_new_leaf_quarters={}",
++                case,quarter/4,tr.crown_counts[0],tr.crown_counts[1],tr.crown_counts[2],
++                tr.crown_eligible_owners.len(),tr.crown_actual_owners.len(),crown_today);
++            crown_today=0;
+             let (mut water,mut minerals,mut new_blades)=(0u64,0u64,0u64);
+             for a in tr.records.iter().filter(|a|a.species==Plant) {
+                 water+=u64::from(a.grass_litter_taken[0]);
+@@ -197,6 +210,10 @@
+         }
+     }
+     let tr=s.u.life_trial.as_ref().unwrap();
++    let f0_crown_owners=tr.crown_actual_owners.iter().filter(|id|f0.contains(*id)).count();
++    println!("GRASS14_CROWN case={} covered={} affordable={} emitted={} eligible_owners={} actual_owners={} F0_actual_owners={} living_new_tissue={} late_exposed_new_leaf_quarters={}",
++        case,tr.crown_counts[0],tr.crown_counts[1],tr.crown_counts[2],tr.crown_eligible_owners.len(),
++        tr.crown_actual_owners.len(),f0_crown_owners,tr.crown_tissues.len(),crown_late_leaf_quarters);
+     let retention=|days:u32| {
+         let (mut success,mut fail,mut censored)=(0usize,0usize,0usize);
+         for (&id,&qualified) in &qualified_at {
+@@ -272,6 +289,27 @@
+     }
+     println!("GRASS11_PRODUCER case={} water_taken={} mineral_taken={} recipient_ids={} F0_water={} F0_mineral={} new_blades={} late_exposed_leaf_samples={} late_eligible_litter_samples={}",
+         case,w,n,recipients,w_f0,n_f0,later_blades,late_exposed,late_litter_contacts);
++    let outcomes=|ids:&HashSet<usize>| {
++        let mut c=[0usize;9];
++        let mut days=0u64;
++        for &id in ids {
++            let a=&tr.records[id];
++            let key=match a.finish {
++                None=>0, Some((_,super::Outcome::Expired))=>1, Some((_,super::Outcome::Exhausted))=>2,
++                Some((_,super::Outcome::Detached))=>3, Some((_,super::Outcome::Eaten))=>4,
++                Some((_,super::Outcome::Temperature))=>5, Some((_,super::Outcome::LeafFall))=>6,
++                Some((_,super::Outcome::SeedSet))=>7, Some(_)=>8,
++            };
++            c[key]+=1;
++            days+=u64::from(a.finish.map_or(s.u.simulation_ticks,|e|e.0)-a.birth);
++        }
++        (c,days)
++    };
++    for (kind,ids) in [("F0",&f0),("F1_known",&f1_plants),("F1_rooted",&rooted_day)] {
++        let (c,ticks)=outcomes(ids);
++        println!("GRASS14_LIFE case={} cohort={} alive={} expired={} exhausted={} detached={} eaten={} temperature={} leaf_fall={} seed_set={} other={} observed_ticks={}",
++            case,kind,c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8],ticks);
++    }
+     let rooted_still_alive=rooted_day.iter().filter(|&&id|tr.records[id].finish.is_none()).count();
+     println!("GRASS10_FOOD case={} live_grass_samples={} high_energy_leaf_samples={} live_food_days={} F1_bed_contact_samples={} F1_rooted_still_alive={} mite_meals={} mite_founders={} mite_F1={}",
+         case,edible_plant_samples,grazeable_samples,live_food_days,f1_contact_samples,
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -70,6 +70,14 @@
+     pub(super) moving: bool,
+     pub(super) rest:bool,
+     cooldown:u32,
++    #[serde(default)]
++    crown_counts:[u64;3],
++    #[serde(default)]
++    crown_tissues:std::collections::BTreeMap<usize,usize>,
++    #[serde(default)]
++    crown_eligible_owners:std::collections::BTreeSet<usize>,
++    #[serde(default)]
++    crown_actual_owners:std::collections::BTreeSet<usize>,
+ }
+ 
+ impl Trial {
+@@ -82,6 +90,8 @@
+             "seasonal founders must start on an unaged map");
+         let mut trial = Self {
+             no_expiry, positions: vec![None; u.cells.len()], records: Vec::new(), moving:false, rest:false, cooldown:0,
++            crown_counts:[0;3], crown_tissues:Default::default(),
++            crown_eligible_owners:Default::default(), crown_actual_owners:Default::default(),
+         };
+         for (i, cell) in u.cells.iter().enumerate() {
+             if lifecycle::tracks_life(cell.species) {
+@@ -120,11 +130,16 @@
+     pub fn transfer(&mut self, src: usize, dst: usize, swap: bool) {
+         assert!(swap || self.positions[dst].is_none(), "unrecorded organism overwrite");
+         self.positions.swap(src, dst);
++        let a=self.crown_tissues.remove(&src);
++        let b=self.crown_tissues.remove(&dst);
++        if let Some(owner)=a {self.crown_tissues.insert(dst,owner);}
++        if let Some(owner)=b {self.crown_tissues.insert(src,owner);}
+     }
+ 
+     fn remove(&mut self,i:usize,cell:Cell,temp:i16,tick:u32,outcome:Outcome) {
+         let role=cell.species;
+         let id=self.positions[i].take().expect("tissue removal without identity");
++        if let Some(owner)=self.crown_tissues.remove(&i) {assert_eq!(owner,id);}
+         let record=&mut self.records[id];
+         assert_eq!(record.species,organism(role));
+         for (value,delta) in record.parts.iter_mut().zip(counts(role)) {
+@@ -196,6 +211,30 @@
+ // Diagnostic only; never affects draws, state transitions, or shipping saves.
+ // Routes: 0 branch seed, 1 true terminal conversion, 2 previous blind sideways,
+ // 3 nursery brood using reserve, 4 nursery brood paid by real local soil.
++pub(super) fn grass_crown_opportunity(u:&mut Universe,i:usize,paid:bool) {
++    if let Some(t)=&mut u.life_trial {
++        let owner=t.positions[i].expect("covered crown must have an owner");
++        assert_eq!(t.records[owner].species,Plant);
++        t.crown_counts[0]+=1;
++        if paid {
++            t.crown_counts[1]+=1;
++            t.crown_eligible_owners.insert(owner);
++        }
++    }
++}
++
++pub(super) fn grass_crown_emerged(u:&mut Universe,i:usize,j:usize) {
++    let same_birth=u.birth[i]==u.birth[j];
++    if let Some(t)=&mut u.life_trial {
++        let owner=t.positions[i].expect("emerging crown must have an owner");
++        assert_eq!(t.positions[j],Some(owner));
++        assert!(same_birth && t.crown_eligible_owners.contains(&owner));
++        assert!(t.crown_tissues.insert(j,owner).is_none());
++        t.crown_counts[2]+=1;
++        t.crown_actual_owners.insert(owner);
++    }
++}
++
+ pub(super) fn grass_litter_taken(u:&mut Universe,j:usize,water:u8,nutrient:u8) {
+     if let Some(t)=u.life_trial.as_mut() {
+         let id=t.positions[j].expect("root retains same mother");
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -177,6 +177,46 @@
+         }
+     }
+ }
++// An established, directly anchored crown can only seek the existing shallow
++// escape route through stable, thawed topsoil or litter. Transient drops,
++// deeper beds, ice, wall caps and sealed pockets do not qualify.
++#[cfg(test)]
++fn stable_crown_cover(u:&Universe,i:usize,y:usize,edges:&[Option<usize>;4])->bool {
++    let bed=|j:usize|matches!(u.cells[j].species,Species::Soil|Species::Organic);
++    if y<2 || !edges[..3].iter().flatten().any(|&j| bed(j)&&u.temperatures[j]>0) {
++        return false;
++    }
++    for rise in 1..=y.min(4) {
++        let j=i-rise;
++        if rise>1 && matches!(u.cells[j].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) {
++            return true;
++        }
++        if rise==4 || !bed(j) || !(1..=55).contains(&u.temperatures[j]) {return false;}
++    }
++    false
++}
++
++// A read-only count of exactly payable opportunities under the existing
++// sprout::extend reserve/cover rules. This never calls growth or the RNG and
++// is verified against the actual candidate event count in the paired receipt.
++#[cfg(test)]
++fn crown_can_pay(u:&Universe,i:usize,a:u8,n:u8,e:u8)->bool {
++    if e<12 {return false;}
++    let h=u.height as usize;
++    let x=i/h;
++    let j=i-1;
++    let side=(x>0&&u.cells[j-h].species==Species::Empty)
++        || (x+1<u.width as usize&&u.cells[j+h].species==Species::Empty);
++    if side&&a>0&&n>0 {return true;}
++    let c=u.cells[j];
++    let (w,m)=match c.species {
++        Species::Soil=>(c.rb,c.ra),
++        Species::Organic=>(water(c.ra),nutrient(c.ra)),
++        _=>return false,
++    };
++    w<=MAX_WATER && m<=MAX_RESERVE+1 && (w>0||a>0) && (m>0||n>0)
++}
++
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+     let c=u.cells[j];
+     match c.species {
+@@ -361,6 +401,13 @@
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 return;
+             }
++            #[cfg(test)]
++            let mature_escape=suitable && !matches!(stage,Stage::Young) && stable_crown_cover(u,i,y,&ns);
++            #[cfg(test)]
++            if mature_escape {
++                let payable=crown_can_pay(u,i,a,n,e);
++                super::lifetime::grass_crown_opportunity(u,i,payable);
++            }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }

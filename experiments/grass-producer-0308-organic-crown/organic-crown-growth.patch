@@ -1,0 +1,48 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -180,7 +180,6 @@
+ // An established, directly anchored crown can only seek the existing shallow
+ // escape route through stable, thawed topsoil or litter. Transient drops,
+ // deeper beds, ice, wall caps and sealed pockets do not qualify.
+-#[cfg(test)]
+ fn stable_crown_cover(u:&Universe,i:usize,y:usize,edges:&[Option<usize>;4])->bool {
+     let bed=|j:usize|matches!(u.cells[j].species,Species::Soil|Species::Organic);
+     if y<2 || !edges[..3].iter().flatten().any(|&j| bed(j)&&u.temperatures[j]>0) {
+@@ -200,7 +199,6 @@
+ // directly above it can pay the new tissue's water and structural mineral.
+ // Require the existing incorporation path, not the alternate path that
+ // pushes cover aside and charges the parent. Geometry already proved i>0.
+-#[cfg(test)]
+ fn crown_cover_funds_in_place(u:&Universe,i:usize,a:u8,n:u8,e:u8)->bool {
+     if e<12 {return false;}
+     let j=i-1;
+@@ -398,12 +396,27 @@
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 return;
+             }
+-            #[cfg(test)]
+             let mature_escape=suitable && !matches!(stage,Stage::Young) && stable_crown_cover(u,i,y,&ns);
+-            #[cfg(test)]
+             let organic_escape=mature_escape && crown_cover_funds_in_place(u,i,a,n,e);
+             #[cfg(test)]
+             if mature_escape {super::lifetime::grass_crown_opportunity(u,i,organic_escape);}
++            if organic_escape {
++                #[cfg(test)]
++                let material=(a,n,e,u.cells[i-1].ra);
++                if super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
++                    #[cfg(test)]
++                    {
++                        let daughter=u.cells[i-1];
++                        assert_eq!((a,n),(material.0,material.1),"established crown spent its own water or mineral");
++                        assert_eq!(daughter.rb,pack(water(material.3),nutrient(material.3)-1));
++                        assert_eq!(u16::from(e)+u16::from(daughter.ra),u16::from(material.2));
++                        super::lifetime::grass_crown_emerged(u,i,i-1);
++                    }
++                    u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
++                }
++                #[cfg(test)]
++                panic!("payable local Organic cover refused existing reserved emergence");
++            }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }

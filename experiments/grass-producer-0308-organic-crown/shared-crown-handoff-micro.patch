@@ -1,0 +1,109 @@
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -340,3 +340,106 @@
+     }
+ }
+ }
++
++// An actual inherited crown can itself become a parked seed host when the
++// original lower grass cell dies to litter. Exercise the shipping overlay
++// end-to-end; do not test only by calling observer insert/remove functions.
++#[cfg(test)]
++mod grass14_shared_crown_regression {
++    use super::*;
++    use super::super::{SandApi, climate::DAY_TICKS, lifetime::Trial};
++
++    fn projected_world()->(Universe,usize,usize) {
++        let mut u=Universe::new(5,8);
++        u.temperatures.fill(20);
++        let i=u.get_index(2,5);
++        let h=i-1;
++        let c=|species,ra,rb|Cell{species,ra,rb,clock:0};
++        u.cells[i]=c(Plant,60,botany::pack(2,1));
++        u.cells[i+1]=c(Soil,6,2);
++        u.cells[h]=c(Organic,botany::pack(2,3),0);
++        u.cells[h-8]=c(Wall,0,0);
++        u.cells[h+8]=c(Wall,0,0);
++        Trial::start(&mut u,false);
++        lifecycle::born(&mut u,i);
++        u.restore_simulation_ticks(2*DAY_TICKS);
++        botany::step_cell(&mut u,2,5,0);
++        let t=u.life_trial.as_ref().unwrap();
++        let parent=t.positions[i].expect("original crown");
++        assert_eq!((u.cells[h].species,t.positions[h],t.crown_mark_owner(h)),
++            (Plant,Some(parent),Some(parent)));
++        assert_eq!(u.birth[i],u.birth[h]);
++        // Kill just the lower original tissue via the existing exhaustion
++        // path; the same plant's inherited new tissue now rests on its litter.
++        u.cells[i].ra=0;
++        botany::step_cell(&mut u,2,5,0);
++        assert_eq!(u.cells[i].species,Organic);
++        let src=h-1;
++        SandApi{x:2,y:3,universe:&mut u}.set(0,0,c(Seed,29,botany::pack(1,1)));
++        assert_eq!(u.cells[src].species,Seed);
++        let seed=u.life_trial.as_ref().unwrap().positions[src].unwrap();
++        assert_ne!(seed,parent);
++        assert!(try_park(&mut u,src));
++        assert_eq!(u.cells[src].species,Empty);
++        assert_eq!(u.shared_bed.slots.get(&h).unwrap().id,Some(seed));
++        assert!(u.shared_bed.slots.get(&h).unwrap().crown.is_none());
++        u.life_trial.as_ref().unwrap().audit(&u);
++        (u,h,seed)
++    }
++
++    fn host(u:&Universe,i:usize)->(Cell,i16,u16,Option<usize>,Option<usize>) {
++        let t=u.life_trial.as_ref().unwrap();
++        (u.cells[i],u.temperatures[i],u.birth[i],t.positions[i],t.crown_mark_owner(i))
++    }
++
++    #[test]
++    fn grass14_shared_crown_keeps_host_mark_and_id_through_real_parked_germination() {
++        let (mut u,h,seed)=projected_world();
++        let before=host(&u,h);
++        let resources=u.ecology_stats()[25..=26].to_vec();
++        for _ in 0..96 {
++            u.simulation_ticks+=8;
++            u.marks.clear();
++            step(&mut u);
++            if u.shared_bed.slots.is_empty() {break;}
++        }
++        assert!(u.shared_bed.slots.is_empty());
++        assert_eq!(host(&u,h),before);
++        let t=u.life_trial.as_ref().unwrap();
++        let child=t.positions[h-1].expect("physically emerged daughter");
++        assert_eq!(u.cells[h-1].species,Plant);
++        assert_eq!(t.records[child].parent,Some(seed));
++        assert_eq!(t.records[seed].finish.unwrap().1,lifecycle::Outcome::Germinated);
++        assert_eq!(t.crown_mark_owner(h-1),None);
++        assert_eq!(&u.ecology_stats()[25..=26],resources.as_slice());
++        t.audit(&u);
++    }
++
++    #[test]
++    fn grass14_shared_crown_keeps_host_mark_and_id_through_real_mite_eating() {
++        let (mut u,h,seed)=projected_world();
++        let eater=u.get_index(3,4);
++        SandApi{x:3,y:4,universe:&mut u}.set(0,0,Cell{species:Mite,ra:47,rb:0,clock:0});
++        let before=host(&u,h);
++        let resources=u.ecology_stats()[25..=26].to_vec();
++        assert!(consume(&mut u,eater,h));
++        assert!(u.shared_bed.slots.is_empty());
++        assert_eq!(host(&u,h),before);
++        let t=u.life_trial.as_ref().unwrap();
++        assert_eq!(t.records[seed].finish.unwrap().1,lifecycle::Outcome::Eaten);
++        assert_eq!(u.cells[eater].ra,77);
++        assert_eq!(&u.ecology_stats()[25..=26],resources.as_slice());
++        t.audit(&u);
++    }
++
++    #[test]
++    #[should_panic(expected="restoring mismatched crown")]
++    fn grass14_shared_crown_rejects_real_cross_owner_adoption() {
++        let (mut u,h,seed)=projected_world();
++        let t=u.life_trial.as_mut().unwrap();
++        let (id,crown)=t.project_tissue_out(h);
++        assert_eq!(id,crown);
++        assert_ne!(id,Some(seed));
++        t.project_tissue_in(h,Some(seed),crown);
++    }
++}

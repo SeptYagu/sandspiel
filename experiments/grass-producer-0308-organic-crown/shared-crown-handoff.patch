@@ -1,0 +1,90 @@
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -136,6 +136,28 @@
+         if let Some(owner)=b {self.crown_tissues.insert(src,owner);}
+     }
+ 
++    // Shared-bed projection temporarily suspends a real cell during one
++    // botanical/feeding step. Its test identity and inherited crown marker
++    // travel together with that cell, never with the hidden seed underneath.
++    pub(super) fn project_tissue_out(&mut self,i:usize)->(Option<usize>,Option<usize>) {
++        let id=self.positions[i].take();
++        let crown=self.crown_tissues.remove(&i);
++        if let Some(owner)=crown {assert_eq!(id,Some(owner),"projecting mismatched crown");}
++        (id,crown)
++    }
++
++    pub(super) fn project_tissue_in(&mut self,i:usize,id:Option<usize>,crown:Option<usize>) {
++        assert!(self.positions[i].is_none()&&!self.crown_tissues.contains_key(&i));
++        if let Some(owner)=crown {
++            assert_eq!(id,Some(owner),"restoring mismatched crown");
++            assert_eq!(self.records[owner].species,Plant);
++            self.crown_tissues.insert(i,owner);
++        }
++        self.positions[i]=id;
++    }
++
++    pub(super) fn crown_mark_owner(&self,i:usize)->Option<usize> {self.crown_tissues.get(&i).copied()}
++
+     fn remove(&mut self,i:usize,cell:Cell,temp:i16,tick:u32,outcome:Outcome) {
+         let role=cell.species;
+         let id=self.positions[i].take().expect("tissue removal without identity");
+@@ -168,6 +190,13 @@
+                 assert_eq!(self.records[id].species,organism(cell.species));
+                 for (n,delta) in owned[id].iter_mut().zip(counts(cell.species)){*n+=delta;}
+             }
++        }
++        // No transitional shadow may leak out of a completed ecology pass.
++        for (&i,&owner) in &self.crown_tissues {
++            assert_eq!(self.positions[i],Some(owner),"live crown lost or adopted at audit");
++            assert_eq!(u.cells[i].species,Plant);
++            assert_eq!(self.records[owner].species,Plant);
++            assert!(self.records[owner].finish.is_none());
+         }
+         super::shared_bed::audit_life(u,&mut owned);
+         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -2,20 +2,21 @@
+ use super::{Universe,Cell,Species,Species::*,EMPTY_CELL,botany,lifecycle};
+ use std::collections::BTreeMap;
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+-struct Claim{cell:Cell,temp:i16,birth:u16,#[cfg(test)] id:Option<usize>}
++struct Claim{cell:Cell,temp:i16,birth:u16,#[cfg(test)] id:Option<usize>,#[cfg(test)] crown:Option<usize>}
+ // Bound save/journal size and dense-scene work. Further seeds move normally.
+ const MAX_SLOTS:usize=8192;
+ #[derive(Default,Clone)]
+ pub(crate) struct Bank{slots:BTreeMap<usize,Claim>}
+ fn pop(u:&mut Universe,i:usize)->Claim {
+-    let c=Claim{cell:u.cells[i],temp:u.temperatures[i],birth:u.birth[i],
+-        #[cfg(test)] id:u.life_trial.as_mut().and_then(|t|t.positions[i].take())};
++    #[cfg(test)]
++    let (id,crown)=u.life_trial.as_mut().map_or((None,None),|t|t.project_tissue_out(i));
++    let c=Claim{cell:u.cells[i],temp:u.temperatures[i],birth:u.birth[i],#[cfg(test)] id,#[cfg(test)] crown};
+     u.cells[i]=EMPTY_CELL;u.birth[i]=0;c
+ }
+ fn put(u:&mut Universe,i:usize,c:Claim){
+     assert_eq!(u.cells[i].species,Empty);
+     #[cfg(test)]
+-    if let Some(t)=&mut u.life_trial{assert!(t.positions[i].is_none());t.positions[i]=c.id;}
++    if let Some(t)=&mut u.life_trial{t.project_tissue_in(i,c.id,c.crown);}
+     u.cells[i]=c.cell;u.temperatures[i]=c.temp;u.birth[i]=c.birth;
+ }
+ // Only a SINGLE low grass cell directly touching a real soil/litter bed, approached by
+@@ -122,7 +123,7 @@
+                 v if v==Organic as u8 && birth==0 && botany::water(ra)<=6 && rb<=96 => Organic,
+                 _=>return None,
+             };
+-            out.slots.insert(key,Claim{cell:Cell{species,ra,rb,clock},temp,birth,#[cfg(test)] id:None});
++            out.slots.insert(key,Claim{cell:Cell{species,ra,rb,clock},temp,birth,#[cfg(test)] id:None,#[cfg(test)] crown:None});
+         }
+         Some(out)
+     }
+@@ -166,6 +167,7 @@
+ #[cfg(test)]
+ pub(super) fn audit_life(u:&Universe,owned:&mut [[usize;3]]){
+     for q in u.shared_bed.slots.values(){
++        assert!(q.crown.is_none(),"parked seeds/litter cannot carry the host crown");
+         if let Some(id)=q.id {
+             assert_eq!(q.cell.species,Seed);
+             assert_eq!(u.life_trial.as_ref().unwrap().records[id].species,Seed);

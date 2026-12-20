@@ -1,0 +1,109 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1041,3 +1041,106 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass15_organic_micro {
++    use super::{new_cell,pack,step_cell,Species,Universe};
++    use super::super::{climate::DAY_TICKS,lifecycle,lifetime::Trial};
++
++    fn world(tick:u32)->(Universe,usize) {
++        let mut u=Universe::new(5,8);
++        u.temperatures.fill(20);
++        let i=u.get_index(2,5);
++        let j=i-1;
++        u.cells[i]=new_cell(Species::Plant,60,pack(2,1),0);
++        u.cells[i+1]=new_cell(Species::Soil,6,2,0);
++        u.cells[j]=new_cell(Species::Organic,pack(2,3),0,0);
++        u.cells[j-8]=new_cell(Species::Wall,0,0,0);
++        u.cells[j+8]=new_cell(Species::Wall,0,0,0);
++        Trial::start(&mut u,false);
++        lifecycle::born(&mut u,i);
++        u.restore_simulation_ticks(tick);
++        (u,i)
++    }
++
++    #[test]
++    fn fertile_wet_overburden_pays_the_aged_shoot_without_any_calendar_gate() {
++        for tick in [DAY_TICKS,9*DAY_TICKS+DAY_TICKS/2-8,9*DAY_TICKS+DAY_TICKS/2,
++                     10*DAY_TICKS,11*DAY_TICKS,27*DAY_TICKS] {
++            let (mut u,i)=world(tick);
++            let before=u.ecology_stats()[25..=26].to_vec();
++            let rng=u.simulation_random_state();
++            let old0=u.cells[i];
++            let age=u.birth[i];
++            step_cell(&mut u,2,5,0);
++            assert_eq!(u.cells[i-1].species,Species::Plant);
++            assert_eq!(u.cells[i-1].rb,pack(2,2));
++            assert_eq!(u.cells[i].species,Species::Plant);
++            assert_eq!(u.cells[i].rb,old0.rb);
++            assert!(u.cells[i].ra<old0.ra);
++            let t=u.life_trial.as_ref().unwrap();
++            assert_eq!(t.positions[i-1],t.positions[i]);
++            assert_eq!(t.crown_mark_owner(i-1),t.positions[i]);
++            assert_eq!(u.birth[i-1],age);
++            assert_eq!(u.simulation_random_state(),rng);
++            assert_eq!(&u.ecology_stats()[25..=26],before.as_slice());
++            t.audit(&u);
++        }
++    }
++
++    #[test]
++    fn no_mature_growth_when_cover_cannot_physically_pay_or_would_be_pushed() {
++        for case in 0..6 {
++            let (mut u,i)=world(2*DAY_TICKS);
++            let j=i-1;
++            match case {
++                0=>u.cells[j]=new_cell(Species::Soil,3,2,0),
++                1=>u.cells[j].ra=pack(0,3),
++                2=>u.cells[j].ra=pack(2,0),
++                3=>u.cells[j]=new_cell(Species::Water,0,0,0),
++                4=>u.cells[j-8]=new_cell(Species::Empty,0,0,0),
++                _=>u.temperatures[j]=0,
++            }
++            let original=u.cells[j];
++            let before=u.ecology_stats()[25..=26].to_vec();
++            let rng=u.simulation_random_state();
++            step_cell(&mut u,2,5,0);
++            assert_eq!(u.cells[j],original);
++            assert_eq!(u.cells[i].rb,pack(2,1));
++            assert_eq!(u.life_trial.as_ref().unwrap().crown_mark_owner(j),None);
++            assert_eq!(&u.ecology_stats()[25..=26],before.as_slice());
++            assert_eq!(u.simulation_random_state(),rng);
++        }
++    }
++
++    #[test]
++    fn open_side_does_not_require_parent_cost_when_the_existing_path_incorporates() {
++        let (mut u,i)=world(2*DAY_TICKS);
++        u.cells[i-1-8]=new_cell(Species::Empty,0,0,0);
++        u.cells[i].rb=pack(0,1);
++        let before=u.ecology_stats()[25..=26].to_vec();
++        step_cell(&mut u,2,5,0);
++        assert_eq!(u.cells[i-1].species,Species::Plant);
++        assert_eq!(u.cells[i-1].rb,pack(2,2));
++        assert_eq!(u.cells[i-1-8].species,Species::Empty);
++        assert_eq!(u.cells[i].rb,pack(0,1));
++        assert_eq!(&u.ecology_stats()[25..=26],before.as_slice());
++        u.life_trial.as_ref().unwrap().audit(&u);
++    }
++
++    #[test]
++    fn ordinary_young_expansion_and_normal_expiry_are_unchanged() {
++        let (mut young,i)=world(0);
++        young.cells[i-1]=new_cell(Species::Soil,3,2,0);
++        step_cell(&mut young,2,5,0);
++        assert_eq!(young.cells[i-1].species,Species::Plant);
++        assert_eq!(young.life_trial.as_ref().unwrap().crown_mark_owner(i-1),None);
++        let (mut old,i)=world(40*DAY_TICKS);
++        let before=old.ecology_stats()[25..=26].to_vec();
++        step_cell(&mut old,2,5,0);
++        assert_eq!(old.cells[i-1].species,Species::Organic);
++        assert_eq!(old.cells[i].species,Species::Organic);
++        assert_eq!(old.life_trial.as_ref().unwrap().records[0].finish.unwrap().1,lifecycle::Outcome::Expired);
++        assert_eq!(&old.ecology_stats()[25..=26],before.as_slice());
++    }
++}

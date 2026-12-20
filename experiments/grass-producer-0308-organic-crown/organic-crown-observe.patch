@@ -1,0 +1,53 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -196,25 +196,22 @@
+     false
+ }
+ 
+-// A read-only count of exactly payable opportunities under the existing
+-// sprout::extend reserve/cover rules. This never calls growth or the RNG and
+-// is verified against the actual candidate event count in the paired receipt.
++// The established crown can renew only when real damp, fertile litter
++// directly above it can pay the new tissue's water and structural mineral.
++// Require the existing incorporation path, not the alternate path that
++// pushes cover aside and charges the parent. Geometry already proved i>0.
+ #[cfg(test)]
+-fn crown_can_pay(u:&Universe,i:usize,a:u8,n:u8,e:u8)->bool {
++fn crown_cover_funds_in_place(u:&Universe,i:usize,a:u8,n:u8,e:u8)->bool {
+     if e<12 {return false;}
++    let j=i-1;
++    let c=u.cells[j];
++    if c.species!=Species::Organic || !(1..=MAX_WATER).contains(&water(c.ra))
++        || !(1..=MAX_RESERVE+1).contains(&nutrient(c.ra)) {return false;}
+     let h=u.height as usize;
+     let x=i/h;
+-    let j=i-1;
+-    let side=(x>0&&u.cells[j-h].species==Species::Empty)
++    let can_push=(x>0&&u.cells[j-h].species==Species::Empty)
+         || (x+1<u.width as usize&&u.cells[j+h].species==Species::Empty);
+-    if side&&a>0&&n>0 {return true;}
+-    let c=u.cells[j];
+-    let (w,m)=match c.species {
+-        Species::Soil=>(c.rb,c.ra),
+-        Species::Organic=>(water(c.ra),nutrient(c.ra)),
+-        _=>return false,
+-    };
+-    w<=MAX_WATER && m<=MAX_RESERVE+1 && (w>0||a>0) && (m>0||n>0)
++    !can_push || a==0 || n==0
+ }
+ 
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+@@ -404,10 +401,9 @@
+             #[cfg(test)]
+             let mature_escape=suitable && !matches!(stage,Stage::Young) && stable_crown_cover(u,i,y,&ns);
+             #[cfg(test)]
+-            if mature_escape {
+-                let payable=crown_can_pay(u,i,a,n,e);
+-                super::lifetime::grass_crown_opportunity(u,i,payable);
+-            }
++            let organic_escape=mature_escape && crown_cover_funds_in_place(u,i,a,n,e);
++            #[cfg(test)]
++            if mature_escape {super::lifetime::grass_crown_opportunity(u,i,organic_escape);}
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
