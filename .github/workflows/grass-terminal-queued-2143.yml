@@ -1,0 +1,134 @@
+name: Ripe grass seed release at end of growth scan - paired native no release
+on:
+  push:
+    branches: [dot/test-grass-terminal-queued-2143]
+permissions:
+  contents: read
+concurrency:
+  group: grass-terminal-queued-2143
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-terminal-queued-2143
+  RUST_BACKTRACE: 1
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact parent, add-only files and engine lock
+        run: bash "$LAB/prepare.sh"
+      - name: One native guard for true ripe seed, both directions, stock fallback and an actual shared-bed claim
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 260 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_terminal_queued_2143_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          test "$(grep -c '^SIDE_MICRO ' proof/micro.log)" -eq 1
+          test "$(grep -c '^QUEUE_MICRO ' proof/micro.log)" -eq 1
+          (cd proof && sha256sum micro.log meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-queued-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        world: [f0-0, f0-1, f0-4, f0-5, f0-20, f0-21, m300-h1, m300-n2, m450-h1, m450-n2, m300-n3, m300-n4, m450-n3, m450-n4, m300-n5, m450-n5]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact stock engine, shared physical map and input receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{stock,side}
+          for mode in stock side; do
+            printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 "$FATE_CASE" "$mode" > "proof/$mode/meta.txt"
+            (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> "proof/$mode/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/side-fixture" 2>&1 | tee proof/stock/setup.log
+            cp proof/stock/setup.log proof/side/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/stock/setup.log)" -eq 1
+          fi
+      - name: Exact native stock vs physically relocating one existing ripe-head seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/side-fixture"
+          for mode in stock side; do
+            export SIDE_ARM="$mode" FATE_STATE="$RUNNER_TEMP/side-$mode.state"
+            timeout --signal=TERM 855 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_terminal_queued_2143_native -- --ignored --nocapture 2>&1 | tee "proof/$mode/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode/run.log"
+            test "$(grep -c '^SIDE_TOTAL ' "proof/$mode/run.log")" -eq 1
+            test "$(grep -c '^GRF_EXPECTED ' "proof/$mode/run.log")" -eq 1
+            test -s "$FATE_STATE"
+            sha256sum < "$FATE_STATE" > "proof/$mode/engine.state"
+            (cd "proof/$mode" && sha256sum *.log *.state meta.txt > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-queued-${{ matrix.world }}-stock
+          path: proof/stock
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-queued-${{ matrix.world }}-side
+          path: proof/side
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: terminal-queued-*
+          path: raw
+      - name: Verify every receipt and classify real paired ecology, never deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 33
+          test "$(sed -n 1p raw/terminal-queued-native-guard/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p raw/terminal-queued-native-guard/meta.txt)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          for d in raw/terminal-queued-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-queued-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
