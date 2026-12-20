@@ -1,0 +1,33 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -870,11 +870,28 @@
+         let src=api.universe.get_index(api.x,api.y);
+         if super::shared_bed::try_park(api.universe,src){return;}
+     }
++    // Grass grain can slip off a canopy/seed pile only through a real
++    // empty side opening into a real empty lower square. Keep shared-bed
++    // admission first. No tunneling, replacement, age reset or new seed.
++    if cell.species==Species::Seed && matches!(below,Species::Plant|Species::Seed) {
++        let parity=(api.universe.simulation_ticks/8).wrapping_add(api.x as u32).wrapping_add(api.y as u32)&1;
++        let side=if parity==0{-1}else{1};
++        for dx in [side,-side] {
++            if api.get(dx,0).species==Species::Empty && api.get(dx,1).species==Species::Empty {
++                api.move_to(dx,1,cell,false);
++                #[cfg(test)] {
++                    let dst=api.universe.get_index(api.x+dx,api.y+1);
++                    super::lifetime::grass_slip(api.universe,dst,below==Species::Seed);
++                }
++                return;
++            }
++        }
++    }
+     // A seed can lodge on a compatible bed. A stone or wall under
+     // standing water must not pin a loose seed to the bottom.
+     // Keep the normal downward pass through air and porous fungus.
+-    // Embedded seeds stay in place in a living canopy. Only liquid and
+-    // hard floors lack a grip under a continuous layer of water.
++    // Only liquid and hard floors lack a grip under a continuous layer
++    // of water; ordinary gravity and flotation are unchanged.
+     let loose=matches!(below,Species::Water|Species::Stone|Species::Wall|Species::Ice) ||
+         (below==Species::Organic && cell.species==Species::TreeSeed);
+     if loose && api.get(0,-1).species==Species::Water {

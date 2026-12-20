@@ -1,0 +1,72 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -943,3 +943,69 @@
+     }
+ }
+ 
++
++#[cfg(test)]
++mod grass10_seed_slide_micro {
++    use super::*;
++    use super::super::{botany,lifecycle,lifetime::Trial,scenarios::Scenario};
++
++    fn fixture(under:Species,top:Species,wall:bool)->Scenario {
++        let mut s=Scenario::new(5,7);
++        s.u.test_shared_bed=true;
++        s.set_with(2,2,top,23,botany::pack(1,2));
++        s.set(2,3,under);
++        s.set(2,4,Species::Plant); // two-tile canopy; not eligible shared bed
++        s.set(1,2,Species::Wall);
++        if wall{s.set(3,2,Species::Wall);}
++        Trial::start(&mut s.u,false);
++        let i=s.idx(2,2);lifecycle::born(&mut s.u,i);
++        s.u.restore_simulation_ticks(1911);
++        s
++    }
++    fn run(s:&mut Scenario) {
++        let i=s.idx(2,2);let c=s.u.cells[i];
++        update_seed(c,SandApi{x:2,y:2,universe:&mut s.u});
++    }
++    #[test]
++    fn grass10_slide_keeps_single_real_seed_identity_birth_temperature_and_ledger() {
++        for under in [Species::Plant,Species::Seed] {
++            let mut s=fixture(under,Species::Seed,false);
++            let src=s.idx(2,2);let dst=s.idx(3,3);let i=s.u.life_trial.as_ref().unwrap().positions[src].unwrap();
++            let birth=s.u.birth[src];s.u.temperatures[src]=17;
++            let before=s.u.ecology_stats()[25..=26].to_vec();
++            run(&mut s);
++            let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
++            assert_eq!(t.positions[dst],Some(i));assert_eq!(t.positions[src],None);
++            assert_eq!((s.u.cells[dst].species,s.u.cells[dst].ra,s.u.cells[dst].rb),(Species::Seed,23,botany::pack(1,2)));
++            assert_eq!(s.u.birth[dst],birth);assert_eq!(s.u.temperatures[dst],17);
++            assert_eq!(s.u.ecology_stats()[25..=26],before);
++        }
++    }
++    #[test]
++    fn grass10_slide_refuses_corner_solids_occupied_destination_and_tree_seed() {
++        for mode in 0..3 {
++            let mut s=fixture(Species::Plant,if mode==2{Species::TreeSeed}else{Species::Seed},mode==0);
++            if mode==1{s.set(3,3,Species::Stone);}
++            let before=(s.u.cells.clone(),s.u.birth.clone());
++            run(&mut s);
++            assert_eq!((s.u.cells,s.u.birth),before);
++        }
++    }
++    #[test]
++    fn grass10_slide_leaves_standard_shared_bed_claim_and_format_first() {
++        let mut s=fixture(Species::Plant,Species::Seed,false);
++        // Build a clean existing one-tile host with a real soil bed, before
++        // setting independent test IDs. The booked seed is not a new birth.
++        s.u.life_trial=None;
++        s.set_with(2,4,Species::Soil,4,3);
++        s.u.restore_simulation_ticks(0);
++        Trial::start(&mut s.u,false);
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        run(&mut s);
++        assert_eq!(s.count(Species::Seed),0);
++        assert_eq!(s.u.ecology_stats()[Species::Seed as usize],1);
++        assert_eq!(s.u.shared_bed.checkpoint().len(),3);
++        s.u.life_trial.as_ref().unwrap().audit(&s.u);
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++    }
++}
