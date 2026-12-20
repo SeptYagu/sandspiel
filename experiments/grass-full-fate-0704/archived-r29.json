@@ -1,0 +1,960 @@
+{
+  "exactSha": "7a3010d99b5664b687362ca7a8723480f7f3b820",
+  "run": 50614495126,
+  "artifact": 17361194549,
+  "sha256Zip": "3761cada0b439a1fa9d152a051ad5b8d29d7b76194aa8a6e28aa4535a0b9e495",
+  "cases": {
+    "m300-h1": {
+      "stock": {
+        "state": "3299e2b0ccdf392451f72c7a120a266910e91aec80e421d954794ac72f4b9292",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1305023022,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "world02-closed-shelves-holdout-01",
+          "short": "h1",
+          "rngSeed": 1305023022,
+          "water": 40750,
+          "mineral": 54056,
+          "seeds": 26,
+          "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+          "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 26,
+          "label": "m300-h1",
+          "mineral": 54056,
+          "mode": "on",
+          "start": 0,
+          "water": 40750
+        },
+        "hash": {
+          "bud_events": "aea7da17b7b3db7262c9684a55a5cdcfa5883e8ef2b89ad93362ee278614f3cc",
+          "fates": "83cadfc127b12ff5a5b5f48c1f1a832d8d2ea0d6a0fe7c42d6da6d0e2d8c93d2",
+          "first": "0b803a0f4b4d6ecfa23fa8a4dfebd3b26e9dc5847363dd6f7a4be0d514201ec5",
+          "web": "1d34ade6513432575c49ecb7d9c01328235500c33ac8550813dfdb79accbc8b1",
+          "ledger": "5ec59805c87351b9ef5221a0d79d374a4d5362763aacc16ab8949f914a666d35",
+          "daily": "b43ac4494cff86dfc8232ce1e901ebc8e5ee3c72d8a473bf9b9bbbf69845d7c0"
+        }
+      },
+      "split": {
+        "state": "38add7ce3a93e5de3dbd969accdde077931792f89c930ca051367341fcba477d",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1305023022,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "world02-closed-shelves-holdout-01",
+          "short": "h1",
+          "rngSeed": 1305023022,
+          "water": 40750,
+          "mineral": 54056,
+          "seeds": 26,
+          "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+          "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 26,
+          "label": "m300-h1",
+          "mineral": 54056,
+          "mode": "on",
+          "start": 0,
+          "water": 40750
+        },
+        "hash": {
+          "bud_events": "863f3e734b16832949f49ec6312162ea653cf53feec76a570ccebc43cbddb085",
+          "fates": "00d95d09e1349a1922fae968fce45d95b564743d8bc01701cdbacebf7e92eaea",
+          "first": "93bd39b96ccbb78cc135cca8d9ff4be18032e7a49812e26294736f8352c8a88d",
+          "web": "43b242f7d1e64232af7781f436ba4847a70adfd19548064aa27f58acccd905dc",
+          "ledger": "5ec59805c87351b9ef5221a0d79d374a4d5362763aacc16ab8949f914a666d35",
+          "daily": "26c88356a390385839af5c204ff37be5a34e0a27136ebc1abf547f5269733d7a"
+        }
+      }
+    },
+    "m300-f1": {
+      "stock": {
+        "state": "8526cd14bed97fd0f55afdd227f298ac8b047a9ad4b305ffbfe6cd62bccc2b9f",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3194150775,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "world02-fertile-fresh-01",
+          "short": "f1",
+          "rngSeed": 3194150775,
+          "water": 36753,
+          "mineral": 50434,
+          "seeds": 29,
+          "cells": "92dc9c732fba3f3bf49413ad6e12a54562651a752f489aa9ca3a208ced973d7a",
+          "heat": "504282fb7bc733fd313d661b87ca4adcfe8abab6af81839535eaa674b89579df"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 29,
+          "label": "m300-f1",
+          "mineral": 50434,
+          "mode": "on",
+          "start": 0,
+          "water": 36753
+        },
+        "hash": {
+          "bud_events": "800b02449b5bf6ce269af4ca96285d6033ca60bb1297f32e379ef0a3bcd14b6a",
+          "fates": "d44aca93238f71a70dda2700d4dbcd52c8e939838ab17fc1883edeb45cb0619a",
+          "first": "fce75bb35ad2a4c367551ddbbc774a3692d98b7f6fd0243e9856a8b52e3da281",
+          "web": "c3f64341652b70375b39240e8b9726b5729fb63913fcc49d0343eb0a256c84fc",
+          "ledger": "006c9e35f6528c80f7ccd7839c06ef0c8149e5c5c4e3831ff968b82fa0cb6de1",
+          "daily": "a17c7f5ca5abeb9b76ae32c0ba89c988e31cce4d3e18765cd9a35b9ad370cdaa"
+        }
+      },
+      "split": {
+        "state": "6c03bceebffe3ea1d50e957548e1861f966f13d1123093a69a6ef1eff2216693",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3194150775,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "world02-fertile-fresh-01",
+          "short": "f1",
+          "rngSeed": 3194150775,
+          "water": 36753,
+          "mineral": 50434,
+          "seeds": 29,
+          "cells": "92dc9c732fba3f3bf49413ad6e12a54562651a752f489aa9ca3a208ced973d7a",
+          "heat": "504282fb7bc733fd313d661b87ca4adcfe8abab6af81839535eaa674b89579df"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 29,
+          "label": "m300-f1",
+          "mineral": 50434,
+          "mode": "on",
+          "start": 0,
+          "water": 36753
+        },
+        "hash": {
+          "bud_events": "372f17586a7215f2ea3e914005f3d9b0fc404546ef557394df8fa8125e48a1fc",
+          "fates": "301c8ba1a6f46c9cc0a9a2c15efc50f80ab6cac36ae09a1e08a3406bfe0096d2",
+          "first": "691fef00477a5368a68af23cebf19d2aeff8004d7d8b7b9f132422f67b59680d",
+          "web": "bdae6014f2e9e9ed1cf2ab1e43814daf0cc09f20df1671d671d586f2ee55683c",
+          "ledger": "006c9e35f6528c80f7ccd7839c06ef0c8149e5c5c4e3831ff968b82fa0cb6de1",
+          "daily": "385e10d04cd80e1ee87431e5cbd5c9420393d2911418032dcec69cd8cb69855f"
+        }
+      }
+    },
+    "m450-h1": {
+      "stock": {
+        "state": "941e5f459db9c97a166d906cd2ac689e3020fd65620c2bf34c222f65515d2971",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1305023022,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "world02-closed-shelves-holdout-01",
+          "short": "h1",
+          "rngSeed": 1305023022,
+          "water": 92251,
+          "mineral": 121622,
+          "seeds": 37,
+          "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+          "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 37,
+          "label": "m450-h1",
+          "mineral": 121622,
+          "mode": "on",
+          "start": 0,
+          "water": 92251
+        },
+        "hash": {
+          "bud_events": "ce37bece987b3a70b3aff812d1f2aebd726a6d106a9e186b5a2d81bb884230c6",
+          "fates": "b3cff34d9d4bbe94d936bce0aa26d61554c690500066865b98b9253baa364289",
+          "first": "1f906e1afc00795265dd4eefcabaa7b25cccd5e8ecaa72f1c10851fb0130adb2",
+          "web": "9772783f80830821eb0a1914d58d19d54a690813498ca353f1f841ee3506dcf2",
+          "ledger": "6fbba1de70e9393a0c914bf962e450ee645c21437ab167ece395ce41140e578e",
+          "daily": "1203cfabc05a0970c2982ae4436909933a51a8822254e43571b295597573302b"
+        }
+      },
+      "split": {
+        "state": "ee28212c303a04cda302f53adb7fcadc1ae208c6cde763d2a5a76726f2effed9",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1305023022,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "world02-closed-shelves-holdout-01",
+          "short": "h1",
+          "rngSeed": 1305023022,
+          "water": 92251,
+          "mineral": 121622,
+          "seeds": 37,
+          "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+          "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 37,
+          "label": "m450-h1",
+          "mineral": 121622,
+          "mode": "on",
+          "start": 0,
+          "water": 92251
+        },
+        "hash": {
+          "bud_events": "82a7790b739c8ea1266ce6a55a8d093d86166f64861fc77aef5569f31c73e52f",
+          "fates": "2f13e686bf88302eefb8c8347d1e71544c420e3b345d55a9239276dbbc9aa9c6",
+          "first": "413eddbe9ab1086300bfab9ef7584a41a2d1cbad383150b2925bd76b759b0212",
+          "web": "872279ced34ae8acd35c096f7a4f109eaa7f0754d76719a308ce4110b7d4d785",
+          "ledger": "6fbba1de70e9393a0c914bf962e450ee645c21437ab167ece395ce41140e578e",
+          "daily": "51a230ed291a061fee9c296428bb137b749d39b865ecec1f320f1d2ca0299af6"
+        }
+      }
+    },
+    "m450-f1": {
+      "stock": {
+        "state": "97b8907d0f4b48599686c865dd7232af48ee541ec8095a6af4964efc59e06c0f",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3194150775,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "world02-fertile-fresh-01",
+          "short": "f1",
+          "rngSeed": 3194150775,
+          "water": 83014,
+          "mineral": 113581,
+          "seeds": 41,
+          "cells": "f1faa51ab8f4025761c52b64e7172fc5505ac1dbaada1f891617ac05f392a5ba",
+          "heat": "ab731f9373d79681f183695394cd22254fa323a051390d71c3b31f5fe83ab214"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 41,
+          "label": "m450-f1",
+          "mineral": 113581,
+          "mode": "on",
+          "start": 0,
+          "water": 83014
+        },
+        "hash": {
+          "bud_events": "3c56e0554d0fa5fdd3b020af6f748596fd49652027ca39362c052f11f3753ece",
+          "fates": "338fe7d723df4bbdbb11759c9b3967ec665fb62d5fdf5480e56c336bc36fbac5",
+          "first": "d4b24e84b507c6cfcae2575889abaf774a694af8280e2e549034daa79719f872",
+          "web": "378676cea65b5a8f015a9e6a3f41eaa501d61418dd2537f4b7427c90d97a6dd4",
+          "ledger": "94fed79034fb13463e05d473de72eb2ec39df2e7f7a07e839b3cbd232ee7e04d",
+          "daily": "12e7a000b277dea4490ae1ffec1adfbfe4db3937ad1c8a57d37cf744c23852a6"
+        }
+      },
+      "split": {
+        "state": "b68969d59b6d23d410fe40d36a926b42b46e50abef0e91b6b79c763ccb0d55b4",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3194150775,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "world02-fertile-fresh-01",
+          "short": "f1",
+          "rngSeed": 3194150775,
+          "water": 83014,
+          "mineral": 113581,
+          "seeds": 41,
+          "cells": "f1faa51ab8f4025761c52b64e7172fc5505ac1dbaada1f891617ac05f392a5ba",
+          "heat": "ab731f9373d79681f183695394cd22254fa323a051390d71c3b31f5fe83ab214"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 41,
+          "label": "m450-f1",
+          "mineral": 113581,
+          "mode": "on",
+          "start": 0,
+          "water": 83014
+        },
+        "hash": {
+          "bud_events": "bc2c9e50d72b4339994a07fbde791e973b4f40f927a8db2fd1a17a583d837451",
+          "fates": "5e5ed1026aecdd012f9e93f00700e8f80f8b4a5f1b019dc28909d13fe31ace02",
+          "first": "c75dbb14160e8b283144d76351b2f752cac06a3c8f0d694605ea56a7bacbcd89",
+          "web": "0019cd2b428f41b0eaae031ecde55b526a23d93586591003822c3f0508bdaf3a",
+          "ledger": "94fed79034fb13463e05d473de72eb2ec39df2e7f7a07e839b3cbd232ee7e04d",
+          "daily": "cf46cade584d00a27fa1651e5faf16672df117fa4a4516f9a853e541d10a9809"
+        }
+      }
+    },
+    "m300-x2": {
+      "stock": {
+        "state": "cbdca7aa5b6d99dbba2acb31ca2799155ba96613ae5656b686b5e3e54fd61b89",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1177761112,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "grass-paid-leaf-quarter-1034-holdout-300",
+          "short": "x2",
+          "rngSeed": 1177761112,
+          "water": 40647,
+          "mineral": 55661,
+          "seeds": 26,
+          "cells": "03a6dd4028dd327d2d7567209f381e8b56bed329838036c4c92a2050ef96494b",
+          "heat": "462174587c5ecff85118a121997ce6d1ef5566b1f23fdc11431c5a509d82ef0f"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 26,
+          "label": "m300-x2",
+          "mineral": 55661,
+          "mode": "on",
+          "start": 0,
+          "water": 40647
+        },
+        "hash": {
+          "bud_events": "3d19f4adc82056428302a0595b0fe0d7b9d43e39da81fb704901e1d6deba1eee",
+          "fates": "662b83ef6e6f8717b8e5ebf59424ca58e2cb4d4753602b462fa3de0d03e063de",
+          "first": "2b7cfd8210efde0d2652993bb5e58e4ccb984c4748d4878fdfe8303e48c9c3b6",
+          "web": "61cd771f4be91afae2b8023d95797f468d108bd12127308355172e3ddf825c52",
+          "ledger": "b8f4c914a15e16a55ae85e3c8a546c561dbde440d2d924460d937e3c69dcdf4e",
+          "daily": "18fbe319af59a2ff15dc8599ac3b7485ec79c907c1678d5588505247443c065a"
+        }
+      },
+      "split": {
+        "state": "ffcd436bee75e1a4635a3d94de011f04fcf3f09284367e7167d28d57cc07500a",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            1177761112,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 300,
+          "seed": "grass-paid-leaf-quarter-1034-holdout-300",
+          "short": "x2",
+          "rngSeed": 1177761112,
+          "water": 40647,
+          "mineral": 55661,
+          "seeds": 26,
+          "cells": "03a6dd4028dd327d2d7567209f381e8b56bed329838036c4c92a2050ef96494b",
+          "heat": "462174587c5ecff85118a121997ce6d1ef5566b1f23fdc11431c5a509d82ef0f"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 26,
+          "label": "m300-x2",
+          "mineral": 55661,
+          "mode": "on",
+          "start": 0,
+          "water": 40647
+        },
+        "hash": {
+          "bud_events": "ade4f64377091883e9e63da4235a692752b68ba56e9c3773454bed7258174200",
+          "fates": "1d8b00fd09d0da78bf5dfd0e84f17b2257f3a2d4446e3af218d141d9a605584c",
+          "first": "e12ef150386c3b36017a4f812e6d86e1f57d70f3ab21221ce41c04ccd550d4d3",
+          "web": "cc552504c3f8906a929939f4916b3509624892dbe1a3647d1631fa99a1552ed5",
+          "ledger": "b8f4c914a15e16a55ae85e3c8a546c561dbde440d2d924460d937e3c69dcdf4e",
+          "daily": "14e56beae4de33fe0e21cc475ececa1fe58d87c05db9e6d0492a9acce8ee575f"
+        }
+      }
+    },
+    "m450-x2": {
+      "stock": {
+        "state": "0b495df1f4965e3f8828023150adcb40e559067cc5dde75c16b8f06d72203081",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3883438396,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "grass-paid-leaf-quarter-1034-holdout-450",
+          "short": "x2",
+          "rngSeed": 3883438396,
+          "water": 89022,
+          "mineral": 117244,
+          "seeds": 34,
+          "cells": "42290681d18634a45bb64f721f20b50284a3c94cc4dd15d86fa3692ee7b71e13",
+          "heat": "5549dc71a604f2588f56a910b2f5656cc199fb564f1e0b9c04cb23a01d858100"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 34,
+          "label": "m450-x2",
+          "mineral": 117244,
+          "mode": "on",
+          "start": 0,
+          "water": 89022
+        },
+        "hash": {
+          "bud_events": "090199216e9020093b9aa9764df3601a9a90e411e829c27f539907091e770072",
+          "fates": "1a846fee9cfaa29878f8466eaf48f2c6ddd9d4bf63ca0846873cd9f51ed0dce1",
+          "first": "ece5f3e0c4e248ca731ddf27b2085ba014834ef9a319aa3c74285b7716b63321",
+          "web": "d22bbb440aa1b866fba96a7c9333407525b76a7e40a66aa7e1be1099cfd29ca8",
+          "ledger": "1e58e3fa7afed01d2ded58f31edacdb3fe203ff222e42168a8c5bcabe2ab92d8",
+          "daily": "574ea63758eb5d73e8b162ff5d4e9b27186d25326471bccd8015f874b48fae24"
+        }
+      },
+      "split": {
+        "state": "cf281ba49cbabb3312d2128001185fda4328ec9a95ffa0f907faa3685ef4b361",
+        "opening": {
+          "mites": 0,
+          "plants": 0,
+          "rng": [
+            3883438396,
+            1934584713,
+            0
+          ]
+        },
+        "shape": {
+          "size": 450,
+          "seed": "grass-paid-leaf-quarter-1034-holdout-450",
+          "short": "x2",
+          "rngSeed": 3883438396,
+          "water": 89022,
+          "mineral": 117244,
+          "seeds": 34,
+          "cells": "42290681d18634a45bb64f721f20b50284a3c94cc4dd15d86fa3692ee7b71e13",
+          "heat": "5549dc71a604f2588f56a910b2f5656cc199fb564f1e0b9c04cb23a01d858100"
+        },
+        "start": {
+          "days": 35,
+          "end": 336000,
+          "initial_seeds": 34,
+          "label": "m450-x2",
+          "mineral": 117244,
+          "mode": "on",
+          "start": 0,
+          "water": 89022
+        },
+        "hash": {
+          "bud_events": "d75d8088199f16b2e84bcdb2b3c556db874339c946c62da72d7e754cb7cd4497",
+          "fates": "5e65ef40fb2a51394d5a2a5187e28008c1ed44b410cd24dfe1595a0800f14fd8",
+          "first": "294d53482c9fd50423e63ce21ad5551b48bac7586c18c81d43e9df93c007733a",
+          "web": "60a29a787c82d70efd461efd8dcf4388abe5677e4b215c7cfbb52210a0818710",
+          "ledger": "1e58e3fa7afed01d2ded58f31edacdb3fe203ff222e42168a8c5bcabe2ab92d8",
+          "daily": "76a7b60cd5ca815156c77e02fc329d9e1720def3348d9d9e8b09beb708279e6a"
+        }
+      }
+    },
+    "f0-0": {
+      "stock": {
+        "state": "95618a1627cfe6291a116308e200d30a6b0d89918160fe3d2cf8437e9356c137",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            16,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-0",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "9098e8d2c82ec90a5ddd1b8b3cffe4ba90a98c19572841b9b93deff982e3fd75",
+          "fates": "669b516afb5a474b038c2ffe6c010ed43199fec8d3bd54135f329c6844edb323",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "178ae6616827547f3855e4aeaed4ec03515f3a9701a2bdb7d256d74f3d519c92",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "929ff300ff4929993018b46b297d1254b6ec0d5871636223e24fc447423ecdd7"
+        }
+      },
+      "split": {
+        "state": "382f865f43329ab3f1a955a40ab07a8eac08584ad17304f1ffd8a3c844c9ce47",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            16,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-0",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "92e95558070d0e0b2017aee0810a465ac6a7acf14a2b2a63353ed325ed16b5b6",
+          "fates": "4711b311691b28b1ca63d9de32cd41303dca8c72062076f26ddadbef847b36f1",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "51a4ecb88fcc54cdb0e9339d69ca5c0b755db49c0f3fc2b0e97024615b3e77f0",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "0d73b22b667dcbf0d5ef7d8379596a585536c9743a3163ea6c0ab189b3569578"
+        }
+      }
+    },
+    "f0-1": {
+      "stock": {
+        "state": "7d3a6a2d7ab0fdf7c035cc4d097139c882e106bf30c4da32aaf11a93e1d8d246",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            73,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-1",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "45bc546814153721f8ea2e6a6b7e57926856db79ac502e853752063d2b4f207d",
+          "fates": "9ef1e49b92263c2faf4d9dbc87c13d6f9b312bce03007dc3cba0b1770b618dc7",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "f3f0a1ff43ce88daade1fe9894da826512f18e29c9a0f075c126d22827cd4450",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "29854e0be2ab70065b75c729c742b0784116719f1651e72fb424a807265adb1d"
+        }
+      },
+      "split": {
+        "state": "a5299e8f5afd9c63a7105c9aeada0a943b4035c93e9a137c2223437d80b7cb5e",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            73,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-1",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "43a6acf35e27a3e73833d855f35ebdcd7574d3221961b7094de53ffa15a28039",
+          "fates": "2f12e1b4ba35d61d3d61e2a50a3c66374b3502e4aeffad45c538f2d496fc6af1",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "d68ffc9f4473cbf5254c9ec7643aad6214a5f6111495422d21b6b7baf30e13e0",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "284b9f498c8b51908fc40a13ba52d0844f7a5b2e494ca3b8ada7357ee3519278"
+        }
+      }
+    },
+    "f0-4": {
+      "stock": {
+        "state": "0aef58faf65b299ac5278bc9467a55b68268f363b39292d2f7fa86aa705924eb",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            73,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-4",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 0,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "c91f2d25dc25e80e4fd9ada22003d509fdea98b0b63e2c12c94a17bf1d247a2f",
+          "fates": "b3368bb3ead73f95cfbc132394b814630ca49b77aac472c1d5dcc58f4ac0e3fe",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "3dabd1773bf98e472d0516fe749566480392ae12ef8a39eabe437f8b4485efbc",
+          "ledger": "3bd5a13d2a721c746430fd8d43b0b019a0abf1959228f29dbbcebd3db498c010",
+          "daily": "07953c4fdeaad6c7e8a3f8c097533fe8bc26269284250ca414a4cb72e8853116"
+        }
+      },
+      "split": {
+        "state": "27e7f28a5a5a59462771e002feabbc9fc5b10f36383181b0a7164d99d7a4bc0e",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            73,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-4",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 0,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "1efdcc7b1a33272d8a61cfbc22af61a1d763f607d3c020186633f531bb169bba",
+          "fates": "79bb0c4580bc3afd5d8f6d471925a4a380d0a8b67b10e535fd55dde69f1ec456",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "6c6e2131df5e20ee579963b7c06c4c195eff5872b5733c18f08fbf762e581fb6",
+          "ledger": "3bd5a13d2a721c746430fd8d43b0b019a0abf1959228f29dbbcebd3db498c010",
+          "daily": "965a3f0ec3b9087fb3c748c3181797210bc82de7f91e2ba94e807924169782e9"
+        }
+      }
+    },
+    "f0-5": {
+      "stock": {
+        "state": "d773f792ff3f60dfe3700259d588944d235cbfd1b028d99f11326417df1398c6",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            191,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 451200,
+          "initial_seeds": 0,
+          "label": "f0-5",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 96000,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "e1a5f51ec3dce938c36a83fa2b667e41e8faec177858f68e9533d7d9c226165e",
+          "fates": "8cfc55b6b13d688a456cc375e5ee4ebf64c04a6e3eb07d082f5d6e7e088ee11b",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "08234874fcab203b4f791b271f571d029ff59dcd89387fd949617d9c7ae769fc",
+          "ledger": "4a24c09dcc25b21a465be01583baf71ee0f69909b7fab5d98a56ae1cfa31040c",
+          "daily": "ec2b8cd7e790ecdadf66173d449ecd1e01979c506b20cd64d4c835dd4747822e"
+        }
+      },
+      "split": {
+        "state": "97b6f60cf0b1b121d5e355b8453913bd2af89b6b0fc5de3d5621d25852d1ad80",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            191,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 451200,
+          "initial_seeds": 0,
+          "label": "f0-5",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 96000,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "1dfa651d1c695477bca8958fa63e50858816e57385eb5b8c5b9c5d5611b380c4",
+          "fates": "9731d3c17688371f4841c756a9a12143b505dd6f08000b24e46a4be0d5230620",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "52e9d067c363dc1ab0632cacf047b9d70274d16f7d1c1b0d0a20ed72ec72f271",
+          "ledger": "4a24c09dcc25b21a465be01583baf71ee0f69909b7fab5d98a56ae1cfa31040c",
+          "daily": "ea33d6db2712c9819cca48a01e6ccc686a05714b27f97cac7124ba551babd864"
+        }
+      }
+    },
+    "f0-9": {
+      "stock": {
+        "state": "a9a3ff470ce10bde63248fbc9f77e49633be0b29915690d804058022a5bedf8f",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            2448285652,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-9",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "7dde2bbe5f376f28195c0f9515ef82f464da4ece48e2f0a3090e3360e39aa5c8",
+          "fates": "279435c68956ed10380753c74046a0ba88ca3ac55f7d1ef5d0f8a5d3385e815d",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "319725f4d98382e8d539d83095bf905f6ceda799c8482057a2d4a9a2510375b8",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "dff8bd7ea90486679ce00f3e1851bed516bf329cca59c3689d897b795c35d2e4"
+        }
+      },
+      "split": {
+        "state": "458c886167b69b4d43459b6b7e37b724486fc6998f18fedcfed52a7a5012ee3e",
+        "opening": {
+          "mites": 0,
+          "plants": 100,
+          "rng": [
+            2448285652,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-9",
+          "mineral": 7424,
+          "mode": "on",
+          "start": 0,
+          "water": 7324
+        },
+        "hash": {
+          "bud_events": "4b0e2698d71a36f5c4502f3b95461f1bdf72f0e8cfb3887cc8a37ca68eb6e0b3",
+          "fates": "8ebc3e3e79640a45f3c6b33d32dd8f96aa38b23c1b2a769622d4e97d9f0b4a46",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "f50074003ea1e04d907d2368a2bc8ab7cc1783d2b5de2aeb7cc0b0afdb87a0af",
+          "ledger": "42dafbf9a488b0c60782a2f46e27916ee3427b0bf5f500b8d044434e16842fd6",
+          "daily": "2b9b7eee9bd4187b44034816e03fa712c958709cd1ab6b8d051afadfb5d04190"
+        }
+      }
+    },
+    "f0-10": {
+      "stock": {
+        "state": "fc312bdea1e6548e51c49ded50e1c8946e71130bdd12884d0e8ae11d93cf7758",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            675713152,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-10",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 0,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "aa4e3fb3287fa99c43df071299786785b2ca7be75be322886442209e5c9136a2",
+          "fates": "ee831e8f1dce22993b7b4c9288cba7062386ccab74c7e3d64a360d378baf4b4a",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "e8f82237071a84e347fc72e0b7e15fde6b4d9a31b4aa1f055865010056664883",
+          "ledger": "3bd5a13d2a721c746430fd8d43b0b019a0abf1959228f29dbbcebd3db498c010",
+          "daily": "f879d5d76b19196a823914abf5a676c789917d4e2b4d1cdde7d5dc86abcf53df"
+        }
+      },
+      "split": {
+        "state": "f56c6c01fc9c953bc239b946141a7111633eb02c8c1e68d496e2f02c8bf1ddbb",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            675713152,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 355200,
+          "initial_seeds": 0,
+          "label": "f0-10",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 0,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "6a79c227b34e10ce6ff4fdf1b2adcd5112e3a774cc7e8b622aeef5518c779105",
+          "fates": "530cd2fbcd911b5bb3b5ab6a40fa0d49c2f0c72d8adf6a9eaca53caf2a689341",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "e16fd5d00e85dae4a5e9692be76fd582752c9a3eee4ef419e4a0b4c9b7a1359e",
+          "ledger": "3bd5a13d2a721c746430fd8d43b0b019a0abf1959228f29dbbcebd3db498c010",
+          "daily": "23e4640ae0beba3bc62056b8823eda896ad409355ec6228e9530adc8bcdc7273"
+        }
+      }
+    },
+    "f0-11": {
+      "stock": {
+        "state": "aa9ff0796523688b0aa8244a0a7255084ae43c51b023a83e5176ffa1bb9f6ed1",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            1285951342,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 451200,
+          "initial_seeds": 0,
+          "label": "f0-11",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 96000,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "aeb88d73ca3aef78d667faa148229404044e0f6a08beb2c6dba42bb52d79908e",
+          "fates": "edad60cd9bd532478d0faddd73c75c6f09c837c3f0544607f7f9c7ed13cc551e",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "796c31d4267fc43df74b7ed3ee48acf39edca14264776b36f9aa59726fdfeb4c",
+          "ledger": "4a24c09dcc25b21a465be01583baf71ee0f69909b7fab5d98a56ae1cfa31040c",
+          "daily": "ff7f4b9a89197bcfbd65d2c56046eef29ac69fd5b8cf14b761492ca1e795829a"
+        }
+      },
+      "split": {
+        "state": "fe198972229f9c6b378129da09f259c6672d4310a2c611c99eb0eec453acc87e",
+        "opening": {
+          "mites": 10,
+          "plants": 100,
+          "rng": [
+            1285951342,
+            1934584713,
+            0
+          ]
+        },
+        "shape": null,
+        "start": {
+          "days": 37,
+          "end": 451200,
+          "initial_seeds": 0,
+          "label": "f0-11",
+          "mineral": 7516,
+          "mode": "on",
+          "start": 96000,
+          "water": 7354
+        },
+        "hash": {
+          "bud_events": "b6514baa0c3fdc3725541615eac1bd96fb6f46e8994ef094aafd756ff19ee597",
+          "fates": "9d4df3be5e9d414f4977570a3bf1988b284fae46bc4c09d4ea5a7166cd1eba74",
+          "first": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "web": "82ecf63de44e122906642165ff444ca5ae8db1426d47d25668074e53f250c73d",
+          "ledger": "4a24c09dcc25b21a465be01583baf71ee0f69909b7fab5d98a56ae1cfa31040c",
+          "daily": "b8c19e9382546d5cdc0fee811c7c709fe722f86e4bc5d7596b5ef2febfd59167"
+        }
+      }
+    }
+  }
+}
