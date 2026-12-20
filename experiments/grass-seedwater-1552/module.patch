@@ -1,0 +1,54 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -261,10 +261,19 @@
+                     Species::Organic => water(u.cells[j].ra)>0 && nutrient(u.cells[j].ra)>0,
+                     _=>false
+                 };
+-                if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
++                // A directly exposed seed can carry enough existing water
++                // across one dry fertile bed cell above naturally wet Soil.
++                // The ordinary source is preferred; no water is borrowed.
++                let own_water=observe_direct&&!substrate&&(2..=MAX_WATER).contains(&water(c.rb))&&y+2<h&&
++                    u.cells[j].species==Species::Soil&&u.cells[j].rb==0&&u.cells[j].ra>0&&nutrient(c.rb)<=MAX_RESERVE&&
++                    u.temperatures[j]>0&&u.cells[j+1].species==Species::Soil&&
++                    u.temperatures[j+1]>0&&u.cells[j+1].rb>0;
++                #[cfg(test)]
++                let own_water=own_water&&super::lifetime::grass_seedwater_1552::eligible(u,i);
++                if (substrate||own_water)&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
+                     // Loaded seeds may already carry the maximum legal
+                     // reserves. Leave any excess in the bed.
+-                    let dw=u8::from(water(c.rb)<MAX_WATER);
++                    let dw=u8::from(!own_water&&water(c.rb)<MAX_WATER);
+                     let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
+                     if u.cells[j].species==Species::Soil {
+                         u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+@@ -276,6 +285,8 @@
+                     super::lifetime::germinate(u,i,None);
+                     lifecycle::born(u,i);
+                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                    #[cfg(test)]
++                    if own_water {super::lifetime::grass_seedwater_1552::germinated(u,i,c);}
+                     if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+                 }
+             }
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_seedwater_1552::bite(u,b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_seedwater_1552;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
