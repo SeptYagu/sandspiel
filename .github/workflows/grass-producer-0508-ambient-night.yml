@@ -1,0 +1,128 @@
+name: Rooted wet mature grass at true ambient night (native evidence only)
+on:
+  push:
+    branches: [dot/test-grass-producer-0519-ambient-night-b]
+permissions:
+  contents: read
+concurrency:
+  group: native-grass-producer-0508-ambient-night
+  cancel-in-progress: false
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arm: [v267, night]
+        stratum: [0, 1, 2, 3]
+    env:
+      ARM: ${{ matrix.arm }}
+      GRASS18_OBSERVE: '0'
+      STRATUM: ${{ matrix.stratum }}
+      RUST_BACKTRACE: 1
+      LAB: experiments/grass-producer-0508-ambient-night
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify exact v267 base and test-only footprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-producer-0519-ambient-night-b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-producer-0508-ambient-night.yml; printf '%s\n' "$LAB"/{PREREG.md,classify.py,common-harness.patch,detach-observe.patch,detach.rs,frozen-fixture.patch,night-census.patch,night-growth.patch,night-micro.rs,night-observe.rs,night-panel.json,parked-observe.patch}; } | LC_ALL=C sort > "$RUNNER_TEMP/allow.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow.txt"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          test "$(git hash-object "$LAB/common-harness.patch")" = 6817fa45dd13ff53053fea7faba93ce54fb000ef
+      - name: Attach common native witnesses, then change only the night arm
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$ARM" "$STRATUM" > proof/lane.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/lane.txt
+          rustc --version >> proof/lane.txt
+          cargo --version >> proof/lane.txt
+          for q in common-harness frozen-fixture parked-observe; do
+            git apply --check "$LAB/$q.patch"; git apply "$LAB/$q.patch"
+          done
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/shared_bed.rs)" = dc7ff0c5e71b200ac30da58afffc00353f5facc6
+          test "$(git hash-object crate/src/lifetime.rs)" = f95dd6861e1a4029ff506d39d3753232896a53e4
+          git apply --check "$LAB/detach-observe.patch"; git apply "$LAB/detach-observe.patch"
+          cp "$LAB/detach.rs" crate/src/lifetime/grass18_detach_audit.rs
+          git apply --check "$LAB/night-census.patch"; git apply "$LAB/night-census.patch"
+          cp "$LAB/night-observe.rs" crate/src/lifetime/grass20_night.rs
+          if [ "$ARM" = night ]; then
+            git apply --check "$LAB/night-growth.patch"; git apply "$LAB/night-growth.patch"
+            cp "$LAB/night-micro.rs" crate/src/grass20_night_micro.rs
+            timeout --signal=TERM 250 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass20_night_mechanical -- --nocapture 2>&1 | tee proof/micro.log
+            grep -q '^test result: ok\. 2 passed; 0 failed;' proof/micro.log
+          else
+            test "$ARM" = v267
+          fi
+          git diff --exit-code -- js crate/src/fauna.rs crate/src/climate.rs crate/src/soil.rs crate/src/sprout.rs crate/src/lifecycle.rs crate/src/species.rs .github/workflows/uz801-release.yml
+      - name: Six frozen full 100-founder scenarios in each matched arm and stratum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cases=("$((STRATUM*4))" "$((STRATUM*4+1))" "$((STRATUM*4+2))" "$((STRATUM*4+3))" "$((16+STRATUM*2))" "$((17+STRATUM*2))")
+          for GRASS10_CASE in "${cases[@]}"; do
+            export GRASS10_CASE
+            dir="proof/$GRASS10_CASE"; mkdir "$dir"
+            printf '%s\n' "$GITHUB_SHA" "$ARM" "$GRASS10_CASE" > "$dir/meta.txt"
+            tail -3 proof/lane.txt >> "$dir/meta.txt"
+            timeout --signal=TERM 180 cargo test --locked --release --manifest-path crate/Cargo.toml --lib hundred_grass_founders_real_f1_yield -- --ignored --nocapture 2>&1 | tee "$dir/full.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "$dir/full.log"
+            test "$(grep -c '^GRASS10_PARENT ' "$dir/full.log")" -eq 100
+            test "$(grep -c '^GRASS20_DAY ' "$dir/full.log")" -eq 37
+            test "$(grep -c '^GRASS20_REST ' "$dir/full.log")" -eq 1
+            (cd "$dir" && sha256sum full.log >> meta.txt)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass20-${{ matrix.arm }}-${{ matrix.stratum }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: paired
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'grass20-*', path: raw}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.paired.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          python3 experiments/grass-producer-0508-ambient-night/classify.py raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass20-night-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14

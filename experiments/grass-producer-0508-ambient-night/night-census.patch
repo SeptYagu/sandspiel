@@ -1,0 +1,82 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -324,6 +324,8 @@
+                 e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
+                 die(u,i,Outcome::LeafFall);return;
+             }
++            #[cfg(test)]
++            let ordinary_start=(a,e);
+             // Photosynthesis draws on sunlight and real absorbed water.
+             // Transpiration creates exactly one cool-vapor particle per unit.
+             if suitable&&light>=LIGHT_MIN&&e<=76 {
+@@ -346,6 +348,10 @@
+                         if e<ceiling { e=(e+8).min(ceiling); }
+                     }
+                 }
++            }
++            #[cfg(test)]
++            if e>ordinary_start.1 {
++                super::lifetime::grass20_night::wake(u,i,ordinary_start,(a,e));
+             }
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
+             // A ripe terminal shoot can set seed in place. Waiting for an
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -10,6 +10,7 @@
+ mod fungus_cold_rest;
+ mod grass_f0_yield;
+ pub(super) mod grass18_detach_audit;
++pub(super) mod grass20_night;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -15,7 +15,7 @@
+         3956610489,935725672,621954934,1355359092,
+         2084918339,1554770824,4291506785,3344897066,
+     ];
+-    let frozen_extra:[u32;8]=[1004772650,3093219710,3156633338,4072640787,2010363791,376481565,1678011722,4091217700];
++    let frozen_extra:[u32;8]=[727223747,3201651789,1177051658,2061940065,3388005077,2446415329,2429091546,2509268478];
+     let rng=if case<16 {initial_rng[case]} else {frozen_extra[case-16]};
+     let group=if case<16 {case/4} else {(case-16)/2};
+     let spacing=3usize;
+@@ -41,6 +41,7 @@
+         for x in [35,185] {s.set(x,y-1,Predator);}
+     }
+     s.u.restore_simulation_ticks(start);Trial::start(&mut s.u,false);
++    super::grass20_night::begin();
+     let ids:Vec<_>=(0..100).map(|k|s.idx(1+spacing*k,y)).collect();
+     let f0:HashSet<_>=ids.iter().map(|&i|s.u.life_trial.as_ref().unwrap().positions[i].unwrap()).collect();
+     assert_eq!(f0.len(),100);assert_eq!(s.count(Plant),100);
+@@ -67,6 +68,7 @@
+     // Sample stock and exposure on exactly the existing quarter boundaries;
+     // no changes to the world, tick count, or gameplay instrumentation.
+     let mut day_sum=[0u64;5];
++    let mut fungal_present_quarters=0usize;
+     // Max grass expiry <36d from birth. +1d independently tracks the latest germinations.
+     // Never reseed, reset, harvest, manually skip ages, or discard an early-dead founder.
+     for quarter in 1..=(37*4) {
+@@ -160,7 +162,14 @@
+         day_sum[2]+=u64::from(edible_exposed>0);
+         day_sum[3]+=u64::from(mites>0);
+         if mites>0 {day_sum[4]+=edible_exposed as u64;}
++        let true_fungal_live=tr.records.iter().filter(|a|a.species==super::super::Species::Fungus&&a.living()).count();
++        fungal_present_quarters+=usize::from(true_fungal_live>0);
+         if quarter%4==0 {
++            let true_fungal_births=tr.records.iter().filter(|a|a.species==super::super::Species::Fungus&&!a.arrival&&
++                a.parent.is_some_and(|p|tr.records[p].species==super::super::Species::Fungus)).count();
++            println!("GRASS20_DAY case={} day={} fungal_alive={} fungal_presence_quarters={} true_fungal_births={}",
++                case,quarter/4,true_fungal_live,fungal_present_quarters,true_fungal_births);
++            fungal_present_quarters=0;
+             println!("GRASS13_DAY case={} day={} rooted_leaf_quarters={} mite_quarters={} quarters_with_leaf={} quarters_with_mite={} rooted_leaf_mite_quarters={}",
+                 case,quarter/4,day_sum[0],day_sum[1],day_sum[2],day_sum[3],day_sum[4]);
+             day_sum=[0;5];
+@@ -280,6 +289,7 @@
+         println!("GRASS17_FATE case={} route={} born={} ever_bed={} root1={} root7={} root7_observable={} root1_alive_end={} detached={} detached_before_root1={}",
+             case,route,x[0],x[1],x[2],x[3],x[4],x[5],x[6],x[7]);
+     }
++    super::grass20_night::emit(&s.u);
+     let mut terminal:Vec<_>=f1_plants.iter().copied().collect();
+     terminal.sort_unstable();
+     for id in terminal {

@@ -1,0 +1,79 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -135,6 +135,8 @@
+         }
+     }
+     if queue.len()!=plants.len() {
++        #[cfg(test)]
++        super::lifetime::grass18_detach_audit::examine(u,plants,&rooted);
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+         // New litter cannot support a different fragment in the same step.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -9,6 +9,7 @@
+ mod satiety;
+ mod fungus_cold_rest;
+ mod grass_f0_yield;
++pub(super) mod grass18_detach_audit;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -8,17 +8,19 @@
+ #[test]
+ #[ignore]
+ fn hundred_grass_founders_real_f1_yield() {
+-    let case=env::var("GRASS10_CASE").expect("choose frozen held-out case [0..15]").parse::<usize>().unwrap();
++    let case=env::var("GRASS10_CASE").expect("choose frozen held-out case [0..23]").parse::<usize>().unwrap();
+     let initial_rng: [u32;16]=[
+         3025771534,3358696441,1792867432,1964458128,
+         3668362750,2190792308,989309451,1212679897,
+         3956610489,935725672,621954934,1355359092,
+         2084918339,1554770824,4291506785,3344897066,
+     ];
+-    let rng=initial_rng[case];
++    let frozen_extra:[u32;8]=[1004772650,3093219710,3156633338,4072640787,2010363791,376481565,1678011722,4091217700];
++    let rng=if case<16 {initial_rng[case]} else {frozen_extra[case-16]};
++    let group=if case<16 {case/4} else {(case-16)/2};
+     let spacing=3usize;
+-    let season=if case>=8 {10u32}else{0u32};
+-    let web=(case/4)%2==1;
++    let season=if group>=2 {10u32}else{0u32};
++    let web=group%2==1;
+     println!("GRASS13_CONFIG case={} initial_rng={} start_day={} mixed={}",case,rng,season,u8::from(web));
+     let start=season*DAY_TICKS;
+     let mut s=Scenario::new(100*spacing+1,17);let (w,h)=(s.w,s.h);let y=9;
+@@ -44,6 +46,9 @@
+     assert_eq!(f0.len(),100);assert_eq!(s.count(Plant),100);
+     let id_order:Vec<_>=ids.iter().map(|&i|s.u.life_trial.as_ref().unwrap().positions[i].unwrap()).collect();
+     let slot:HashMap<_,_>=id_order.iter().enumerate().map(|(idx,&id)|(id,idx)).collect();
++    for (slot,&id) in id_order.iter().enumerate() {
++        println!("GRASS18_FOUNDER case={} slot={} actual={}",case,slot,id);
++    }
+     for i in ids {lifecycle::born(&mut s.u,i);}
+     let ledger=s.u.ecology_stats()[25..=26].to_vec();
+     let mut contact_since=HashMap::<usize,u32>::new();
+@@ -275,6 +280,21 @@
+         println!("GRASS17_FATE case={} route={} born={} ever_bed={} root1={} root7={} root7_observable={} root1_alive_end={} detached={} detached_before_root1={}",
+             case,route,x[0],x[1],x[2],x[3],x[4],x[5],x[6],x[7]);
+     }
++    let mut terminal:Vec<_>=f1_plants.iter().copied().collect();
++    terminal.sort_unstable();
++    for id in terminal {
++        let a=&tr.records[id];
++        if let Some((tick,super::Outcome::Detached))=a.finish {
++            let (at,_,_)=a.endpoint.expect("detached direct F1 missing actual endpoint");
++            let seed=a.parent.expect("direct F1 seed identity disappeared");
++            let mother=tr.records[seed].parent.expect("true seed missing its F0 owner");
++            assert!(f0.contains(&mother));
++            println!("GRASS18_TERMINAL id={} mother={} seed={} route={} tick={} birth={} x={} y={} rooted1={}",
++                id,mother,seed,a.grass_parked_birth,tick,a.birth,at/h,at%h,u8::from(rooted_day.contains(&id)));
++        }
++    }
++    println!("GRASS18_STATE case={} ticks={} rng={:?} fingerprint={:016x}",
++        case,s.u.simulation_ticks,s.u.simulation_random_state(),super::grass18_detach_audit::state(&s.u));
+     assert_eq!(per_parent.iter().sum::<usize>(),seen_seed.len());per_parent.sort_unstable();
+     println!("GRASS10_DONE case={} rng={} founders=100 seeds={} zero={} median={} max={} F1_plants={} sampled_rooted_day={} water={} mineral={} pass={}",
+         case,rng,seen_seed.len(),per_parent.iter().filter(|&&n|n==0).count(),per_parent[49],
