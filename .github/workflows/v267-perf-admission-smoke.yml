@@ -1,0 +1,63 @@
+name: v267 admission protocol smoke (software only, no deploy)
+
+on:
+  push:
+    branches: [dot/test-v267-perf-admission-1224]
+
+permissions:
+  contents: read
+
+jobs:
+  archived-software-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9ec76e1b7155b82fb6a67d31f3776e1885496458
+          path: accepted-v267-archive
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact official archived tree and parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/v267-dist"
+          printf '%s\n' "$GITHUB_SHA" > evidence/verification-sha.txt
+          test "$(git -C accepted-v267-archive rev-parse HEAD)" = '9ec76e1b7155b82fb6a67d31f3776e1885496458'
+          test "$(git -C accepted-v267-archive rev-parse 'HEAD^{tree}')" = '56ad44c7fe969e5cc0891ee1e99de6ccd4518c20'
+          git -C accepted-v267-archive archive HEAD | tar -C "$RUNNER_TEMP/v267-dist" -xf -
+          node tests/perf-v267/admission.cjs archive "$RUNNER_TEMP/v267-dist" | tee evidence/exact-archive.json
+          node tests/perf-v267/admission.cjs self-test | tee evidence/parser-only.json
+      - name: Install pinned browser controller, not the game
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/v267-controller" --ignore-scripts --no-audit --no-fund playwright@1.52.0
+          "$RUNNER_TEMP/v267-controller/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run 24 genuine archived WASM/GPU steps per arm, software not hardware or TPS
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/v267-controller/node_modules
+        run: |
+          set -euo pipefail
+          b=tests/perf-v267/admission.cjs
+          d=$RUNNER_TEMP/v267-dist
+          for row in 'capture default A' 'capture-probe default B' 'capture-probe legacy explicit'; do
+            read -r verb arm label <<< "$row"
+            node "$b" "$verb" "$d" "evidence/$label" cloud "$arm" 300 5 fixed-steps-not-timing | tee "evidence/$label.out.json"
+          done
+          node "$b" compare-aa evidence/A evidence/B | tee evidence/probe-aa.json
+          node "$b" compare-arms evidence/B evidence/explicit | tee evidence/software-default-vs-explicit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v267-admission-software-not-hardware-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 7
