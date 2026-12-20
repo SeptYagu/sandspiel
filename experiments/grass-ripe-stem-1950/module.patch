@@ -1,0 +1,78 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -222,6 +222,24 @@
+ // maintenance but cannot keep refilling the entire growth reserve.
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
++
++// Only reclaim ripe-head energy that stock would otherwise discard. The
++// immediately lower living stem must have an unbroken, same-stamp path
++// to actual ground in this column; age stamps are not biological IDs.
++fn ripe_stem_receiver(u:&Universe,head:usize)->Option<(usize,usize)> {
++    let h=u.height as usize;
++    let y=head%h;
++    let stamp=u.birth[head];
++    if stamp==0||y+2>=h{return None;}
++    let lower=head+1;
++    for offset in 1..=8 {
++        let rise=head+offset;
++        if y+offset+1>=h || u.cells[rise].species!=Species::Plant || u.birth[rise]!=stamp{return None;}
++        let base=rise+1;
++        if matches!(u.cells[base].species,Species::Soil|Species::Organic){return Some((lower,base));}
++    }
++    None
++}
+ 
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+@@ -355,10 +373,28 @@
+                 // Stagger seed heads across the patch so some shoots
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
++                let primary=e.min(30);
++                let excess=e-primary;
++                let found=if excess>0 {ripe_stem_receiver(u,i)}else{None};
++                let capacity=found.map_or(0,|(target,_)|100u8.saturating_sub(u.cells[target].ra));
++                let eligible=excess.min(capacity);
++                #[cfg(test)]
++                let apply=super::lifetime::grass_ripe_stem_1950::enabled();
++                #[cfg(not(test))]
++                let apply=true;
++                let credit=if apply {eligible}else{0};
++                #[cfg(test)]
++                let measured=super::lifetime::grass_ripe_stem_1950::before(u,i,e,a,n,found,eligible);
+                 #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+-                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                u.cells[i]=new_cell(Species::Seed,primary,pack(a,n),u.generation.wrapping_add(1));
++                if credit>0 {
++                    let (target,_)=found.unwrap();
++                    u.cells[target].ra+=credit;
++                }
++                #[cfg(test)]
++                super::lifetime::grass_ripe_stem_1950::after(u,measured,credit);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_ripe_stem_1950::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_ripe_stem_1950;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
