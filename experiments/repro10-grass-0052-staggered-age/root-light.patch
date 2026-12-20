@@ -1,0 +1,83 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -223,6 +223,70 @@
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
+ 
++// A light seed uses a grounded mineral unit, not a second maternal
++// reserve charge. Walk the living axis to a real soil contact, then use
++// at most 4 contiguous thawed soil squares, deepest funded first.
++// Brownout protection: never take any square's final fertility unit.
++fn grass_seed_root_mineral(u:&Universe,i:usize)->Option<usize> {
++    let (w,h)=(u.width as usize,u.height as usize);
++    let (x,y)=(i/h,i%h);
++    let born=u.birth[i];
++    for d in 0..=5.min(h-y-1) {
++        let j=i+d;
++        if u.cells[j].species!=Species::Plant || u.birth[j]!=born {break;}
++        for root in near(x,y+d,w,h)[..3].iter().flatten().copied() {
++            let mut best=None;
++            for depth in 0..=3.min(h-root%h-1) {
++                let k=root+depth;
++                if u.cells[k].species!=Species::Soil || u.temperatures[k]<=0 {break;}
++                if u.cells[k].ra>=2 {best=Some(k);}
++            }
++            if best.is_some() {return best;}
++        }
++    }
++    None
++}
++
++const GRASS_SEED_PERIOD:usize=97;
++fn grass_root_light_seed(u:&mut Universe,i:usize,ns:&[Option<usize>;4],phase:usize,suitable:bool,
++                         lit:bool,a:u8,e:&mut u8,t:i16) {
++    let offset=((i as u32).wrapping_mul(2654435761)>>12) as usize;
++    if phase%GRASS_SEED_PERIOD!=offset%GRASS_SEED_PERIOD{return;}
++    // Test-only first blocker counters deliberately observe inclusive order.
++    let failure=if !suitable {Some(0)}
++        else if !lit {Some(1)}
++        else if *e<48 {Some(2)}
++        else if a==0 {Some(3)}
++        else if !u.rooted_plants.get(i).copied().unwrap_or(false) {Some(6)}
++        else {None};
++    if let Some(_why)=failure {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,_why);
++        return;
++    }
++    let order=if ((phase/GRASS_SEED_PERIOD)^i)&1==0 {
++        [ns[1],ns[2],ns[3]]
++    }else{[ns[2],ns[1],ns[3]]};
++    let Some(dst)=order.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) else {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,5);
++        return;
++    };
++    let Some(src)=grass_seed_root_mineral(u,i) else {
++        #[cfg(test)] super::lifetime::grass_gate(u,i,4);
++        return;
++    };
++    // Commit one real ordinary seed. No water nor any mother reserve was
++    // withdrawn. The retained fertility is available to ordinary germination.
++    u.cells[src].ra-=1;*e-=8;
++    #[cfg(test)] {
++        super::lifetime::grow(u,i,dst,Species::Seed,true);
++        super::lifetime::grass_route(u,dst,7);
++        super::lifetime::grass_gate(u,i,7);
++    }
++    lifecycle::born(u,dst);u.marks.write(dst);
++    u.cells[dst]=new_cell(Species::Seed,8,0,u.generation.wrapping_add(1));
++    u.temperatures[dst]=t;
++}
++
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+@@ -389,6 +453,9 @@
+                     u.temperatures[j]=t;
+                 }
+             }
++            if matches!(stage,Stage::Mature|Stage::Old) {
++                grass_root_light_seed(u,i,&ns,phase,suitable,lit,a,&mut e,t);
++            }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+         },
+         Species::Fungus=>{

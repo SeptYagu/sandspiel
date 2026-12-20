@@ -1,0 +1,59 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -247,6 +247,40 @@
+     None
+ }
+ 
++// Prefer a short unobstructed cast to ordinary exposed, germination-ready
++// ground. No new ability to fire: caller already found an original R6 slot.
++// Fallback always retains that slot, even when every exposed bed is occupied.
++fn grass_prefers_landing(u:&Universe,i:usize)->bool {
++    let h=u.height as usize;
++    if i%h+1>=h || u.cells[i].species!=Species::Empty{return false;}
++    let below=u.cells[i+1];
++    u.temperatures[i+1]>0 && match below.species {
++        Species::Soil=>below.ra>0 && below.rb>0,
++        Species::Organic=>water(below.ra)>0 && nutrient(below.ra)>0,
++        _=>false,
++    }
++}
++fn grass_open_dispersal(u:&Universe,i:usize,ordinary:usize,reverse:bool)->usize {
++    if grass_prefers_landing(u,ordinary){return ordinary;}
++    let (w,h)=(u.width as usize,u.height as usize);
++    let (x,y)=(i/h,i%h);
++    for rise in 0..=y.min(2) {
++        if rise>0 && u.cells[i-rise].species!=Species::Empty {break;}
++        for right in [reverse,!reverse] {
++            for step in 1..=3usize {
++                let nx=if right{x.checked_add(step)}else{x.checked_sub(step)};
++                let Some(nx)=nx.filter(|&col|col<w) else {break;};
++                let top=nx*h+y-rise;
++                if u.cells[top].species!=Species::Empty {break;}
++                let mut landing=top;
++                while landing%h+1<h && landing-top<4 && u.cells[landing+1].species==Species::Empty {landing+=1;}
++                if grass_prefers_landing(u,landing){return landing;}
++            }
++        }
++    }
++    ordinary
++}
++
+ const GRASS_SEED_PERIOD:usize=97;
+ fn grass_root_light_seed(u:&mut Universe,i:usize,ns:&[Option<usize>;4],phase:usize,suitable:bool,
+                          lit:bool,a:u8,e:&mut u8,t:i16) {
+@@ -274,12 +308,15 @@
+         #[cfg(test)] super::lifetime::grass_gate(u,i,4);
+         return;
+     };
++    let _ordinary=dst;
++    let dst=grass_open_dispersal(u,i,dst,((phase/GRASS_SEED_PERIOD)^i)&1==0);
+     // Commit one real ordinary seed. No water nor any mother reserve was
+     // withdrawn. The retained fertility is available to ordinary germination.
+     u.cells[src].ra-=1;*e-=8;
+     #[cfg(test)] {
+         super::lifetime::grow(u,i,dst,Species::Seed,true);
+         super::lifetime::grass_route(u,dst,7);
++        super::lifetime::grass_landing_choice(u,dst,dst!=_ordinary);
+         super::lifetime::grass_gate(u,i,7);
+     }
+     lifecycle::born(u,dst);u.marks.write(dst);

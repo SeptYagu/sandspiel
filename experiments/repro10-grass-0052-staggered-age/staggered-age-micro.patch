@@ -1,0 +1,47 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1190,3 +1190,44 @@
+         assert_eq!(grass_open_dispersal(&s.u,src,original,false),original);
+     }
+ }
++
++#[cfg(test)]
++mod grass10_age_stagger_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++
++    #[test]
++    fn grass10_age_stagger_rotates_window_without_double_daily_slots() {
++        let day=super::super::climate::DAY_TICKS as usize/8;
++        assert!(GRASS_SEED_PERIOD>day && GRASS_SEED_PERIOD<day*2);
++        let mut offsets=std::collections::HashSet::new();
++        for i in 0..64 {
++            let a=(0..GRASS_SEED_PERIOD).find(|&p|grass_seed_window(i,p)).unwrap();
++            offsets.insert(a);
++            let b=(a+1..=a+GRASS_SEED_PERIOD).find(|&p|grass_seed_window(i,p)).unwrap();
++            assert_eq!(b-a,GRASS_SEED_PERIOD);
++            assert_ne!(a%day,b%day);
++        }
++        assert!(offsets.len()>48);
++    }
++    #[test]
++    fn grass10_age_stagger_one_timed_charge_after_last_window() {
++        let mut s=Scenario::new(5,8);
++        s.set_with(2,2,Species::Plant,48,pack(2,0));
++        s.set_with(2,3,Species::Soil,1,2);
++        s.set_with(2,4,Species::Soil,2,1);
++        Trial::start(&mut s.u,false);
++        let i=s.idx(2,2);let j=s.idx(2,4);
++        lifecycle::born(&mut s.u,i);
++        let n=s.u.cells.len();s.u.rooted_plants=vec![false;n];s.u.rooted_plants[i]=true;
++        let a=(0..GRASS_SEED_PERIOD).find(|&p|grass_seed_window(i,p)).unwrap();
++        let ns=near(2,2,5,8);let mut e=48;
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        grass_root_light_seed(&mut s.u,i,&ns,a+97,true,true,2,&mut e,20);
++        assert_eq!(s.count(Species::Seed),0);assert_eq!((e,s.u.cells[j].ra),(48,2));
++        grass_root_light_seed(&mut s.u,i,&ns,a+GRASS_SEED_PERIOD,true,true,2,&mut e,20);
++        assert_eq!(s.count(Species::Seed),1);assert_eq!((e,s.u.cells[j].ra),(40,1));
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++        assert_eq!(s.u.cells[i].species,Species::Plant);
++    }
++}
