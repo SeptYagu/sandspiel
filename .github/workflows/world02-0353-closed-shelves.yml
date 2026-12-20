@@ -1,0 +1,118 @@
+name: WORLD-02 finite closed capillary shelves (native evidence only)
+on:
+  push:
+    branches: [dot/test-world02-0353-closed-shelves]
+permissions:
+  contents: read
+concurrency:
+  group: native-world02-0353-closed-shelves
+  cancel-in-progress: false
+jobs:
+  pairs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        size: [300, 450]
+        case: [1, 2, 3, 4]
+    env:
+      MAP_SIZE: ${{ matrix.size }}
+      MAP_CASE: ${{ matrix.case }}
+      LAB: experiments/world02-0353-closed-shelves
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify exact v267 parent and runner-only diagnostic allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-world02-0353-closed-shelves
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/world02-0353-closed-shelves.yml; printf '%s\n' "$LAB"/{PREREG.md,classify.py,layout.mjs,native-module.patch,native.rs}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object js/world-backup.mjs)" = 02a5ff53c9aeef0d77fc7841963dd482c5486e85
+          test "$(git hash-object js/worldgen-recipe.mjs)" = 8a5f27be427e256992da238cd81616625164dbb8
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+      - name: Prepare identical geometry and season; audit sole initial W/N movement
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$MAP_SIZE" "$MAP_CASE" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          node --version >> proof/meta.txt
+          export WORLD02_FIXTURE="$RUNNER_TEMP/world02-pair"
+          seed=$(printf 'world02-closed-shelves-holdout-%02d' "$MAP_CASE")
+          node "$LAB/layout.mjs" "$MAP_SIZE" "$seed" "$WORLD02_FIXTURE" 2>&1 | tee proof/layout.txt
+          test "$(grep -c '^WORLD02_LAYOUT ' proof/layout.txt)" -eq 1
+          git apply --check "$LAB/native-module.patch"
+          git apply "$LAB/native-module.patch"
+          test ! -e crate/src/lifetime/world02_closed_shelf_native.rs
+          cp "$LAB/native.rs" crate/src/lifetime/world02_closed_shelf_native.rs
+          git diff --exit-code -- js crate/src/botany.rs crate/src/fauna.rs crate/src/soil.rs crate/src/shared_bed.rs crate/src/lifecycle.rs .github/workflows/uz801-release.yml
+      - name: Each complete paired board grows through ordinary week five
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WORLD02_FIXTURE="$RUNNER_TEMP/world02-pair"
+          for arm in v1 shelves; do
+            export WORLD02_ARM="$arm"
+            timeout --signal=TERM 690 cargo test --locked --release --manifest-path crate/Cargo.toml --lib world02_closed_shelf_native -- --ignored --nocapture 2>&1 | tee "proof/$arm.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$arm.log"
+            test "$(grep -c '^WORLD02_DAY ' "proof/$arm.log")" -eq 36
+          done
+          (cd proof && sha256sum layout.txt v1.log shelves.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world02-shelves-${{ matrix.size }}-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: pairs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: world02-shelves-*
+          path: raw
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.pairs.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          for d in raw/world02-shelves-*; do (cd "$d" && sha256sum --check evidence.sha256); done
+          python3 experiments/world02-0353-closed-shelves/classify.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world02-shelves-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
