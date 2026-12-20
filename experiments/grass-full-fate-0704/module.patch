@@ -1,0 +1,105 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -29,6 +29,17 @@
+     }
+ }
+ fn new_cell(s:Species,energy:u8,resources:u8,g:u8)->Cell {Cell{species:s,ra:energy,rb:resources,clock:g}}
++// This only spends a branch budget already committed by stock. An existing
++// healthy, physically rooted crown is prerequisite, not the seed material.
++fn grass_side_bud_site(u:&Universe,i:usize,j:usize,a:u8,mature:bool,stock:Species)->bool {
++    let h=u.height as usize;let y=i%h;
++    if !mature||stock!=Species::Plant||a==0||i.abs_diff(j)!=h||y==0||y+1>=h{return false;}
++    let (foot,crown)=(i+1,i-1);
++    u.cells[foot].species==Species::Soil&&u.temperatures[foot]>0&&
++    // This literal two-Plant path is seeded by the same below-Soil
++    // adjacency as the stock root flood. Woodland reuses the flood scratch.
++    u.cells[crown].species==Species::Plant&&u.cells[crown].ra>=46&&u.birth[crown]==u.birth[i]
++}
+ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
+     #[cfg(test)]
+     super::lifetime::lost(u,i,_cause);
+@@ -134,6 +145,8 @@
+             }
+         }
+     }
++    #[cfg(test)]
++    super::lifetime::grass_first_root_0734::root_pass(u,plants,&rooted);
+     if queue.len()!=plants.len() {
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+@@ -276,7 +289,11 @@
+                     super::lifetime::germinate(u,i,None);
+                     lifecycle::born(u,i);
+                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+-                    if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                    if observe_direct {
++                        u.grass_observation.record(u.simulation_ticks,false);
++                        #[cfg(test)]
++                        super::lifetime::grass_first_root_0734::direct(u,i);
++                    }
+                 }
+             }
+         },
+@@ -373,20 +390,30 @@
+                     let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+-                    let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+-                    n-=1;e-=30;
++                    let stock=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    let eligible=grass_side_bud_site(u,i,j,a,mature,stock);
++                    #[cfg(not(test))]
++                    let small_seed=eligible;
++                    #[cfg(test)]
++                    let small_seed=eligible&&super::lifetime::grass_paid_side_bud_0934::enabled();
++                    let species=if small_seed{Species::Seed}else{stock};
++                    #[cfg(test)]
++                    let paid=super::lifetime::grass_paid_side_bud_0934::before(u,i,j,stock,eligible,small_seed,e,a,n);
++                    n-=1;e-=if small_seed{12}else{30};
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+                     let mut w=0;
+-                    if a>0 {a-=1;w=1;}
++                    if a>0&&!small_seed {a-=1;w=1;}
+                     // Shoots share the founder's age. Only a new seed
+                     // begins a distinct cohort; growing a branch is not rejuvenation.
+                     #[cfg(test)]
+                     super::lifetime::grow(u,i,j,species,species==Species::Seed);
+                     if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
+                     u.marks.write(j);
+-                    u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
++                    u.cells[j]=new_cell(species,if small_seed{12}else{30},pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    super::lifetime::grass_paid_side_bud_0934::after(u,paid,e,a,n);
+                 }
+             }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,9 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_first_root_0734;
++pub(crate) mod grass_paid_side_bud_0934;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -69,7 +69,12 @@
+         let next=pop(u,k);put(u,k,host);
+         let ready=u.cells[k-1].species==Empty;
+         match next.cell.species{
+-            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
++            Plant=>{
++                assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);
++                #[cfg(test)]
++                super::lifetime::grass_first_root_0734::parked(u,k-1,k);
++                true
++            }
+             Seed=>{self.slots.insert(k,next);false}
+             Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
+             other=>panic!("unexpected botanical response {other:?}")
