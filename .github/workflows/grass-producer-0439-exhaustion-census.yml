@@ -1,0 +1,126 @@
+name: Grass exhaustion and natural rewet census (native evidence only)
+on:
+  push:
+    branches: [dot/test-grass-producer-0439-exhaustion-census]
+permissions:
+  contents: read
+concurrency:
+  group: native-grass-producer-0439-exhaustion-census
+  cancel-in-progress: false
+jobs:
+  witness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        stratum: [0, 1, 2, 3]
+    env:
+      STRATUM: ${{ matrix.stratum }}
+      RUST_BACKTRACE: 1
+      LAB: experiments/grass-producer-0439-exhaustion-census
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify exact v267 base and test-only footprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-producer-0439-exhaustion-census
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-producer-0439-exhaustion-census.yml; printf '%s\n' "$LAB"/{PREREG.md,classify.py,common-harness.patch,detach-observe.patch,detach.rs,exhaustion-observe.patch,exhaustion.rs,frozen-fixture.patch,parked-observe.patch,r18-archived.json}; } | LC_ALL=C sort > "$RUNNER_TEMP/allow.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow.txt"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          test "$(git hash-object "$LAB/common-harness.patch")" = 6817fa45dd13ff53053fea7faba93ce54fb000ef
+      - name: Attach test-only resource and terminal receipts; retain engine rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$STRATUM" > proof/lane.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/lane.txt
+          rustc --version >> proof/lane.txt
+          cargo --version >> proof/lane.txt
+          for q in common-harness frozen-fixture parked-observe; do
+            git apply --check "$LAB/$q.patch"; git apply "$LAB/$q.patch"
+          done
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/shared_bed.rs)" = dc7ff0c5e71b200ac30da58afffc00353f5facc6
+          test "$(git hash-object crate/src/lifetime.rs)" = f95dd6861e1a4029ff506d39d3753232896a53e4
+          git apply --check "$LAB/detach-observe.patch"; git apply "$LAB/detach-observe.patch"
+          cp "$LAB/detach.rs" crate/src/lifetime/grass18_detach_audit.rs
+          git apply --check "$LAB/exhaustion-observe.patch"; git apply "$LAB/exhaustion-observe.patch"
+          cp "$LAB/exhaustion.rs" crate/src/lifetime/grass19_exhaustion.rs
+          test "$(grep -c 'super::lifetime::grass19_exhaustion::' crate/src/botany.rs)" -eq 3
+          test "$(grep -c 'super::lifetime::grass19_exhaustion::' crate/src/soil.rs)" -eq 1
+          git diff --exit-code -- js crate/src/fauna.rs crate/src/species.rs crate/src/sprout.rs crate/src/lifecycle.rs .github/workflows/uz801-release.yml
+          timeout --signal=TERM 240 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass19_exhaustion_census_geometry_micro -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+      - name: Fixed original and fresh 100-founder worlds; one no-observer parity replay per stratum
+        shell: bash
+        run: |
+          set -euo pipefail
+          launch () {
+            export GRASS10_CASE="$1" GRASS18_OBSERVE=0 GRASS19_OBSERVE="$2"
+            dir="proof/$GRASS10_CASE-$GRASS18_OBSERVE"
+            mkdir "$dir"
+            printf '%s\n' "$GITHUB_SHA" "$GRASS10_CASE" "$GRASS18_OBSERVE" > "$dir/meta.txt"
+            tail -3 proof/lane.txt >> "$dir/meta.txt"
+            timeout --signal=TERM 170 cargo test --locked --release --manifest-path crate/Cargo.toml --lib hundred_grass_founders_real_f1_yield -- --ignored --nocapture 2>&1 | tee "$dir/full.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "$dir/full.log"
+            test "$(grep -c '^GRASS10_PARENT ' "$dir/full.log")" -eq 100
+            test "$(grep -c '^GRASS17_DAY ' "$dir/full.log")" -eq 37
+            test "$(grep -c '^GRASS18_STATE ' "$dir/full.log")" -eq 1
+            test "$(grep -c '^GRASS19_AUTHORITATIVE ' "$dir/full.log")" -ge 100
+            if [ "$GRASS19_OBSERVE" = 0 ]; then ! grep -q '^GRASS19_EXHAUSTION ' "$dir/full.log"; fi
+            (cd "$dir" && sha256sum full.log >> meta.txt)
+          }
+          for offset in 0 1 2 3; do launch "$((4*STRATUM+offset))" 1; done
+          for offset in 0 1; do launch "$((16+2*STRATUM+offset))" 1; done
+          launch "$((4*STRATUM))" 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass19-proof-${{ matrix.stratum }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'grass19-proof-*', path: raw}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witness.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          python3 experiments/grass-producer-0439-exhaustion-census/classify.py raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass19-exhaustion-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
