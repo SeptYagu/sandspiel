@@ -1,0 +1,131 @@
+name: Grass young single-gap grace paired native preview (no release)
+on:
+  push:
+    branches: [dot/test-grass-young-gap-1349-b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-young-gap-1334-native
+  cancel-in-progress: false
+jobs:
+  witnesses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        world: [f0-0, f0-1, f0-4, f0-5, m300-h1, m300-n2, m450-h1, m450-n2, m300-n3, m300-n4, m450-n3, m450-n4]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+      LAB: experiments/grass-young-gap-1334
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify exact source and prepare paired experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-young-gap-1349-b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$p"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' '.github/workflows/grass-young-gap-1334.yml'; printf '%s\n' "$LAB"/{PREREG.md,archived-f0.json,archived-meadow.json,archived-r32b.json,layout.mjs,native.rs,gap.rs,module.patch,compare.py}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object crate/src/lib.rs)" = 6ad48169876b7a088ea2c7faaf5ae4ef982e725e
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          mkdir -p proof/{stock,gap}
+          for mode in stock gap; do printf '%s\n' "$GITHUB_SHA" "$p" "$FATE_CASE" "$mode" > "proof/$mode/meta.txt"; done
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          for mode in stock gap; do
+            (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> "proof/$mode/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/gap-fixture" 2>&1 | tee proof/stock/setup.log
+            cp proof/stock/setup.log proof/gap/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/stock/setup.log)" -eq 1
+          fi
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          test ! -e crate/src/lifetime/grass_full_fate_0704.rs
+          test ! -e crate/src/lifetime/grass_young_gap_1334.rs
+          cp "$LAB/native.rs" crate/src/lifetime/grass_full_fate_0704.rs
+          cp "$LAB/gap.rs" crate/src/lifetime/grass_young_gap_1334.rs
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs crate/src/shared_bed.rs '
+          git diff --exit-code -- js crate/src/{soil,fauna,lifecycle,lib,ecology_work}.rs .github/workflows/uz801-release.yml
+      - name: Native geometry and actual paired lineage runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 240 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_young_gap_1334_native_guard -- --nocapture 2>&1 | tee proof/stock/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/stock/micro.log
+          cp proof/stock/micro.log proof/gap/micro.log
+          export FATE_FIXTURE="$RUNNER_TEMP/gap-fixture"
+          for mode in stock gap; do
+            export GAP_ARM="$mode" FATE_STATE="$RUNNER_TEMP/grass-$mode.state"
+            timeout --signal=TERM 800 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_full_fate_0704_native -- --ignored --nocapture 2>&1 | tee "proof/$mode/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode/run.log"
+            test "$(grep -c '^GAP_COUNT ' "proof/$mode/run.log")" -eq 1
+            test "$(grep -c '^GRF_EXPECTED ' "proof/$mode/run.log")" -eq 1
+            test -s "$FATE_STATE"
+            sha256sum < "$FATE_STATE" > "proof/$mode/engine.state"
+            (cd "proof/$mode" && sha256sum *.log *.state meta.txt > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gap-${{ matrix.world }}-stock
+          path: proof/stock
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gap-${{ matrix.world }}-gap
+          path: proof/gap
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witnesses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gap-*
+          path: raw
+      - name: Pair and classify exact native control and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 24
+          for d in raw/gap-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 experiments/grass-young-gap-1334/compare.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-gap-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
