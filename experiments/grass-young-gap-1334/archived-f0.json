@@ -1,0 +1,70 @@
+{
+  "source": "1fa258fff46904a718d468b9a2b5fbbffd0771b2",
+  "run": 50550795739,
+  "rows": {
+    "0": {
+      "archive": 17335405340,
+      "zip_sha256": "724de4acd306bc8d83556f90e1b1deb17453e44d957cfc6eccb47e41abb4b3ef",
+      "daily": "929ff300ff4929993018b46b297d1254b6ec0d5871636223e24fc447423ecdd7",
+      "final": {
+        "case": 0,
+        "day": 37,
+        "live_grass": 70,
+        "high_energy_leaf": 0,
+        "F1_bed_contact": 42,
+        "mite_meals": 717,
+        "living_mites": 0,
+        "F0_seeds": 348,
+        "live_founders": 0
+      }
+    },
+    "1": {
+      "archive": 17334902386,
+      "zip_sha256": "46acdbafcd749e7e3cbf959a98f0c5ce4833ad9e554c01c99f2ae4b843cd1480",
+      "daily": "29854e0be2ab70065b75c729c742b0784116719f1651e72fb424a807265adb1d",
+      "final": {
+        "case": 1,
+        "day": 37,
+        "live_grass": 21,
+        "high_energy_leaf": 0,
+        "F1_bed_contact": 18,
+        "mite_meals": 2645,
+        "living_mites": 0,
+        "F0_seeds": 385,
+        "live_founders": 0
+      }
+    },
+    "4": {
+      "archive": 17335405335,
+      "zip_sha256": "ea2dfdef9102b3def47b9d5026ffb930a69c995364530059ef5f5c3a2a401b9b",
+      "daily": "07953c4fdeaad6c7e8a3f8c097533fe8bc26269284250ca414a4cb72e8853116",
+      "final": {
+        "case": 4,
+        "day": 37,
+        "live_grass": 9,
+        "high_energy_leaf": 0,
+        "F1_bed_contact": 7,
+        "mite_meals": 3568,
+        "living_mites": 0,
+        "F0_seeds": 336,
+        "live_founders": 0
+      }
+    },
+    "5": {
+      "archive": 17335067444,
+      "zip_sha256": "a0c45c47d67247941d2c7a5ac1ae7f3e63586a93c9e5327f9aebeca87c2c4394",
+      "daily": "ec2b8cd7e790ecdadf66173d449ecd1e01979c506b20cd64d4c835dd4747822e",
+      "final": {
+        "case": 5,
+        "day": 37,
+        "live_grass": 33,
+        "high_energy_leaf": 33,
+        "F1_bed_contact": 18,
+        "mite_meals": 3976,
+        "living_mites": 3,
+        "F0_seeds": 410,
+        "live_founders": 0
+      }
+    }
+  }
+}

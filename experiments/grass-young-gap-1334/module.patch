@@ -1,0 +1,86 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -105,6 +105,20 @@
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+     transport_at(u,&plants);
+ }
++// One actual intervening air cell is a grace for juvenile detachment,
++// not a root anchor. No water, mineral, positional or age changes here.
++#[inline]
++fn juvenile_gap_grace(u:&Universe,i:usize)->bool{
++    let h=u.height as usize;let y=i%h;
++    if y+2>=h || u.cells[i+1].species!=Species::Empty ||
++        !matches!(u.cells[i+2].species,Species::Soil|Species::Organic) ||
++        u.temperatures[i+2]<=0 || u.birth[i]==0 ||
++        !matches!(lifecycle::stage_at(u,i),Stage::Young) ||
++        !(-12..=55).contains(&u.temperatures[i]) {return false;}
++    if near(i/h,y,u.width as usize,h).iter().flatten().any(|&j|
++        matches!(u.cells[j].species,Species::Fire|Species::Lava)){return false;}
++    !u.shared_bed.occupied_at(i) && !u.shared_bed.occupied_at(i+1) && !u.shared_bed.occupied_at(i+2)
++}
+ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
+     let (w,h)=(u.width as usize,u.height as usize);
+     // Seed the flood fill with real substrate contacts. Explore only living
+@@ -134,12 +148,35 @@
+             }
+         }
+     }
++    // Determine every grace before any detachment. Newly dead litter
++    // must not support a second fragment in this same pass.
++    #[cfg(test)]
++    let grace_on=super::lifetime::grass_young_gap_1334::enabled();
++    #[cfg(not(test))]
++    let grace_on=true;
++    #[cfg(test)]
++    if grace_on {
++        for &i in &queue {super::lifetime::grass_young_gap_1334::genuine_contact(u,i);}
++    }
+     if queue.len()!=plants.len() {
+-        // Detachment precedes resource delivery and growth. All severed
+-        // tissue becomes litter together, retaining its water and minerals.
+-        // New litter cannot support a different fragment in the same step.
+-        for &i in plants {
+-            if !rooted[i] {die(u,i,Outcome::Detached);}
++        let mut held=Vec::new();
++        if grace_on {
++            for (at,&i) in plants.iter().enumerate(){
++                if !rooted[i]&&juvenile_gap_grace(u,i) {
++                    held.push(at);
++                    #[cfg(test)]
++                    super::lifetime::grass_young_gap_1334::retained(u,i);
++                }
++            }
++        }
++        // Do not promote the held tissues to the real root graph or grant
++        // a through-gap resource reserve. The existing age/hazard/growth
++        // step sees the unchanged cells.
++        let mut kept=held.into_iter().peekable();
++        for (at,&i) in plants.iter().enumerate() {
++            if rooted[i] {continue;}
++            if kept.peek()==Some(&at) {kept.next();continue;}
++            die(u,i,Outcome::Detached);
+         }
+     }
+     let has_roots=!queue.is_empty();
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_young_gap_1334;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[inline]
++    pub(super) fn occupied_at(&self,i:usize)->bool { self.slots.contains_key(&i) }
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
