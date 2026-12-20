@@ -1,0 +1,129 @@
+name: MAP-02 twin pools exact four-arm native evidence only
+on:
+  push:
+    branches: [dot/test-map02-twin-pools-1649-native]
+permissions:
+  contents: read
+concurrency:
+  group: map02-twin-pools-1649-native
+  cancel-in-progress: false
+env:
+  LAB: experiments/map02-twin-pools-1649-native
+  PARENT: 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+  RUST_BACKTRACE: 1
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact source lock, isolated read-only stage and actual native leaf/seed consumption
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 405 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_twin_ledger_guard -- --nocapture 2>&1 | tee proof/guard.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/guard.log
+          test "$(grep -c '^TWIN_GUARD ' proof/guard.log)" -eq 1
+          (cd proof && sha256sum meta.txt guard.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [300-1, 300-2, 300-3, 300-4, 300-5, 300-6, 450-1, 450-2, 450-3, 450-4, 450-5, 450-6]
+    env:
+      CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Freeze four real initial layouts and independently regenerate bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$CASE" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> proof/meta.txt
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/map02-in" | tee proof/setup.log
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/map02-repeat" > "$RUNNER_TEMP/map02-repeat.log"
+          diff -r "$RUNNER_TEMP/map02-in" "$RUNNER_TEMP/map02-repeat"
+          cmp proof/setup.log "$RUNNER_TEMP/map02-repeat.log"
+          cp "$RUNNER_TEMP/map02-in/layout.json" proof/layout.json
+      - name: Independently run all four native Universe trajectories for 35 days
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in v1 v1match v2match v2; do
+            export TWIN_ARM="$arm" TWIN_FIXTURE="$RUNNER_TEMP/map02-in/$arm" TWIN_WITNESS="$RUNNER_TEMP/map02-out-$arm"
+            mkdir "proof/$arm" "$TWIN_WITNESS"
+            timeout --signal=TERM 870 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_twin_native -- --ignored --nocapture 2>&1 | tee "proof/$arm/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$arm/run.log"
+            test "$(grep -c '^TWIN_INPUT ' "proof/$arm/run.log")" -eq 1
+            test "$(grep -c '^TWIN_DAY ' "proof/$arm/run.log")" -eq 36
+            test "$(grep -c '^TWIN_COUNT ' "proof/$arm/run.log")" -eq 1
+            for name in opened.cells opened.heat final.state; do
+              test -s "$TWIN_WITNESS/$name"
+              sha256sum < "$TWIN_WITNESS/$name" | cut -d ' ' -f 1
+            done > "proof/$arm/state.txt"
+            cmp "$TWIN_FIXTURE/cells.bin" "$TWIN_WITNESS/opened.cells"
+            cmp "$TWIN_FIXTURE/heat.bin" "$TWIN_WITNESS/opened.heat"
+          done
+          (cd proof && sha256sum meta.txt setup.log layout.json */run.log */state.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-native-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: map02-native-*
+          path: raw
+      - name: Verify exact raw receipts, classify optional native evidence, never release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            echo 'RECEIPT_CLASS=INCOMPLETE_NATIVE_LANES' > analysis.txt; exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 13
+          for d in raw/map02-native-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          grep 'crate/Cargo.lock$' raw/map02-native-guard/meta.txt > "$RUNNER_TEMP/lock"
+          for d in raw/map02-native-*; do grep 'crate/Cargo.lock$' "$d/meta.txt" | diff - "$RUNNER_TEMP/lock"; done
+          python3 "$LAB/compare.py" raw summary.json "$GITHUB_SHA" "$PARENT" 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-twin-native-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+
