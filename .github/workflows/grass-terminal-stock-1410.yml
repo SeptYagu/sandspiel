@@ -1,0 +1,113 @@
+name: Mature grass terminal stock envelope (read-only evidence)
+on:
+  push:
+    branches: [dot/test-grass-terminal-stock-1410]
+permissions:
+  contents: read
+concurrency:
+  group: grass-terminal-stock-1410
+  cancel-in-progress: false
+jobs:
+  witnesses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        world: [f0-0, f0-1, f0-4, f0-5, f0-14, f0-15]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+      LAB: experiments/grass-terminal-stock-1410
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify exact stock parent and allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-terminal-stock-1410
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$p"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-terminal-stock-1410.yml; printf '%s\n' "$LAB"/{PREREG.md,archived-r33b.json,observe.patch,native.rs,terminal.rs,compare.py}; } | LC_ALL=C sort > "$RUNNER_TEMP/allow"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lib.rs)" = 6ad48169876b7a088ea2c7faaf5ae4ef982e725e
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$p" "$FATE_CASE" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version; git --version) >> proof/meta.txt
+          git apply --check "$LAB/observe.patch"
+          git apply "$LAB/observe.patch"
+          test ! -e crate/src/lifetime/grass_full_fate_0704.rs
+          test ! -e crate/src/lifetime/grass_terminal_stock_1410.rs
+          cp "$LAB/native.rs" crate/src/lifetime/grass_full_fate_0704.rs
+          cp "$LAB/terminal.rs" crate/src/lifetime/grass_terminal_stock_1410.rs
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs crate/src/shared_bed.rs '
+          git diff --exit-code -- js crate/src/{fauna,lib,soil,lifecycle,ecology_work}.rs .github/workflows/uz801-release.yml
+      - name: Real stock terminal commit guard and exact observer parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 230 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_terminal_stock_1410_micro -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          for mode in on off; do
+            export TERM_MODE="$mode" FATE_STATE="$RUNNER_TEMP/mature-$mode.state"
+            timeout --signal=TERM 450 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_full_fate_0704_native -- --ignored --nocapture 2>&1 | tee "proof/$mode.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode.log"
+            test "$(grep -c '^TERM_COUNT ' "proof/$mode.log")" -eq 1
+            test "$(grep -c '^GRF_DAY ' "proof/$mode.log")" -eq 37
+            test -s "$FATE_STATE"
+            sha256sum < "$FATE_STATE" > "proof/$mode.state"
+          done
+          cmp proof/on.state proof/off.state
+          diff <(grep -E '^(GRF_|TERM_(DAILY|MITE_F0|F0_LIFE))' proof/on.log) <(grep -E '^(GRF_|TERM_(DAILY|MITE_F0|F0_LIFE))' proof/off.log)
+          (cd proof; sha256sum *.log *.state meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terminal-${{ matrix.world }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witnesses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: terminal-f0-*
+          path: raw
+      - name: Validate exact logged stock events and payable envelope
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 6
+          for d in raw/terminal-f0-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 experiments/grass-terminal-stock-1410/compare.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-mature-terminal-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
