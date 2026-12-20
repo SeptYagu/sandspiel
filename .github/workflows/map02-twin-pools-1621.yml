@@ -1,0 +1,61 @@
+name: MAP-02 isolated twin-pools structural and compatibility preview
+on:
+  push:
+    branches: [dot/test-map02-twin-pools-1621]
+permissions:
+  contents: read
+concurrency:
+  group: map02-twin-pools-1621-static
+  cancel-in-progress: false
+jobs:
+  topology:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify stock lock and add-only static preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          l=experiments/map02-twin-pools-1621
+          test "$GITHUB_REF" = refs/heads/dot/test-map02-twin-pools-1621
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$p"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/map02-twin-pools-1621.yml; printf '%s\n' "$l"/{PREREG.md,matrix.mjs,prototype.mjs,save-contract.mjs}; } | LC_ALL=C sort > "$RUNNER_TEMP/allow"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allow"
+          git diff --exit-code HEAD^ HEAD -- js crate tests docs .github/workflows/uz801-release.yml
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object js/worldgen-recipe.mjs)" = 8a5f27be427e256992da238cd81616625164dbb8
+          test "$(git hash-object js/world-backup.mjs)" = 02a5ff53c9aeef0d77fc7841963dd482c5486e85
+          test "$(git hash-object tests/worldgen.mjs)" = 89c23e50f901ead2e5b0887d2507548253936756
+          test "$(git hash-object tests/map00-replay.mjs)" = 5f7ce411b77363e49962413b5a4f8d8dd2e2272f
+          test "$(git hash-object tests/map00-measure.mjs)" = d14206482ec9fbe1f3abd171d12640b4c004a9dc
+          test "$(git hash-object tests/fixtures/worldgen-v1-golden.json)" = bae28b54db29cf83928f1f2d09cb4618b4181d94
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$p" > proof/meta.txt
+          node --version >> proof/meta.txt
+      - name: Archived v1 goldens and exact independent structural repetitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 90 node tests/worldgen.mjs | tee proof/legacy.log
+          l=experiments/map02-twin-pools-1621
+          timeout 110 node "$l/matrix.mjs" proof/maps.json | tee proof/preview.log
+          timeout 110 node "$l/matrix.mjs" "$RUNNER_TEMP/twin-repeat.json" > "$RUNNER_TEMP/twin-repeat.log"
+          cmp proof/maps.json "$RUNNER_TEMP/twin-repeat.json"
+          cmp proof/preview.log "$RUNNER_TEMP/twin-repeat.log"
+          (cd proof; sha256sum *.json *.log meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: twin-pools-static-proof
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
