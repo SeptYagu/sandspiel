@@ -1,0 +1,131 @@
+name: "Cost location: stock, exact quarter split and leaf-first (experimental only)"
+on:
+  push:
+    branches: [dot/test-grass-leaf-cost-location-1104]
+permissions:
+  contents: read
+concurrency:
+  group: grass-leaf-cost-location-1104
+  cancel-in-progress: false
+jobs:
+  witnesses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        world: [m300-h1, m300-f1, m450-h1, m450-f1, m300-x2, m450-x2, f0-0, f0-1, f0-4, f0-5, f0-9, f0-10, f0-11, f0-12, f0-13]
+        arm: [stock, split, leaf]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+      LEAFSPLIT_ARM: ${{ matrix.arm }}
+      LAB: experiments/grass-full-fate-0704
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact stock checkout and read-only experiment whitelist
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-leaf-cost-location-1104
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$P"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-leaf-cost-location-1104.yml; printf '%s\n' "$LAB"/{PREREG-LEAF-SPLIT.md,archived-f0.json,archived-meadow.json,archived-r22-meadow.json,archived-r29.json,classify.py,compare-leaf-split.py,layout.mjs,module.patch,native.rs,first_root.rs,leafsplit.rs}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object crate/src/sprout.rs)" = c9915493f2546a2bf7a0399a17a7c9601aec20fc
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/lifecycle.rs)" = 192be81c1f22f7c60f4af4c7b94239cbb7b20a9d
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/lib.rs)" = 6ad48169876b7a088ea2c7faaf5ae4ef982e725e
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$P" "$FATE_CASE" > proof/meta.txt
+          printf '%s\n' "$LEAFSPLIT_ARM" > proof/arm.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          node --version >> proof/meta.txt
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/grass-fate-fixture" 2>&1 | tee proof/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/setup.log)" -eq 1
+          fi
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          for n in grass_full_fate_0704 grass_first_root_0734 grass_leaf_cost_location_1104; do test ! -e "crate/src/lifetime/$n.rs"; done
+          cp "$LAB/native.rs" crate/src/lifetime/grass_full_fate_0704.rs
+          cp "$LAB/first_root.rs" crate/src/lifetime/grass_first_root_0734.rs
+          cp "$LAB/leafsplit.rs" crate/src/lifetime/grass_leaf_cost_location_1104.rs
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs crate/src/shared_bed.rs '
+          git diff --exit-code -- js crate/src/species.rs crate/src/soil.rs crate/src/fauna.rs crate/src/lifecycle.rs .github/workflows/uz801-release.yml
+      - name: Native guards and exact paired lineage
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A tests=( [micro]=grass_full_fate_0704_micro [first-micro]=first_root_0734_micro_checker [split-micro]=grass_leaf_cost_location_1104_micro )
+          for n in split-micro micro first-micro; do
+            timeout --signal=TERM 220 cargo test --locked --release --manifest-path crate/Cargo.toml --lib "${tests[$n]}" -- --nocapture 2>&1 | tee "proof/$n.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$n.log"
+          done
+          test "$(grep -c '^GSS_MICRO_COST ' proof/split-micro.log)" -eq 2
+          export FATE_FIXTURE="$RUNNER_TEMP/grass-fate-fixture" FATE_OBSERVE=on FATE_STATE="$RUNNER_TEMP/fate-on.state"
+          /usr/bin/time -o proof/native-time.log -f "%e %U %S %M" timeout --signal=TERM 870 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_full_fate_0704_native -- --ignored --nocapture 2>&1 | tee proof/on.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/on.log
+          count=37
+          if [[ "$FATE_CASE" = m* ]]; then count=36; fi
+          test "$(grep -c '^GRF_DAY ' proof/on.log)" -eq "$count"
+          for tag in GRF_FATE_COUNT GFR_FIRST_COUNT GSS_SPLIT_COUNT GSS_OPEN GSS_MOTHERS; do test "$(grep -c "^$tag " proof/on.log)" -eq 1; done
+          test -s "$FATE_STATE"
+          sha256sum < "$FATE_STATE" > proof/on.state
+          (cd proof && sha256sum *.log *.state meta.txt arm.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.arm == 'stock' && format('grass-full-fate-{0}', matrix.world) || (matrix.arm == 'split' && format('paid-leaf-quarter-{0}', matrix.world) || format('leaf-cost-location-{0}', matrix.world)) }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witnesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 | wc -l)" -eq 45
+          for d in raw/*/; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 experiments/grass-full-fate-0704/compare-leaf-split.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-leaf-cost-location-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
