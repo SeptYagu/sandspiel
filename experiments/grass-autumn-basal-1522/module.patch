@@ -1,0 +1,32 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -320,7 +320,17 @@
+             // its water and minerals for the decomposer loop.
+             if season==super::climate::Season::Autumn&&super::climate::daylight(u.simulation_ticks)<55&&
+                 e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
+-                die(u,i,Outcome::LeafFall);return;
++                // Keep the ordinary seasonal draw, but shed non-basal
++                // leaves rather than a healthy, actually soil-rooted crown.
++                let basal=suitable&&matches!(stage,Stage::Young|Stage::Mature)&&y+1<h&&
++                    u.cells[i+1].species==Species::Soil&&u.temperatures[i+1]>0;
++                #[cfg(test)]
++                let keep=basal&&super::lifetime::grass_autumn_basal_1522::enabled();
++                #[cfg(not(test))]
++                let keep=basal;
++                #[cfg(test)]
++                super::lifetime::grass_autumn_basal_1522::draw(u,i,e,basal,keep);
++                if !keep {die(u,i,Outcome::LeafFall);return;}
+             }
+             // Photosynthesis draws on sunlight and real absorbed water.
+             // Transpiration creates exactly one cool-vapor particle per unit.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_autumn_basal_1522;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
