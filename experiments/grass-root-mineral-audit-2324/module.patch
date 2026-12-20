@@ -1,0 +1,69 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -89,6 +89,8 @@
+     if u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return;}
+     let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
+     let (mut bw,mut bn)=(water(u.cells[b].rb),nutrient(u.cells[b].rb));
++    #[cfg(test)]
++    let before_n=(an,bn);
+     // In vertical bonds, b is below a: favor upward delivery. Horizontal
+     // bonds equalize. Energy equalizes in either direction.
+     if bw>0 && aw<MAX_WATER && (if vertical {bw>=aw}else{bw>=aw+2}) {bw-=1;aw+=1;}
+@@ -96,6 +98,14 @@
+     if bn>0 && an<MAX_RESERVE && (if vertical {bn>=an}else{bn>=an+2}) {bn-=1;an+=1;}
+     else if !vertical&&an>=bn+2&&bn<MAX_RESERVE {an-=1;bn+=1;}
+     u.cells[a].rb=pack(aw,an);u.cells[b].rb=pack(bw,bn);
++    #[cfg(test)]
++    if an>before_n.0 {
++        assert_eq!((an,bn+1),(before_n.0+1,before_n.1));
++        super::lifetime::grass_root_mineral_2324::exchange(u,b,a);
++    }else if an<before_n.0 {
++        assert_eq!((an+1,bn),(before_n.0,before_n.1+1));
++        super::lifetime::grass_root_mineral_2324::exchange(u,a,b);
++    }
+     let d=u.cells[a].ra as i16-u.cells[b].ra as i16;
+     let e=(d/4) as i16;
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+@@ -172,7 +182,11 @@
+             }
+             // Draw a small working reserve instead of stopping at two units, so
+             // a shoot can build more than one tissue between root contacts.
+-            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
++            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {
++                u.cells[j].ra-=1;b+=1;
++                #[cfg(test)]
++                super::lifetime::grass_root_mineral_2324::uptake(u,i,j,u.cells[j].ra+1,u.cells[j].ra,a);
++            }
+             u.cells[i].rb=pack(a,b);
+         }
+     }
+@@ -356,6 +370,8 @@
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
++                super::lifetime::grass_root_mineral_2324::ripe(u,i,e,a,n);
++                #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_root_mineral_audit_2324;
++pub(crate) mod grass_root_mineral_2324;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_root_mineral_2324::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
