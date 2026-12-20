@@ -1,0 +1,64 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1009,3 +1009,61 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass11_litter_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++    fn garden(ra:u8)->Scenario {
++        let mut s=Scenario::new(5,6);
++        s.set_with(2,2,Species::Plant,42,0);
++        s.set_with(2,3,Species::Organic,ra,5);
++        Trial::start(&mut s.u,false);
++        s
++    }
++    #[test]
++    fn grass11_litter_is_real_renewed_light_recovery_with_total_conservation() {
++        let mut s=garden(pack(3,4));let plant=s.idx(2,2);let bed=s.idx(2,3);
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        transport(&mut s.u);
++        assert_eq!(s.u.cells[bed].species,Species::Organic);assert_eq!(s.u.cells[bed].rb,5);
++        assert_eq!(s.u.cells[bed].ra,pack(2,3));assert_eq!(s.u.cells[plant].rb,pack(1,1));
++        let phase=(0usize..8).find(|&p|!transpiration_window(plant,p)).unwrap_or(150);
++        s.u.restore_simulation_ticks((phase*8) as u32);
++        step_cell(&mut s.u,2,2,100);
++        assert!(s.u.cells[plant].ra>42);assert_eq!(s.u.cells[plant].species,Species::Plant);
++        s.u.life_trial.as_ref().unwrap().audit(&s.u);
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++    }
++    #[test]
++    fn grass11_litter_freezes_dry_last_reserves_and_far_sources_are_untouched() {
++        for mode in 0..4 {
++            let mut s=garden(match mode {0=>pack(0,4),1=>pack(1,1),_=>pack(2,4)});
++            let bed=s.idx(2,3);let plant=s.idx(2,2);
++            if mode==2{s.u.temperatures[bed]=0;}
++            if mode==3 {
++                // A real but empty mineral-soil root bed anchors the grass
++                // while the rich wet litter is below and not a contact.
++                s.set_with(2,3,Species::Soil,0,0);s.set_with(2,4,Species::Organic,pack(2,4),5);
++            }
++            let before=s.u.cells.clone();transport(&mut s.u);
++            assert_eq!(s.u.cells,before);assert_eq!(s.u.cells[plant].rb,0);
++        }
++    }
++    #[test]
++    fn grass11_litter_local_pool_can_support_a_genuine_new_living_blade() {
++        let mut s=garden(pack(5,6));let i=s.idx(2,2);
++        s.u.cells[i].ra=79;
++        let exact=s.u.ecology_stats()[25..=26].to_vec();
++        for phase in 0..128 {
++            s.u.restore_simulation_ticks(phase*8);s.u.marks.clear();transport(&mut s.u);
++            step_cell(&mut s.u,2,2,100);
++            assert_eq!(s.u.ecology_stats()[25..=26],exact);
++            if s.count(Species::Plant)>1{break;}
++        }
++        assert_eq!(s.count(Species::Plant),2);
++        assert_eq!(s.count(Species::Seed),0);
++        let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
++        assert_eq!(tr.positions[s.idx(2,1)],tr.positions[i]);
++    }
++}

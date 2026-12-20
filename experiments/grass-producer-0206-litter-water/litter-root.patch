@@ -1,0 +1,40 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -101,6 +101,24 @@
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
+ }
++// A real root that has already taken its ordinary mineral-soil pass may
++// recover a small reserve from adjacent, damp decaying litter. Leave one
++// water and one mineral there for germination and the existing decomposers.
++fn grass_litter_intake(u:&mut Universe,i:usize,j:usize)->bool {
++    let c=u.cells[j];
++    if c.species!=Species::Organic || u.temperatures[j]<=0 {return false;}
++    let (a,n)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
++    let (w,m)=(water(c.ra),nutrient(c.ra));
++    if w==0 {return false;}
++    let dw=u8::from(a<2&&w>1);
++    let dn=u8::from(n<2&&m>1&&a+dw>0);
++    if dw==0&&dn==0 {return false;}
++    u.cells[j].ra=pack(w-dw,m-dn);
++    u.cells[i].rb=pack(a+dw,n+dn);
++    #[cfg(test)] super::lifetime::grass_litter_taken(u,i,dw,dn);
++    true
++}
++
+ pub fn transport(u:&mut Universe) {
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+     transport_at(u,&plants);
+@@ -175,6 +193,12 @@
+             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
+             u.cells[i].rb=pack(a,b);
+         }
++        let reserve=u.cells[i].rb;
++        if water(reserve)<2 || nutrient(reserve)<2 {
++            for j in near(x,y,w,h)[..3].iter().flatten().copied() {
++                if grass_litter_intake(u,i,j){break;}
++            }
++        }
+     }
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {

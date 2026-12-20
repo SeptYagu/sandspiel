@@ -1,0 +1,24 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -111,11 +111,16 @@
+     let (w,m)=(water(c.ra),nutrient(c.ra));
+     if w==0 {return false;}
+     let dw=u8::from(a<2&&w>1);
+-    let dn=u8::from(n<2&&m>1&&a+dw>0);
+-    if dw==0&&dn==0 {return false;}
+-    u.cells[j].ra=pack(w-dw,m-dn);
+-    u.cells[i].rb=pack(a+dw,n+dn);
+-    #[cfg(test)] super::lifetime::grass_litter_taken(u,i,dw,dn);
++    let original_dn=u8::from(n<2&&m>1&&a+dw>0);
++    if dw==0&&original_dn==0 {return false;}
++    // Preserve the original first-contact choice, including mineral-only
++    // offers, without taking their minerals or opening a second search.
++    // The ordinary mineral-soil pass already finished before this helper.
++    if dw!=0 {
++        u.cells[j].ra=pack(w-dw,m);
++        u.cells[i].rb=pack(a+dw,n);
++        #[cfg(test)] super::lifetime::grass_litter_taken(u,i,dw,0);
++    }
+     true
+ }
+ 

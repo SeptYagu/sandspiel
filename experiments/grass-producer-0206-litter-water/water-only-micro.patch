@@ -1,0 +1,59 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1014,3 +1014,56 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass12_litter_water_micro {
++    use super::*;
++    use super::super::{lifetime::Trial,scenarios::Scenario};
++    fn garden()->Scenario {
++        let mut s=Scenario::new(5,6);
++        s.set_with(2,2,Species::Plant,42,0);
++        s.set_with(2,3,Species::Organic,pack(3,4),5);
++        Trial::start(&mut s.u,false);
++        s
++    }
++    #[test]
++    fn grass12_real_only_water_preserves_fertility_and_all_resources(){
++        let mut s=garden();let plant=s.idx(2,2);let donor=s.idx(2,3);
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        let random=s.u.simulation_random_state();
++        transport(&mut s.u);
++        assert_eq!(s.u.cells[plant].rb,pack(1,0));
++        assert_eq!(s.u.cells[donor].ra,pack(2,4));assert_eq!(s.u.cells[donor].rb,5);
++        assert_eq!(s.u.simulation_random_state(),random);
++        let phase=(0usize..8).find(|&p|!transpiration_window(plant,p)).unwrap_or(150);
++        s.u.restore_simulation_ticks((phase*8) as u32);
++        step_cell(&mut s.u,2,2,100);
++        assert!(s.u.cells[plant].ra>42);assert_eq!(s.u.cells[plant].species,Species::Plant);
++        s.u.life_trial.as_ref().unwrap().audit(&s.u);
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++    }
++    #[test]
++    fn grass12_mineral_only_first_contact_does_not_try_a_second_litter_contact(){
++        let mut s=garden();let plant=s.idx(2,2);let donor=s.idx(2,3);
++        s.u.cells[plant].rb=pack(1,0);
++        s.u.cells[donor].ra=pack(1,4);
++        s.set_with(1,2,Species::Organic,pack(3,3),6);
++        let other=s.idx(1,2);
++        let before=(s.u.cells[plant],s.u.cells[donor],s.u.cells[other],s.u.simulation_random_state());
++        transport(&mut s.u);
++        assert_eq!((s.u.cells[plant],s.u.cells[donor],s.u.cells[other],s.u.simulation_random_state()),before);
++    }
++    #[test]
++    fn grass12_original_soil_water_and_mineral_are_still_taken_first(){
++        let mut s=garden();let plant=s.idx(2,2);let soil=s.idx(2,3);
++        s.set_with(2,3,Species::Soil,4,4);
++        s.set_with(1,2,Species::Organic,pack(3,3),6);
++        let litter=s.idx(1,2);
++        let before=s.u.ecology_stats()[25..=26].to_vec();
++        transport(&mut s.u);
++        assert_eq!(s.u.cells[plant].rb,pack(2,1));
++        assert_eq!((s.u.cells[soil].ra,s.u.cells[soil].rb),(3,3));
++        assert_eq!((s.u.cells[litter].ra,s.u.cells[litter].rb),(pack(2,3),6));
++        assert_eq!(s.u.ecology_stats()[25..=26],before);
++    }
++}
