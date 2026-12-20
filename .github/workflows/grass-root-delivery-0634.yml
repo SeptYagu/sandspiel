@@ -1,0 +1,123 @@
+name: Stock v267 late grass root delivery (observation only)
+on:
+  push:
+    branches: [dot/test-grass-root-delivery-0634]
+permissions:
+  contents: read
+concurrency:
+  group: native-grass-root-delivery-0634
+  cancel-in-progress: false
+jobs:
+  witnesses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 29
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        size: [300, 450]
+        seed: [h1, h2, f1, f2]
+    env:
+      RD_SIZE: ${{ matrix.size }}
+      RD_SEED: ${{ matrix.seed }}
+      LAB: experiments/grass-root-delivery-0634
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify exact stock parent and diagnostic-only allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          P=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-root-delivery-0634
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$P"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-root-delivery-0634.yml; printf '%s\n' "$LAB"/{PREREG.md,archived-v1.json,classify.py,layout.mjs,native.rs,observe.patch}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$P" "$RD_SIZE" "$RD_SEED" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          rustc --version >> proof/meta.txt
+          cargo --version >> proof/meta.txt
+          node --version >> proof/meta.txt
+          node "$LAB/layout.mjs" "$RD_SIZE" "$RD_SEED" "$RUNNER_TEMP/root-delivery-fixture" 2>&1 | tee proof/setup.log
+          test "$(grep -c '^ROOTDEL_SETUP ' proof/setup.log)" -eq 1
+          git apply --check "$LAB/observe.patch"
+          git apply "$LAB/observe.patch"
+          test ! -e crate/src/lifetime/root_delivery_audit.rs
+          cp "$LAB/native.rs" crate/src/lifetime/root_delivery_audit.rs
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs crate/src/soil.rs '
+          git diff --exit-code -- js crate/src/fauna.rs crate/src/ecology_work.rs crate/src/lifecycle.rs .github/workflows/uz801-release.yml
+      - name: Mechanical witnesses, thirty-five stock days and observer-off parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 220 cargo test --locked --release --manifest-path crate/Cargo.toml --lib root_delivery_0634_micro -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 2 passed; 0 failed;' proof/micro.log
+          export RD_FIXTURE="$RUNNER_TEMP/root-delivery-fixture"
+          for mode in on off; do
+            if [ "$mode" = off ] && [ "$RD_SEED" != h1 ]; then continue; fi
+            export RD_OBSERVE="$mode" RD_OUT_STATE="$RUNNER_TEMP/root-delivery-$mode.state"
+            timeout --signal=TERM 690 cargo test --locked --release --manifest-path crate/Cargo.toml --lib root_delivery_0634_native -- --ignored --nocapture 2>&1 | tee "proof/$mode.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode.log"
+            test "$(grep -c '^ROOTDEL_DAY ' "proof/$mode.log")" -eq 36
+            test -s "$RD_OUT_STATE"
+            sha256sum < "$RD_OUT_STATE" > "proof/$mode.state-sha"
+          done
+          if [ "$RD_SEED" = h1 ]; then
+            cmp proof/on.state-sha proof/off.state-sha
+            diff <(grep '^ROOTDEL_DAY ' proof/on.log) <(grep '^ROOTDEL_DAY ' proof/off.log)
+          fi
+          (cd proof && sha256sum *.log *.state-sha meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-delivery-${{ matrix.size }}-${{ matrix.seed }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witnesses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: root-delivery-*
+          path: raw
+      - shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          for d in raw/root-delivery-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 experiments/grass-root-delivery-0634/classify.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-delivery-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+

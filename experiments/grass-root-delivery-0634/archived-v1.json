@@ -1,0 +1,54 @@
+{
+  "artifact": "17350657957",
+  "zipSha256": "66b9ec12fbc536fffda5a651a7004b04b67efb32d35dfba158df60e6677ba563",
+  "rows": {
+    "300:world02-closed-shelves-holdout-01": {
+      "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+      "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6",
+      "rngSeed": 1305023022,
+      "daily": "b43ac4494cff86dfc8232ce1e901ebc8e5ee3c72d8a473bf9b9bbbf69845d7c0"
+    },
+    "300:world02-closed-shelves-holdout-02": {
+      "cells": "fdca9aec4df87f1420dcb591ae9d1d4f2ef085ca086a4c288118afc407603010",
+      "heat": "6d12a382f4a168a6c9f0facb853a6840a39d38ec50e56acd8ad68e753e5b3410",
+      "rngSeed": 3986419547,
+      "daily": "97456a9fd7dfd43a9767d7a5516b3e8138773d9697aeb5088b2d3f87bc861a84"
+    },
+    "300:world02-fertile-fresh-01": {
+      "cells": "92dc9c732fba3f3bf49413ad6e12a54562651a752f489aa9ca3a208ced973d7a",
+      "heat": "504282fb7bc733fd313d661b87ca4adcfe8abab6af81839535eaa674b89579df",
+      "rngSeed": 3194150775,
+      "daily": "a17c7f5ca5abeb9b76ae32c0ba89c988e31cce4d3e18765cd9a35b9ad370cdaa"
+    },
+    "300:world02-fertile-fresh-02": {
+      "cells": "0b36c16e5852b7938c6ecc58cfdd40bb5225bbdc9abc34ac4cad309999051482",
+      "heat": "fe3d9bc9d4dd13cf2582bc3e3d2e0df74c272738243609a6408620305e44ac36",
+      "rngSeed": 1781265226,
+      "daily": "bb27eed624cb9a3f1902ca056f714fc8e904e94f398d44662f3029754a72dae8"
+    },
+    "450:world02-closed-shelves-holdout-01": {
+      "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+      "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f",
+      "rngSeed": 1305023022,
+      "daily": "1203cfabc05a0970c2982ae4436909933a51a8822254e43571b295597573302b"
+    },
+    "450:world02-closed-shelves-holdout-02": {
+      "cells": "e54f2cd24050a1b5abae9b4cb9b35b699084e325994d088d1646527a61bb6aaa",
+      "heat": "4bcf4af9536513979a62a273740ca642223008ac1bea60cdf84f869a7349ebc0",
+      "rngSeed": 3986419547,
+      "daily": "74562b82915358e92e806ae907b2a65415a23a5e2b26241f1396de5d4fb6da39"
+    },
+    "450:world02-fertile-fresh-01": {
+      "cells": "f1faa51ab8f4025761c52b64e7172fc5505ac1dbaada1f891617ac05f392a5ba",
+      "heat": "ab731f9373d79681f183695394cd22254fa323a051390d71c3b31f5fe83ab214",
+      "rngSeed": 3194150775,
+      "daily": "12e7a000b277dea4490ae1ffec1adfbfe4db3937ad1c8a57d37cf744c23852a6"
+    },
+    "450:world02-fertile-fresh-02": {
+      "cells": "e738e0580164a2d1a5139fd42df5096be5aeae8d7a3bfc24f1ddb042149dbe8b",
+      "heat": "feab162ecca224b6c96aa6bb89039655cadc42fd13cf1c049a055b067cdd9d38",
+      "rngSeed": 1781265226,
+      "daily": "bef8c15f800aef42e17c333c199d40851ecfc8b7b006384a75be71d80d5a59e4"
+    }
+  }
+}

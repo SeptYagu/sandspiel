@@ -1,0 +1,74 @@
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod root_delivery_audit;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -141,6 +141,8 @@
+                 if u.cells[below].rb >= u.cells[i].rb.saturating_add(2) {
+                     u.cells[i].rb += 1;
+                     u.cells[below].rb -= 1;
++                    #[cfg(test)]
++                    super::lifetime::root_delivery_audit::capillary(u,i,below);
+                 }
+             }
+         }
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -149,12 +149,18 @@
+     for &i in plants {
+         let (x,y)=(i/h,i%h);
+         if u.cells[i].species!=Species::Plant {continue;}
++        #[cfg(test)]
++        super::lifetime::root_delivery_audit::before_transport(u,i);
+         if y+1<h {move_reserves(u,i,i+1,true);}
+         if x+1<w {move_reserves(u,i,i+h,false);}
+         for j in near(x,y,w,h).iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+-            if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
++            if a<MAX_WATER && u.cells[j].rb>0 {
++                u.cells[j].rb-=1;a+=1;
++                #[cfg(test)]
++                super::lifetime::root_delivery_audit::uptake(u,i,j,j,a);
++            }
+             else if a<=1&&u.cells[j].rb==0 {
+                 #[cfg(not(test))]
+                 let allow=true;
+@@ -167,7 +173,11 @@
+                     let available=near(j/h,j%h,w,h)[..3].iter().flatten().copied()
+                         .filter(|&src|u.cells[src].species==Species::Soil&&u.temperatures[src]>0&&u.cells[src].rb>0)
+                         .max_by_key(|&src|u.cells[src].rb);
+-                    if let Some(src)=available {u.cells[src].rb-=1;a+=1;}
++                    if let Some(src)=available {
++                        u.cells[src].rb-=1;a+=1;
++                        #[cfg(test)]
++                        super::lifetime::root_delivery_audit::uptake(u,i,j,src,a);
++                    }
+                 }
+             }
+             // Draw a small working reserve instead of stopping at two units, so
+@@ -324,6 +334,8 @@
+             }
+             // Photosynthesis draws on sunlight and real absorbed water.
+             // Transpiration creates exactly one cool-vapor particle per unit.
++            #[cfg(test)]
++            let (root_delivery_e,root_delivery_a)=(e,a);
+             if suitable&&light>=LIGHT_MIN&&e<=76 {
+                 if a>0 {
+                     let vent=if transpiration_window(i,phase) {
+@@ -345,6 +357,8 @@
+                     }
+                 }
+             }
++            #[cfg(test)]
++            super::lifetime::root_delivery_audit::photo(u,i,suitable&&lit,light,root_delivery_e,e,root_delivery_a,a);
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
