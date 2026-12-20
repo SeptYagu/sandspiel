@@ -1,0 +1,108 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -44,6 +44,8 @@
+     TreeRoot = 26,
+     TreeStem = 27,
+     TreeLeaf = 28,
++    #[cfg(test)]
++    Propagule = 29,
+ }
+ 
+ impl Species {
+@@ -87,6 +89,8 @@
+             Species::Oil => update_oil(cell, api),
+             Species::Fungus => update_fungus(cell, api),
+             Species::Seed | Species::TreeSeed => update_seed(cell, api),
++            #[cfg(test)]
++            Species::Propagule => super::lifetime::grass_propagule_2211::fall(cell, api),
+             Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {},
+             // Species::X => update_x(cell, api),
+         }
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -95,6 +95,8 @@
+                 return;
+             }
+             Species::Cloud => 18,
++            #[cfg(test)]
++            Species::Propagule => {self.0=(self.0*99+50)/100;return;},
+             _ => 100,
+         };
+         self.0=self.0.saturating_sub(loss<<16);
+@@ -297,6 +299,8 @@
+                         u.temperatures[i]-=1;
+                     }
+                 },
++                #[cfg(test)]
++                Species::Propagule => super::lifetime::grass_propagule_2211::bed(u,x,y),
+                 Species::Plant | Species::Seed | Species::Fungus => {
+                     super::botany::step_cell(u,x,y,light);
+                 },
+@@ -335,6 +339,8 @@
+             column.shade(u.cells[i].species,u);
+         }
+     }
++    #[cfg(test)]
++    super::lifetime::grass_propagule_2211::finish_scan(u);
+     u.marks.clear();
+ }
+ 
+--- a/crate/src/lifecycle.rs
++++ b/crate/src/lifecycle.rs
+@@ -25,6 +25,8 @@
+         Species::Mite=>(2,32,48,16),
+         Species::Predator=>(4,64,96,32),
+         Species::Seed=>(0,320,640,160),
++        #[cfg(test)]
++        Species::Propagule=>(0,320,640,160),
+         Species::Plant=>(4,192,256,32),
+         Species::Fungus=>(2,12,24,8),
+         Species::TreeSeed=>(0,960,1440,320),
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_propagule_screen_2236;
++pub(crate) mod grass_propagule_2211;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(crate) fn experimental_claim(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -356,9 +356,13 @@
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
++                let dry=super::lifetime::grass_propagule_2211::offer(u,i,e,a,n);
++                #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                super::lifetime::grass_propagule_2211::acknowledge(u,dry);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_propagule_2211::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;

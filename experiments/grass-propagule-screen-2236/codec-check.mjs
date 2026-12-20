@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const src=readFileSync("crate/src/species.rs","utf8");
+const definitions=src.split("pub enum Species {")[1]?.split("\n}")[0];
+assert.ok(definitions);
+const species=Object.fromEntries([...definitions.matchAll(/^\s*(\w+)\s*=\s*(\d+),\s*$/gm)].map(m=>[m[1],Number(m[2])]));
+assert.equal(species.Seed,19);
+assert.ok(!Object.values(species).includes(29));
+const validation=readFileSync("js/snapshot-validation.js","utf8");
+assert.ok(validation.startsWith('import { Species } from "../crate/pkg/sandtable";'));
+const adapted=validation.replace(/^import .*?;\r?\n/,`const Species=${JSON.stringify(species)};\n`);
+const {validateCells,validateBiology}=await import("data:text/javascript;base64,"+Buffer.from(adapted).toString("base64"));
+const original=new Uint8Array(300*300*4);original.set([19,30,0,7],4);
+const pristine=original.slice();
+assert.equal(validateCells(original,300),original);validateBiology(original,6);
+assert.deepEqual(original,pristine);
+const unsupported=original.slice();unsupported.set([29,6,0,7],4);
+assert.throws(()=>validateCells(unsupported,300),/Invalid species in snapshot/);
+assert.deepEqual(original,pristine);
+console.log("PROPAGULE_COMPAT "+JSON.stringify({ordinary_stock_seed19_unchanged:true,
+    experimental_particle29_old_validator_refuses:true,browser_format_not_implemented:true}));
