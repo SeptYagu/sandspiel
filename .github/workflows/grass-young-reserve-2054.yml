@@ -1,0 +1,120 @@
+name: Stock young grass horizontal energy transfer census (no release)
+on:
+  push:
+    branches: [dot/test-grass-young-reserve-2054]
+permissions:
+  contents: read
+concurrency:
+  group: grass-young-reserve-2054
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-young-reserve-2054
+  RUST_BACKTRACE: '1'
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact normal engine and added test-only scope
+        run: bash "$LAB/prepare.sh"
+      - name: Real committed signed horizontal exchange, old vertical path and conservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 > proof/meta.txt
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          timeout --signal=TERM 260 cargo test --locked --release --manifest-path crate/Cargo.toml --lib stock_reserve_2054_micro -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          (cd proof && sha256sum micro.log meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-reserve-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witness:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        case: [f0-20, f0-21, m300-h1, m300-n2, m450-h1, m450-n2]
+    env:
+      FATE_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Read exact ordinary v1 inputs and verify tracked test-only scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 "$FATE_CASE" > proof/meta.txt
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/frozen" | tee proof/setup.log
+          else
+            printf 'frozen ordinary native founders %s\n' "$FATE_CASE" > proof/setup.log
+          fi
+      - name: Compare byte-identical exact normal trajectories, observing receipts in one arm only
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/frozen"
+          for arm in 0 1; do
+            export RESERVE_OBSERVER="$arm" RESERVE_STATE="$RUNNER_TEMP/engine-$arm.state"
+            timeout --signal=TERM 385 cargo test --locked --release --manifest-path crate/Cargo.toml --lib stock_reserve_2054_world -- --ignored --nocapture 2>&1 | tee "proof/stock-$arm.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/stock-$arm.log"
+            test "$(grep -c '^R39_STATE ' "proof/stock-$arm.log")" -eq 15
+            test "$(grep -c '^R39_CENSUS ' "proof/stock-$arm.log")" -eq 1
+          done
+          cmp "$RUNNER_TEMP/engine-0.state" "$RUNNER_TEMP/engine-1.state"
+          cmp <(grep '^R39_STATE ' proof/stock-0.log) <(grep '^R39_STATE ' proof/stock-1.log)
+          for arm in 0 1; do
+            sha256sum < "$RUNNER_TEMP/engine-$arm.state" | cut -d ' ' -f 1
+          done > proof/end.sha256
+          (cd proof && sha256sum end.sha256 meta.txt setup.log stock-0.log stock-1.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-reserve-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witness]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'young-reserve-*', path: raw}
+      - name: Classify actual exposure, not treatment benefit or promotion
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witness.result }}" != success ]; then
+            echo 'RECEIPT_CLASS=INCOMPLETE_NATIVE_STOCK_OBSERVATION' > analysis.txt; exit 1
+          fi
+          for d in raw/young-reserve-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json "$GITHUB_SHA" 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-reserve-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14

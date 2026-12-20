@@ -1,0 +1,118 @@
+{
+  "artifact": "17350657957",
+  "reserve_inputs": {
+    "f0-20": {
+      "mineral": 7516,
+      "start": 96000,
+      "water": 7354
+    },
+    "f0-21": {
+      "mineral": 7424,
+      "start": 192000,
+      "water": 7324
+    },
+    "m300-h1": {
+      "mineral": 54056,
+      "setup": {
+        "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+        "fresh": false,
+        "habitat": "grassland",
+        "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6",
+        "mineral": 54056,
+        "rngSeed": 1305023022,
+        "seed": "world02-closed-shelves-holdout-01",
+        "seeds": 26,
+        "short": "h1",
+        "size": 300,
+        "startDay": 0,
+        "water": 40750
+      },
+      "start": 0,
+      "water": 40750
+    },
+    "m300-n2": {
+      "mineral": 86191,
+      "setup": {
+        "cells": "5baa31aa47df7a57d1d67355e7db5298d1eaa9754865607336495bd56e95637b",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "a204bb5c1717cb3e5f0ed110eb6d447cfd13ce1883a73e34fc2f51fd39dbbc0b",
+        "mineral": 86191,
+        "rngSeed": 4234001429,
+        "seed": "grass-support-opening-stock-20261220-300-n2",
+        "seeds": 13,
+        "short": "n2",
+        "size": 300,
+        "startDay": 0,
+        "water": 83977
+      },
+      "start": 0,
+      "water": 83977
+    },
+    "m450-h1": {
+      "mineral": 121622,
+      "setup": {
+        "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+        "fresh": false,
+        "habitat": "grassland",
+        "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f",
+        "mineral": 121622,
+        "rngSeed": 1305023022,
+        "seed": "world02-closed-shelves-holdout-01",
+        "seeds": 37,
+        "short": "h1",
+        "size": 450,
+        "startDay": 0,
+        "water": 92251
+      },
+      "start": 0,
+      "water": 92251
+    },
+    "m450-n2": {
+      "mineral": 173836,
+      "setup": {
+        "cells": "3d838bf2a3ef61711ce7fe2602e219bf4a51d107b4564c7e4c9d863ba1ecc90d",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "4c9a1b3bd587b0adea1aaa9b0e722a21b57662c131968d3ef956c4f7aaebdba1",
+        "mineral": 173836,
+        "rngSeed": 393795345,
+        "seed": "grass-support-opening-stock-20261220-450-n2",
+        "seeds": 10,
+        "short": "n2",
+        "size": 450,
+        "startDay": 0,
+        "water": 173547
+      },
+      "start": 0,
+      "water": 173547
+    }
+  },
+  "rows": {
+    "300:world02-closed-shelves-holdout-01": {
+      "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+      "daily": "b43ac4494cff86dfc8232ce1e901ebc8e5ee3c72d8a473bf9b9bbbf69845d7c0",
+      "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6",
+      "rngSeed": 1305023022
+    },
+    "300:world02-fertile-fresh-01": {
+      "cells": "92dc9c732fba3f3bf49413ad6e12a54562651a752f489aa9ca3a208ced973d7a",
+      "daily": "a17c7f5ca5abeb9b76ae32c0ba89c988e31cce4d3e18765cd9a35b9ad370cdaa",
+      "heat": "504282fb7bc733fd313d661b87ca4adcfe8abab6af81839535eaa674b89579df",
+      "rngSeed": 3194150775
+    },
+    "450:world02-closed-shelves-holdout-01": {
+      "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+      "daily": "1203cfabc05a0970c2982ae4436909933a51a8822254e43571b295597573302b",
+      "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f",
+      "rngSeed": 1305023022
+    },
+    "450:world02-fertile-fresh-01": {
+      "cells": "f1faa51ab8f4025761c52b64e7172fc5505ac1dbaada1f891617ac05f392a5ba",
+      "daily": "12e7a000b277dea4490ae1ffec1adfbfe4db3937ad1c8a57d37cf744c23852a6",
+      "heat": "ab731f9373d79681f183695394cd22254fa323a051390d71c3b31f5fe83ab214",
+      "rngSeed": 3194150775
+    }
+  },
+  "zipSha256": "66b9ec12fbc536fffda5a651a7004b04b67efb32d35dfba158df60e6677ba563"
+}
