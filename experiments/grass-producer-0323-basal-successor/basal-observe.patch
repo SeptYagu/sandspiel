@@ -1,0 +1,172 @@
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -48,6 +48,8 @@
+     let ledger=s.u.ecology_stats()[25..=26].to_vec();
+     let mut contact_since=HashMap::<usize,u32>::new();
+     let mut rooted_day=HashSet::<usize>::new();
++    let mut rooted_seven=HashSet::<usize>::new();
++    let mut seven_possible=HashSet::<usize>::new();
+     let mut qualified_at=HashMap::<usize,u32>::new();
+     let mut founder_cliff=None;
+     let (mut edible_plant_samples,mut grazeable_samples,mut live_food_days,mut f1_contact_samples)
+@@ -168,6 +170,8 @@
+         contact_since.retain(|id,_|contact.contains(id));
+         for id in contact {
+             let since=*contact_since.entry(id).or_insert(now);
++            if since<=start+30*DAY_TICKS {seven_possible.insert(id);}
++            if now-since>=7*DAY_TICKS {rooted_seven.insert(id);}
+             if now-since>=DAY_TICKS {
+                 rooted_day.insert(id);
+                 qualified_at.entry(id).or_insert(now);
+@@ -191,6 +195,21 @@
+             }
+             println!("GRASS10_GATE_DAY case={} day={} cold_hot={} dark={} energy={} water={} mineral={} landing={} unrooted={} root_paid={}",
+                 case,quarter/4,gates[0],gates[1],gates[2],gates[3],gates[4],gates[5],gates[6],gates[7]);
++            let mut basal=[0u64;3];
++            for a in tr.records.iter().filter(|a|a.species==Plant) {
++                for (sum,n) in basal.iter_mut().zip(a.grass_basal) {*sum+=u64::from(n);}
++            }
++            let (mut moist_soil,mut bare_moist_soil)=(0usize,0usize);
++            for (i,c) in s.u.cells.iter().enumerate() {
++                if c.species==Soil&&c.ra>0&&c.rb>0&&s.u.temperatures[i]>0 {
++                    moist_soil+=1;
++                    if i%h>0&&s.u.cells[i-1].species==super::super::Species::Empty {
++                        bare_moist_soil+=1;
++                    }
++                }
++            }
++            println!("GRASS16_DAY case={} day={} offers={} first={} second={} F1_orderly_root7={} moist_soil={} bare_moist_soil={}",
++                case,quarter/4,basal[0],basal[1],basal[2],rooted_seven.len(),moist_soil,bare_moist_soil);
+             println!("GRASS10_PATH_DAY case={} day={} branch={} terminal={} root_paid={}",case,quarter/4,paths[0],paths[1],paths[7]);
+             println!("GRASS10_DAY case={} day={} live_founders={} F0_seeds={} independent_rooted_day={}",
+                 case,quarter/4,f0.iter().filter(|&&i|tr.records[i].finish.is_none()).count(),direct,rooted_day.len());
+@@ -239,6 +258,25 @@
+     println!("GRASS10_STOCK case={} F0_seed_live={} all_seeds_including_parked={} F0_censored={}",
+         case,f0seed_stock,s.u.ecology_stats()[Seed as usize],censored);
+     assert!(rooted_day.is_subset(&f1_plants));assert!(f1_plants.len()<=seen_seed.len());
++    assert!(rooted_seven.is_subset(&rooted_day));assert!(rooted_seven.is_subset(&seven_possible));
++    let mut basal=[0u64;3];
++    let (mut actual_owners,mut basal_f1,mut basal_f1_root1,mut basal_f1_root7)=(0usize,0usize,0usize,0usize);
++    for (id,a) in tr.records.iter().enumerate().filter(|(_,a)|a.species==Plant) {
++        for (sum,n) in basal.iter_mut().zip(a.grass_basal) {*sum+=u64::from(n);}
++        if a.grass_basal[1]+a.grass_basal[2]==0 {continue;}
++        actual_owners+=1;
++        if f1_plants.contains(&id) {
++            basal_f1+=1;
++            basal_f1_root1+=usize::from(rooted_day.contains(&id));
++            basal_f1_root7+=usize::from(rooted_seven.contains(&id));
++        }
++    }
++    let detached=f1_plants.iter().filter(|&&k|tr.records[k].finish.is_some_and(|x|x.1==super::Outcome::Detached)).count();
++    let never_root1_detached=f1_plants.iter().filter(|&&k|!rooted_day.contains(&k)&&
++        tr.records[k].finish.is_some_and(|x|x.1==super::Outcome::Detached)).count();
++    println!("GRASS16_BASAL case={} offers={} first={} second={} actual_owners={} F1_receivers={} F1_receiver_root1={} F1_receiver_root7={} F1_orderly_root7={} F1_early_contact={} F1_detached={} F1_pre_root1_detached={}",
++        case,basal[0],basal[1],basal[2],actual_owners,basal_f1,basal_f1_root1,basal_f1_root7,
++        rooted_seven.len(),seven_possible.len(),detached,never_root1_detached);
+     assert_eq!(per_parent.iter().sum::<usize>(),seen_seed.len());per_parent.sort_unstable();
+     println!("GRASS10_DONE case={} rng={} founders=100 seeds={} zero={} median={} max={} F1_plants={} sampled_rooted_day={} water={} mineral={} pass={}",
+         case,rng,seen_seed.len(),per_parent.iter().filter(|&&n|n==0).count(),per_parent[49],
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -33,6 +33,8 @@
+     #[serde(default)]
+     grass_new_tissue: u32,
+     #[serde(default)]
++    pub(super) grass_basal:[u32;3],
++    #[serde(default)]
+     grass_slide_count: [u32;2],
+     #[serde(default)]
+     grass_first_slide: Option<u32>,
+@@ -50,7 +52,7 @@
+ 
+ impl Individual {
+     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
+-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,grass_route:0,grass_rerouted:false,grass_litter_taken:[0;2],grass_new_tissue:0,grass_slide_count:[0;2],grass_first_slide:None,grass_head_own_root:false,grass_head_last_part:false,grass_gate:[0;8],matured:false,parts:[0;3]}
++        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,grass_route:0,grass_rerouted:false,grass_litter_taken:[0;2],grass_new_tissue:0,grass_basal:[0;3],grass_slide_count:[0;2],grass_first_slide:None,grass_head_own_root:false,grass_head_last_part:false,grass_gate:[0;8],matured:false,parts:[0;3]}
+     }
+     fn living(&self)->bool {
+         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
+@@ -196,6 +198,31 @@
+ // Diagnostic only; never affects draws, state transitions, or shipping saves.
+ // Routes: 0 branch seed, 1 true terminal conversion, 2 previous blind sideways,
+ // 3 nursery brood using reserve, 4 nursery brood paid by real local soil.
++pub(super) fn grass_basal_offer(u:&mut Universe,i:usize) {
++    if let Some(t)=&mut u.life_trial {
++        let owner=t.positions[i].expect("a young branch must have a living owner");
++        t.records[owner].grass_basal[0]+=1;
++    }
++}
++
++pub(super) fn grass_basal_arrived(u:&mut Universe,i:usize,j:usize) {
++    let Some(t)=u.life_trial.as_ref() else {return;};
++    let owner=t.positions[i].expect("settled young branch without its owner");
++    assert_eq!(t.positions[j],Some(owner));
++    assert_eq!(u.birth[j],u.birth[i]);
++    assert_eq!(u.cells[j].species,Plant);
++    assert_eq!(u.cells[j+1].species,Species::Soil);
++    let (w,h)=(u.width as usize,u.height as usize);
++    let ground=|k:usize|matches!(u.cells[k].species,Species::Soil|Species::Organic);
++    let already_owned=t.positions.iter().enumerate().any(|(k,&id)|{
++        if k==j || id!=Some(owner) {return false;}
++        let (x,y)=(k/h,k%h);
++        (y+1<h && ground(k+1)) || (x>0&&ground(k-h)) || (x+1<w&&ground(k+h))
++    });
++    let t=u.life_trial.as_mut().unwrap();
++    t.records[owner].grass_basal[1+usize::from(already_owned)]+=1;
++}
++
+ pub(super) fn grass_litter_taken(u:&mut Universe,j:usize,water:u8,nutrient:u8) {
+     if let Some(t)=u.life_trial.as_mut() {
+         let id=t.positions[j].expect("root retains same mother");
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -75,6 +75,9 @@
+             other=>panic!("unexpected botanical response {other:?}")
+         }
+     }
++    // Read-only spacing query; it neither visits nor moves the parked seed.
++    pub(super) fn reserves_site(&self,i:usize)->bool {self.slots.contains_key(&i)}
++
+     pub(super) fn len_bytes(&self)->usize { self.slots.len()*96 }
+ 
+     pub(super) fn count_into(&self,s:&mut [u32]) {
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -177,6 +177,26 @@
+         }
+     }
+ }
++// Site selection only. Each side was already an ordinary clonal target.
++// A new young blade can directly touch a genuinely new solid soil footing
++// before it grows upward. Do not occupy a dormant shared-bed claim or
++// mistake a side of soil already backed by neighbouring grass for a new foot.
++#[cfg(test)]
++fn young_basal_site(u:&Universe,edges:&[Option<usize>;4],up:Option<usize>,stage:&Stage)->Option<usize> {
++    if !matches!(stage,Stage::Young)||up.is_none()||up!=edges[3] {return None;}
++    let (w,h)=(u.width as usize,u.height as usize);
++    edges[1..3].iter().flatten().copied().find(|&j|{
++        let (x,y)=(j/h,j%h);
++        if y+1>=h || u.cells[j].species!=Species::Empty || u.shared_bed.reserves_site(j) {return false;}
++        let bed=j+1;
++        if u.shared_bed.reserves_site(bed) {return false;}
++        let cell=u.cells[bed];
++        cell.species==Species::Soil && cell.ra>0 && cell.rb>0 && u.temperatures[bed]>0
++            && (x==0||u.cells[bed-h].species!=Species::Plant)
++            && (x+1>=w||u.cells[bed+h].species!=Species::Plant)
++    })
++}
++
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+     let c=u.cells[j];
+     match c.species {
+@@ -367,6 +387,10 @@
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                #[cfg(test)]
++                let basal=young_basal_site(u,&ns,target,&stage);
++                #[cfg(test)]
++                if basal.is_some() {super::lifetime::grass_basal_offer(u,i);}
+                 if let Some(j)=target {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.

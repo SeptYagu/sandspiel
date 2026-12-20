@@ -1,0 +1,134 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -1009,3 +1009,131 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++mod grass16_paid_basal_micro {
++    use super::{new_cell,near,pack,step_cell,transport,young_basal_site,Species,Stage,Universe};
++    use super::super::{SandApi,lifecycle,lifetime::Trial,shared_bed};
++
++    fn fixture(seed:u32,borrowed:bool)->Universe {
++        let mut u=Universe::new(5,7);
++        u.seed_initial_simulation(seed);
++        u.temperatures.fill(20);
++        let i=u.get_index(2,3);
++        let j=u.get_index(1,3);
++        let helper=u.get_index(3,3);
++        u.cells[i]=new_cell(Species::Plant,100,pack(2,2),0);
++        u.cells[j+1]=new_cell(Species::Soil,6,3,0);
++        if borrowed {
++            u.cells[helper]=new_cell(Species::Plant,80,pack(2,1),0);
++            u.cells[helper+1]=new_cell(Species::Soil,5,2,0);
++        } else {
++            u.cells[i+1]=new_cell(Species::Soil,5,2,0);
++        }
++        Trial::start(&mut u,false);
++        lifecycle::born(&mut u,i);
++        if borrowed {lifecycle::born(&mut u,helper);}
++        u
++    }
++
++    fn erase_original_support(u:&mut Universe,borrowed:bool) {
++        let (x,y)=if borrowed {(3,3)}else{(2,4)};
++        SandApi{x,y,universe:u}.set(0,0,super::super::EMPTY_CELL);
++    }
++
++    fn ledger(u:&Universe)->Vec<u32> {u.ecology_stats()[25..=26].to_vec()}
++
++    #[test]
++    fn real_paid_lateral_foot_holds_the_same_individual_after_original_support_loss() {
++        for borrowed in [true,false] {
++            let mut receipts=0usize;
++            for r in 11..43 {
++                let mut u=fixture(r,borrowed);
++                let mut control=fixture(r,borrowed);
++                let i=u.get_index(2,3);
++                let j=u.get_index(1,3);
++                let before=ledger(&u);
++                // The branch otherwise legally points up; this is not a test
++                // toggle or a biological shift, just a physically frozen bed.
++                control.temperatures[j+1]=0;
++                step_cell(&mut u,2,3,100);
++                step_cell(&mut control,2,3,100);
++                assert_eq!(u.simulation_random_state(),control.simulation_random_state());
++                assert_eq!(ledger(&u),before);
++                assert_eq!(ledger(&control),before);
++                if u.cells[j].species!=Species::Plant {
++                    assert_ne!(control.cells[i-1].species,Species::Plant);
++                    continue;
++                }
++                let t=u.life_trial.as_ref().unwrap();
++                let owner=t.positions[i].expect("original grass");
++                assert_eq!(t.positions[j],Some(owner));
++                let kind=if borrowed {[1,1,0]}else{[1,0,1]};
++                assert_eq!(t.records[owner].grass_basal,kind);
++                assert_eq!(u.birth[j],u.birth[i]);
++                assert_eq!(u.cells[i],control.cells[i]);
++                assert_eq!(u.cells[j],control.cells[i-1]);
++                assert_eq!(u.cells[j+1].species,Species::Soil);
++                assert_eq!(control.cells[j].species,Species::Empty);
++                erase_original_support(&mut u,borrowed);
++                erase_original_support(&mut control,borrowed);
++                let a=ledger(&u);let b=ledger(&control);
++                transport(&mut u);
++                transport(&mut control);
++                assert_eq!(u.cells[i].species,Species::Plant);
++                assert_eq!(u.cells[j].species,Species::Plant);
++                assert_eq!(u.life_trial.as_ref().unwrap().positions[j],Some(owner));
++                assert_eq!(u.life_trial.as_ref().unwrap().positions[i],Some(owner));
++                assert_eq!(control.cells[i].species,Species::Organic);
++                assert_eq!(control.cells[i-1].species,Species::Organic);
++                assert_eq!(ledger(&u),a);
++                assert_eq!(ledger(&control),b);
++                u.life_trial.as_ref().unwrap().audit(&u);
++                control.life_trial.as_ref().unwrap().audit(&control);
++                receipts+=1;
++            }
++            assert!(receipts>=2,"exercise the actual paid growth branch identically");
++        }
++    }
++
++    #[test]
++    fn basaltarget_declines_dry_frozen_barren_missing_or_reused_bed_and_old_age() {
++        for mode in 0..5 {
++            let mut u=fixture(11,false);
++            let i=u.get_index(2,3);
++            let j=u.get_index(1,3);
++            match mode {
++                0=>u.cells[j+1].rb=0,
++                1=>u.temperatures[j+1]=0,
++                2=>u.cells[j+1].ra=0,
++                3=>u.cells[j+1]=new_cell(Species::Organic,pack(3,4),0,0),
++                _=>u.cells[j+1-7]=new_cell(Species::Plant,55,pack(1,1),0),
++            }
++            assert_eq!(young_basal_site(&u,&near(2,3,5,7),Some(i-1),&Stage::Young),None);
++        }
++        let u=fixture(11,false);
++        let i=u.get_index(2,3);
++        assert_eq!(young_basal_site(&u,&near(2,3,5,7),Some(i-1),&Stage::Mature),None);
++        assert_eq!(young_basal_site(&u,&near(2,3,5,7),Some(i-1),&Stage::Old),None);
++        assert_eq!(young_basal_site(&u,&near(2,3,5,7),Some(i-1),&Stage::Expired),None);
++    }
++
++    #[test]
++    fn basaltarget_declines_an_apparently_empty_real_shared_seed_claim() {
++        let mut u=fixture(11,false);
++        let i=u.get_index(2,3);
++        let j=u.get_index(1,3);
++        SandApi{x:1,y:3,universe:&mut u}.set(0,0,new_cell(Species::Plant,55,pack(1,1),0));
++        SandApi{x:1,y:2,universe:&mut u}.set(0,0,new_cell(Species::Seed,30,pack(1,1),0));
++        let before=ledger(&u);
++        assert!(shared_bed::try_park(&mut u,j-1));
++        assert_eq!(ledger(&u),before);
++        assert!(u.shared_bed.reserves_site(j));
++        SandApi{x:1,y:3,universe:&mut u}.set(0,0,super::super::EMPTY_CELL);
++        assert_eq!(u.cells[j].species,Species::Empty);
++        let proof=u.shared_bed.checkpoint();
++        assert_eq!(young_basal_site(&u,&near(2,3,5,7),Some(i-1),&Stage::Young),None);
++        assert_eq!(u.shared_bed.checkpoint(),proof);
++        u.life_trial.as_ref().unwrap().audit(&u);
++    }
++}

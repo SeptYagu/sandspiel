@@ -1,0 +1,32 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -181,7 +181,6 @@
+ // A new young blade can directly touch a genuinely new solid soil footing
+ // before it grows upward. Do not occupy a dormant shared-bed claim or
+ // mistake a side of soil already backed by neighbouring grass for a new foot.
+-#[cfg(test)]
+ fn young_basal_site(u:&Universe,edges:&[Option<usize>;4],up:Option<usize>,stage:&Stage)->Option<usize> {
+     if !matches!(stage,Stage::Young)||up.is_none()||up!=edges[3] {return None;}
+     let (w,h)=(u.width as usize,u.height as usize);
+@@ -387,11 +386,10 @@
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+-                #[cfg(test)]
+                 let basal=young_basal_site(u,&ns,target,&stage);
+                 #[cfg(test)]
+                 if basal.is_some() {super::lifetime::grass_basal_offer(u,i);}
+-                if let Some(j)=target {
++                if let Some(j)=basal.or(target) {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+                     let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+@@ -411,6 +409,8 @@
+                     u.marks.write(j);
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    if basal.is_some() {super::lifetime::grass_basal_arrived(u,i,j);}
+                 }
+             }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
