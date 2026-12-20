@@ -1,0 +1,121 @@
+name: MAP-02 soil ingress and vapor transition accounting (no attribution)
+on:
+  push:
+    branches: [dot/test-map02-pond-flux-1849]
+permissions:
+  contents: read
+concurrency:
+  group: map02-pond-flux-1849
+  cancel-in-progress: false
+env:
+  LAB: experiments/map02-pond-flux-1849
+  PARENT: 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact stock then actual ingress and vapor guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 390 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_pond_flux_1849_guard -- --nocapture 2>&1 | tee proof/guard.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/guard.log
+          test "$(grep -c '^POND_B_GUARD ' proof/guard.log)" -eq 5
+          (cd proof && sha256sum guard.log meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-flux-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [300-1, 300-4, 450-1, 450-4]
+    env:
+      CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Rebuild the same frozen opening recipe in two independent Node processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$CASE" > proof/meta.txt
+          bash "$LAB/prepare.sh"
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> proof/meta.txt
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/ground" | tee proof/setup.log
+          node "$LAB/layout.mjs" "$CASE" "$RUNNER_TEMP/repeat" > "$RUNNER_TEMP/layout-stable.log"
+          diff -r "$RUNNER_TEMP/ground" "$RUNNER_TEMP/repeat"
+          cmp proof/setup.log "$RUNNER_TEMP/layout-stable.log"
+          cp "$RUNNER_TEMP/ground/layout.json" proof/layout.json
+      - name: Observe real gross events, requiring per-step equivalent independent stock world
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POND_FIXTURE="$RUNNER_TEMP/ground/v2" POND_OUT="$RUNNER_TEMP/physical"
+          mkdir "$POND_OUT"
+          timeout --signal=TERM 790 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_pond_flux_1849_native -- --ignored --nocapture 2>&1 | tee proof/run.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/run.log
+          test "$(grep -c '^POND_B_SAMPLE ' proof/run.log)" -eq 19
+          test "$(grep -c '^POND_B_PARITY ' proof/run.log)" -eq 1
+          cmp "$POND_OUT/opened.cells" "$POND_FIXTURE/cells.bin"
+          cmp "$POND_OUT/opened.heat" "$POND_FIXTURE/heat.bin"
+          cmp "$POND_OUT/end.ON" "$POND_OUT/end.OFF"
+          for name in opened.cells opened.heat end.ON end.OFF; do
+            test -s "$POND_OUT/$name"; sha256sum < "$POND_OUT/$name" | cut -d ' ' -f 1
+          done > proof/state.txt
+          (cd proof && sha256sum meta.txt setup.log layout.json run.log state.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-flux-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  audit:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pond-flux-*
+          path: raw
+      - name: Validate physical committed event counts without claiming pond ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            echo 'RECEIPT_CLASS=INCOMPLETE_NATIVE_LANES' > analysis.txt; exit 1
+          fi
+          python3 "$LAB/check.py" raw summary.json "$GITHUB_SHA" "$PARENT" 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-flux-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
+

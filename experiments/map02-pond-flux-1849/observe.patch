@@ -1,0 +1,60 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -40,6 +40,8 @@
+ mod replay;
+ #[cfg(test)]
+ mod lifetime;
++#[cfg(test)]
++mod pond_flux_1849;
+ 
+ use rand::{Rng, RngCore, SeedableRng};
+ use rand_xoshiro::SplitMix64;
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -14,11 +14,15 @@
+ 
+ pub(super) fn absorb(u: &mut Universe, soil: usize, water: usize) {
+     debug_assert!(u.cells[soil].rb < CAPACITY);
++    #[cfg(test)]
++    let pre=(u.cells[water],u.cells[soil]);
+     let n = u.cells[soil].rb as i32 + 1;
+     u.temperatures[soil] = ((u.temperatures[soil] as i32 * n + u.temperatures[water] as i32) / (n + 1)) as i16;
+     u.cells[soil].rb += 1;
+     u.cells[water] = EMPTY_CELL;
+     u.temperatures[water] = super::thermal::AMBIENT;
++    #[cfg(test)]
++    super::pond_flux_1849::ingress(u,soil,water,pre);
+ }
+ 
+ fn transfer(u: &mut Universe, from: usize, to: usize) {
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -286,9 +286,13 @@
+                                 pool_interval(u,i,h-y,temp,interval)
+                             };
+                             if u.rng.gen_range(0..interval)==0 {
++                                #[cfg(test)]
++                                let pre=u.cells[i];
+                                 u.cells[i].species=Species::Steam;
+                                 u.cells[i].rb=HUMID_VAPOR;
+                                 u.temperatures[i]-=2;
++                                #[cfg(test)]
++                                super::pond_flux_1849::evaporated(u,i,i,if falling{4}else{3},pre);
+                             }
+                         }
+                     }
+@@ -317,10 +321,14 @@
+                         if let Some(j)=outlet(u,i,y) {
+                             let interval=surface_interval(u.temperatures[i],light,u.climate.humidity_at(x,j-x*h),true);
+                             if u.rng.gen_range(0..interval)==0 {
++                                #[cfg(test)]
++                                let pre=u.cells[i];
+                                 u.cells[i].rb -= 1;
+                                 u.temperatures[i] -= 1;
+                                 u.cells[j] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
+                                 u.temperatures[j] = u.temperatures[i];
++                                #[cfg(test)]
++                                super::pond_flux_1849::evaporated(u,i,j,5,pre);
+                             }
+                         }
+                     }
