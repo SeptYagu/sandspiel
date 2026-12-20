@@ -1,0 +1,178 @@
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -376,3 +376,175 @@
+     }
+ }
+ }
++
++#[cfg(test)]
++mod grass17_parked_footing_micro {
++    use super::*;
++    use super::super::{SandApi,lifetime::Trial};
++
++    fn with_hosts(columns:&[i32])->Universe {
++        let mut u=Universe::new(5,7);
++        u.seed_initial_simulation(73);
++        u.temperatures.fill(18);
++        let cell=|species,ra,rb|Cell{species,ra,rb,clock:0};
++        let mid=u.get_index(2,3);
++        u.cells[mid]=cell(Soil,6,5);
++        for &x in columns {
++            let at=u.get_index(x,2);
++            u.cells[at]=cell(Plant,57,botany::pack(1,1));
++            u.cells[at+1]=cell(Soil,7,4);
++            u.cells[at-1]=cell(Seed,29,botany::pack(2,3));
++        }
++        Trial::start(&mut u,false);
++        for &x in columns {
++            let at=u.get_index(x,2);
++            lifecycle::born(&mut u,at);
++            lifecycle::born(&mut u,at-1);
++            assert!(try_park(&mut u,at-1));
++        }
++        u
++    }
++
++    fn root_soil(u:&mut Universe,x:i32){
++        let j=u.get_index(x,3);
++        u.cells[j]=Cell{species:Soil,ra:6,rb:5,clock:0};
++    }
++
++    fn tick_to_germination(u:&mut Universe) {
++        for _ in 0..96 {
++            u.simulation_ticks+=8;
++            u.marks.clear();
++            step(u);
++            if u.shared_bed.slots.is_empty(){return;}
++        }
++        panic!("expected ordinary parked germination in unblocked viable native fixture");
++    }
++
++    fn identity(u:&Universe,i:usize)->(Cell,i16,u16,Option<usize>) {
++        (u.cells[i],u.temperatures[i],u.birth[i],u.life_trial.as_ref().unwrap().positions[i])
++    }
++    fn ledger(u:&Universe)->Vec<u32> {u.ecology_stats()[25..=26].to_vec()}
++
++    #[test]
++    fn a_single_paid_child_uses_own_footing_when_the_old_host_disappears() {
++        let mut side=with_hosts(&[2]);let mut above=with_hosts(&[2]);
++        let k=side.get_index(2,2);let j=side.get_index(1,2);
++        root_soil(&mut side,1);root_soil(&mut above,1);
++        above.temperatures[j+1]=0;
++        let stock=ledger(&side);
++        let host=identity(&side,k);
++        let seed=side.shared_bed.slots[&k].id.unwrap();
++        assert_eq!(above.shared_bed.slots[&k].id,Some(seed));
++        let site=side.cells[j+1];
++        let original=side.cells[k+1];
++        tick_to_germination(&mut side);tick_to_germination(&mut above);
++        assert_eq!(side.simulation_ticks,above.simulation_ticks);
++        assert_eq!(side.simulation_random_state(),above.simulation_random_state());
++        assert_eq!(identity(&side,k),host);assert_eq!(identity(&above,k),host);
++        assert_eq!(identity(&side,j),identity(&above,k-1));
++        assert_eq!(side.cells[j].species,Plant);
++        assert_eq!(above.cells[j].species,Empty);
++        assert_eq!(side.cells[k-1].species,Empty);
++        assert_eq!(side.cells[j+1],site);
++        assert_eq!(side.cells[k+1],above.cells[k+1]);
++        assert_eq!(side.cells[k+1].rb,original.rb-1);
++        assert_eq!(side.cells[k+1].ra,original.ra-1);
++        assert_eq!(side.ecology_stats()[Plant as usize],2);
++        assert_eq!(above.ecology_stats()[Plant as usize],2);
++        assert_eq!(side.grass_germination_observation(),vec![0,0,0,1]);
++        assert_eq!(above.grass_germination_observation(),vec![0,0,0,1]);
++        assert_eq!(ledger(&side),stock);assert_eq!(ledger(&above),stock);
++        let child=side.life_trial.as_ref().unwrap().positions[j].unwrap();
++        assert_eq!(side.life_trial.as_ref().unwrap().records[child].parent,Some(seed));
++        for u in [&mut side,&mut above]{
++            SandApi{x:2,y:2,universe:&mut *u}.set(0,0,EMPTY_CELL);
++            let before=ledger(u);
++            botany::transport(u);
++            assert_eq!(ledger(u),before);
++            u.life_trial.as_ref().unwrap().audit(u);
++        }
++        assert_eq!(side.life_trial.as_ref().unwrap().positions[j],Some(child));
++        assert_eq!(above.cells[k-1].species,Organic);
++        assert!(above.life_trial.as_ref().unwrap().records[child].finish.is_some());
++    }
++
++    #[test]
++    fn invalid_landings_and_a_blocked_original_emergence_are_not_bypassed() {
++        for mode in 0..6 {
++            let mut u=with_hosts(&[2]);
++            let k=u.get_index(2,2);let j=u.get_index(1,2);root_soil(&mut u,1);
++            match mode {
++                0=>u.cells[j+1].species=Wall,
++                1=>u.cells[j+1].rb=0,
++                2=>u.cells[j+1].ra=0,
++                3=>u.temperatures[j+1]=0,
++                4=>u.cells[j].species=Wall,
++                _=>u.cells[j-1].species=Wall,
++            }
++            assert_eq!(u.shared_bed.parked_footing(&u,k),None);
++            let old_target=u.cells[j];let before=ledger(&u);
++            tick_to_germination(&mut u);
++            assert_eq!(u.cells[j],old_target);
++            assert_eq!(u.cells[k-1].species,Plant);
++            assert_eq!(ledger(&u),before);
++            u.life_trial.as_ref().unwrap().audit(&u);
++        }
++        let mut u=with_hosts(&[2]);
++        let k=u.get_index(2,2);root_soil(&mut u,1);
++        let q=u.shared_bed.slots[&k];
++        let rng=u.simulation_random_state();
++        u.cells[k-1].species=Wall;
++        step(&mut u);
++        assert_eq!(u.shared_bed.slots[&k],q);
++        assert_eq!(u.simulation_random_state(),rng);
++        assert_eq!(u.grass_germination_observation(),vec![0,0,0,0]);
++    }
++
++    #[test]
++    fn an_empty_visible_slot_with_its_own_parked_seed_is_not_evicted() {
++        let mut u=with_hosts(&[1,2]);
++        let k=u.get_index(2,2);let j=u.get_index(1,2);
++        let seed=u.shared_bed.slots[&j];
++        SandApi{x:1,y:2,universe:&mut u}.set(0,0,EMPTY_CELL);
++        assert_eq!(u.cells[j].species,Empty);
++        let before=ledger(&u);
++        assert_eq!(u.shared_bed.parked_footing(&u,k),None);
++        let mut bank=std::mem::take(&mut u.shared_bed);
++        for _ in 0..96 {
++            u.simulation_ticks+=8;
++            u.marks.clear();
++            if bank.visit(&mut u,k){break;}
++        }
++        assert_eq!(bank.slots.len(),1);
++        assert_eq!(bank.slots[&j],seed);
++        u.shared_bed=bank;
++        assert_eq!(u.cells[k-1].species,Plant);
++        assert_eq!(u.cells[j].species,Empty);
++        assert_eq!(ledger(&u),before);
++        u.life_trial.as_ref().unwrap().audit(&u);
++    }
++
++    #[test]
++    fn two_paid_parked_seeds_do_not_overwrite_the_same_side_destination() {
++        let mut u=with_hosts(&[1,3]);
++        let a=u.get_index(1,2);let b=u.get_index(3,2);let side=u.get_index(2,2);
++        let a_seed=u.shared_bed.slots[&a].id.unwrap();
++        let b_seed=u.shared_bed.slots[&b].id.unwrap();
++        assert_eq!(u.shared_bed.parked_footing(&u,a),Some(side));
++        assert_eq!(u.shared_bed.parked_footing(&u,b),Some(side));
++        let before=ledger(&u);
++        tick_to_germination(&mut u);
++        assert_eq!(u.cells[side].species,Plant);
++        let t=u.life_trial.as_ref().unwrap();
++        let new_at_side=t.positions[side].unwrap();
++        let paid=t.records[new_at_side].parent.unwrap();
++        let (other,other_seed)=if paid==a_seed {(b,b_seed)} else {assert_eq!(paid,b_seed);(a,a_seed)};
++        let fallback=t.positions[other-1].expect("the other paid child kept the old destination");
++        assert_ne!(fallback,new_at_side);
++        assert_eq!(t.records[fallback].parent,Some(other_seed));
++        assert_eq!(u.ecology_stats()[Plant as usize],4);
++        assert_eq!(u.grass_germination_observation(),vec![0,0,0,2]);
++        assert_eq!(ledger(&u),before);
++        t.audit(&u);
++    }
++}

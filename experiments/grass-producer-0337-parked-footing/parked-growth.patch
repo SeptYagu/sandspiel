@@ -1,0 +1,30 @@
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -42,7 +42,6 @@
+     }
+     // Check only after the real germination, with the original host already restored.
+     // The same-height side is one direct face from the seed evaluation cell.
+-    #[cfg(test)]
+     fn parked_footing(&self,u:&Universe,k:usize)->Option<usize>{
+         let (w,h)=(u.width as usize,u.height as usize);
+         let (x,y)=(k/h,k%h);
+@@ -68,7 +67,7 @@
+ 
+     // Atomically project seed at host for exactly one ordinary botanical evaluation, then
+     // restore host byte-for-byte; no loop step or rendering can ever see the projection.
+-    // A shoot is only committed into the *distinct* real emergence cell directly above.
++    // Commit the single paid shoot to a valid new adjacent foot, or the old distinct cell above.
+     fn visit(&mut self,u:&mut Universe,k:usize)->bool {
+         let h=u.height as usize;let y=k%h;
+         if y==0||y+1>=h||u.cells[k].species!=Plant||!matches!(u.cells[k+1].species,Soil|Organic){
+@@ -97,9 +96,8 @@
+         match next.cell.species{
+             Plant=>{
+                 assert!(ready);
+-                #[cfg(test)]
+                 let site=self.parked_footing(u,k);
+-                let dst=k-1;
++                let dst=site.unwrap_or(k-1);
+                 put(u,dst,next);
+                 #[cfg(test)]
+                 {
