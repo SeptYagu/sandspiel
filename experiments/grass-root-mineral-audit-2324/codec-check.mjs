@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const defs=readFileSync("crate/src/species.rs","utf8").split("pub enum Species {")[1]?.split("\n}")[0];
+const species=Object.fromEntries([...defs.matchAll(/^\s*(\w+)\s*=\s*(\d+),\s*$/gm)].map(q=>[q[1],Number(q[2])]));
+assert.equal(species.Seed,19);assert.ok(!Object.values(species).includes(29));
+const text=readFileSync("js/snapshot-validation.js","utf8");
+assert.ok(text.startsWith('import { Species } from "../crate/pkg/sandtable";'));
+const run=text.replace(/^import .*?;\r?\n/,`const Species=${JSON.stringify(species)};\n`);
+const {validateCells,validateBiology}=await import("data:text/javascript;base64,"+Buffer.from(run).toString("base64"));
+const b=new Uint8Array(4*300*300);b.set([19,30,0,7,19,6,0,7],4);
+const original=b.slice();assert.equal(validateCells(b,300),b);validateBiology(b,6);assert.deepEqual(b,original);
+b[8]=29;assert.throws(()=>validateCells(b,300),/Invalid species in snapshot/);
+console.log("PAID_LANDING_CODEC "+JSON.stringify({ordinary_primary19:true,ordinary_paid_separate19:true,no_type29:true,no_reader_change:true}));
