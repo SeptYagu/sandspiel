@@ -1,0 +1,59 @@
+name: MAP-02 stock Soil absorption guard only (no world verdict)
+on:
+  push:
+    branches: [dot/test-map02-pond-soil-guard-1834]
+permissions:
+  contents: read
+concurrency:
+  group: map02-pond-soil-guard-1834
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Prove exact add-only files, lock stock and install a test-only callback
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          lab=experiments/map02-pond-soil-guard-1834
+          export LC_ALL=C
+          test "$GITHUB_REF" = refs/heads/dot/test-map02-pond-soil-guard-1834
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/map02-pond-soil-guard-1834.yml; printf '%s\n' "$lab"/{PREREG.md,guard.rs,observe.patch}; } | sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object crate/src/lib.rs)" = 6ad48169876b7a088ea2c7faaf5ae4ef982e725e
+          test "$(git hash-object crate/src/soil.rs)" = 9742decdf2d13a6d3b8df274cb96316d6999d693
+          test "$(git hash-object crate/src/porosity.rs)" = 3864dbf3e7b773adeae2a737eb4341f9d6a507d3
+          git apply --check "$lab/observe.patch"
+          git apply "$lab/observe.patch"
+          test ! -e crate/src/pond_soil_guard_1834.rs
+          cp "$lab/guard.rs" crate/src/pond_soil_guard_1834.rs
+          test "$(git diff --name-only | sort | tr '\n' ' ')" = 'crate/src/lib.rs crate/src/soil.rs '
+          git diff --exit-code -- js .github/workflows/uz801-release.yml crate/src/{porosity,fauna,botany,climate,thermal,species,dispatch}.rs
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$base" > proof/meta.txt
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+      - name: Execute eight small native stock physical fixtures, not a world simulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 390 cargo test --locked --release --manifest-path crate/Cargo.toml --lib map02_pond_soil_guard_1834_native -- --nocapture 2>&1 | tee proof/guard.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/guard.log
+          test "$(grep -c '^POND_SOIL_GUARD ' proof/guard.log)" -eq 8
+          (cd proof && sha256sum guard.log meta.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map02-pond-soil-guard-proof
+          path: proof
+          if-no-files-found: error
+          retention-days: 14

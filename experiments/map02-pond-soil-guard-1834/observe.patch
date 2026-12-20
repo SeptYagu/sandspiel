@@ -1,0 +1,29 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -40,6 +40,8 @@
+ mod replay;
+ #[cfg(test)]
+ mod lifetime;
++#[cfg(test)]
++mod pond_soil_guard_1834;
+ 
+ use rand::{Rng, RngCore, SeedableRng};
+ use rand_xoshiro::SplitMix64;
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -14,11 +14,15 @@
+ 
+ pub(super) fn absorb(u: &mut Universe, soil: usize, water: usize) {
+     debug_assert!(u.cells[soil].rb < CAPACITY);
++    #[cfg(test)]
++    let pre=(u.cells[water],u.cells[soil]);
+     let n = u.cells[soil].rb as i32 + 1;
+     u.temperatures[soil] = ((u.temperatures[soil] as i32 * n + u.temperatures[water] as i32) / (n + 1)) as i16;
+     u.cells[soil].rb += 1;
+     u.cells[water] = EMPTY_CELL;
+     u.temperatures[water] = super::thermal::AMBIENT;
++    #[cfg(test)]
++    super::pond_soil_guard_1834::observe(u,soil,water,pre);
+ }
+ 
+ fn transfer(u: &mut Universe, from: usize, to: usize) {
