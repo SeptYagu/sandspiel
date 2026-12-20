@@ -1,0 +1,86 @@
+{
+  "source": "3d1b5aac6611c48c0baafa4d19e6ac241bdf4c52",
+  "run": 50581073081,
+  "archive_sha": {
+    "0": "50cbd7b757a3626c01746e77b582eccb522af0e78380258cb62a6dea4da35701",
+    "1": "fbddc8804b0fe643f676d040a3b4c51f95e8e53c109f30240863e4de6a4c2464",
+    "2": "b541d8464a89ed82c98fa6bf5a14232f5e41ce83a4f1fc5dea33df7872cfa22e",
+    "3": "f1d6b5f70581502dba83240e80f79b5abddcba467dac26d29e5ebb93e35db15e"
+  },
+  "world": {
+    "0": {
+      "semantic": "ad8cb1a5c2c55ae764f1bc75c90bc723e856c5b7f30d231f5dad4bddfa62feab",
+      "state": "GRASS18_STATE case=0 ticks=355200 rng=[1780534717, 4253447402, 0] fingerprint=58b429f682278d4c"
+    },
+    "1": {
+      "semantic": "5acc9a8543418eb9d403ff7ee0e6e736e163c3061ce3667451c318908d48957f",
+      "state": "GRASS18_STATE case=1 ticks=355200 rng=[3580155402, 613567139, 0] fingerprint=7ed531e3834638b3"
+    },
+    "2": {
+      "semantic": "acf293a43d89bd87388b8e3cb84b68c1d392c487fea61f86463442a872a4f5db",
+      "state": "GRASS18_STATE case=2 ticks=355200 rng=[2663764103, 1447231980, 0] fingerprint=11becc9a2545b5ea"
+    },
+    "3": {
+      "semantic": "54623009762162255840ffb7e2465f913f9af0cd4ef8f36a5adfacd8ff0874d4",
+      "state": "GRASS18_STATE case=3 ticks=355200 rng=[1975430095, 564407858, 0] fingerprint=205ebd0d3fd8bd50"
+    },
+    "4": {
+      "semantic": "c60faf21edef4a4a5a00a703eaa37c9aaf0e667a7517b2d0c78199fd7a02c480",
+      "state": "GRASS18_STATE case=4 ticks=355200 rng=[3049004835, 2888336501, 0] fingerprint=24db90fa40ab59cf"
+    },
+    "5": {
+      "semantic": "4165ec5df35680ffaee41b55399a35d5cb88ad302963900f23dc22dcc47faadf",
+      "state": "GRASS18_STATE case=5 ticks=355200 rng=[2446590180, 2656920733, 0] fingerprint=7cb5201234340511"
+    },
+    "6": {
+      "semantic": "ff8bf49398bdf490d416a21bab42fc7157cb7cafe691dea12a1542ff5a7bc140",
+      "state": "GRASS18_STATE case=6 ticks=355200 rng=[3305226311, 1691818149, 0] fingerprint=f3d9f47e3e606606"
+    },
+    "7": {
+      "semantic": "235bc9924950f08e8591a4f281a6c56e3e453b4f5944f76136ea99f0e7d754f1",
+      "state": "GRASS18_STATE case=7 ticks=355200 rng=[1230937954, 1623620674, 0] fingerprint=1051d79e6b8a0245"
+    },
+    "8": {
+      "semantic": "69c5829dfaae4505fff162d66c49e0e88c2ef7cec4143d6c73f519dfcfe881fd",
+      "state": "GRASS18_STATE case=8 ticks=451200 rng=[29320637, 3533882403, 0] fingerprint=079f79dd06a12957"
+    },
+    "9": {
+      "semantic": "571ce2df465bf5dae8e200ed4e795d3b3758bafe75503a40ac3bb115e902b712",
+      "state": "GRASS18_STATE case=9 ticks=451200 rng=[400200278, 2890029275, 0] fingerprint=1068121679d16f91"
+    },
+    "10": {
+      "semantic": "202dfc2f8ce60ef8b2bda2caae3c2f921b7d51affbc4eadd6d9f19a96c4008b4",
+      "state": "GRASS18_STATE case=10 ticks=451200 rng=[3216977185, 2387974821, 0] fingerprint=ae3d0da3048d5e29"
+    },
+    "11": {
+      "semantic": "b9fbba55eac98d732cca000363afaf3859c8781322da22b3b0889925b9804e56",
+      "state": "GRASS18_STATE case=11 ticks=451200 rng=[2227152767, 2184872921, 0] fingerprint=aef20908545c200e"
+    },
+    "12": {
+      "semantic": "34330cc6cc3b7b3ef22b5794327856bc7f05ec0e1b61bd79bf2b4df7941a7d9f",
+      "state": "GRASS18_STATE case=12 ticks=451200 rng=[3053854882, 4039096654, 0] fingerprint=8fcb8db51ae8d737"
+    },
+    "13": {
+      "semantic": "fb2df155cf58f2cb934ade1b05e72757af1034114e7d31ad5103a9ab986cf05f",
+      "state": "GRASS18_STATE case=13 ticks=451200 rng=[2165349960, 815365116, 0] fingerprint=6ca335ab53032550"
+    },
+    "14": {
+      "semantic": "2d001f036d779486e67911255abca16e400ddd20b1f6a04696fd452866d051cb",
+      "state": "GRASS18_STATE case=14 ticks=451200 rng=[2249957009, 648794428, 0] fingerprint=a1518c90f92268b8"
+    },
+    "15": {
+      "semantic": "593ca294cae6f3d597ab82b2e6237716dfc37d9db5dd1204c2adbaac6eda2ecb",
+      "state": "GRASS18_STATE case=15 ticks=451200 rng=[75181420, 66909676, 0] fingerprint=bba5de1de4dfc13b"
+    }
+  },
+  "fresh_rng": [
+    727223747,
+    3201651789,
+    1177051658,
+    2061940065,
+    3388005077,
+    2446415329,
+    2429091546,
+    2509268478
+  ]
+}

@@ -1,0 +1,31 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -316,6 +316,20 @@
+             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
+                 &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
+                 else{maintenance};
++            // Mature rooted, hydrated foliage can spend reserve more slowly
++            // during astronomical night. Local/overcast shadow never selects it.
++            // Skip alternate already-due dark charges: do not pay back lost energy,
++            // create water/tissue, or allow metabolism through an ordinary hazard.
++            let maintenance=if maintenance==1 && a>0 && c.ra<=36 && suitable && !lit &&
++                matches!(stage,Stage::Mature) && phase%80==40 &&
++                super::climate::daylight(u.simulation_ticks)==0 &&
++                ns[..3].iter().flatten().any(|&j|
++                    matches!(u.cells[j].species,Species::Soil|Species::Organic)&&u.temperatures[j]>0)
++            {
++                #[cfg(test)]
++                super::lifetime::grass20_night::kept(u,i);
++                0
++            } else {maintenance};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
+             // Autumn leaf fall is cued by short days and mature tissue, not by
+             // a calendar colour filter. Dead tissue becomes litter and keeps
+@@ -993,3 +1007,7 @@
+         assert_eq!(totals(&u),before);
+     }
+ }
++
++#[cfg(test)]
++#[path = "grass20_night_micro.rs"]
++mod grass20_night_mechanical;
