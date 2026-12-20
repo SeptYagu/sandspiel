@@ -1,0 +1,45 @@
+name: Paid grass propagule - guarded native transition only
+on:
+  push:
+    branches: [dot/test-grass-propagule-2220-micro]
+permissions:
+  contents: read
+concurrency:
+  group: grass-propagule-2211
+  cancel-in-progress: false
+jobs:
+  native-transition-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      RUST_BACKTRACE: 1
+      LAB: experiments/grass-propagule-2211
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact source, stock codec negative guard and transient test setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 > proof/meta.txt
+          bash "$LAB/prepare.sh" 2>&1 | tee proof/setup.log
+          grep -q '^PROPAGULE_COMPAT ' proof/setup.log
+          (sha256sum crate/Cargo.lock; rustc --version; node --version) >> proof/meta.txt
+      - name: One native material and identity gate; no ecology matrix or deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 300 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_propagule_2211_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          test "$(grep -c '^PROPAGULE_MICRO ' proof/micro.log)" -eq 1
+          ( cd proof && sha256sum setup.log micro.log meta.txt > evidence.sha256 )
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paid-grass-propagule-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
