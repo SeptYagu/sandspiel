@@ -1,0 +1,117 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -134,6 +134,8 @@
+             }
+         }
+     }
++    #[cfg(test)]
++    super::lifetime::grass_first_root_0734::root_pass(u,plants,&rooted);
+     if queue.len()!=plants.len() {
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+@@ -276,7 +278,11 @@
+                     super::lifetime::germinate(u,i,None);
+                     lifecycle::born(u,i);
+                     u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+-                    if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                    if observe_direct {
++                        u.grass_observation.record(u.simulation_ticks,false);
++                        #[cfg(test)]
++                        super::lifetime::grass_first_root_0734::direct(u,i);
++                    }
+                 }
+             }
+         },
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,9 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_first_root_0734;
++pub(crate) mod grass_organic_carry_0752;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,7 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    pub(super) fn claim_at(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
+@@ -69,7 +70,12 @@
+         let next=pop(u,k);put(u,k,host);
+         let ready=u.cells[k-1].species==Empty;
+         match next.cell.species{
+-            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
++            Plant=>{
++                assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);
++                #[cfg(test)]
++                super::lifetime::grass_first_root_0734::parked(u,k-1,k);
++                true
++            }
+             Seed=>{self.slots.insert(k,next);false}
+             Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
+             other=>panic!("unexpected botanical response {other:?}")
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -137,10 +137,53 @@
+     }
+ }
+ 
++// This can only run on a real downward Empty-cell transfer of existing litter.
++// First age phase is the normal saved 1/8-day life stamp, not a substep timer.
++// No rooting or germination exception: remain physically attached to that moved bed.
++fn organic_carried_shoot(api:&mut SandApi,bed:Cell)->Option<Cell> {
++    if api.y==0 {return None;}
++    let shoot=api.get(0,-1);
++    if shoot.species!=Species::Plant||super::botany::water(shoot.rb)==0 {return None;}
++    #[cfg(test)]
++    if !super::lifetime::grass_organic_carry_0752::enabled(){return None;}
++    let (x,y)=(api.x,api.y);
++    let u=&*api.universe;
++    let from=u.get_index(x,y-1);
++    let here=u.get_index(x,y);
++    let to=u.get_index(x,y+1);
++    if u.birth[from]!=super::lifecycle::stamp(u.simulation_ticks)||
++        !(3..=42).contains(&u.temperatures[from])||
++        !(1..=42).contains(&u.temperatures[here])||
++        !(1..=42).contains(&u.temperatures[to])||
++        super::botany::water(bed.ra)==0||
++        u.shared_bed.claim_at(from)||u.shared_bed.claim_at(here)||u.shared_bed.claim_at(to) {return None;}
++    // Never relocate a connected crown, a shoot with another root path,
++    // or a cell carrying an occupant overhead. Habitat geometry stays real.
++    if !matches!(api.get(0,-2).species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas)||
++        [-1,1].iter().any(|&dx|matches!(api.get(dx,-1).species,
++            Species::Plant|Species::Soil|Species::Organic)) {return None;}
++    if [(-1,-1),(1,-1),(-1,0),(1,0),(-1,1),(1,1),(0,2)].iter().any(|&(dx,dy)|
++        matches!(api.get(dx,dy).species,Species::Fire|Species::Lava|Species::Acid)) {return None;}
++    Some(shoot)
++}
++
+ pub fn update_organic(cell: Cell, mut api: SandApi) {
+     // Litter can settle through loose mycelium to the soil below.
+-    if matches!(api.get(0,1).species,Species::Empty|Species::Fungus) {
++    let below=api.get(0,1).species;
++    if matches!(below,Species::Empty|Species::Fungus) {
++        let carry=if below==Species::Empty {organic_carried_shoot(&mut api,cell)}else{None};
+         api.move_to(0,1,cell,true);
++        if let Some(shoot)=carry {
++            // Previous bed coordinate is now genuinely Empty. Both transfers
++            // use original resource, heat, age, ownership, and update marks.
++            let (x,y)=(api.x,api.y);
++            let mut plant=SandApi{x,y:y-1,universe:api.universe};
++            #[cfg(test)]
++            let proof=super::lifetime::grass_organic_carry_0752::before(&*plant.universe,x,y,shoot,cell);
++            plant.move_to(0,1,shoot,false);
++            #[cfg(test)]
++            super::lifetime::grass_organic_carry_0752::after(&*plant.universe,proof);
++        }
+     }
+ }
+ 
