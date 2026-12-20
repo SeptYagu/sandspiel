@@ -1,0 +1,42 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -281,11 +281,18 @@
+     ordinary
+ }
+ 
+-const GRASS_SEED_PERIOD:usize=97;
++// Intermediate cadence between the original 97 and simple 1499 trials.
++// Preserve coordinate phase and the original direction clock, with no retry,
++// cooldown state, age change or change to the resource/placement conditions.
++const GRASS_SEED_PERIOD:usize=397;
++const GRASS_SEED_ORIGINAL_DIRECTION_PERIOD:usize=97;
++fn grass_seed_window(i:usize,phase:usize)->bool {
++    let offset=((i as u32).wrapping_mul(2654435761)>>12) as usize;
++    phase%GRASS_SEED_PERIOD==offset%GRASS_SEED_PERIOD
++}
+ fn grass_root_light_seed(u:&mut Universe,i:usize,ns:&[Option<usize>;4],phase:usize,suitable:bool,
+                          lit:bool,a:u8,e:&mut u8,t:i16) {
+-    let offset=((i as u32).wrapping_mul(2654435761)>>12) as usize;
+-    if phase%GRASS_SEED_PERIOD!=offset%GRASS_SEED_PERIOD{return;}
++    if !grass_seed_window(i,phase){return;}
+     // Test-only first blocker counters deliberately observe inclusive order.
+     let failure=if !suitable {Some(0)}
+         else if !lit {Some(1)}
+@@ -297,7 +304,7 @@
+         #[cfg(test)] super::lifetime::grass_gate(u,i,_why);
+         return;
+     }
+-    let order=if ((phase/GRASS_SEED_PERIOD)^i)&1==0 {
++    let order=if ((phase/GRASS_SEED_ORIGINAL_DIRECTION_PERIOD)^i)&1==0 {
+         [ns[1],ns[2],ns[3]]
+     }else{[ns[2],ns[1],ns[3]]};
+     let Some(dst)=order.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) else {
+@@ -309,7 +316,7 @@
+         return;
+     };
+     let _ordinary=dst;
+-    let dst=grass_open_dispersal(u,i,dst,((phase/GRASS_SEED_PERIOD)^i)&1==0);
++    let dst=grass_open_dispersal(u,i,dst,((phase/GRASS_SEED_ORIGINAL_DIRECTION_PERIOD)^i)&1==0);
+     // Commit one real ordinary seed. No water nor any mother reserve was
+     // withdrawn. The retained fertility is available to ordinary germination.
+     u.cells[src].ra-=1;*e-=8;
