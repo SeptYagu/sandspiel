@@ -1,0 +1,133 @@
+name: Native held-out grass water-only versus v267 (evidence only)
+on:
+  push:
+    branches: [dot/test-grass-producer-0221-water-holdout]
+permissions:
+  contents: read
+concurrency:
+  group: native-grass-producer-0221-water-holdout
+  cancel-in-progress: false
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        arm: [control, water-only]
+        stratum: [0, 1, 2, 3]
+    env:
+      ARM: ${{ matrix.arm }}
+      STRATUM: ${{ matrix.stratum }}
+      G10: experiments/grass-producer-0221-water-holdout
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify exact parent, additions, unchanged engine and frozen R12 inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-producer-0221-water-holdout
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5e62d7b3daf299836c3140e0040eff2e1e09ad19
+          test "$(git rev-parse 'HEAD^^{tree}')" = 32fdcf53d746c120ca0763bc09464466d419b60b
+          test "$(git rev-list --parents -1 HEAD | wc -w)" -eq 2
+          { printf '%s\n' .github/workflows/grass-producer-0221-water-holdout.yml; printf '%s\n' "$G10"/{PREREG.md,classify.py,common-harness.patch,heldout-fixture.patch,litter-root.patch,water-only-micro.patch,water-only.patch}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed.txt"
+          test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/shared_bed.rs)" = 372edd2bc321adcaad1498e07c2be49c8f1d1bfc
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 1f57c0d5826dfca4c23da27cfdee2b96b800d317
+          test "$(git hash-object "$G10/common-harness.patch")" = 6817fa45dd13ff53053fea7faba93ce54fb000ef
+          test "$(git hash-object "$G10/litter-root.patch")" = 5354371306bba5b2eaab8668fbb008e96bc88a9e
+          test "$(git hash-object "$G10/water-only.patch")" = 320ef2187dc4463dd818129ccebb94f0ca7b42b4
+          test "$(git hash-object "$G10/water-only-micro.patch")" = afd858dd1b19797da357204f966fb6fb9c12252f
+      - name: Prepare runner-local exact R12 or v267 and mechanical controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          cd proof
+          printf '%s\n' "$GITHUB_SHA" "$ARM" "$STRATUM" > lane.txt
+          cd ..
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/lane.txt
+          rustc --version >> proof/lane.txt
+          cargo --version >> proof/lane.txt
+          for p in common-harness heldout-fixture; do
+            git apply --check "$G10/$p.patch"
+            git apply "$G10/$p.patch"
+          done
+          if [ "$ARM" = water-only ]; then
+            for p in litter-root water-only; do
+              git apply --check "$G10/$p.patch"
+              git apply "$G10/$p.patch"
+            done
+            test "$(git hash-object crate/src/botany.rs)" = 762afdbd60761b581155f16b9f397a2576a36ec8
+            git apply --check "$G10/water-only-micro.patch"
+            git apply "$G10/water-only-micro.patch"
+            timeout --signal=TERM 300 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass12_litter_water_micro -- --nocapture 2>&1 | tee proof/water.log
+            grep -q '^test result: ok\. 3 passed; 0 failed;' proof/water.log
+          else
+            test "$ARM" = control
+            test "$(git hash-object crate/src/botany.rs)" = ce416da4a657f29d12f95a4fff48a02260f270d6
+          fi
+          git diff --exit-code -- crate/src/fauna.rs crate/src/species.rs crate/src/shared_bed.rs .github/workflows/uz801-release.yml
+      - name: Run four fixed independent 100-founder worlds
+        shell: bash
+        run: |
+          set -euo pipefail
+          for offset in 0 1 2 3; do
+            export GRASS10_CASE="$((4*STRATUM+offset))"
+            case_dir="proof/$GRASS10_CASE"
+            mkdir "$case_dir"
+            printf '%s\n' "$GITHUB_SHA" "$ARM" "$GRASS10_CASE" > "$case_dir/meta.txt"
+            tail -3 proof/lane.txt >> "$case_dir/meta.txt"
+            timeout --signal=TERM 135 cargo test --locked --release --manifest-path crate/Cargo.toml --lib hundred_grass_founders_real_f1_yield -- --ignored --nocapture 2>&1 | tee "$case_dir/full.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "$case_dir/full.log"
+            test "$(grep -c '^GRASS10_PARENT ' "$case_dir/full.log")" = 100
+            test "$(grep -c '^GRASS13_DAY ' "$case_dir/full.log")" = 37
+            test "$(grep -c '^GRASS10_DONE ' "$case_dir/full.log")" = 1
+            (cd "$case_dir" && sha256sum full.log >> meta.txt)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass13-${{ matrix.arm }}-${{ matrix.stratum }}
+          path: proof/
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    if: always()
+    needs: paired
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: grass13-*
+          path: raw
+      - name: Audit all paired receipts and apply preregistered independent decision
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.paired.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          python3 experiments/grass-producer-0221-water-holdout/classify.py raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass13-paired-summary
+          path: |
+            analysis.txt
+            summary.json
+          retention-days: 14
+          if-no-files-found: error

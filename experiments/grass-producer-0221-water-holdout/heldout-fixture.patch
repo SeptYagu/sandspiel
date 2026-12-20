@@ -1,0 +1,51 @@
+--- a/crate/src/lifetime/grass_f0_yield.rs
++++ b/crate/src/lifetime/grass_f0_yield.rs
+@@ -8,10 +8,18 @@
+ #[test]
+ #[ignore]
+ fn hundred_grass_founders_real_f1_yield() {
+-    let case=env::var("GRASS10_CASE").expect("choose frozen case [0..5]").parse::<usize>().unwrap();
+-    let &(rng,spacing,season,web)=
+-        [(16u32,3usize,0u32,false),(73,3,0,false),(191,2,0,false),(191,3,10,false),
+-         (73,3,0,true),(191,3,10,true)].get(case).unwrap();
++    let case=env::var("GRASS10_CASE").expect("choose frozen held-out case [0..15]").parse::<usize>().unwrap();
++    let initial_rng: [u32;16]=[
++        2155098480,754375500,1310303766,2301943401,
++        2897225037,1566469465,1674598442,287418119,
++        1887241894,3639590878,3942279848,3500755619,
++        4117713820,61492104,3107947045,882172665,
++    ];
++    let rng=initial_rng[case];
++    let spacing=3usize;
++    let season=if case>=8 {10u32}else{0u32};
++    let web=(case/4)%2==1;
++    println!("GRASS13_CONFIG case={} initial_rng={} start_day={} mixed={}",case,rng,season,u8::from(web));
+     let start=season*DAY_TICKS;
+     let mut s=Scenario::new(100*spacing+1,17);let (w,h)=(s.w,s.h);let y=9;
+     // Shipping builds always enable it; native test universes default to off for legacy controls.
+@@ -48,6 +56,9 @@
+         mut parked_seed_samples,mut mite_samples,mut young_mite_samples)=(0u64,0u64,0u64,0u64,0u64,0u64);
+     let mut late_exposed=0u64;
+     let mut late_litter_contacts=0u64;
++    // Sample stock and exposure on exactly the existing quarter boundaries;
++    // no changes to the world, tick count, or gameplay instrumentation.
++    let mut day_sum=[0u64;5];
+     // Max grass expiry <36d from birth. +1d independently tracks the latest germinations.
+     // Never reseed, reset, harvest, manually skip ages, or discard an early-dead founder.
+     for quarter in 1..=(37*4) {
+@@ -136,7 +147,15 @@
+             }
+         }
+         if quarter>14*4 {late_exposed+=edible_exposed as u64;late_litter_contacts+=litter_contact as u64;}
++        day_sum[0]+=edible_exposed as u64;
++        day_sum[1]+=mites as u64;
++        day_sum[2]+=u64::from(edible_exposed>0);
++        day_sum[3]+=u64::from(mites>0);
++        if mites>0 {day_sum[4]+=edible_exposed as u64;}
+         if quarter%4==0 {
++            println!("GRASS13_DAY case={} day={} rooted_leaf_quarters={} mite_quarters={} quarters_with_leaf={} quarters_with_mite={} rooted_leaf_mite_quarters={}",
++                case,quarter/4,day_sum[0],day_sum[1],day_sum[2],day_sum[3],day_sum[4]);
++            day_sum=[0;5];
+             let (mut water,mut minerals,mut new_blades)=(0u64,0u64,0u64);
+             for a in tr.records.iter().filter(|a|a.species==Plant) {
+                 water+=u64::from(a.grass_litter_taken[0]);
