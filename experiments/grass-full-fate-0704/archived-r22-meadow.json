@@ -1,0 +1,40 @@
+{
+  "artifact": 17354081893,
+  "zip_sha256": "fb1dd7eca2e1652183334569806ba9d0cf361ea29af8252eeff07b846c1dfff9",
+  "source": "fabadb380205d6c8633a524bc46465e03be39213",
+  "worlds": {
+    "m300-h1": {
+      "fates": "83cadfc127b12ff5a5b5f48c1f1a832d8d2ea0d6a0fe7c42d6da6d0e2d8c93d2",
+      "expected": [
+        0,
+        95
+      ],
+      "state": "3299e2b0ccdf392451f72c7a120a266910e91aec80e421d954794ac72f4b9292"
+    },
+    "m300-f1": {
+      "fates": "d44aca93238f71a70dda2700d4dbcd52c8e939838ab17fc1883edeb45cb0619a",
+      "expected": [
+        0,
+        109
+      ],
+      "state": "8526cd14bed97fd0f55afdd227f298ac8b047a9ad4b305ffbfe6cd62bccc2b9f"
+    },
+    "m450-h1": {
+      "fates": "b3cff34d9d4bbe94d936bce0aa26d61554c690500066865b98b9253baa364289",
+      "expected": [
+        0,
+        165
+      ],
+      "state": "941e5f459db9c97a166d906cd2ac689e3020fd65620c2bf34c222f65515d2971"
+    },
+    "m450-f1": {
+      "fates": "338fe7d723df4bbdbb11759c9b3967ec665fb62d5fdf5480e56c336bc36fbac5",
+      "expected": [
+        0,
+        155
+      ],
+      "state": "97b8907d0f4b48599686c865dd7232af48ee541ec8095a6af4964efc59e06c0f"
+    }
+  }
+}
+
