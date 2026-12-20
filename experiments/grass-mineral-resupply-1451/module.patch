@@ -1,0 +1,44 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -92,6 +92,30 @@
+             let m = u.cells[i].rb;
+             if m == 0 { continue; }
+ 
++            // Replenish only a locally depleted grass seedbed from the
++            // contiguous, warmer-than-freezing, wet soil directly below.
++            // The usual grass/seed code still must pay for nutrient uptake.
++            if u.cells[i].ra <= 1 {
++                if let (Some(crop),Some(donor))=(above,below) {
++                    if matches!(u.cells[crop].species,Species::Plant|Species::Seed) &&
++                        u.cells[donor].species==Species::Soil && u.temperatures[donor]>0 &&
++                        u.cells[donor].rb>0 && u.cells[donor].ra>=u.cells[i].ra+2 {
++                        #[cfg(test)]
++                        let enabled=super::lifetime::grass_mineral_resupply_1451::enabled();
++                        #[cfg(not(test))]
++                        let enabled=true;
++                        if enabled {
++                            #[cfg(test)]
++                            let (top0,deep0)=(u.cells[i].ra,u.cells[donor].ra);
++                            u.cells[donor].ra-=1;
++                            u.cells[i].ra+=1;
++                            #[cfg(test)]
++                            super::lifetime::grass_mineral_resupply_1451::transfer(u,crop,i,donor,top0,deep0);
++                        }
++                    }
++                }
++            }
++
+             // Downward percolation distinguishes two regimes: water held below
+             // field capacity only moves when the layer below is two units
+             // drier (so light rain stays in the rooting layer), while a
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_full_fate_0704;
++pub(crate) mod grass_mineral_resupply_1451;
+ mod satiety;
+ mod fungus_cold_rest;
+ 

@@ -1,0 +1,86 @@
+{
+  "rows": {
+    "m300-h1": {
+      "archive": 17368057106,
+      "artifact_sha256": "sha256:5057ce388a1c8b6f65f4cec8be3bb0856d6a64083e65bb65683b6ef96619c6e3",
+      "days": "b43ac4494cff86dfc8232ce1e901ebc8e5ee3c72d8a473bf9b9bbbf69845d7c0",
+      "fates": "83cadfc127b12ff5a5b5f48c1f1a832d8d2ea0d6a0fe7c42d6da6d0e2d8c93d2",
+      "map": {
+        "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+        "fresh": false,
+        "habitat": "grassland",
+        "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6",
+        "mineral": 54056,
+        "rngSeed": 1305023022,
+        "seed": "world02-closed-shelves-holdout-01",
+        "seeds": 26,
+        "short": "h1",
+        "size": 300,
+        "water": 40750
+      },
+      "state": "3299e2b0ccdf392451f72c7a120a266910e91aec80e421d954794ac72f4b9292"
+    },
+    "m300-n2": {
+      "archive": 17367619981,
+      "artifact_sha256": "sha256:27dc37aac07ec7403e308280fb13a34879075c6836486e2b91982f5930bbbb10",
+      "days": "a165fcb037dc797ba863996c535d1e6cdfd6f60dc0e1b2aa8ebf4f3e159e315e",
+      "fates": "a09c61ec1a70ba4455485e0dc8dc3ff620281deaaff6ceb1e2746ba5e0ad498c",
+      "map": {
+        "cells": "5baa31aa47df7a57d1d67355e7db5298d1eaa9754865607336495bd56e95637b",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "a204bb5c1717cb3e5f0ed110eb6d447cfd13ce1883a73e34fc2f51fd39dbbc0b",
+        "mineral": 86191,
+        "rngSeed": 4234001429,
+        "seed": "grass-support-opening-stock-20261220-300-n2",
+        "seeds": 13,
+        "short": "n2",
+        "size": 300,
+        "water": 83977
+      },
+      "state": "4096fd00a73cf529668ff4c3f70e60c3c0ae0b442d6bfd309f18c11a55781872"
+    },
+    "m450-h1": {
+      "archive": 17369030095,
+      "artifact_sha256": "sha256:15ae9060f2a6ff8093bfc8f0584dbc693169adeb988a0a65e077fa538b8a0881",
+      "days": "1203cfabc05a0970c2982ae4436909933a51a8822254e43571b295597573302b",
+      "fates": "b3cff34d9d4bbe94d936bce0aa26d61554c690500066865b98b9253baa364289",
+      "map": {
+        "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+        "fresh": false,
+        "habitat": "grassland",
+        "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f",
+        "mineral": 121622,
+        "rngSeed": 1305023022,
+        "seed": "world02-closed-shelves-holdout-01",
+        "seeds": 37,
+        "short": "h1",
+        "size": 450,
+        "water": 92251
+      },
+      "state": "941e5f459db9c97a166d906cd2ac689e3020fd65620c2bf34c222f65515d2971"
+    },
+    "m450-n2": {
+      "archive": 17368611077,
+      "artifact_sha256": "sha256:eeb9182064ab36cfb8d4b237168d757f8099eda93872a5f685bfb819f4e41ff5",
+      "days": "297a4d4d6c0c6c59d332393d54de27dfffa9c4fb3559428e0b9c4f2f33321438",
+      "fates": "f905b58bf0bfe6f648b29160b77efd63f0af2be16f55dfe9465b957f3106c70e",
+      "map": {
+        "cells": "3d838bf2a3ef61711ce7fe2602e219bf4a51d107b4564c7e4c9d863ba1ecc90d",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "4c9a1b3bd587b0adea1aaa9b0e722a21b57662c131968d3ef956c4f7aaebdba1",
+        "mineral": 173836,
+        "rngSeed": 393795345,
+        "seed": "grass-support-opening-stock-20261220-450-n2",
+        "seeds": 10,
+        "short": "n2",
+        "size": 450,
+        "water": 173547
+      },
+      "state": "97c6eb7fe701dda5aa10023f50ee666ac223942b12e92c36c8e97ab2c869cbbf"
+    }
+  },
+  "run": 50630764083,
+  "source": "060f226452336059f0aacc7a3696e716030b49e0"
+}
