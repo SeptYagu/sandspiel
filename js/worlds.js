@@ -5,7 +5,8 @@ import { Species, Universe } from "../crate/pkg/sandtable";
 import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
-import { generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
+import { generateFromRecipe, generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
+import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { validateBirthObservation, validateGrassGerminations } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";
@@ -616,6 +617,20 @@ export const worlds = {
       }
       await save(true);
       const meta = terrain ? await putNew(title, size, terrain.cells, id(), terrain) : await putNew(title, size);
+      navigate(meta);
+    });
+  },
+  async rebuildFromRecipe(name, text) {
+    // Reject unrecognized recipes before taking the storage writing path.
+    let recipe;
+    try { recipe = parseMapRecipe(text); }
+    catch { throw Error(tr("Invalid or unsupported map recipe. No save was changed.", "地图配方无效或版本不受支持；未改动已有存档。")); }
+    const title = cleanName(name);
+    return exclusive(async () => {
+      const generated = generateFromRecipe(recipe.size, recipe, Species);
+      await save();
+      // New key and atomic add only: the source can remain edited and need not be open.
+      const meta = await putNew(title, recipe.size, generated.cells, id(), generated);
       navigate(meta);
     });
   },

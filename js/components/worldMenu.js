@@ -2,9 +2,10 @@ import React from "react";
 import { worlds } from "../worlds";
 import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
+import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -81,6 +82,21 @@ export default class WorldMenu extends React.Component {
       this.setState({seedCopy:selection ? "selected" : "unavailable"});
     }
   };
+  recipeFallback = null;
+  copyRecipe = async (text, id) => {
+    const same = () => !this.cloudCancelled && this.props.storage.current?.id === id;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (same()) this.setState({recipeCopy:"copied"});
+    } catch {
+      if (same()) this.setState({recipeCopy:"manual"},()=>{
+        if (same()) {
+          this.recipeFallback?.focus();
+          this.recipeFallback?.select();
+        }
+      });
+    }
+  };
   backupInput = null;
   async downloadBackup() {
     const result=await worlds.exportBackup();
@@ -96,8 +112,9 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed, seedCopy } = this.state;
+    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy } = this.state;
     const current = storage.current;
+    const originalRecipe = mapRecipeText(current?.size, current?.terrain);
     const alternatives = !storage.ready && storage.failedWorldId
       ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
     const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
@@ -115,6 +132,16 @@ export default class WorldMenu extends React.Component {
               selected:t("Seed selected. Copy it manually.","已选中地图种子，请手动复制。"),
               unavailable:t("Copy is unavailable. Select the seed to copy it.","无法自动复制，请选中地图种子后手动复制。"),
             }[seedCopy] || ""}</span>
+            {originalRecipe && <>
+              {" "}<button type="button" className="world-recipe-copy" disabled={busy}
+                onClick={()=>this.copyRecipe(originalRecipe,current.id)}>{t("Copy map recipe","复制地图配方")}</button>
+              <span className="world-recipe-status" role="status">{{
+                copied:t("Opening map recipe copied.","已复制开局地图配方。"),
+                manual:t("Copy the selected recipe manually.","请手动复制已选中的配方。"),
+              }[recipeCopy] || ""}</span>
+              {recipeCopy==="manual" && <input type="text" className="world-recipe-manual" value={originalRecipe} readOnly
+                aria-label={t("Opening map recipe","开局地图配方")} ref={node=>{this.recipeFallback=node;}}/>}
+            </>}
           </p>}
           {(error || storage.error) && <p className="world-error" role="alert">{error || storage.error}</p>}
           {alternatives.length>0 && <>
@@ -160,6 +187,23 @@ export default class WorldMenu extends React.Component {
                   aria-label={t("Terrain seed", "地图种子")}/>}
               </details>
             </form>
+            <details className="world-recipe-options">
+              <summary>{t("Rebuild from map recipe", "按地图配方重建")}</summary>
+              <p className="world-storage-note">{t("Rebuilds only the opening map as a new world. Saved edits and time stay in their original world.", "只把开局地图重建为新世界。原存档的改动和时间不受影响。")}</p>
+              <form className="world-recipe-form" onSubmit={e=>{e.preventDefault();this.run(()=>worlds.rebuildFromRecipe(recipeName,recipeText));}}>
+                <label>{t("Map recipe", "地图配方")}
+                  <textarea className="world-recipe-input" value={recipeText} onChange={e=>this.setState({recipeText:e.target.value})}
+                    rows={3} spellCheck={false} maxLength={MAX_MAP_RECIPE_LENGTH} required disabled={busy}/>
+                </label>
+                <label>{t("New world name", "新世界名称")}
+                  <input className="world-recipe-name" value={recipeName} onChange={e=>this.setState({recipeName:e.target.value})}
+                    maxLength={60} required disabled={busy}/>
+                </label>
+                <button type="submit" className="world-recipe-create" disabled={busy || !recipeText.trim() || !recipeName.trim()}>
+                  {t("Rebuild as new world", "重建为新世界")}
+                </button>
+              </form>
+            </details>
             <div className="world-menu-actions">
               <button type="button" className="world-save" disabled={busy} onClick={() => this.run(() => worlds.save())}>{t("Save now", "立即保存")}</button>
               <button type="button" disabled={busy} onClick={() => this.run(async () => {
