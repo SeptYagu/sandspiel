@@ -1,0 +1,49 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -223,6 +223,14 @@
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
+ 
++#[cfg(test)]
++fn grass_cascade_empty_depth(u:&Universe,bed:usize)->u8 {
++    let h=u.height as usize;let y=bed%h;
++    if u.cells[bed].species!=Species::Organic||y+1>=h{return 0;}
++    if u.cells[bed+1].species==Species::Empty{return 1;}
++    if y+2<h&&u.cells[bed+1].species==Species::Organic&&u.cells[bed+2].species==Species::Empty{return 2;}
++    0
++}
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+@@ -262,6 +270,10 @@
+                     _=>false
+                 };
+                 if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
++                    #[cfg(test)] if observe_direct {
++                        let depth=grass_cascade_empty_depth(u,j);
++                        if depth>0&&super::lifetime::grass_settle_seed_2108::should_defer(u,i,depth) {return;}
++                    }
+                     // Loaded seeds may already carry the maximum legal
+                     // reserves. Leave any excess in the bed.
+                     let dw=u8::from(water(c.rb)<MAX_WATER);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_settle_seed_2108::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_settle_lineage_2108;
++pub(crate) mod grass_settle_seed_2108;
+ mod satiety;
+ mod fungus_cold_rest;
+ 

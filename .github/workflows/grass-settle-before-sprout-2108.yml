@@ -1,0 +1,116 @@
+name: Free grass seed waits for directly settling litter (14 day native evidence no release)
+on:
+  push:
+    branches: [dot/test-grass-settle-before-sprout-2108]
+permissions:
+  contents: read
+concurrency:
+  group: grass-settle-before-sprout-2108
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-settle-before-sprout-2108
+  RUST_BACKTRACE: '1'
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact source and add-only isolated arms
+        run: bash "$LAB/prepare.sh"
+      - name: Native precommit preservation, original gravity and exact later germination
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 > proof/meta.txt
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          timeout --signal=TERM 265 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_settle_seed_2108_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          (cd proof && sha256sum meta.txt micro.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settle-seed-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  world:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: 
+        case: [m300-h1, m300-n3, m450-h1, m450-n3, f0-20, f0-21]
+    env:
+      FATE_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Read exact ordinary v1 terrain and physical initial resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{stock,defer}
+          printf '%s\n' "$GITHUB_SHA" 5e62d7b3daf299836c3140e0040eff2e1e09ad19 "$FATE_CASE" > proof/meta.txt
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/terrain" | tee proof/setup.log
+          else
+            printf 'registered stock founders %s\n' "$FATE_CASE" > proof/setup.log
+          fi
+      - name: Independent stock and defer branches, exact native descendants and food web
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/terrain"
+          for arm in stock defer; do
+            export SETTLE_ARM="$arm" FATE_STATE="$RUNNER_TEMP/$arm.state"
+            timeout --signal=TERM 445 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_settle_seed_2108_native -- --ignored --nocapture 2>&1 | tee "proof/$arm/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$arm/run.log"
+            test "$(grep -c '^SETTLE_TOTAL ' "proof/$arm/run.log")" -eq 1
+            test "$(grep -c '^GRF_LEDGER ' "proof/$arm/run.log")" -eq 15
+            sha256sum < "$FATE_STATE" | cut -d ' ' -f 1 > "proof/$arm/engine.sha256"
+          done
+          (cd proof && sha256sum meta.txt setup.log */run.log */engine.sha256 > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settle-seed-${{ matrix.case }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,world]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'settle-seed-*', path: raw}
+      - name: Screen actual seed retention and whole early ecology, never deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.world.result }}" != success ]; then
+            echo 'RECEIPT_CLASS=INCOMPLETE_NATIVE_SETTLING' > analysis.txt; exit 1
+          fi
+          for d in raw/settle-seed-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json "$GITHUB_SHA" 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: settle-seed-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
