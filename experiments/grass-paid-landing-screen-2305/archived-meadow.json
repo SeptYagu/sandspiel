@@ -1,0 +1,70 @@
+{
+  "paid_landing_fresh": {
+    "m300-n7": {
+      "cells": "ba706869f8671d2ce0a527618fabc5a527a0cf75d7f37e9a76733c1844924fcc",
+      "fresh": true,
+      "habitat": "grassland",
+      "heat": "925d2fcc26ab34f3351bad810a62d857f7760a5f1bcd1e1b7350f0e270bb2d53",
+      "mineral": 49800,
+      "rngSeed": 3152613891,
+      "seed": "atomic-grass-pavement-20261220-300-n7",
+      "seeds": 25,
+      "short": "n7",
+      "size": 300,
+      "startDay": 10,
+      "water": 37913
+    },
+    "m450-n7": {
+      "cells": "1da3d02f9a8c6836382197f85e8f151da159a6509e308b4c590027e164e7c663",
+      "fresh": true,
+      "habitat": "wetland",
+      "heat": "640ac4e1c964c1dc7325c41f5ad9f31d932dfa71b3b6f9f0d3c56707fbbe2be9",
+      "mineral": 195659,
+      "rngSeed": 3700994819,
+      "seed": "atomic-grass-pavement-20261220-450-n7",
+      "seeds": 11,
+      "short": "n7",
+      "size": 450,
+      "startDay": 10,
+      "water": 193790
+    }
+  },
+  "side_baselines": {
+    "f0-0": {
+      "input_digest": "02cb3f8b097e625c4b8856974b6d9f781f9f5d0447a791d7efe796047edba08c",
+      "replay": [
+        "929ff300ff4929993018b46b297d1254b6ec0d5871636223e24fc447423ecdd7",
+        "669b516afb5a474b038c2ffe6c010ed43199fec8d3bd54135f329c6844edb323",
+        "95618a1627cfe6291a116308e200d30a6b0d89918160fe3d2cf8437e9356c137"
+      ],
+      "start": {
+        "days": 37,
+        "end": 355200,
+        "initial_seeds": 0,
+        "label": "f0-0",
+        "mineral": 7424,
+        "mode": "on",
+        "start": 0,
+        "water": 7324
+      }
+    },
+    "f0-5": {
+      "input_digest": "b63b8dd027e8202abd2d74abde69aab038486d9870998e7bf5fe11a56ec23338",
+      "replay": [
+        "ec2b8cd7e790ecdadf66173d449ecd1e01979c506b20cd64d4c835dd4747822e",
+        "8cfc55b6b13d688a456cc375e5ee4ebf64c04a6e3eb07d082f5d6e7e088ee11b",
+        "d773f792ff3f60dfe3700259d588944d235cbfd1b028d99f11326417df1398c6"
+      ],
+      "start": {
+        "days": 37,
+        "end": 451200,
+        "initial_seeds": 0,
+        "label": "f0-5",
+        "mineral": 7516,
+        "mode": "on",
+        "start": 96000,
+        "water": 7354
+      }
+    }
+  }
+}

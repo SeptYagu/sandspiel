@@ -1,0 +1,59 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -356,9 +356,13 @@
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
++                let landing=super::lifetime::grass_paid_landing_2253::offer(u,i,e,a,n);
++                #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                super::lifetime::grass_paid_landing_2253::acknowledge(u,landing);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -335,6 +335,8 @@
+             column.shade(u.cells[i].species,u);
+         }
+     }
++    #[cfg(test)]
++    super::lifetime::grass_paid_landing_2253::finish_scan(u);
+     u.marks.clear();
+ }
+ 
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_paid_landing_screen_2305;
++pub(crate) mod grass_paid_landing_2253;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(crate) fn paid_landing_claim(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite {super::lifetime::grass_paid_landing_2253::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
