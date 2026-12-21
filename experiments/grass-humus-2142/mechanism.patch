@@ -1,0 +1,48 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -43,6 +43,25 @@
+ 
+ pub fn step(u: &mut Universe) {
+     step_rows(u,0..u.height as usize);
++}
++
++// A live grass root directly touching damp mineral-bearing litter can
++// encourage the already scheduled in-place soil formation. Do not draw
++// from raw litter here, add minerals/water or change the fungal rate.
++// Require actual footing; do not accelerate loose material falling away.
++fn rooted_humus(u:&Universe,i:usize,above:Option<usize>,below:Option<usize>)->bool {
++    #[cfg(test)]
++    if !super::lifetime::grass_humus_2142::armed(){return false;}
++    let (Some(a),Some(b))=(above,below)else{return false;};
++    let p=u.cells[a];let ground=u.cells[b];let h=u.height as usize;
++    if p.species!=Species::Plant || p.ra==0 || u.birth[a]==0 ||
++       super::botany::water(p.rb)==0 ||
++       !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[a])||
++       matches!(super::lifecycle::stage_at(u,a),super::lifecycle::Stage::Expired)||
++       super::botany::nutrient(u.cells[i].ra)==0{return false;}
++    ground.species==Species::Wall ||
++        (ground.species==Species::Soil && ground.rb>0 && u.temperatures[b]>0 && b%h+1<h &&
++            matches!(u.cells[b+1].species,Species::Soil|Species::Wall|Species::Stone))
+ }
+ 
+ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
+@@ -74,7 +93,8 @@
+                     // litter cell advancing on the same tick.
+                     if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
+                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+-                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
++                        let rooted=!fungal && rooted_humus(u,i,above,below);
++                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal||rooted {3} else {1});
+                     }
+                     if u.cells[i].rb >= DECAY_DONE {
+                         u.cells[i].species = Species::Soil;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod grass_humus_2142;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;

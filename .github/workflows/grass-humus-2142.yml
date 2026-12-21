@@ -1,0 +1,67 @@
+name: Native grass-root humus formation and ordinary paid uptake guard
+on:
+  push:
+    branches: [dot/test-grass-humus-2142b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-humus-2142b
+  cancel-in-progress: false
+env:
+  BASE: a3104a287d2fbb19a3cfc22de6814cbf7bfdd4a0
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact add-only evidence scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-humus-2142b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 02142f53bc54def965b45f0b37d4b40a3de073c0
+          printf '%s\n' .github/workflows/grass-humus-2142.yml experiments/grass-humus-2142/{PREREG.md,mechanism.patch,native.rs} | LC_ALL=C sort > proof/allowed.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/meta.txt
+          git apply --check experiments/grass-humus-2142/mechanism.patch
+          git apply experiments/grass-humus-2142/mechanism.patch
+          cp experiments/grass-humus-2142/native.rs crate/src/lifetime/grass_humus_2142.rs
+          printf '%s\n' crate/src/{lifetime.rs,soil.rs} | LC_ALL=C sort > proof/patched.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/patched.txt
+          git ls-files --others --exclude-standard crate | diff - <(printf '%s\n' crate/src/lifetime/grass_humus_2142.rs)
+      - name: Native physical original, tested treatment and excluded cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd crate
+            cargo test --release --target x86_64-unknown-linux-gnu --lib grass_humus_2142_guard -- --nocapture --test-threads=1
+          ) 2>&1 | tee proof/native.log
+          test "$(grep -Ec '(^| )GRASS_HUMUS_GUARD earlier_real_soil_same_owner_actual_mineral_water_transfer$' proof/native.log)" -eq 1
+          grep -Eo 'GRASS_HUMUS_NEGATIVE [a-z_]+ exact_stock$' proof/native.log | LC_ALL=C sort > proof/negatives.txt
+          printf 'GRASS_HUMUS_NEGATIVE %s exact_stock\n' cold dry_bed dry_root expired fungus not_grass overheated_root side sterile unstable | LC_ALL=C sort | diff - proof/negatives.txt
+          grep -Fq 'test result: ok. 1 passed; 0 failed' proof/native.log
+      - name: Seal shape-specific raw receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-humus-2142-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
