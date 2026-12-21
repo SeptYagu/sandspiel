@@ -1,0 +1,82 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -222,6 +222,19 @@
+ // maintenance but cannot keep refilling the entire growth reserve.
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
++
++// At the last-water ceiling, a mature plant with a real remaining wet
++// root bed can pay for one original daytime transpiration before its window.
++// Completely dry sites or a root's last available pore unit are not eligible.
++fn paid_reserve_vent(u:&Universe,i:usize,x:usize,y:usize,w:usize,h:usize,
++                     stored:u8,e:u8,stage:&Stage)->Option<usize>{
++    if !matches!(stage,Stage::Mature) || stored!=1 ||
++       !(DRY_CEILING-1..=DRY_CEILING).contains(&e) ||
++       y+1>=h || !u.generous_ecology() {return None;}
++    let root=u.cells[i+1];
++    if root.species!=Species::Soil || root.rb<2 || u.temperatures[i+1]<=0 {return None;}
++    around(x,y,w,h).iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
++}
+ 
+ fn tissue_hazard(u:&Universe, ns:&[Option<usize>;4], t:i16)->Option<Outcome> {
+     if t < -12 || t > 55 {Some(Outcome::Temperature)}
+@@ -369,15 +382,25 @@
+             // Transpiration creates exactly one cool-vapor particle per unit.
+             if suitable&&light>=LIGHT_MIN&&e<=76 {
+                 if a>0 {
+-                    let vent=if transpiration_window(i,phase) {
++                    let normal=transpiration_window(i,phase);
++                    let urgent=if !normal {paid_reserve_vent(u,i,x,y,w,h,a,e,&stage)}else{None};
++                    #[cfg(test)]
++                    if let Some(j)=urgent {super::lifetime::grass_paid_vent_r57::observe(u,i,j,e);}
++                    #[cfg(test)]
++                    let urgent=urgent.filter(|_|super::lifetime::grass_paid_vent_r57::enabled());
++                    let vent=if normal {
+                         around(x,y,w,h).iter().flatten().copied()
+                             .find(|&j|u.cells[j].species==Species::Empty)
+                             .or_else(||super::climate::outlet(u,i,y))
+-                    } else {None};
++                    } else {urgent};
+                     if let Some(j)=vent {
++                        #[cfg(test)]
++                        let before_e=e;
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
++                        #[cfg(test)]
++                        if urgent==Some(j){super::lifetime::grass_paid_vent_r57::committed(u,i,j,a,before_e,e);}
+                     } else {
+                         // Closed stomata or no vent: no water is
+                         // spent and carbon gain is reduced rather than zero.
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::grass_paid_vent_r57::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_paid_vent_matrix_r57;
++pub(crate) mod grass_paid_vent_r57;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_paid_vent_r57::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
