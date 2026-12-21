@@ -32,6 +32,7 @@ mod lifecycle;
 mod woodland;
 mod weather;
 mod water_ledger;
+mod water_flow_observation;
 mod brush_line;
 mod mineral_ledger;
 mod utils;
@@ -147,6 +148,7 @@ pub struct Universe {
     test_shared_bed: bool,
     birth_observation: birth_observation::BirthObservation,
     colony_arrivals: colonization::ArrivalObservation,
+    water_flow: water_flow_observation::Observation,
     grass_observation: grass_observation::GrassGerminationObservation,
     grass_seed_birth_observation: grass_observation::GrassSeedBirthObservation,
     death_observation: death_observation::DeathObservation,
@@ -370,6 +372,7 @@ impl<'a> SandApi<'a> {
 impl Universe {
     pub fn reset(&mut self) {
         self.colony_arrivals.reset(self.simulation_ticks);
+        self.water_flow.stop();
         self.shared_bed=Default::default();
         self.grass_observation.reset(self.simulation_ticks);
         self.grass_seed_birth_observation.reset(self.simulation_ticks);
@@ -437,8 +440,19 @@ impl Universe {
         self.colony_arrivals.export(self.simulation_ticks)
     }
 
+    /// Start a new opt-in measurement without changing any simulated state.
+    pub fn start_water_flow_observation(&mut self) {
+        self.water_flow.start(self.simulation_ticks);
+    }
+
+    /// Empty when inactive. Otherwise start tick, current tick, seven gross counts.
+    pub fn water_flow_observation(&self) -> Vec<u32> {
+        self.water_flow.export(self.simulation_ticks)
+    }
+
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.colony_arrivals.reset(ticks);
+        self.water_flow.stop();
         self.grass_observation.reset(ticks);
         self.grass_seed_birth_observation.reset(ticks);
         self.birth_observation.reset(ticks);
@@ -911,6 +925,7 @@ impl Universe {
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
         self.colony_arrivals.reset(self.simulation_ticks);
+        self.water_flow.stop();
         self.generation = state.generation;
         self.rng = state.rng;
         self.climate = state.climate;
@@ -1021,6 +1036,7 @@ impl Universe {
             grass_observation: Default::default(),
             grass_seed_birth_observation: Default::default(),
             colony_arrivals: Default::default(),
+            water_flow: Default::default(),
             death_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,

@@ -289,6 +289,8 @@ fn run<const DEPTH:bool>(u:&mut Universe) {
                                 u.cells[i].species=Species::Steam;
                                 u.cells[i].rb=HUMID_VAPOR;
                                 u.temperatures[i]-=2;
+                                use super::water_flow_observation::Event;
+                                u.water_flow.record(if falling {Event::FallingVapor} else {Event::SurfaceVapor});
                             }
                         }
                     }
@@ -321,6 +323,7 @@ fn run<const DEPTH:bool>(u:&mut Universe) {
                                 u.temperatures[i] -= 1;
                                 u.cells[j] = super::Cell { species: Species::Steam, ra: 110, rb: HUMID_VAPOR, clock: u.generation };
                                 u.temperatures[j] = u.temperatures[i];
+                                u.water_flow.record(super::water_flow_observation::Event::SoilVapor);
                             }
                         }
                     }

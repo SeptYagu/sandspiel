@@ -2,6 +2,7 @@
 //! Soil ra is fertility (0..MAX_FERTILITY); rb is stored water (0..CAPACITY).
 //! Organic rb is accumulated decomposition progress. No extra per-cell array.
 use super::{Cell, Species, Universe, EMPTY_CELL};
+use super::water_flow_observation::Event;
 
 pub const CAPACITY: u8 = 6;
 pub const INITIAL_FERTILITY: u8 = 4;
@@ -19,6 +20,13 @@ pub(super) fn absorb(u: &mut Universe, soil: usize, water: usize) {
     u.cells[soil].rb += 1;
     u.cells[water] = EMPTY_CELL;
     u.temperatures[water] = super::thermal::AMBIENT;
+    if u.water_flow.active() {
+        let h = u.height as usize;
+        let kind = if water / h != soil / h { Event::SideIn }
+            else if water + 1 == soil { Event::AboveIn }
+            else { Event::CoverIn };
+        u.water_flow.record(kind);
+    }
 }
 
 fn transfer(u: &mut Universe, from: usize, to: usize) {
@@ -30,6 +38,7 @@ fn release(u: &mut Universe, from: usize, to: usize) {
     u.cells[from].rb -= 1;
     u.cells[to] = Cell { species: Species::Water, ra: 110, rb: 0, clock: u.generation };
     u.temperatures[to] = u.temperatures[from];
+    u.water_flow.record(Event::SeepOut);
 }
 
 pub fn step(u: &mut Universe) {

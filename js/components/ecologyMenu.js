@@ -61,7 +61,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,arrivalReading:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,arrivalReading:null,waterFlowReading:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -347,6 +347,48 @@ export default class EcologyMenu extends React.Component {
     this.birthsOpen=e.currentTarget.open;
     this.setState({births:this.birthsOpen?this.readBirths():[]});
   };
+  sampleWaterFlow=(start=false)=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
+    let reading=null;
+    try {
+      if(start) universe.start_water_flow_observation();
+      const values=Array.from(universe.water_flow_observation());
+      if(values.length===0&& !start) reading=[];
+      if(values.length===9 && values[1]===tick && values[0]<=tick &&
+        values.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)) reading=values;
+    } catch {}
+    this.setState({waterFlowReading:{universe,worldIdentity,epoch,tick,values:reading}});
+  };
+  renderWaterFlow(t){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const r=this.state.waterFlowReading;
+    const valid=r?.universe===universe && r.worldIdentity===worldIdentity &&
+      r.epoch===waterEditEpoch() && r.tick<=universe.simulation_ticks() ? r : null;
+    const data=valid?.values;
+    const routes=[
+      ["above",t("Liquid into soil from above","液水从上方进土")],
+      ["side",t("Liquid into soil from the side","液水从侧方进土")],
+      ["cover",t("Liquid through porous cover into soil","液水穿过疏松覆盖进土")],
+      ["seep",t("Stored soil water released as liquid","土中储水渗出成液水")],
+      ["surface",t("Non-falling liquid evaporated","非下落液水蒸发")],
+      ["falling",t("Falling liquid evaporated","下落液水蒸发")],
+      ["soil-vapor",t("Stored soil water evaporated","土中储水蒸发")]];
+    return <details className="ecology-water-flow">
+      <summary>{t("Water movement","水量流向")}</summary>
+      <p className="world-storage-note">{t("Counts these actual transfers after starting, not net storage or individual drops. One unit can count more than once. Does not include rain, freezing, boiling, uptake or edits.","从开始记录起，统计下列实际转移，不是净库存，也不追踪单颗水滴。同一单位可多次计入。不含降雨、冻结、沸腾、生物吸水或画笔编辑。")}</p>
+      <button type="button" data-water-flow-start="" onClick={()=>this.sampleWaterFlow(true)}>{t("Start new measurement","从现在开始测量")}</button>
+      <button type="button" data-water-flow-read="" onClick={()=>this.sampleWaterFlow()}>{t("Read totals","读取累计量")}</button>
+      {valid&&!data&&<p role="status">{t("Water movement unavailable.","暂不能读取水量流向。")}</p>}
+      {data?.length===0&&<p role="status">{t("No active measurement. Start to count future transfers.","当前未测量；开始后才记录后续转移。")}</p>}
+      {data?.length===9&&<>
+        <div className="world-storage-note">{t("Observed ticks","观察步数")} <span data-water-flow-start-tick="">{data[0]}</span>–<span data-water-flow-sampled-tick="">{data[1]}</span></div>
+        <table className="ecology-seed-table"><tbody>{routes.map(([key,label],i)=>
+          <tr key={key}><th scope="row">{label}</th><td data-water-flow-route={key}>{data[i+2]===0xffffffff?"≥4294967295":data[i+2]}</td></tr>)}</tbody></table>
+      </>}
+      <p className="world-storage-note">{t("Reopen, clear, undo or redo ends the measurement. The counters are not saved or shared.","重开、清空、撤销或重做会结束测量。累计量不写档、不共享。")}</p>
+    </details>;
+  }
   readNaturalArrivals=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
@@ -475,6 +517,7 @@ export default class EcologyMenu extends React.Component {
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           {this.renderBirths(t,c.ticks)}
           {this.renderNaturalArrivals(t,c.ticks)}
+          {this.renderWaterFlow(t)}
           {this.renderSeedBirths(t,c.ticks)}
           {this.renderGerminations(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}
