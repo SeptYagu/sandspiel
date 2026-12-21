@@ -1,0 +1,70 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -418,7 +418,18 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+-                    n-=1;e-=30;
++                    // Only a branch already selected to emit a real Grass Seed
++                    // uses its lower startup reserve. Keep the saved balance in
++                    // the very same live mother, not in a neighboring leaf.
++                    let cost=if generous&&species==Species::Seed {
++                        #[cfg(not(test))]
++                        {12}
++                        #[cfg(test)]
++                        {if super::lifetime::grass_seed_branch_energy_r59::enabled(){12}else{30}}
++                    } else {30};
++                    #[cfg(test)]
++                    let before=(e,a,n);
++                    n-=1;e-=cost;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+                     let mut w=0;
+@@ -429,9 +440,13 @@
+                     super::lifetime::grow(u,i,j,species,species==Species::Seed);
+                     if species==Species::Plant {u.birth[j]=u.birth[i];} else {lifecycle::born(u,j);}
+                     u.marks.write(j);
+-                    u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
++                    u.cells[j]=new_cell(species,cost,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
+-                    if species==Species::Seed {u.grass_seed_birth_observation.record(u.simulation_ticks,true);}
++                    if species==Species::Seed {
++                        u.grass_seed_birth_observation.record(u.simulation_ticks,true);
++                        #[cfg(test)]
++                        super::lifetime::grass_seed_branch_energy_r59::paid(u,i,j,before,cost,(e,a,n));
++                    }
+                 }
+             }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::grass_seed_branch_energy_r59::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_seed_branch_energy_matrix_r59;
++pub(crate) mod grass_seed_branch_energy_r59;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_seed_branch_energy_r59::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
