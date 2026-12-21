@@ -61,7 +61,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,arrivalReading:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -347,6 +347,38 @@ export default class EcologyMenu extends React.Component {
     this.birthsOpen=e.currentTarget.open;
     this.setState({births:this.birthsOpen?this.readBirths():[]});
   };
+  readNaturalArrivals=()=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
+    let data=null;
+    try {
+      const values=Array.from(universe.natural_colony_arrivals());
+      if(values.length===7 && values[1]===tick && values[0]<=tick &&
+        values.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)) data=values;
+    } catch {}
+    this.setState({arrivalReading:{universe,worldIdentity,epoch,tick,data}});
+  };
+  renderNaturalArrivals(t,ticks){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const r=this.state.arrivalReading;
+    const valid=r?.universe===universe && r.worldIdentity===worldIdentity &&
+      r.epoch===waterEditEpoch() && r.tick<=ticks ? r : null;
+    const read=valid?.data;
+    const species=[[t("Grass seeds","草籽"),"seed"],[t("Fungi","真菌"),"fungus"],
+      [t("Tree seeds","树种"),"tree"],[t("Mites","螨虫"),"mite"],[t("Predators","捕食者"),"predator"]];
+    return <details className="ecology-natural-arrivals">
+      <summary>{t("Natural arrivals","自然迁入")}</summary>
+      <p className="world-storage-note">{t("Actual natural appearances only. Excludes initial contents, drawing, or offspring. Reopening, undo/redo and clearing begin a new interval. This reading is not saved or synced.","只数模拟中实际自然出现的个体，不算开局、画笔或亲本后代。重开、撤销／重做、清空后从新时点记录，不写入存档或同步。")}</p>
+      <button type="button" data-inspect-natural-arrivals="" onClick={this.readNaturalArrivals}>{t("Measure now","现在测量")}</button>
+      {valid&&!read&&<p role="status">{t("Natural arrivals unavailable.","暂不能读取自然迁入。")}</p>}
+      {read&&<>
+        <div className="world-storage-note">{t("Observed ticks","观察步数")} <span data-natural-arrival-start={read[0]}>{read[0]}</span>–<span data-natural-arrival-end={read[1]}>{read[1]}</span></div>
+        <table className="ecology-seed-table"><tbody>
+          {species.map(([label,key],i)=><tr key={key}><th scope="row">{label}</th><td data-natural-arrival={key}>{read[i+2]}</td></tr>)}
+        </tbody></table>
+      </>}
+    </details>;
+  }
   renderBirths(t,ticks){
     const [since,...values]=this.state.births;
     const rows=[];
@@ -442,6 +474,7 @@ export default class EcologyMenu extends React.Component {
           <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           {this.renderBirths(t,c.ticks)}
+          {this.renderNaturalArrivals(t,c.ticks)}
           {this.renderSeedBirths(t,c.ticks)}
           {this.renderGerminations(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}

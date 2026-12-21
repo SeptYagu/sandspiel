@@ -146,6 +146,7 @@ pub struct Universe {
     #[cfg(test)]
     test_shared_bed: bool,
     birth_observation: birth_observation::BirthObservation,
+    colony_arrivals: colonization::ArrivalObservation,
     grass_observation: grass_observation::GrassGerminationObservation,
     grass_seed_birth_observation: grass_observation::GrassSeedBirthObservation,
     death_observation: death_observation::DeathObservation,
@@ -368,6 +369,7 @@ impl<'a> SandApi<'a> {
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
+        self.colony_arrivals.reset(self.simulation_ticks);
         self.shared_bed=Default::default();
         self.grass_observation.reset(self.simulation_ticks);
         self.grass_seed_birth_observation.reset(self.simulation_ticks);
@@ -429,7 +431,14 @@ impl Universe {
             true
         } else {false}
     }
+    /// Between-reset natural colonization counts, never a saved or inferred history.
+    /// Start, sampled tick, grass seed, fungus, tree seed, mite, predator.
+    pub fn natural_colony_arrivals(&self) -> Vec<u32> {
+        self.colony_arrivals.export(self.simulation_ticks)
+    }
+
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
+        self.colony_arrivals.reset(ticks);
         self.grass_observation.reset(ticks);
         self.grass_seed_birth_observation.reset(ticks);
         self.birth_observation.reset(ticks);
@@ -901,6 +910,7 @@ impl Universe {
         self.shared_bed=state.shared_bed;
         self.thermal_tick = state.thermal_tick;
         self.simulation_ticks = state.simulation_ticks;
+        self.colony_arrivals.reset(self.simulation_ticks);
         self.generation = state.generation;
         self.rng = state.rng;
         self.climate = state.climate;
@@ -1010,6 +1020,7 @@ impl Universe {
             birth_observation: Default::default(),
             grass_observation: Default::default(),
             grass_seed_birth_observation: Default::default(),
+            colony_arrivals: Default::default(),
             death_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,

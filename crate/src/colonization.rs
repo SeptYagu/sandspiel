@@ -6,6 +6,25 @@ use Species::*;
 
 const VISIT:usize=(climate::DAY_TICKS/8/8) as usize;
 
+/// This observation is deliberately not in world, backup or undo formats.
+/// Reopening or rewinding starts a new interval rather than replaying events.
+#[derive(Default)]
+pub(super) struct ArrivalObservation {
+    start:u32,
+    counts:[u32;5],
+}
+impl ArrivalObservation {
+    pub(super) fn reset(&mut self,start:u32){*self=Self{start,counts:[0;5]};}
+    fn record(&mut self,s:Species){
+        let i=match s {Seed=>0,Fungus=>1,TreeSeed=>2,Mite=>3,Predator=>4,_=>return};
+        self.counts[i]=self.counts[i].saturating_add(1);
+    }
+    pub(super) fn export(&self,tick:u32)->Vec<u32>{
+        let [seed,fungus,tree,mite,predator]=self.counts;
+        vec![self.start,tick,seed,fungus,tree,mite,predator]
+    }
+}
+
 fn draw(position:u64,tick:u32,i:usize)->u32 {
     let mut z=position ^ ((tick as u64)<<32) ^ i as u64;
     z=z.wrapping_add(0x9e3779b97f4a7c15);
@@ -100,6 +119,7 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
     super::lifetime::arrive(u,site,s);
     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
     lifecycle::born(u,site);
+    u.colony_arrivals.record(s);
 }
 
 // Cool, damp litter redistributes real moisture from below. Leave at
@@ -249,5 +269,46 @@ mod tests {
         }
         for count in counts {assert!(count>0 && count<64,"arrival counts {:?}",counts);}
         println!("COLONIZATION seed fungus treeSeed mite predator {:?}",counts);
+    }
+
+    #[test]
+    fn actual_natural_arrivals_are_neither_births_nor_restored_individuals(){
+        for (slot,s) in [Seed,Fungus,TreeSeed,Mite,Predator].iter().copied().enumerate(){
+            let (mut u,i,roll)=bed(s);
+            u.restore_simulation_ticks(2416);
+            let before=[2416,2416,0,0,0,0,0];
+            assert_eq!(u.natural_colony_arrivals(),before);
+            u.paint(1,1,1,Seed);
+            assert_eq!(u.natural_colony_arrivals(),before);
+            u.push_undo();
+            let rng=u.simulation_random_state();
+            let w=u.ecology_stats()[25..27].to_vec();
+            let birth=u.animal_birth_observation();
+            let grass=u.grass_seed_birth_observation();
+            u.cells[i-1].species=Wall;
+            establish(&mut u,i,roll);
+            assert_eq!(u.natural_colony_arrivals(),before);
+            u.cells[i-1].species=Empty;
+            establish(&mut u,i,roll);
+            let mut expected=before;expected[2+slot]=1;
+            assert_eq!(u.cells[i-1].species,s);
+            assert_eq!(u.natural_colony_arrivals(),expected);
+            assert_eq!(u.natural_colony_arrivals(),expected);
+            assert_eq!(u.simulation_random_state(),rng);
+            assert_eq!(&u.ecology_stats()[25..27],w.as_slice());
+            assert_eq!(u.animal_birth_observation(),birth);
+            assert_eq!(u.grass_seed_birth_observation(),grass);
+            assert_ne!(u.undo_edit_checkpoint(),0);
+            assert_eq!(u.cells[i-1].species,Empty);
+            assert_eq!(u.natural_colony_arrivals(),before);
+            assert_ne!(u.redo_edit_checkpoint(),0);
+            assert_eq!(u.cells[i-1].species,s);
+            assert_eq!(u.natural_colony_arrivals(),before);
+            u.restore_simulation_ticks(12345);
+            assert_eq!(u.natural_colony_arrivals(),[12345,12345,0,0,0,0,0]);
+            u.reset();
+            assert_eq!(u.natural_colony_arrivals(),[12345,12345,0,0,0,0,0]);
+        }
+        println!("ARRIVAL_ORIGINAL_FIVE_NATIVE count_after_real_commit no_paint_or_parent no_fake_restore");
     }
 }

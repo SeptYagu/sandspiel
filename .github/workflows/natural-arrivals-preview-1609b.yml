@@ -1,0 +1,149 @@
+name: Preview live natural arrivals observation maintaining original ecology
+on:
+  push:
+    branches: [dot/preview-natural-arrivals-1609b]
+permissions:
+  contents: read
+concurrency:
+  group: natural-arrivals-preview-1609b
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact prior source and guarded natural-only observation scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-natural-arrivals-1609b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = e5f511a93859433631844f7166719b44f4cc9329
+          test "$(git rev-parse 'HEAD^^{tree}')" = 21efd6dd16fed5ddb7b7c0294fae55c6e91315cd
+          printf '%s\n' .github/workflows/natural-arrivals-preview-1609b.yml crate/src/colonization.rs crate/src/lib.rs js/components/ecologyMenu.js tests/natural-arrivals-browser.cjs .github/workflows/uz801-release.yml | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate/Cargo.toml crate/src/fauna.rs crate/src/climate.rs crate/src/ecology_work.rs crate/src/species.rs crate/src/lifecycle.rs deploy js/worlds.js js/worldgen.mjs js/worldgen-recipe.mjs js/world-backup.mjs js/cloud-save.js js/ecology.js js/snapshot-validation.js js/birth-observation.mjs
+          git diff --exit-code HEAD^ HEAD -- crate/src/shared_bed.rs crate/src/botany.rs js/components/ui.js tests/grass-seed-conditions-browser.cjs
+          python3 - <<'PY'
+          from subprocess import check_output
+          from pathlib import Path
+          path='.github/workflows/uz801-release.yml'
+          stock=check_output(['git','show','HEAD^:'+path])
+          current=Path(path).read_bytes()
+          add=b'              await require("./tests/natural-arrivals-browser.cjs")(browser, url);\n'
+          assert current.count(add)==1 and current.replace(add,b'',1)==stock
+          PY
+          git show HEAD^:.github/workflows/uz801-release.yml | grep -Fx '              await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);'
+          test "$(git rev-parse HEAD^:crate/src/colonization.rs)" = 913f437bd03a4b8be612468728cb2ce5376fab2b
+          test "$(git rev-parse HEAD^:crate/src/lib.rs)" = 360619c8eb6ef0e7f9d50ba99dd05a8fd923c28f
+          test "$(git rev-parse HEAD^:js/components/ecologyMenu.js)" = 36fcb72be1e139dbc8a961f27b8cf487b8f3286d
+          test "$(git rev-parse HEAD^:.github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          node --check tests/natural-arrivals-browser.cjs
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/worldgen.mjs; node tests/world-backup.mjs; node tests/world-recipe-transfer.mjs; node tests/grass-seed-birth-observation.mjs; node tests/grass-reproduction-csv.mjs; } 2>&1 | tee proof/static.log
+      - name: Exact unchanged native engine plus true natural placement fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/seed-condition-stock" HEAD^
+          old="$RUNNER_TEMP/seed-condition-stock"
+          cargo generate-lockfile --manifest-path "$old/crate/Cargo.toml"
+          cp "$old/crate/Cargo.lock" crate/Cargo.lock
+          CARGO_TARGET_DIR="$RUNNER_TEMP/seed-stock-target" cargo test --locked --release --manifest-path "$old/crate/Cargo.toml" --lib native_replay -- --nocapture > proof/native-stock.log 2>&1
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture > proof/native-current.log 2>&1
+          grep '^ENGINE_PARITY ' proof/native-stock.log > proof/native-stock-parity.txt
+          grep '^ENGINE_PARITY ' proof/native-current.log > proof/native-current-parity.txt
+          test "$(wc -l <proof/native-stock-parity.txt)" -eq 104
+          cmp proof/native-stock-parity.txt proof/native-current-parity.txt
+          node tests/engine-replay.cjs --native proof/native-current.log
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib seed_conditions_read_real_visible_sites_and_keep_hidden_separate -- --nocapture 2>&1 | tee proof/native-seeds.log
+          grep -Fx 'GRASS_SEED_CONDITIONS_NATIVE visible_36_parked_1_exact_read_only' proof/native-seeds.log
+          grep -Fx 'GRASS_SEED_SPOT_EXACT_NATIVE point36_same_eight_statuses_dry_and_mineral_litter_fire_before_expiry_unchanged' proof/native-seeds.log
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib actual_natural_arrivals_are_neither_births_nor_restored_individuals -- --nocapture 2>&1 | tee proof/native-arrivals.log
+          grep -Fx 'ARRIVAL_ORIGINAL_FIVE_NATIVE count_after_real_commit no_paint_or_parent no_fake_restore' proof/native-arrivals.log
+      - name: Exact web build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          node tests/engine-replay.cjs dist/*.module.wasm proof/native-current.log | tee proof/wasm-parity.log
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Actual Chromium, truthful natural counts, new interval and read-only boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/seed-condition-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/seed-condition-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/seed-condition-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("GRASS_SEED_CONDITION_CHROMIUM "+browser.version());
+              await require("./tests/cloud-and-probe.cjs")(browser,url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser,url);
+              await require("./tests/natural-arrivals-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser,url);
+              await require("./tests/ecology-csv.cjs")(browser,url);
+
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^GRASS_REPRODUCTION_CSV_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_SPOT_EXACT_BROWSER ' proof/browser.log)" -eq 3
+          grep -Fx 'Stationary probe, cloud localization, menu layouts and linked background rename passed' proof/browser.log
+          test "$(grep -c '^GRASS_SEED_CONDITIONS_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_BIRTH_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^NATURAL_ARRIVALS_BROWSER ' proof/browser.log)" -eq 3
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-arrivals-preview-proof-1609b
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: natural-arrivals-preview-dist-1609b
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
