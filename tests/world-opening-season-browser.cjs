@@ -146,45 +146,100 @@ module.exports=async function(browser,url){
       await page.locator(`.world-open[data-world-id="${source}"]`).click();
       await waitNew(imported);await ready();assert.equal(id(),source);assert.deepEqual(await physical(),edited);
       assert.equal((await list()).length,before.length+3);
-      let cloudSameWorldPreserved=null;
+      let cloudSameWorldPreserved=null,cloudHistoryProtected=null;
       if(language==="en"){
-        // The existing compatibility cloud intentionally carries only the
-        // checkpoint. The actual same-id pull must keep this device's
-        // original opening recipe even when the remote omits it.
-        const local=(await list()).find(w=>w.id===source);
-        const linkKey="sandspiel-cloud-link:"+source;
-        await page.evaluate(({linkKey,revision})=>localStorage.setItem(linkKey,
-          JSON.stringify({cloudRevision:1,localRevision:revision})),{linkKey,revision:local.revision});
+        // Cloud compatibility has two distinct observable cases: this real
+        // run's recorded observations can't be dropped, but a local older
+        // checkpoint with no such history still supports same-id replacement.
+        const fieldSizes={grassSeedBirths:3,grassGerminations:3,animalBirths:3,animalDeaths:11};
+        const signal=Object.entries(fieldSizes).map(([k,width])=>{
+          const p=progressed.snapshot[k];
+          return [k,p===undefined?{present:false,days:0,counts:0}:{
+            present:true,days:(p.length-1)/width,
+            counts:p.slice(1).reduce((s,x,i)=>i%width===0?s:s+x,0),
+          }];
+        });
+        const protectedFields=signal.filter(([,v])=>v.days>1||v.counts>0).map(([k])=>k);
+        console.log("SEASON_CLOUD_OBSERVED "+JSON.stringify({size,tick:edited.time,signal,protectedFields}));
+        assert.ok(protectedFields.length>0,"the real 64-step seasonal fixture must demonstrate its local history");
+
         assert.equal(progressed.snapshot.format,5);
-        const remote=Object.fromEntries(["format","size","cells","heat","ticks","history","random","birth","weather"]
+        const physicalCloud=Object.fromEntries(["format","size","cells","heat","ticks","history","random","birth","weather"]
           .filter(k=>Object.hasOwn(progressed.snapshot,k)).map(k=>[k,progressed.snapshot[k]]));
-        remote.ticks=edited.time+8;
-        let fakeCalls=0;
+        physicalCloud.ticks=edited.time+8;
+        let activeCloudId=source,fakeCalls=0;
+        const requested=[];
         await page.route("**/save-api/**",route=>{
           const req=route.request(),where=new URL(req.url());
-          if(where.origin!==origin||req.method()!=="GET")return route.abort();
+          if(where.origin!==origin)return route.abort();
+          if(req.method()==="PUT")return route.fulfill({status:409,json:{error:"fixture_conflict"}});
+          if(req.method()!=="GET")return route.abort();
           fakeCalls++;
-          const meta={id:source,name:"Same linked seasonal world",size,revision:2};
-          return route.fulfill({json:where.pathname.endsWith("/session")?{authenticated:true,checkpoint:2}:
-            where.pathname.endsWith("/worlds")?{worlds:[meta]}:{...meta,snapshot:remote}});
+          const meta={id:activeCloudId,name:"Same linked seasonal world",size,revision:2};
+          if(where.pathname==="/save-api/session")return route.fulfill({json:{authenticated:true,checkpoint:2}});
+          if(where.pathname==="/save-api/worlds")return route.fulfill({json:{worlds:[meta]}});
+          if(where.pathname==="/save-api/worlds/"+activeCloudId){
+            requested.push(activeCloudId);
+            return route.fulfill({json:{...meta,snapshot:physicalCloud}});
+          }
+          return route.fulfill({status:404,json:{}});
         });
+        const cloud=page.locator(".world-cloud"),openRemote=cloud.getByRole("button",{name:"Open",exact:true});
+        const linkFor=async target=>{
+          const local=(await list()).find(w=>w.id===target);
+          const key="sandspiel-cloud-link:"+target,initial={cloudRevision:1,localRevision:local.revision};
+          await page.evaluate(({key,initial})=>localStorage.setItem(key,JSON.stringify(initial)),{key,initial});
+          return {local,key,initial};
+        };
+        const protectedLink=await linkFor(source);
         await open();
-        await Promise.all([page.waitForEvent("domcontentloaded"),page.locator(".world-cloud li button").first().click()]);
-        await ready();assert.equal(id(),source);
+        await openRemote.click();
+        await cloud.getByText(protectedFields.includes("grassSeedBirths")
+          ?"Local grass seed records kept. Save the cloud version as a copy."
+          :"Local ecology records kept. Save the cloud version as a copy.",{exact:true}).waitFor();
+        assert.equal(id(),source);
+        assert.deepEqual(await physical(),edited);
+        assert.deepEqual((await list()).find(w=>w.id===source),protectedLink.local);
+        assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),protectedLink.key),protectedLink.initial);
+        const protectedBackup=await backup();
+        assert.deepEqual(protectedBackup.terrain,pristine.terrain);
+        assert.deepEqual(protectedBackup.snapshot,progressed.snapshot);
+        cloudHistoryProtected=true;
+
+        // This independent imported fixture represents a saved old client
+        // whose local file lacks the four records, not a deletion in source.
+        const compatibleFixture={...progressed,snapshot:{...progressed.snapshot}};
+        for(const field of Object.keys(fieldSizes))delete compatibleFixture.snapshot[field];
+        await page.locator(".world-backup-file").setInputFiles({name:"legacy-seasonal-without-observations.sandspiel.json",
+          mimeType:"application/json",buffer:Buffer.from(JSON.stringify(compatibleFixture))});
+        await waitNew(source);await ready();
+        const compatible=id();
+        assert.notEqual(compatible,source);
+        assert.deepEqual(await physical(),edited);
+        assert.equal((await list()).length,before.length+4);
+        activeCloudId=compatible;
+        const allowedLink=await linkFor(compatible);
+        await open();
+        const moved=page.waitForEvent("domcontentloaded");
+        await openRemote.click();
+        await moved;await ready();assert.equal(id(),compatible);
         assert.equal((await physical()).time,edited.time+8);
-        assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),linkKey),
-          {cloudRevision:2,localRevision:local.revision+1});
+        assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),allowedLink.key),
+          {cloudRevision:2,localRevision:allowedLink.local.revision+1});
         await open();const afterPull=await backup();
         assert.deepEqual(afterPull.terrain,pristine.terrain);
         assert.equal(afterPull.version,2);assert.equal(afterPull.snapshot.ticks,edited.time+8);
-        assert.ok(fakeCalls>=3);
+        assert.equal(afterPull.snapshot.cells,progressed.snapshot.cells);
+        assert.equal(afterPull.snapshot.heat,progressed.snapshot.heat);
+        assert.deepEqual(requested,[source,compatible]);
+        assert.ok(fakeCalls>=6);
         cloudSameWorldPreserved=true;
       }
 
       assert.deepEqual(errors,[]);
       console.log("WORLD_OPENING_SEASON_BROWSER "+JSON.stringify({size,language,season,tick,offset,daylen,
         actualClock:true,actualHeat:true,unchangedTerrain:true,previewZeroWrites:true,invalidRecipeZeroWrites:true,
-        dedicatedRestore:true,originalRetained:true,cloudSameWorldPreserved,gridSHA:h(Buffer.from(pristine.snapshot.cells,"base64")),
+        dedicatedRestore:true,originalRetained:true,cloudSameWorldPreserved,cloudHistoryProtected,gridSHA:h(Buffer.from(pristine.snapshot.cells,"base64")),
         heatSHA:h(Buffer.from(pristine.snapshot.heat,"base64"))}));
     }finally {await context.close();}
   }

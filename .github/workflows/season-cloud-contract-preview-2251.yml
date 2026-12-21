@@ -1,0 +1,142 @@
+name: Preview seasonal restore and local-history compatibility
+on:
+  push:
+    branches: [dot/preview-season-cloud-contract-2251]
+permissions:
+  contents: read
+concurrency:
+  group: season-cloud-contract-preview-2251
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Exact seasonal test-only scope; product and formal workflow unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-season-cloud-contract-2251
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 9ec9ba3ce093c1e5ca332d6258e97a9d6a077986
+          test "$(git rev-parse 'HEAD^^{tree}')" = 3a16d3d71afdaecd43f03274fcc90c53bce842ec
+          mkdir -p proof
+          printf '%s\n' .github/workflows/season-cloud-contract-preview-2251.yml tests/world-opening-season-browser.cjs > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml crate deploy js tests/cloud-local-ecology-browser.cjs
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          node --check tests/world-opening-season-browser.cjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 702c8e3e081af2a9353ad0ae6c3109dbc531d118
+          path: stock-dist
+          persist-credentials: false
+      - name: Authoritative old release controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C stock-dist rev-parse HEAD)" = 702c8e3e081af2a9353ad0ae6c3109dbc531d118
+          test "$(git -C stock-dist rev-parse 'HEAD^{tree}')" = 2d6577bb0af87d714d6b62ac629a884bca4c1dcb
+          test "$(cat stock-dist/build-commit.txt)" = a4ee4a4e3cd9a87e609d8c58438b3bdf76610784
+          test "$(git -C stock-dist ls-files | wc -l)" -eq 55
+          printf '%s\n' "$(git -C stock-dist rev-parse HEAD)" "$(git -C stock-dist rev-parse 'HEAD^{tree}')" "$(cat stock-dist/build-commit.txt)" > proof/stock-meta.txt
+      - name: Build exact source and verify unchanged engine replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture > proof/native.log 2>&1
+          test "$(grep -c '^ENGINE_PARITY ' proof/native.log)" -eq 104
+          node tests/engine-replay.cjs --native proof/native.log
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          node tests/engine-replay.cjs dist/*.module.wasm proof/native.log | tee proof/wasm-parity.log
+          node tests/engine-replay.cjs stock-dist/*.module.wasm proof/native.log | tee proof/stock-wasm-parity.log
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real seasonal ecology protection, old-compatible restore, and cloud safety controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cloud-observation-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/cloud-observation-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-candidate.log" 2>&1 & candidate=$!
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory stock-dist > "$RUNNER_TEMP/sand-stock.log" 2>&1 & stock=$!
+          trap 'kill "$candidate" "$stock" 2>/dev/null || true' EXIT
+          for p in 8080 8081; do
+            for i in $(seq 1 40); do
+              if curl -fsS "http://127.0.0.1:$p/" >/dev/null; then break; fi
+              sleep 0.25
+            done
+            curl -fsS "http://127.0.0.1:$p/" >/dev/null
+          done
+          NODE_PATH="$RUNNER_TEMP/cloud-observation-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            console.log("SEASON_CLOUD_CONTRACT_CHROMIUM "+browser.version());
+            try{
+              const origin="http://127.0.0.1:8080/";
+              await require("./tests/world-opening-season-browser.cjs")(browser,origin);
+              await require("./tests/cloud-local-ecology-browser.cjs")(browser,origin);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          python3 - <<'PROOF'
+          import json
+          from pathlib import Path
+          rows=Path("proof/browser.log").read_text().splitlines()
+          get=lambda p:[json.loads(l.split(' ',1)[1])for l in rows if l.startswith(p+' ')]
+          season=get('WORLD_OPENING_SEASON_BROWSER')
+          basis=get('SEASON_CLOUD_OBSERVED')
+          clouds=get('CLOUD_ECOLOGY_BROWSER')
+          assert len(season)==3 and {r['season'] for r in season}=={'winter','summer','autumn'}
+          assert all(r['actualClock'] and r['actualHeat'] and r['unchangedTerrain'] and r['dedicatedRestore'] and r['originalRetained'] for r in season)
+          summer,=[r for r in season if r['season']=='summer']
+          assert summer['cloudSameWorldPreserved'] and summer['cloudHistoryProtected']
+          sample,=basis
+          assert sample['size']==450 and sample['tick']==96064 and sample['protectedFields']
+          assert set(sample['protectedFields'])=={k for k,x in sample['signal'] if x['days']>1 or x['counts']>0}
+          kinds={"germ","birth","death","closed-zero","existing-guard","empty-partial","old-no-records"}
+          assert len(clouds)==14 and {(r['size'],r['lang'],r['kind'])for r in clouds}=={(n,lk,k)for n,lk in [(300,'en'),(450,'zh')] for k in kinds}
+          assert all(r['stock'] is False and r['originalsByteVerified'] and r['physicalCopyOrRestore'] and r['acceptedApiWritesToMock']==1 for r in clouds)
+          Path("proof/season-cloud-acceptance.json").write_text(json.dumps({"season":season,"basis":basis,"cloud":clouds},indent=2,sort_keys=True)+"\n")
+          PROOF
+      - name: Seal isolated evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: season-cloud-contract-preview-2251-proof
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: season-cloud-contract-preview-2251-dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
