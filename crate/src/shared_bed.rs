@@ -29,6 +29,7 @@ fn low_bed(u:&Universe,src:usize)->Option<usize>{
     open.then_some(src+1)
 }
 impl Bank{
+    pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
         if self.slots.len()>=MAX_SLOTS{return false;}
         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}

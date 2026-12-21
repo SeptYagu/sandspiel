@@ -642,6 +642,14 @@ impl Universe {
         self.temperatures[self.get_index(x, y)]
     }
 
+    /// Snapshot counts by one deterministic readiness gate per visible Grass Seed.
+    /// The bank count is separate: parked seeds are not projected or disturbed.
+    pub fn grass_seed_conditions(&self) -> Vec<u32> {
+        let mut counts=botany::visible_seed_conditions(self).to_vec();
+        counts.push(self.shared_bed.count_parked_grass_seeds());
+        counts
+    }
+
     /// One compact report for the ecology panel so the browser never has to
     /// re-implement simulation rules to explain a spot.
     /// [species, light, temperature, soil water, soil fertility,
@@ -1520,5 +1528,52 @@ mod vegetation_cover_tests {
         assert_eq!(u.ecology_vegetation_cover(), vec![5,2,2,3]);
         assert!(u.cells.iter().zip(&before).all(|(a,b)| a.species==b.species && a.ra==b.ra && a.rb==b.rb && a.clock==b.clock));
         assert_eq!(u.simulation_ticks(),0);
+    }
+}
+
+#[cfg(test)]
+mod grass_seed_conditions_test {
+    use super::{Species,climate,botany,lifecycle,scenarios::Scenario};
+    use self::Species::{Fire,Organic,Plant,Seed,Soil,Wall};
+
+    #[test]
+    fn seed_conditions_read_real_visible_sites_and_keep_hidden_separate() {
+        let mut s=Scenario::new(122,13);
+        let t=120*climate::DAY_TICKS;let y=6;
+        s.u.restore_simulation_ticks(t);
+        s.u.seed_initial_simulation(70);
+        for k in 0..8 {
+          for slot in 0..=k {
+            let x=2+3*(k*(k+1)/2+slot);let i=s.idx(x,y);
+            s.set_with(x,y,Seed,30,botany::pack(1,1));
+            lifecycle::born(&mut s.u,i);
+            match k {
+                1=>s.set(x,y+1,Wall),
+                2=>s.set_with(x,y+1,Soil,4,0),
+                3=>s.set_with(x,y+1,Soil,0,4),
+                _=>s.set_with(x,y+1,Soil,4,4),
+            }
+            if k==4 {s.u.temperatures[i]=0;}
+            if k==5 {for d in 1..=4 {s.set_with(x,y-d,Soil,4,4);}}
+            if k==6 {s.set(x+1,y,Fire);}
+            if k==7 {s.u.birth[i]=1;}
+          }
+        }
+        let a=s.idx(112,y);let b=s.idx(115,y);
+        for x in [112,115] {s.set_with(x,y,Plant,55,botany::pack(1,1));s.set_with(x,y+1,Soil,4,4);}
+        let seed=u32::from_le_bytes([Seed as u8,30,0x11,0]);
+        let organic=u32::from_le_bytes([Organic as u8,0x11,0,0]);
+        let stamp=lifecycle::stamp(t) as u32;
+        assert!(s.u.restore_shared_bed_checkpoint(vec![a as u32,seed,(stamp<<16)|20,b as u32,organic,20]));
+        let bytes=s.u.cells.clone();let temp=s.u.temperatures.clone();let birth=s.u.birth.clone();
+        let bank=s.u.shared_bed_checkpoint();let rng=s.u.simulation_random_state();let weather=s.u.weather_checkpoint();
+        let held=s.u.grass_germination_observation();let resources=s.u.ecology_stats();
+        assert_eq!(resources[Seed as usize],37);
+        for _ in 0..2 {assert_eq!(s.u.grass_seed_conditions(),vec![1,2,3,4,5,6,7,8,1]);}
+        assert_eq!(s.u.cells,bytes);assert_eq!(s.u.temperatures,temp);assert_eq!(s.u.birth,birth);
+        assert_eq!(s.u.shared_bed_checkpoint(),bank);assert_eq!(s.u.simulation_random_state(),rng);
+        assert_eq!(s.u.weather_checkpoint(),weather);assert_eq!(s.u.grass_germination_observation(),held);
+        assert_eq!(s.u.simulation_ticks(),t);assert_eq!(s.u.ecology_stats(),resources);
+        println!("GRASS_SEED_CONDITIONS_NATIVE visible_36_parked_1_exact_read_only");
     }
 }

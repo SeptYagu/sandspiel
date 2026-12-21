@@ -51,7 +51,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],seedBirths:[],germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -162,6 +162,57 @@ export default class EcologyMenu extends React.Component {
     const text=grassReproductionCsv(this.readSeedBirths(),germinations,tick);
     if(text) downloadText({filename:"sandspiel-grass-reproduction-"+tick+".csv",text,type:"text/csv;charset=utf-8"});
   };
+  inspectGrassSeeds=()=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
+    let counts=null;
+    try {
+      const values=Array.from(universe.grass_seed_conditions());
+      if(values.length===9 && values.every(n=>Number.isSafeInteger(n)&&n>=0)) counts=values;
+    } catch {}
+    this.setState({seedConditions:{universe,worldIdentity,epoch,tick,counts}});
+  };
+  renderSeedConditions(t){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const currentTick=universe.simulation_ticks();
+    const read=this.state.seedConditions;
+    const result=read?.universe===universe && read.worldIdentity===worldIdentity &&
+      read.epoch===waterEditEpoch() && read.tick<=currentTick ? read : null;
+    const titles=[
+      t("Suitable site; waiting for a germination attempt","位置合适，等待发芽"),
+      t("No soil or litter bed directly beneath","正下方无土壤或有机质种床"),
+      t("Bed too dry","种床太干"),
+      t("Bed lacks nutrients","种床缺养分"),
+      t("Temperature unsuitable or ground frozen","温度不合适或种床冻结"),
+      t("Covered too deeply","盖得太深"),
+      t("Adjacent fire or lava","旁有火或熔岩"),
+      t("Seed has reached its age limit","已到种子寿命上限"),
+    ];
+    return <section className="grass-seed-conditions">
+      <button type="button" onClick={this.inspectGrassSeeds} data-inspect-grass-seeds>
+        {t("Check grass seed conditions","检查现存草籽")}
+      </button>
+      {result&&!result.counts&&<p role="status">{t("Seed check unavailable.","暂不能检查草籽。")}</p>}
+      {result?.counts&&<section>
+        <p role="status" className="world-storage-note">{t("Snapshot at step","检查步数")}{" "}
+          <strong data-grass-condition-tick>{result.tick}</strong>{" · "}
+          {t("visible grass seeds","可见草籽")}{" "}<strong data-grass-condition-visible>{result.counts.slice(0,8).reduce((a,b)=>a+b,0)}</strong>
+        </p>
+        {result.tick<currentTick&&<p className="world-storage-note" data-grass-condition-older>
+          {t("The simulation has advanced since this check. Check again for current conditions.",
+            "模拟已向前推进。如需当前条件，请重新检查。")}
+        </p>}
+        <table aria-label={t("Conditions of visible grass seeds at the sampled step","采样时可见草籽的条件")}>
+          <tbody>{titles.map((label,i)=>result.counts[i]===0?null:
+            <tr key={i}><th scope="row">{label}</th><td data-grass-condition={i}>{result.counts[i]}</td></tr>
+          )}<tr><th scope="row">{t("Parked in shared beds (not classified)","同床暂存（未分类）")}</th>
+             <td data-grass-conditioned-parked>{result.counts[8]}</td></tr></tbody>
+        </table>
+        <p className="world-storage-note">{t("A suitable site does not guarantee germination. This check does not move seeds or advance the simulation.",
+          "位置合适不等于已经发芽。检查不会移动草籽或推进模拟。")}</p>
+      </section>}
+    </section>;
+  }
   renderSeedBirths(t,ticks){
     const [since,...values]=this.state.seedBirths;
     const current=observationDay(ticks);
@@ -189,6 +240,7 @@ export default class EcologyMenu extends React.Component {
         <p className="world-storage-note">{t("The CSV includes separate birth and germination coverage. Blank counts are unobserved, not zero.",
           "CSV 分别标记结籽和发芽的观测范围。空白表示未观测，不是零。")}</p>
       </section>:this.seedBirthsOpen&&<p className="world-storage-note">{t("Observation unavailable.","结籽记录暂不可用。")}</p>}
+      {this.renderSeedConditions(t)}
       <p className="world-storage-note">{t("Up to 56 observed days; * partial day. Only newly formed seeds count, not placed seeds, natural arrivals, movement, or germination. Earlier unobserved days are unknown. This history stays in local saves and manual backups, not in the cloud. Export a backup before using an older game version.","最多保留 56 个观测日，* 为未观测整天。只计草本实际新结的籽，不计开局或画笔放置、自然定殖、种子移动或发芽。未观测的旧日期未知。记录仅随本机存档和手动备份保留，不进云存档；使用旧版前请导出备份。")}</p>
     </details>;
   }

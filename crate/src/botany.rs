@@ -223,6 +223,57 @@ pub(super) fn transpiration_window(i:usize,phase:usize)->bool {
 const DRY_CEILING:u8=56;
 const DRY_MAINTENANCE_STRIDE:usize=8;
 
+fn tissue_hazard(u:&Universe, ns:&[Option<usize>;4], t:i16)->Option<Outcome> {
+    if t < -12 || t > 55 {Some(Outcome::Temperature)}
+    else if ns.iter().flatten().any(|&j|matches!(u.cells[j].species,Species::Fire|Species::Lava)) {Some(Outcome::Hazard)}
+    else {None}
+}
+
+#[repr(usize)]
+#[derive(Clone,Copy,PartialEq,Eq)]
+enum SeedSite { Ready=0, NoBed=1, Dry=2, NoMinerals=3, Temperature=4, Cover=5, Hazard=6, Expired=7 }
+
+#[inline]
+fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool)->SeedSite {
+    if !suitable {return SeedSite::Temperature;}
+    if y+1>=u.height as usize {return SeedSite::NoBed;}
+    match super::sprout::cover_blocker(u,i,y) {
+        0=>{},4=>return SeedSite::Temperature,_=>return SeedSite::Cover,
+    }
+    let j=i+1;
+    let bed=u.cells[j];
+    let (stored,minerals)=match bed.species {
+        Species::Soil => (bed.rb,bed.ra),
+        Species::Organic => (water(bed.ra),nutrient(bed.ra)),
+        _=>return SeedSite::NoBed,
+    };
+    if u.temperatures[j]<=0 {SeedSite::Temperature}
+    else if stored==0 {SeedSite::Dry}
+    else if minerals==0 {SeedSite::NoMinerals}
+    else {SeedSite::Ready}
+}
+
+/// Read-only look at the actual current seed-site gates. A ready site is
+/// permission to try the ordinary germination draw, never a prediction.
+pub(super) fn visible_seed_conditions(u:&Universe)->[u32;8] {
+    let mut report=[0;8];
+    let h=u.height as usize;
+    let w=u.width as usize;
+    for (i,c) in u.cells.iter().enumerate(){
+        if c.species!=Species::Seed {continue;}
+        let (x,y)=(i/h,i%h);
+        let t=u.temperatures[i];
+        let result=match tissue_hazard(u,&near(x,y,w,h),t) {
+            Some(Outcome::Hazard)=>SeedSite::Hazard,
+            Some(_)=>SeedSite::Temperature,
+            None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
+            None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t)),
+        };
+        report[result as usize]+=1;
+    }
+    report
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     step_cell_impl(u,x,y,light,true);
 }
@@ -241,9 +292,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
     if u.marks.skip(i,c.clock,u.generation) {return;}
     let ns=near(x,y,w,h);
     let t=u.temperatures[i];
-    let danger=t < -12 || t>55 || ns.iter().flatten().any(|&j|
-        matches!(u.cells[j].species,Species::Fire|Species::Lava));
-    if danger {die(u,i,if t < -12 || t>55 {Outcome::Temperature}else{Outcome::Hazard});return;}
+    if let Some(reason)=tissue_hazard(u,&ns,t){die(u,i,reason);return;}
     let suitable=t>=TEMP_MIN&&t<=TEMP_MAX;
     let generous=u.generous_ecology();
     match c.species {
@@ -254,30 +303,24 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // A moist, nutrient-bearing substrate is required directly below:
             // bare soil or the humid litter layer. Germination is staggered so
             // a small watering only sprouts part of the seed bank.
-            if suitable&&y+1<h&&super::sprout::cover_blocker(u,i,y)==0 {
+            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+                u.rng.gen_range(0..if generous{2}else{4})==0 {
                 let j=i+1;
-                let substrate=match u.cells[j].species {
-                    Species::Soil => u.cells[j].rb>0 && u.cells[j].ra>0,
-                    Species::Organic => water(u.cells[j].ra)>0 && nutrient(u.cells[j].ra)>0,
-                    _=>false
-                };
-                if substrate&&u.temperatures[j]>0&&u.rng.gen_range(0..if generous{2}else{4})==0 {
-                    // Loaded seeds may already carry the maximum legal
-                    // reserves. Leave any excess in the bed.
-                    let dw=u8::from(water(c.rb)<MAX_WATER);
-                    let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
-                    if u.cells[j].species==Species::Soil {
-                        u.cells[j].rb-=dw;u.cells[j].ra-=dn;
-                    } else {
-                        let p=u.cells[j].ra;
-                        u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
-                    }
-                    #[cfg(test)]
-                    super::lifetime::germinate(u,i,None);
-                    lifecycle::born(u,i);
-                    u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
-                    if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+                // Loaded seeds may already carry the maximum legal
+                // reserves. Leave any excess in the bed.
+                let dw=u8::from(water(c.rb)<MAX_WATER);
+                let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
+                if u.cells[j].species==Species::Soil {
+                    u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+                } else {
+                    let p=u.cells[j].ra;
+                    u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
                 }
+                #[cfg(test)]
+                super::lifetime::germinate(u,i,None);
+                lifecycle::born(u,i);
+                u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
             }
         },
         Species::Plant=>{

@@ -736,6 +736,7 @@ jobs:
               await require("./tests/palette-search.cjs")(browser, url);
               await require("./tests/ecology-csv.cjs")(browser, url);
               await require("./tests/grass-seed-birth-browser.cjs")(browser, url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);
               await require("./tests/world-copy-live-browser.cjs")(browser, url);
               await require('./tests/device-profile.cjs')(browser, url);
               await require('./tests/fast-forward.cjs')(browser, url);
