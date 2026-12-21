@@ -1,0 +1,80 @@
+name: Verify shipped World Map recipe v268
+on:
+  push:
+    branches: [dot/verify-world-map-recipe-public-v268]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-world-map-recipe-public-v268
+  cancel-in-progress: false
+env:
+  SOURCE: 7a5c08d1ca8e882d48cd9461492ccd2e56eda900
+  SOURCE_TREE: eab3bfe80890a70118b61dda3238fe23649bd810
+  OLD_DIST: 9ec76e1b7155b82fb6a67d31f3776e1885496458
+  FORMAL_RUN: '50697800495'
+  VERSION: v0.1.268
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify unchanged source and exact formal GitHub release tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/verify-world-map-recipe-public-v268
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          printf '%s\n' .github/workflows/verify-world-map-recipe-public-v268.yml experiments/world-map-recipe-public-v268/check.py | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN" > proof/formal-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN/jobs?per_page=100" > proof/formal-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/uz801-dist" > proof/rolling-dist-ref.json
+          dist="$(jq -er '.object.sha' proof/rolling-dist-ref.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$dist" > proof/dist-commit.json
+          tree="$(jq -er '.tree.sha' proof/dist-commit.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$tree?recursive=1" > proof/dist-tree.json
+          python3 - <<'PY'
+          import json,os
+          def rd(n):return json.load(open(f'proof/{n}.json'))
+          f=rd('formal-run');j=rd('formal-jobs');d=rd('dist-commit');t=rd('dist-tree');ref=rd('rolling-dist-ref')
+          src=os.environ['SOURCE'];run=int(os.environ['FORMAL_RUN'])
+          assert (f['id'],f['head_sha'],f['head_branch'],f['event'],f['status'],f['conclusion'],f['run_number'],f['name'],f['path'])==(run,src,'master','push','completed','success',268,'UZ801 static release','.github/workflows/uz801-release.yml')
+          assert j['total_count']==len(j['jobs'])==1 and j['jobs'][0]['conclusion']=='success'
+          son=[s for s in j['jobs'][0]['steps'] if s['name']=='Publish static build branch']
+          assert len(son)==1 and son[0]['conclusion']=='success'
+          assert ref['ref']=='refs/heads/uz801-dist' and ref['object']['sha']==d['sha']
+          assert d['message']=='Build '+src and [p['sha'] for p in d['parents']]==[os.environ['OLD_DIST']]
+          assert d['tree']['sha']==t['sha'] and not t['truncated'] and sum(x['type']=='blob' for x in t['tree'])==55
+          open('proof/formal.json','w').write(json.dumps(dict(source=src,version=os.environ['VERSION'],dist=d['sha'],tree=t),sort_keys=True)+'\n')
+          print('FORMAL_GATE',src,f['id'],d['sha'],t['sha'])
+          PY
+          printf '%s\n' "$GITHUB_SHA" "$SOURCE" "$FORMAL_RUN" > proof/meta.txt
+      - name: Match public delivery bytes and replay exact user flows in isolated Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/world-recipe-browser"
+          py="$RUNNER_TEMP/world-recipe-browser/bin/python"
+          "$py" -m pip --disable-pip-version-check install 'playwright==1.58.2'
+          "$py" -m playwright install --with-deps chromium
+          "$py" experiments/world-map-recipe-public-v268/check.py proof/formal.json --browser 2>&1 | tee proof/public.log
+          test "$(grep -c '^WORLD_RECIPE_PUBLIC_STATIC ' proof/public.log)" -eq 1
+          test "$(grep -c '^WORLD_RECIPE_PUBLIC_BROWSER ' proof/public.log)" -eq 3
+          (cd proof && sha256sum *.json *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-world-map-recipe-v268-receipt
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
