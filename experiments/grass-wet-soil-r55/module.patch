@@ -1,0 +1,96 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -253,6 +253,20 @@
+     else {SeedSite::Ready}
+ }
+ 
++// Sprouting is distinct from building new tissue. A seed already contains
++// the structural mineral of its first shoot. A direct seed can use that
++// material on wet, firm Soil even when that soil cannot give extra mineral.
++fn can_sprout_without_extra_mineral(u:&Universe,i:usize,direct:bool,site:SeedSite)->bool {
++    direct && site==SeedSite::NoMinerals && u.generous_ecology() &&
++    u.cells[i+1].species==Species::Soil && water(u.cells[i].rb)<MAX_WATER
++}
++fn mineral_free_sprouting_enabled()->bool {
++    #[cfg(test)]
++    {super::lifetime::grass_wet_soil_r55::enabled()}
++    #[cfg(not(test))]
++    {true}
++}
++
+ /// Read-only look at the actual current seed-site gates. A ready site is
+ /// permission to try the ordinary germination draw, never a prediction.
+ pub(super) fn visible_seed_conditions(u:&Universe)->[u32;8] {
+@@ -267,7 +281,11 @@
+             Some(Outcome::Hazard)=>SeedSite::Hazard,
+             Some(_)=>SeedSite::Temperature,
+             None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
+-            None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t)),
++            None=>{
++                let site=grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t));
++                if can_sprout_without_extra_mineral(u,i,true,site)&&mineral_free_sprouting_enabled(){SeedSite::Ready}
++                else{site}
++            },
+         };
+         report[result as usize]+=1;
+     }
+@@ -299,17 +317,23 @@
+         Species::Seed=>{
+             lifecycle::ensure(u,i);
+             if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
+-            // Seeds are dormant rather than consuming reserves in dry ground.
+-            // A moist, nutrient-bearing substrate is required directly below:
+-            // bare soil or the humid litter layer. Germination is staggered so
+-            // a small watering only sprouts part of the seed bank.
+-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
++            // Dry ground, changed temperatures, deep cover and hazards
++            // keep their existing checks. Firm wet soil can fund the first
++            // shoot with water alone; normal growth still needs mineral.
++            let site=grass_seed_site(u,i,y,suitable);
++            let candidate=can_sprout_without_extra_mineral(u,i,observe_direct,site);
++            #[cfg(test)]
++            if candidate{super::lifetime::grass_wet_soil_r55::opportunity(u,i);}
++            let mineral_free=candidate&&mineral_free_sprouting_enabled();
++            if (site==SeedSite::Ready||mineral_free)&&
+                 u.rng.gen_range(0..if generous{2}else{4})==0 {
+                 let j=i+1;
++                #[cfg(test)]
++                let wet_soil=if mineral_free{super::lifetime::grass_wet_soil_r55::before(u,i,j)}else{None};
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+-                let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
++                let dn=u8::from(!mineral_free&&nutrient(c.rb)<MAX_RESERVE);
+                 if u.cells[j].species==Species::Soil {
+                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+                 } else {
+@@ -321,6 +345,8 @@
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                #[cfg(test)]
++                if let Some(b)=wet_soil{super::lifetime::grass_wet_soil_r55::after(u,i,j,b);}
+             }
+         },
+         Species::Plant=>{
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_wet_soil_matrix_r55;
++pub(crate) mod grass_wet_soil_r55;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_wet_soil_r55::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
