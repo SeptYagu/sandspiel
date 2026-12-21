@@ -1,0 +1,147 @@
+name: Equal-budget young meadow and actual native ecology evidence
+on:
+  push:
+    branches: [dot/test-young-meadow-equal-budget-1947]
+permissions:
+  contents: read
+concurrency:
+  group: young-meadow-equal-budget-1947
+  cancel-in-progress: false
+env:
+  LAB: experiments/young-meadow-equal-budget-1947
+  PARENT: 5ebbcfd56493ec4223716c8fb438d0ee275d1b2a
+  SOURCE_TREE: 2e08b5539f6c2e257c4103e643ca9fca63ee97c0
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify unchanged v1, 48 real paid young openings and material
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          node tests/worldgen.mjs 2>&1 | tee proof/legacy-worlds.log
+          node tests/world-recipe-transfer.mjs 2>&1 | tee proof/legacy-recipe.log
+          node "$LAB/geometry.mjs" proof/geometry.json 2>&1 | tee proof/geometry.log
+          test "$(grep -c '^YOUNG_MEADOW_OPENING_GEOMETRY ' proof/geometry.log)" -eq 1
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-meadow-geometry
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witness:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 44
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        lane: [0,1,2,3]
+        arm: [stock,young]
+    env:
+      YOUNG_LANE: ${{ matrix.lane }}
+      YOUNG_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Authoritative opening material and coordinates and exclusively test-time typed food counters
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$YOUNG_LANE" "$YOUNG_ARM" > proof/meta.txt
+          node "$LAB/prepare-world.mjs" "$YOUNG_LANE" "$YOUNG_ARM" proof/layout | tee proof/map.log
+          git apply --check "$LAB/fauna-observer.patch"
+          git apply "$LAB/fauna-observer.patch"
+          test "$(git hash-object crate/src/fauna.rs)" = efae1e024e39b01adcb7c220ca68b445f27a52d3
+          test ! -e crate/src/lifetime/young_meadow_lab.rs
+          cp "$LAB/native.rs" crate/src/lifetime/young_meadow_lab.rs
+          printf '\npub(crate) mod young_meadow_lab;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/fauna.rs crate/src/lifetime.rs | diff - <(git diff --name-only)
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+      - name: Actual 35 ordinary days and seven further days of predeclared descendant follow-up
+        shell: bash
+        run: |
+          set -euo pipefail
+          YOUNG_MEADOW_NATIVE_INPUT="$PWD/proof/layout" timeout 2400 cargo test --release --locked --manifest-path crate/Cargo.toml --lib young_meadow_native_actual_lineages -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/run.log
+          for key in OPEN CLOSED FATES; do
+            test "$(grep -c "^YOUNG_MEADOW_NATIVE_$key " proof/run.log)" -eq 1
+          done
+          test "$(grep -c '^YOUNG_MEADOW_NATIVE_DAY ' proof/run.log)" -eq 43
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-meadow-native-${{ matrix.lane }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: [geometry,witness]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.witness.result == 'success' && needs.geometry.result == 'success' }}
+        with:
+          pattern: young-meadow-*
+          path: raw
+      - name: Verify exact paired evidence then compare all physical and ecological guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.geometry.result }}" != success || "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 9
+          (cd raw/young-meadow-geometry && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' raw/young-meadow-geometry/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n '2p' raw/young-meadow-geometry/meta.txt)" = "$PARENT"
+          for lane in $(seq 0 3); do
+            for arm in stock young; do
+              d=raw/young-meadow-native-$lane-$arm
+              (cd "$d" && sha256sum --strict --check evidence.sha256)
+              test "$(sed -n '1p' "$d/meta.txt")" = "$GITHUB_SHA"
+              test "$(sed -n '2p' "$d/meta.txt")" = "$PARENT"
+              test "$(sed -n '3p' "$d/meta.txt")" = "$lane"
+              test "$(sed -n '4p' "$d/meta.txt")" = "$arm"
+              diff <(tail -n+5 "raw/young-meadow-native-$lane-stock/meta.txt") <(tail -n+5 "$d/meta.txt")
+            done
+          done
+          set +e
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+          result="${PIPESTATUS[0]}"
+          set -e
+          [ ! -f summary.json ] || sha256sum analysis.txt summary.json > evidence.sha256
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: young-meadow-summary
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
