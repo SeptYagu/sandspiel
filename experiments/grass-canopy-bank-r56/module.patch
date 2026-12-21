@@ -1,0 +1,102 @@
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -31,8 +31,10 @@
+ impl Bank{
+     pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+-        if self.slots.len()>=MAX_SLOTS{return false;}
+-        let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
++        let Some(k)=low_bed(u,src)else{return false;};self.enter_at(u,src,k)
++    }
++    fn enter_at(&mut self,u:&mut Universe,src:usize,k:usize)->bool{
++        if self.slots.len()>=MAX_SLOTS||self.slots.contains_key(&k){return false;}
+         lifecycle::ensure(u,src);let q=pop(u,src);self.slots.insert(k,q);true
+     }
+     // Single-owner explicit detachment (brush/erosion or expose for ordinary feeding).
+@@ -129,10 +131,64 @@
+     }
+ }
+ 
++// Move one existing ordinary grass seed into the stock sparse bed.
++// The path must be a short continuous column of living grass.
++fn canopy_bed(u:&Universe,src:usize)->Option<usize>{
++    if !u.generous_ecology() || u.cells[src].species!=Seed {return None;}
++    let h=u.height as usize;
++    let y=src%h;
++    if y+3>=h || lifecycle::age(u.simulation_ticks,u.birth[src])==0 ||
++       matches!(lifecycle::stage_at(u,src),lifecycle::Stage::Expired) ||
++       !(botany::TEMP_MIN..=botany::TEMP_MAX).contains(&u.temperatures[src]) ||
++       u.shared_bed.slots.contains_key(&src) {return None;}
++    let x=src/h;
++    let sides=|p:usize|[x.checked_sub(1).map(|_|p-h),(p+h<u.cells.len()).then(||p+h)];
++    let safe=|p:usize|{
++        let a=[(p%h>0).then(||p-1), (p%h+1<h).then(||p+1), sides(p)[0],sides(p)[1]];
++        !a.iter().flatten().any(|&j|matches!(u.cells[j].species,Fire|Lava))
++    };
++    let airs=|p:usize|sides(p).iter().flatten().any(|&j|
++        u.cells[j].species==Empty&&!u.shared_bed.slots.contains_key(&j));
++    if !safe(src) || !airs(src) {return None;}
++    for depth in 1..=4 {
++        if y+depth+2>=h {return None;}
++        let k=src+depth;
++        if u.cells[k].species!=Plant||u.cells[k].ra==0||!safe(k)||
++           u.shared_bed.slots.contains_key(&k) {return None;}
++        if u.cells[k+1].species==Plant {continue;}
++        let soil=u.cells[k+1];
++        if depth<2 || soil.species!=Soil || soil.ra==0 || soil.rb==0 ||
++           u.temperatures[k+1]<=0 ||
++           !matches!(u.cells[k+2].species,Soil|Stone|Wall) ||
++           !airs(k) || u.shared_bed.slots.contains_key(&(k+1)) ||
++           u.shared_bed.slots.len()>=MAX_SLOTS {return None;}
++        return Some(k);
++    }
++    None
++}
++
+ pub(super) fn try_park(u:&mut Universe,src:usize)->bool{
+     // Take only after a cheap geometric screen; a crowded lawn may have
+     // many ordinary seeds that cannot share any bed.
+-    if low_bed(u,src).is_none(){return false;}
++    if low_bed(u,src).is_none(){
++        #[cfg(test)]
++        if !super::lifetime::grass_canopy_bank_r56::active(){return false;}
++        let Some(k)=canopy_bed(u,src)else{return false;};
++        #[cfg(test)]
++        let attempt=super::lifetime::grass_canopy_bank_r56::opportunity(u,src,k);
++        #[cfg(test)]
++        if !super::lifetime::grass_canopy_bank_r56::enabled(){return false;}
++        let mut bank=std::mem::take(&mut u.shared_bed);
++        let accepted=bank.enter_at(u,src,k);
++        #[cfg(test)]
++        {
++            assert!(accepted);
++            let planted=bank.slots.get(&k).unwrap();
++            super::lifetime::grass_canopy_bank_r56::committed(u,attempt,planted.cell,planted.temp,planted.birth,planted.id);
++        }
++        u.shared_bed=bank;
++        return accepted;
++    }
+     let mut bank=std::mem::take(&mut u.shared_bed);
+     let accepted=bank.enter(u,src);u.shared_bed=bank;accepted
+ }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_canopy_matrix_r56;
++pub(crate) mod grass_canopy_bank_r56;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_canopy_bank_r56::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
