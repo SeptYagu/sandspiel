@@ -13,7 +13,7 @@ import { validateDeathObservation } from "./death-observation.mjs";
 import { validateWeatherCheckpoint } from "./weather-checkpoint.mjs";
 import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
 import { getLanguage } from "./language";
-import { validTicks, cleanHistory, restoreObservation, observationSnapshot } from "./ecology";
+import { validTicks, cleanHistory, restoreObservation, observationSnapshot, observationHistory } from "./ecology";
 
 const DB = "sandspiel-worlds";
 const ACTIVE = "sandspiel-active-world";
@@ -382,8 +382,8 @@ function decodeHeat(encoded, size) {
   if (raw.length !== size*size*2) throw Error("Invalid thermal snapshot length");
   return validateHeat(new Int16Array(raw.buffer), size);
 }
-function checkpoint() {
-  return {...captureSharedBed(universe,current.size),...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
+function checkpoint(visibleObservation = null) {
+  return {...captureSharedBed(universe,current.size),...(visibleObservation ?? observationSnapshot(universe)), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
     weather:Array.from(universe.weather_checkpoint()),grassGerminations:Array.from(universe.grass_germination_observation()),grassSeedBirths:Array.from(universe.grass_seed_birth_observation()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
 }
 function journal() {
@@ -650,6 +650,55 @@ export const worlds = {
       await refresh();
       return created;
     });
+  },
+  async copyCurrentProgress(expectedId) {
+    const result=await exclusive(async()=>{
+      if(!current || !universe || current.id!==expectedId || location.hash || location.pathname!=="/")return;
+      let created;
+      try {
+        // No call to save(), no forced census, and no asynchronous boundary
+        // before the full copy is captured from the running world.
+        const source=current;
+        const size=source.size;
+        const bytes=capture(), heat=captureHeat();
+        const ticks=universe.simulation_ticks();
+        const obs=checkpoint({ticks,history:observationHistory()});
+        if(universe.simulation_ticks()!==ticks)throw Error("World advanced during capture");
+        const rootName=tr("copy","副本");
+        const names=new Set(state.list.map(x=>x.name));
+        let title, i=0;
+        do {
+          i++;
+          const suffix=" · "+rootName+(i===1?"":" "+i);
+          title=source.name.slice(0,60-suffix.length).trimEnd()+suffix;
+        } while(names.has(title));
+        const now=Date.now();
+        const format=obs.sharedBed?BANK_FORMAT:5;
+        const meta={id:id(),name:title,size,format,revision:1,createdAt:now,updatedAt:now,writer,
+          ...(source.terrain?{terrain:{...source.terrain}}:{})};
+        const checked=snapshotForOpen(meta,{format,bytes,heat,...obs});
+        const {size:checkedSize,...snapshot}=checked;
+        if(checkedSize!==size)throw Error("Copied world size differs");
+        const data=Object.fromEntries(Object.entries(snapshot).filter(([,v])=>v!==undefined));
+        created=await transact(["worlds","snapshots"],"readwrite",(tx,done)=>{
+          // add, never put: neither a new-ID collision nor a failed write
+          // may modify the original, or leave half an entry in the list.
+          tx.objectStore("worlds").add(meta);
+          tx.objectStore("snapshots").add({id:meta.id,...data});
+          done(meta);
+        });
+      } catch (e) {
+        return {failed:true};
+      }
+      // A refresh failure occurs after a durable commit. Do not report that no
+      // copy exists or prompt a second creation that would duplicate it.
+      let listed=true;
+      try {await refresh();} catch {listed=false;}
+      return {created,listed};
+    });
+    if(result?.failed)throw Error(tr("The copy could not be saved. The original world was not changed.",
+                                    "副本未保存，原世界没有改动。"));
+    return result;
   },
   async exportBackup() {
     return exclusive(async () => {

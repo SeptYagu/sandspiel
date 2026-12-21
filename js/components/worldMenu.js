@@ -5,7 +5,7 @@ import { cloudAvailable, mountCloud } from "../cloud-save";
 import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -112,7 +112,7 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy } = this.state;
+    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy } = this.state;
     const current = storage.current;
     const originalRecipe = mapRecipeText(current?.size, current?.terrain);
     const alternatives = !storage.ready && storage.failedWorldId
@@ -171,6 +171,20 @@ export default class WorldMenu extends React.Component {
                   }}>{t("Delete", "删除")}</button>
                 </div>
               ))}
+            </div>
+            <div className="world-progress-copy">
+              <button type="button" data-world-copy-progress disabled={busy || !current} onClick={()=>this.run(async()=>{
+                this.setState({progressCopy:null});
+                const copy=await worlds.copyCurrentProgress(current.id);
+                if(copy?.created)this.setState({progressCopy:copy});
+              })}>{t("Copy current progress","复制当前进度")}</button>
+              <p className="world-storage-note">{t("Saves this moment as a separate local world. Does not copy Undo or cloud links.",
+                "把这一刻另存为本机世界。不会复制撤销历史或云端关联。")}</p>
+              {progressCopy && <p className="world-copy-status" role="status">
+                {progressCopy.listed?t("Saved local copy: ","已保存本机副本："):
+                  t("Copy saved. Reload to refresh the list: ","副本已保存，请重新加载以更新列表：")}
+                <span data-copy-id={progressCopy.created.id}>{progressCopy.created.name}</span>
+              </p>}
             </div>
             <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed })); }}>
               <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
