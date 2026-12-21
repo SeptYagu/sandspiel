@@ -1,0 +1,139 @@
+name: Existing grass seeds shelter in the ordinary sparse root bed
+on:
+  push:
+    branches: [dot/test-grass-canopy-bank-r56b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-canopy-bank-r56b
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-canopy-bank-r56
+  RUST_BACKTRACE: 1
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact parent, add-only files, fixed engine, ecology and codec hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash "$LAB/prepare.sh" 2>&1 | tee proof/setup.log
+      - name: One physical seed, unchanged old codec and paid germination after grazing
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" c9df898e8d99995852a6973997cd813f83c94814 > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 260 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_canopy_bank_r56_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          test "$(grep -c '^CANOPY_BANK_GUARD ' proof/micro.log)" -eq 1
+          (cd proof && sha256sum micro.log meta.txt setup.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canopy-bank-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        world: [f0-0, f0-5, f0-110, f0-111, m300-n8, m450-n8, m300-n16, m450-n16]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact stock engine, shared physical map and input receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{stock,side}
+          for mode in stock side; do
+            printf '%s\n' "$GITHUB_SHA" c9df898e8d99995852a6973997cd813f83c94814 "$FATE_CASE" "$mode" > "proof/$mode/meta.txt"
+            (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> "proof/$mode/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/side-fixture" 2>&1 | tee proof/stock/setup.log
+            cp proof/stock/setup.log proof/side/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/stock/setup.log)" -eq 1
+          fi
+      - name: Exact closed models, ordinary seed parking and bounded canopy access
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/side-fixture"
+          for mode in stock side; do
+            export SIDE_ARM="$mode" FATE_STATE="$RUNNER_TEMP/side-$mode.state" FATE_PREFIX="$RUNNER_TEMP/prefix-$mode.state"
+            timeout --signal=TERM 1100 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_canopy_bank_r56_native -- --ignored --nocapture 2>&1 | tee "proof/$mode/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode/run.log"
+            test "$(grep -c '^CANOPY_BANK_TOTAL ' "proof/$mode/run.log")" -eq 1
+            test "$(grep -c '^GRF_EXPECTED ' "proof/$mode/run.log")" -eq 1
+            test -s "$FATE_STATE" && test -s "$FATE_PREFIX"
+            sha256sum < "$FATE_STATE" > "proof/$mode/engine.state"
+            sha256sum < "$FATE_PREFIX" > "proof/$mode/prefix.state"
+            (cd "proof/$mode" && sha256sum *.log *.state meta.txt > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canopy-bank-${{ matrix.world }}-stock
+          path: proof/stock
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canopy-bank-${{ matrix.world }}-side
+          path: proof/side
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: canopy-bank-*
+          path: raw
+      - name: Verify physical seed identity, durable descendants, true births and actual feeding
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 17
+          test "$(sed -n 1p raw/canopy-bank-native-guard/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p raw/canopy-bank-native-guard/meta.txt)" = c9df898e8d99995852a6973997cd813f83c94814
+          for d in raw/canopy-bank-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canopy-bank-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
