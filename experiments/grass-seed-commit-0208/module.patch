@@ -1,0 +1,113 @@
+diff --git a/crate/src/botany.rs b/crate/src/botany.rs
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -101,6 +101,67 @@
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
+ }
++
++// The optional terminal companion never funds plant growth. Only an actual
++// successful ordinary terminal conversion can spend this finite material.
++#[derive(Clone,Copy)]
++struct TerminalCompanion {
++    side:usize, root_tip:usize, soil_face:usize, donor:usize, depth:usize,
++}
++const COMPANION_ENERGY:u8=6;
++fn terminal_companion(u:&Universe,i:usize,e:u8,n:u8)->Option<TerminalCompanion>{
++    if e<30+COMPANION_ENERGY||n!=0||u.birth[i]==0{return None;}
++    let h=u.height as usize;
++    let (x,y)=(i/h,i%h);
++    if y+2>=h||u.cells[i+1].species!=Species::Plant||
++        u.birth[i+1]!=u.birth[i]||u.cells[i+1].ra==0{return None;}
++    let day=(u.simulation_ticks/super::climate::DAY_TICKS) as usize;
++    let mut sides=[x.checked_sub(1).map(|_|i-h),(x+1<u.width as usize).then(||i+h)];
++    if ((x/4+day)&1)!=0{sides.swap(0,1);}
++    let side=sides.iter().flatten().copied().find(|&j|
++        u.cells[j].species==Species::Empty&&matches!(u.cells[j+1].species,Species::Empty|Species::Fungus)&&
++        (TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[j])&&
++        !u.shared_bed.has_physical_claim(j)&&!u.shared_bed.has_physical_claim(j+1))?;
++    // Inspect at most the same six axial living grass pieces and three
++    // continuous warm soil layers whose real geometry we measured in stock.
++    // An axial column must keep the same normal birth stamp; independent test
++    // lineage separately verifies that this did not accidentally join owners.
++    for d in 1..=5.min(h-y-1) {
++        let k=i+d;
++        if u.cells[k].species!=Species::Plant||u.birth[k]!=u.birth[i]||u.cells[k].ra==0 {break;}
++        let faces=near(x,k%h,u.width as usize,h);
++        for face in faces.iter().flatten().copied() {
++            if u.cells[face].species!=Species::Soil||u.temperatures[face]<=0{continue;}
++            for depth in 1..=3.min(h-face%h-1) {
++                let donor=face+depth;
++                if u.cells[donor].species!=Species::Soil||u.temperatures[donor]<=0{break;}
++                if u.cells[donor].ra>=2&&u.cells[donor].rb>0 {
++                    return Some(TerminalCompanion{side,root_tip:k,soil_face:face,donor,depth});
++                }
++            }
++        }
++    }
++    None
++}
++fn commit_terminal_companion(u:&mut Universe,i:usize,e:u8,n:u8){
++    #[cfg(test)]
++    if !super::lifetime::grass_seed_commit_0208::enabled(){return;}
++    let Some(p)=terminal_companion(u,i,e,n)else{return;};
++    #[cfg(test)] let before=u.cells[p.donor];
++    // No shallow soil, water or foliage is debited. The donor retains
++    // one structural N; the new standard Seed itself accounts for the N.
++    u.cells[p.donor].ra-=1;
++    #[cfg(test)]
++    super::lifetime::grow(u,i,p.side,Species::Seed,true);
++    lifecycle::born(u,p.side);
++    u.marks.write(p.side);
++    u.cells[p.side]=new_cell(Species::Seed,COMPANION_ENERGY,0,u.generation.wrapping_add(1));
++    // A side-dispersed physical seed is a real birth in the public v269 log.
++    u.grass_seed_birth_observation.record(u.simulation_ticks,true);
++    #[cfg(test)]
++    super::lifetime::grass_seed_commit_0208::paid(u,i,p.side,p.root_tip,p.soil_face,p.donor,p.depth,before,e);
++}
++
+ pub fn transport(u:&mut Universe) {
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+     transport_at(u,&plants);
+@@ -355,6 +416,7 @@
+                 // Stagger seed heads across the patch so some shoots
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
++                commit_terminal_companion(u,i,e,n);
+                 #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+diff --git a/crate/src/shared_bed.rs b/crate/src/shared_bed.rs
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,7 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    pub(super) fn has_physical_claim(&self,i:usize)->bool{self.slots.contains_key(&i)}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_seed_commit_matrix_0208;
++pub(crate) mod grass_seed_commit_0208;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_seed_commit_0208::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
