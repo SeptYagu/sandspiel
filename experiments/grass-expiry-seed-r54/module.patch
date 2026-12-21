@@ -1,0 +1,100 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -272,6 +272,28 @@
+         report[result as usize]+=1;
+     }
+     report
++}
++
++// One part already due to die this very pass may leave a seed from its
++// own material: no premature harvest, new weather, or donor debit.
++// Confirm the existing rooted path through bounded actual same-stamp
++// stem cells; a label alone or an isolated shoot is not support.
++fn normal_expiry_seed_bed(u:&Universe,i:usize,h:usize)->Option<(usize,usize)> {
++    let y=i%h;
++    if y==0 || u.cells[i].ra<12 || !u.rooted_plants.get(i).copied().unwrap_or(false) ||
++       !matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) {
++        return None;
++    }
++    let age_stamp=u.birth[i];
++    for span in 1..=(h-y-1).min(6) {
++        let k=i+span;
++        match u.cells[k].species {
++            Species::Plant if age_stamp!=0 && u.birth[k]==age_stamp=>{},
++            Species::Soil|Species::Organic if span>1=>{return Some((k,span));},
++            _=>return None,
++        }
++    }
++    None
+ }
+ 
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+@@ -326,7 +348,29 @@
+         Species::Plant=>{
+             lifecycle::ensure(u,i);
+             let stage=lifecycle::stage_at(u,i);
+-            if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
++            if matches!(stage,Stage::Expired) {
++                let bed=if suitable&&generous{normal_expiry_seed_bed(u,i,h)}else{None};
++                #[cfg(test)]
++                super::lifetime::grass_expiry_seed_r54::observe_expiry(u,i,bed);
++                #[cfg(test)]
++                let enabled=super::lifetime::grass_expiry_seed_r54::enabled();
++                #[cfg(not(test))]
++                let enabled=true;
++                if enabled && bed.is_some() {
++                    #[cfg(test)]
++                    super::lifetime::expired_seed_head_for_r54(u,i);
++                    lifecycle::born(u,i);
++                    // Ordinary grain, same structural 1N and actual tissue
++                    // reserve that the disappearing organ would put in litter.
++                    u.cells[i]=new_cell(Species::Seed,c.ra.min(30),c.rb,u.generation.wrapping_add(1));
++                    u.grass_seed_birth_observation.record(u.simulation_ticks,false);
++                    #[cfg(test)]
++                    super::lifetime::grass_expiry_seed_r54::commit(u,i);
++                } else {
++                    die(u,i,Outcome::Expired);
++                }
++                return;
++            }
+             let (mut a,mut n)=(water(c.rb),nutrient(c.rb));
+             let season=super::climate::season_at(u.simulation_ticks);
+             // Cold, non-lethal weather triggers dormancy instead of a fixed
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_expiry_seed_matrix_r54;
++pub(crate) mod grass_expiry_seed_r54;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+@@ -174,6 +176,16 @@
+     if let Some(t)=&mut u.life_trial {
+         let parent=t.positions[i].expect("seed head without plant");
+         t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::SeedSet);
++        t.register(i,Seed,u.simulation_ticks,Some(parent));
++    }
++}
++
++// Same physical tissue loss with the same ordinary Expired outcome as
++// litter. The actual Seed belongs to that original living owner at harvest.
++pub(super) fn expired_seed_head_for_r54(u:&mut Universe,i:usize) {
++    if let Some(t)=&mut u.life_trial {
++        let parent=t.positions[i].expect("expired crown without a real owner");
++        t.remove(i,u.cells[i],u.temperatures[i],u.simulation_ticks,Outcome::Expired);
+         t.register(i,Seed,u.simulation_ticks,Some(parent));
+     }
+ }
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_expiry_seed_r54::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
