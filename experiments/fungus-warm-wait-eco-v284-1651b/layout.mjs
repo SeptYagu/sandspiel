@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {generateWorld,VERSION} from "../../js/worldgen.mjs";
+const frozen=JSON.parse(readFileSync(new URL("./fungus_wait_frozen.json",import.meta.url)));
+const lane=Number(process.argv[2]),dir=process.argv[3];
+const row=frozen.maps[lane-8];
+assert.ok(Number.isInteger(lane)&&row&&row.lane===lane&&dir&&VERSION===1);
+const {mapSeed:seed,habitat,start,n:size,simulationSeed:rngSeed}=row;
+assert.equal(start%9600,0);
+const {cells,heat,ledger,terrain}=generateWorld(size,seed,habitat,{Empty:0,Wall:1,Water:3,Stone:13,Seed:19,Soil:22});
+assert.equal(terrain.seed,seed);
+const tt=Buffer.alloc(2*size*size);
+for(let i=0;i<heat.length;i++)tt.writeInt16LE(heat[i],2*i);
+const digest=(b)=>createHash("sha256").update(b).digest("hex");
+const meta={size,seed,habitat,startDay:start/9600,water:ledger.liquid+ledger.soilWater,mineral:ledger.minerals+ledger.seeds,
+ seeds:ledger.seeds,derivedMapRng:terrain.simulationSeed,rngSeed,cells:digest(cells),heat:digest(tt),kind:"freshNativeWorldgenV1"};
+mkdirSync(dir,{recursive:true});
+writeFileSync(join(dir,"meta.json"),JSON.stringify(meta));
+writeFileSync(join(dir,"cells.bin"),cells);
+writeFileSync(join(dir,"heat.bin"),tt);
+console.log("FUNGUS_WAIT_MAP "+JSON.stringify(meta));

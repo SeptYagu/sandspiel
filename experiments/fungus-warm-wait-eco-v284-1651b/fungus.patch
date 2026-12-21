@@ -1,0 +1,38 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -197,14 +197,18 @@
+     c.species==Species::Organic && u.temperatures[j]>0 && c.rb<super::soil::DECAY_DONE
+ }
+ 
++fn fungus_has_usable_substrate(u:&Universe,ns:&[Option<usize>;4])->bool {
++    ns.iter().flatten().copied().any(|j|
++        u.cells[j].species==Species::Wood || fungus_can_colonize_litter(u,j) ||
++        fungus_can_digest_litter(u,j))
++}
++
+ /// A wet colony can work at 1–2°C on usable substrate. For the spot report
+ /// a finished, nutrient-free litter cell provides water but no substrate.
+ fn fungus_habitat_blocker(u:&Universe,ns:&[Option<usize>;4],stored_water:u8)->u8 {
+     let damp=stored_water>0||ns.iter().flatten().copied().any(|j|fungus_water_source(u,j));
+     if !damp {return 1;}
+-    let substrate=ns.iter().flatten().copied().any(|j|
+-        u.cells[j].species==Species::Wood || fungus_can_colonize_litter(u,j) ||
+-        fungus_can_digest_litter(u,j));
++    let substrate=fungus_has_usable_substrate(u,ns);
+     if substrate {0}else{6}
+ }
+ 
+@@ -471,8 +475,11 @@
+             let active=suitable&&wt>0;
+             let cost=if !suitable {
+                 if t<=TEMP_MIN {if (phase+i)%64==0 {1}else{0}}else{2}
+-            } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
+-                else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
++            } else if active && !(t>=TEMP_MIN && c.ra<=20 &&
++                matches!(stage,Stage::Young|Stage::Mature) &&
++                !fungus_has_usable_substrate(u,&ns)) {
++                if !generous||(phase+i)%2==0 {1}else{0}
++            } else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
+             if active {

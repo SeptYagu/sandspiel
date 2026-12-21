@@ -1,0 +1,164 @@
+name: Check warm fungal recovery through ordinary food gaps with producer safeguards
+on:
+  push:
+    branches: [dot/test-fungus-warm-wait-eco-v284-1651b]
+permissions:
+  contents: read
+concurrency:
+  group: fungus-warm-wait-eco-v284-1651b
+  cancel-in-progress: false
+env:
+  LAB: experiments/fungus-warm-wait-eco-v284-1651b
+  PARENT: f803258279d157fb705de76cfe0b400e57ed5a69
+  SOURCE_TREE: 3cd09d69ad546a43e18ec027e071fd551c639192
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Reproduce exact native micro without discarding libtest marker bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          cp crate/src/botany.rs "$RUNNER_TEMP/botany.stock.rs"
+          mkdir -p crate/src/botany
+          cp "$LAB/guard.rs" crate/src/botany/fungus_warm_fast.rs
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          for arm in stock rest; do
+            path="proof/fungus-warm-fast-$arm"
+            mkdir "$path"
+            cp "$RUNNER_TEMP/botany.stock.rs" crate/src/botany.rs
+            if [[ "$arm" == rest ]]; then
+              git apply --check "$LAB/fungus.patch"
+              git apply "$LAB/fungus.patch"
+              test "$(git hash-object crate/src/botany.rs)" = 6207cecc2a06fe4ed3974322d7f42823bd24313a
+            fi
+            printf '\n#[cfg(test)]\nmod fungus_warm_fast;\n' >> crate/src/botany.rs
+            FUNGUS_WARM_FAST_ARM="$arm" timeout 330 cargo test --release --locked --manifest-path crate/Cargo.toml --lib warm_fungal_fast_wait -- --ignored --nocapture --test-threads=1 > "$path/native.log" 2>&1
+            python3 "$LAB/normalize-guard-log.py" "$path/native.log" "$path/run.log"
+          done
+          python3 "$LAB/guard-compare.py" proof proof/summary.json | tee proof/analysis.txt
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fungus-wait-guard-exact-v284
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witness:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        lane: [0,1,2,3,4,5,6,7,8,9,10,11]
+        arm: [stock,rest]
+    env:
+      FUNGUS_WAIT_LANE: ${{ matrix.lane }}
+      FUNGUS_WAIT_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin test-only observations and true opening recipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          git apply --check "$LAB/base-observer.patch" "$LAB/fauna-observer.patch"
+          git apply "$LAB/base-observer.patch" "$LAB/fauna-observer.patch"
+          test "$(git hash-object crate/src/botany.rs)" = 53197610c561d7ba07e2ff8bf13419b38481a4ee
+          test "$(git hash-object crate/src/fauna.rs)" = 77eb1641c21043da4566c5e9ac92b887c6da3293
+          if [[ "$FUNGUS_WAIT_ARM" == rest ]]; then
+            git apply --check "$LAB/rate-only.patch"
+            git apply "$LAB/rate-only.patch"
+            test "$(git hash-object crate/src/botany.rs)" = 0883e59abeb6c4b1c37750ba88269f5a3525527e
+          fi
+          test ! -e crate/src/lifetime/fungus_wait_lab.rs
+          test ! -e crate/src/lifetime/fungus_wait_frozen.json
+          cp "$LAB/native.rs" crate/src/lifetime/fungus_wait_lab.rs
+          cp "$LAB/fungus_wait_frozen.json" crate/src/lifetime/fungus_wait_frozen.json
+          printf '\npub(crate) mod fungus_wait_lab;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/botany.rs crate/src/fauna.rs crate/src/lifetime.rs | diff - <(git diff --name-only)
+          if [[ "$FUNGUS_WAIT_LANE" -ge 8 ]]; then
+            node "$LAB/layout.mjs" "$FUNGUS_WAIT_LANE" proof/layout | tee proof/map.log
+          fi
+      - name: Native original colony feeding, rooted successors and actual typed meals
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$FUNGUS_WAIT_LANE" "$FUNGUS_WAIT_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          FUNGUS_WAIT_WORLD_FIXTURE="$PWD/proof/layout" timeout 1740 cargo test --release --locked --manifest-path crate/Cargo.toml --lib independent_fungal_wait_paired_witness -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/run.log
+          modes=2; if [[ "$FUNGUS_WAIT_LANE" -ge 8 ]]; then modes=1; fi
+          grep -Fx "FUNGUS_WAIT_COMPLETE $FUNGUS_WAIT_LANE" proof/run.log
+          test "$(grep -c '^FUNGUS_WAIT_OPEN ' proof/run.log)" -eq "$modes"
+          test "$(grep -c '^FUNGUS_WAIT_DAY ' proof/run.log)" -eq "$((modes*29))"
+          test "$(grep -c '^FUNGUS_WAIT_CLOSE ' proof/run.log)" -eq "$modes"
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fungus-paired-${{ matrix.lane }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: [guard,witness]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.witness.result == 'success' && needs.guard.result == 'success' }}
+        with:
+          pattern: fungus-paired-*
+          path: raw
+      - name: Compare measured organism recovery and actual ecology with unchanged gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.guard.result }}" != success || "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 24
+          for lane in $(seq 0 11); do
+            for arm in stock rest; do
+              d=raw/fungus-paired-$lane-$arm
+              (cd "$d" && sha256sum --strict --check evidence.sha256)
+              test "$(sed -n '1p' "$d/meta.txt")" = "$GITHUB_SHA"
+              test "$(sed -n '2p' "$d/meta.txt")" = "$PARENT"
+              test "$(sed -n '3p' "$d/meta.txt")" = "$lane"
+              test "$(sed -n '4p' "$d/meta.txt")" = "$arm"
+            done
+            diff <(tail -n+5 "raw/fungus-paired-$lane-stock/meta.txt") <(tail -n+5 "raw/fungus-paired-$lane-rest/meta.txt")
+            if [[ "$lane" -ge 8 ]]; then
+              diff -r "raw/fungus-paired-$lane-stock/layout" "raw/fungus-paired-$lane-rest/layout"
+            fi
+          done
+          set +e
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+          status="${PIPESTATUS[0]}"
+          set -e
+          if [[ -s summary.json ]]; then sha256sum analysis.txt summary.json > evidence.sha256; fi
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fungus-wait-ecology-summary-v284
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
