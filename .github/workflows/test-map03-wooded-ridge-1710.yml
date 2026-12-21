@@ -1,0 +1,139 @@
+name: Independent optional wooded ridge terrain and actual ecological pilot
+on:
+  push:
+    branches: [dot/test-map03-wooded-ridge-1710]
+permissions:
+  contents: read
+concurrency:
+  group: map03-wooded-ridge-1710
+  cancel-in-progress: false
+env:
+  LAB: experiments/map03-wooded-ridge-1710
+  PARENT: f803258279d157fb705de76cfe0b400e57ed5a69
+  SOURCE_TREE: 3cd09d69ad546a43e18ec027e071fd551c639192
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Retain legacy golden worlds and prove 48 real opening morphologies
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" > proof/meta.txt
+          node tests/worldgen.mjs 2>&1 | tee proof/legacy-worlds.log
+          node tests/world-recipe-transfer.mjs 2>&1 | tee proof/legacy-recipe.log
+          node "$LAB/geometry.mjs" proof/geometry.json 2>&1 | tee proof/geometry.log
+          (cd proof && sha256sum meta.txt scope.txt legacy-worlds.log legacy-recipe.log geometry.json geometry.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ridge-geometry
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witness:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        lane: [0,1,2,3]
+        arm: [legacy,ridge,legacyMatched,ridgeMatched]
+    env:
+      RIDGE_LANE: ${{ matrix.lane }}
+      RIDGE_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prove exact raw true fixture and change only test observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/scope.sh"
+          node "$LAB/prepare-world.mjs" "$RIDGE_LANE" "$RIDGE_ARM" proof/layout | tee proof/map.log
+          git apply --check "$LAB/fauna-observer.patch"
+          git apply "$LAB/fauna-observer.patch"
+          test "$(git hash-object crate/src/fauna.rs)" = 5951cf0112964fa1b8fe8aa9f459b1e653e91d93
+          test ! -e crate/src/lifetime/ridge_map_lab.rs
+          cp "$LAB/native.rs" crate/src/lifetime/ridge_map_lab.rs
+          printf '\npub(crate) mod ridge_map_lab;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/fauna.rs crate/src/lifetime.rs | diff - <(git diff --name-only)
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Real 28-day rooted vegetation and finite material ecology
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$RIDGE_LANE" "$RIDGE_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          RIDGE_NATIVE_INPUT="$PWD/proof/layout" timeout 1740 cargo test --release --locked --manifest-path crate/Cargo.toml --lib ridge_optional_topology_native_actual_lineages -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/run.log
+          test "$(grep -c '^RIDGE_NATIVE_OPEN ' proof/run.log)" -eq 1
+          test "$(grep -c '^RIDGE_NATIVE_DAY ' proof/run.log)" -eq 29
+          test "$(grep -c '^RIDGE_NATIVE_CLOSED ' proof/run.log)" -eq 1
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ridge-native-${{ matrix.lane }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: [geometry,witness]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.witness.result == 'success' && needs.geometry.result == 'success' }}
+        with:
+          pattern: ridge-*
+          path: raw
+      - name: Causally separate full recipe from equal common-planting witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.geometry.result }}" != success || "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 17
+          (cd raw/ridge-geometry && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' raw/ridge-geometry/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n '2p' raw/ridge-geometry/meta.txt)" = "$PARENT"
+          for lane in $(seq 0 3); do
+            for arm in legacy ridge legacyMatched ridgeMatched; do
+              d=raw/ridge-native-$lane-$arm
+              (cd "$d" && sha256sum --strict --check evidence.sha256)
+              test "$(sed -n '1p' "$d/meta.txt")" = "$GITHUB_SHA"
+              test "$(sed -n '2p' "$d/meta.txt")" = "$PARENT"
+              test "$(sed -n '3p' "$d/meta.txt")" = "$lane"
+              test "$(sed -n '4p' "$d/meta.txt")" = "$arm"
+              diff <(tail -n+5 "raw/ridge-native-$lane-legacy/meta.txt") <(tail -n+5 "$d/meta.txt")
+            done
+          done
+          set +e
+          python3 "$LAB/compare.py" raw summary.json raw/ridge-geometry/geometry.json | tee analysis.txt
+          status="${PIPESTATUS[0]}"
+          set -e
+          if [[ -s summary.json ]]; then sha256sum summary.json analysis.txt > evidence.sha256; fi
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ridge-summary
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
