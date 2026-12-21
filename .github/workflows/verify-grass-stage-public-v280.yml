@@ -1,0 +1,131 @@
+name: Verify live on-demand grass age stages
+on:
+  push:
+    branches: [dot/verify-grass-stage-public-v280]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-grass-stage-public-v280
+  cancel-in-progress: false
+env:
+  SOURCE: 7a0c97aee9b052563b8bae884023cd1a77346b55
+  SOURCE_TREE: d7aa4690ac23a0bba18b80b4d4d316fbc9b3e19f
+  OLD_DIST: e4797d27ae43b181b82440ad10a5235324edc5d3
+  FORMAL_RUN: '50793163703'
+  VERSION: v0.1.280
+  DIST_EXACT: 28386c0779d4b2f9429a94ca6ae89282563d82a3
+  DIST_TREE_EXACT: 4a42f06b49d988b76eabdf0102405e93413e01e3
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify unchanged source and exact formal GitHub release tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/verify-grass-stage-public-v280
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          printf '%s\n' .github/workflows/verify-grass-stage-public-v280.yml experiments/grass-stage-public-v280/check.py | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN" > proof/formal-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN/jobs?per_page=100" > proof/formal-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/uz801-dist" > proof/rolling-dist-ref.json
+          dist="$(jq -er '.object.sha' proof/rolling-dist-ref.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$dist" > proof/dist-commit.json
+          tree="$(jq -er '.tree.sha' proof/dist-commit.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$tree?recursive=1" > proof/dist-tree.json
+          python3 - <<'PY'
+          import json,os
+          def rd(n):return json.load(open(f'proof/{n}.json'))
+          f=rd('formal-run');j=rd('formal-jobs');d=rd('dist-commit');t=rd('dist-tree');ref=rd('rolling-dist-ref')
+          src=os.environ['SOURCE'];run=int(os.environ['FORMAL_RUN'])
+          assert (f['id'],f['head_sha'],f['head_branch'],f['event'],f['status'],f['conclusion'],f['run_number'],f['name'],f['path'])==(run,src,'master','push','completed','success',int(os.environ['VERSION'].rsplit('.',1)[-1]),'UZ801 static release','.github/workflows/uz801-release.yml')
+          assert j['total_count']==len(j['jobs'])==1 and j['jobs'][0]['conclusion']=='success'
+          son=[s for s in j['jobs'][0]['steps'] if s['name']=='Publish static build branch']
+          assert len(son)==1 and son[0]['conclusion']=='success'
+          assert ref['ref']=='refs/heads/uz801-dist' and ref['object']['sha']==d['sha']
+          assert d['message']=='Build '+src and [p['sha'] for p in d['parents']]==[os.environ['OLD_DIST']]
+          assert d['tree']['sha']==t['sha'] and not t['truncated'] and sum(x['type']=='blob' for x in t['tree'])==55
+          open('proof/formal.json','w').write(json.dumps(dict(source=src,version=os.environ['VERSION'],dist=d['sha'],tree=t),sort_keys=True)+'\n')
+          assert d['sha']==os.environ['DIST_EXACT'] and t['sha']==os.environ['DIST_TREE_EXACT']
+          print('FORMAL_GATE',src,f['id'],d['sha'],t['sha'])
+          PY
+          printf '%s\n' "$GITHUB_SHA" "$SOURCE" "$FORMAL_RUN" > proof/meta.txt
+      - name: Match public delivery bytes and replay exact user flows in isolated Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/grass-stage-public-v280/check.py proof/formal.json "$RUNNER_TEMP/public-bytes" 2>&1 | tee proof/public.log
+          npm install --prefix "$RUNNER_TEMP/grass-stage-public-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/grass-stage-public-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PUBLIC_ASSETS="$RUNNER_TEMP/public-bytes" NODE_PATH="$RUNNER_TEMP/grass-stage-public-browser/node_modules" node <<'JS' 2>&1 | tee -a proof/public.log
+          const assert=require("node:assert/strict");
+          const {chromium}=require("playwright");
+          const fs=require("node:fs/promises"), path=require("node:path");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader","--disable-background-networking","--no-first-run"]});
+            const origin="https://sandspiel-verified.test";
+            const published=JSON.parse(await fs.readFile("proof/public-asset-sha256.json","utf8"));
+            const members=new Set(Object.keys(published));
+            assert.equal(members.size,55);
+            const mime={".html":"text/html",".css":"text/css",".js":"text/javascript",".wasm":"application/wasm",
+              ".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon",
+              ".woff2":"font/woff2",".txt":"text/plain"};
+            let contexts=0,served=0,blocked=0,socketBlocked=0;
+            // Adapt only network setup of the unmodified release test. The
+            // real browser context is offline; no localhost server or public
+            // origin is ever used by Chromium. Tests use only synthetic local backups.
+            const isolated={
+              newContext:async options=>{
+                const c=await browser.newContext({...options,offline:true,serviceWorkers:"block"});
+                contexts++;
+                await c.routeWebSocket("**/*", ws=>{socketBlocked++;ws.close();});
+                await c.route("**/*",async route=>{
+                  const req=route.request(),url=new URL(req.url());
+                  const name=decodeURIComponent(url.pathname.slice(1))||"index.html";
+                  if(req.method()!=="GET"||url.origin!==origin||!members.has(name)){blocked++;return route.abort();}
+                  const body=await fs.readFile(path.join(process.env.PUBLIC_ASSETS,name));
+                  served++;
+                  return route.fulfill({status:200,body,contentType:mime[path.extname(name)]||"application/octet-stream"});
+                });
+                return {addInitScript:c.addInitScript.bind(c),close:c.close.bind(c),newPage:c.newPage.bind(c),
+                  route:async pattern=>{assert.equal(pattern,"**/*");}}; // stricter offline route already installed
+              }
+            };
+            try {
+              await require("./tests/grass-stage-browser.cjs")(isolated,origin+"/");
+              assert.equal(contexts,3);assert(served>=3*8);
+              console.log("GRASS_STAGE_OFFLINE "+JSON.stringify({browser:browser.version(),contexts,served,blocked,socketBlocked,origin,offline:true,realCloudRequests:0}));
+            } finally { await browser.close(); }
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
+          test "$(grep -c '^GRASS_STAGE_PUBLIC_STATIC ' proof/public.log)" -eq 1
+          test "$(grep -c '^GRASS_STAGE_BROWSER ' proof/public.log)" -eq 3
+          test "$(grep -c '^GRASS_STAGE_OFFLINE ' proof/public.log)" -eq 1
+          python3 - <<'PYTHON'
+          import json
+          rows=[json.loads(x.split(' ',1)[1]) for x in open('proof/public.log') if x.startswith('GRASS_STAGE_BROWSER ')]
+          expected=json.loads(r'''[{"clearUndoInvalidates":true,"exact":[2,2,1,1,1],"lang":"en","noWrite":true,"onlyManual":true,"size":300,"switchInvalidates":true,"tag":"desktop","total":7,"unavailableNotZero":true},{"clearUndoInvalidates":false,"exact":[2,2,1,1,1],"lang":"zh","noWrite":true,"onlyManual":true,"size":450,"switchInvalidates":true,"tag":"portrait","total":7,"unavailableNotZero":true},{"clearUndoInvalidates":false,"exact":[2,2,1,1,1],"lang":"en","noWrite":true,"onlyManual":true,"size":300,"switchInvalidates":true,"tag":"landscape","total":7,"unavailableNotZero":true}]''')
+          mapper=lambda x:(x['tag'],x['lang'],x['size'])
+          assert len(rows)==len(expected)==3 and sorted(rows,key=mapper)==sorted(expected,key=mapper)
+          PYTHON
+          (cd proof && sha256sum *.json *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-stage-public-v280-receipt
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
