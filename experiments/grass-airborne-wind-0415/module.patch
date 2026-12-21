@@ -1,0 +1,85 @@
+diff --git a/crate/src/species.rs b/crate/src/species.rs
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -862,6 +862,38 @@
+     // Photosynthesis, growth and death are driven by the climate step.
+ }
+ 
++fn airborne_grass_drift(cell:Cell,api:&mut SandApi)->bool{
++    #[cfg(test)]
++    if !super::lifetime::grass_airborne_wind_0415::enabled(){return false;}
++    if cell.species!=Species::Seed||api.x<0||api.y<=0||api.y+1>=api.universe.height||
++       api.get(0,-1).species!=Species::Empty||api.get(0,1).species!=Species::Empty {return false;}
++    let (wx,_)=api.universe.climate.wind_at(api.x as usize,api.y as usize);
++    // Same horizontal impulse already required on a real Seed in the wind
++    // pass. Never inject additional wind, update speed or random draws.
++    const SEED_WIND_THRESHOLD:i16=35;
++    #[cfg(test)]
++    super::lifetime::grass_airborne_wind_0415::weather_probe(wx);
++    if wx.abs()<=SEED_WIND_THRESHOLD{return false;}
++    let dx=wx.signum() as i32;
++    let sx=api.x+dx;
++    if sx<0||sx>=api.universe.width||api.get(dx,0).species!=Species::Empty||
++       api.get(dx,1).species!=Species::Empty {return false;}
++    let u=&api.universe;
++    let src=u.get_index(api.x,api.y);
++    let side=u.get_index(sx,api.y);
++    let dst=u.get_index(sx,api.y+1);
++    let below=u.get_index(api.x,api.y+1);
++    if [src,side,dst,below].iter().any(|&i|u.shared_bed.has_airborne_footprint_claim(i)) {return false;}
++    #[cfg(test)]
++    let proof=super::lifetime::grass_airborne_wind_0415::before_move(api.universe,src,dst,wx);
++    // One real move in the normal particle dispatch marks. It is still one
++    // pixel down, not an extra horizontal step, hop, birth or duplication.
++    api.move_to(dx,1,cell,true);
++    #[cfg(test)]
++    super::lifetime::grass_airborne_wind_0415::after_move(api.universe,src,dst,proof);
++    true
++}
++
+ pub fn update_seed(cell: Cell, mut api: SandApi) {
+     let below=api.get(0,1).species;
+     #[cfg(test)] let enabled=api.universe.test_shared_bed;
+@@ -880,7 +912,7 @@
+     if loose && api.get(0,-1).species==Species::Water {
+         api.move_to(0,-1,cell,true);
+     } else if matches!(below,Species::Empty|Species::Fungus) {
+-        api.move_to(0,1,cell,true);
++        if below!=Species::Empty||!airborne_grass_drift(cell,&mut api) {api.move_to(0,1,cell,true);}
+     }
+ }
+ 
+diff --git a/crate/src/shared_bed.rs b/crate/src/shared_bed.rs
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,7 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    pub(super) fn has_airborne_footprint_claim(&self,i:usize)->bool{self.slots.contains_key(&i)}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+         let Some(k)=low_bed(u,src)else{return false;};if self.slots.contains_key(&k){return false;}
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_airborne_wind_matrix_0415;
++pub(crate) mod grass_airborne_wind_0415;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_airborne_wind_0415::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
