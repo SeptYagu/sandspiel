@@ -1,0 +1,41 @@
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -65,6 +65,24 @@
+     true
+ }
+ 
++// A new predator must land beside an actual local prey cluster. Scan
++// exactly the immediate bite neighborhood, not through an arbitrary
++// radius or a line across a barrier, and consume no simulation draws.
++fn immediate_mite_cluster(u:&Universe,site:usize)->bool {
++    let h=u.height as usize;
++    let (x,y)=((site/h) as i32,(site%h) as i32);
++    let mut count=0;
++    for a in (x-1).max(0)..=(x+1).min(u.width-1) {
++        for b in (y-1).max(0)..=(y+1).min(u.height-1) {
++            if (a!=x || b!=y) && u.cells[u.get_index(a,b)].species==Mite {
++                count+=1;
++                if count==2 {return true;}
++            }
++        }
++    }
++    false
++}
++
+ fn establish(u:&mut Universe,i:usize,roll:u32) {
+     let h=u.height as usize;
+     let y=i%h;
+@@ -77,7 +95,12 @@
+         0 if ground && p.litter>=3 && p.seeds==0 && p.grass<4=>Seed,
+         1 if ground && p.litter>=3 && p.fungi<2=>Fungus,
+         2 if base==Soil && p.grass>=4 && p.trees==0 && p.stems==0=>TreeSeed,
+-        3 if p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
++        3 if p.leaves>=3 && p.stems>0 && p.predators==0=>{
++            // Isolate the predator filter. A skipped forest visit does
++            // not spend material, redraw, or create another species.
++            if !immediate_mite_cluster(u,i-1) {return;}
++            Predator
++        },
+         3 if p.grass>=4 && p.mites<2=>Mite,
+         _=>return,
+     };

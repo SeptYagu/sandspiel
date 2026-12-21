@@ -1,0 +1,98 @@
+name: Native natural colony guard for actual nearby prey
+on:
+  push:
+    branches: [dot/test-colonization-real-prey-1545]
+permissions:
+  contents: read
+concurrency:
+  group: test-colonization-real-prey-1545
+  cancel-in-progress: false
+env:
+  LAB: experiments/colonization-real-prey-1545
+  PARENT: e5f511a93859433631844f7166719b44f4cc9329
+  SOURCE_TREE: 21efd6dd16fed5ddb7b7c0294fae55c6e91315cd
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [stock, prey]
+    env:
+      COLONY_FOOD_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check exact isolated additive provenance and candidate scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-colonization-real-prey-1545
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/test-colonization-real-prey-1545.yml "$LAB"/{PREREG.md,check.py,guard.rs,prey.patch} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/colonization.rs)" = 913f437bd03a4b8be612468728cb2ce5376fab2b
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          git apply --check "$LAB/prey.patch"
+          if [[ "$COLONY_FOOD_ARM" == prey ]]; then
+            git apply "$LAB/prey.patch"
+            test "$(git hash-object crate/src/colonization.rs)" = 47d60ac44036d7641f389430cb9188c24bdfba16
+          fi
+          test ! -e crate/src/colonization/real_prey_guard.rs
+          mkdir -p crate/src/colonization
+          cp "$LAB/guard.rs" crate/src/colonization/real_prey_guard.rs
+          printf '\n#[cfg(test)]\nmod real_prey_guard;\n' >> crate/src/colonization.rs
+          test "$(git diff --name-only)" = crate/src/colonization.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Actual wild prey-cluster visit, unchanged preyless resources, and other guilds
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$COLONY_FOOD_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          timeout 690 cargo test --release --locked --manifest-path crate/Cargo.toml --lib real_natural_predator_food_neighborhood_guard -- --ignored --nocapture 2>&1 | tee proof/run.log
+          test "$(grep -c '^COLONY_FOOD_GUARD ' proof/run.log)" -eq 11
+          (cd proof && sha256sum meta.txt run.log scope.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colony-food-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: colony-food-*
+          path: raw
+      - name: Distinguish mechanical proof from ecological evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          for d in raw/colony-food-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/check.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colony-food-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
