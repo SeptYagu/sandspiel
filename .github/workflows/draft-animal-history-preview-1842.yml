@@ -1,0 +1,142 @@
+name: Preview preserving animal observations during draft migration
+on:
+  push:
+    branches: [dot/preview-draft-animal-history-1842]
+permissions:
+  contents: read
+concurrency:
+  group: draft-animal-history-preview-1842
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Exact defensive migration scope; production workflow unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-draft-animal-history-1842
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 7b9bb092d443a3e829500ede0da29d11e982a1b7
+          test "$(git rev-parse 'HEAD^^{tree}')" = b7f6ff3d8211c8bc6b490ed28aa1f62e22f07551
+          mkdir -p proof
+          printf '%s\n' .github/workflows/draft-animal-history-preview-1842.yml js/worlds.js tests/draft-readback.cjs > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml crate deploy js/draft.js js/recovery.js js/cloud-save.js js/snapshot-validation.js js/birth-observation.mjs js/death-observation.mjs js/worldgen.mjs
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          node --check tests/draft-readback.cjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 9dd9f38fc23382ef9f35c834d85059f406da276c
+          path: stock-dist
+          persist-credentials: false
+      - name: Authoritative old release controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C stock-dist rev-parse HEAD)" = 9dd9f38fc23382ef9f35c834d85059f406da276c
+          test "$(git -C stock-dist rev-parse 'HEAD^{tree}')" = d602612ab567d07f5fb77a4213133f4b64995fef
+          test "$(cat stock-dist/build-commit.txt)" = 847c54dd8c602f733cf145ade25c17e2825b93e2
+          test "$(git -C stock-dist ls-files | wc -l)" -eq 55
+          printf '%s\n' "$(git -C stock-dist rev-parse HEAD)" "$(git -C stock-dist rev-parse 'HEAD^{tree}')" "$(cat stock-dist/build-commit.txt)" > proof/stock-meta.txt
+      - name: Build exact source and verify unchanged engine replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture > proof/native.log 2>&1
+          test "$(grep -c '^ENGINE_PARITY ' proof/native.log)" -eq 104
+          node tests/engine-replay.cjs --native proof/native.log
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          node tests/engine-replay.cjs dist/*.module.wasm proof/native.log | tee proof/wasm-parity.log
+          node tests/engine-replay.cjs stock-dist/*.module.wasm proof/native.log | tee proof/stock-wasm-parity.log
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real local Chromium old loss and candidate preserving both distinct records
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/draft-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/draft-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-candidate.log" 2>&1 & candidate=$!
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory stock-dist > "$RUNNER_TEMP/sand-stock.log" 2>&1 & stock=$!
+          trap 'kill "$candidate" "$stock" 2>/dev/null || true' EXIT
+          for p in 8080 8081; do
+            for i in $(seq 1 40); do
+              if curl -fsS "http://127.0.0.1:$p/" >/dev/null; then break; fi
+              sleep 0.25
+            done
+            curl -fsS "http://127.0.0.1:$p/" >/dev/null
+          done
+          NODE_PATH="$RUNNER_TEMP/draft-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const assert=require("node:assert/strict");
+          const {chromium}=require("playwright");
+          const run=require("./tests/draft-readback.cjs");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            let allowed=0,blocked=0;
+            const restricted=origin=>route=>{
+              if(new URL(route.request().url()).origin===origin){allowed++;return route.continue();}
+              blocked++;return route.abort("blockedbyclient");
+            };
+            try{
+              const stock="http://127.0.0.1:8081",candidate="http://127.0.0.1:8080";
+              console.log("DRAFT_ANIMAL_CHROMIUM "+browser.version());
+              await run(browser,stock+"/",{attach:restricted(stock),onlyAnimalDedup:true,expectAnimalDedupOld:true});
+              await run(browser,candidate+"/",{attach:restricted(candidate)});
+              assert(allowed>=12);
+              console.log("DRAFT_ANIMAL_NETWORK "+JSON.stringify({allowed,blocked,outsideFulfilled:0}));
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          python3 - <<'PROOF'
+          import json
+          from pathlib import Path
+          p="DRAFT_ANIMAL_DEDUP "
+          rows=[json.loads(line[len(p):]) for line in Path("proof/browser.log").read_text().splitlines() if line.startswith(p)]
+          expect={(size,kind,stock) for size in [300,450] for kind in ["birth","death","absent-to-observed"] for stock in [True,False]}
+          assert len(rows)==len(expect)==12
+          assert {(r["size"],r["kind"],r["stock"]) for r in rows}==expect
+          assert all(len(r["before"])==1 and len(r["after"])==(1 if r["stock"] else 2) and r["before"][0]==r["after"][0] for r in rows)
+          Path("proof/draft-comparison.json").write_text(json.dumps(rows,indent=2,sort_keys=True)+"\n")
+          PROOF
+      - name: Seal isolated evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: draft-animal-history-preview-proof-1842
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: draft-animal-history-preview-dist-1842
+          path: dist
+          retention-days: 14
+          if-no-files-found: error

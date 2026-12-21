@@ -155,6 +155,8 @@ function sameDraft({meta, snapshot}, draft, size) {
     snapshot.bytes.length === draft.bytes.length && snapshot.bytes.every((b,i) => b === draft.bytes[i]) &&
     snapshot.heat instanceof Int16Array && snapshot.heat.length === draft.heat.length &&
     snapshot.heat.every((temperature,i) => temperature === draft.heat[i]) &&
+    (draft.animalBirths===undefined ? snapshot.animalBirths===undefined : Array.isArray(snapshot.animalBirths) && snapshot.animalBirths.length===draft.animalBirths.length && draft.animalBirths.every((word,i)=>word===snapshot.animalBirths[i])) &&
+    (draft.animalDeaths===undefined ? snapshot.animalDeaths===undefined : Array.isArray(snapshot.animalDeaths) && snapshot.animalDeaths.length===draft.animalDeaths.length && draft.animalDeaths.every((word,i)=>word===snapshot.animalDeaths[i])) &&
     (draft.grassGerminations===undefined ? snapshot.grassGerminations===undefined : Array.isArray(snapshot.grassGerminations) && snapshot.grassGerminations.length===draft.grassGerminations.length && draft.grassGerminations.every((word,i)=>word===snapshot.grassGerminations[i])) &&
     (draft.grassSeedBirths===undefined ? snapshot.grassSeedBirths===undefined : Array.isArray(snapshot.grassSeedBirths) && snapshot.grassSeedBirths.length===draft.grassSeedBirths.length && draft.grassSeedBirths.every((word,i)=>word===snapshot.grassSeedBirths[i])) &&
     (draft.sharedBed===undefined ? snapshot.sharedBed===undefined : Array.isArray(snapshot.sharedBed) && snapshot.sharedBed.length===draft.sharedBed.length && draft.sharedBed.every((word,i)=>word===snapshot.sharedBed[i]));
