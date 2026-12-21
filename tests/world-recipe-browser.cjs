@@ -4,6 +4,11 @@ const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const hash = text => crypto.createHash("sha256").update(text).digest("hex");
 module.exports = async function(browser,url) {
+  const {generateWorld}=await import("../js/worldgen.mjs");
+  const S={Empty:0,Wall:1,Sand:2,Water:3,Stone:13,Seed:19,Soil:22};
+  const palette=new Map([[S.Empty,[27,41,56]],[S.Wall,[132,139,147]],[S.Water,[60,153,222]],
+    [S.Stone,[70,77,87]],[S.Sand,[220,194,117]],[S.Seed,[229,244,101]],[S.Soil,[151,110,79]]]);
+  const b64=bytes=>Buffer.from(bytes).toString("base64");
   for (const [size,language,width,height,env] of [
     [450,"en",1280,800,"wetland"], [300,"zh",320,568,"grassland"], [450,"zh",667,375,"mountain"],
   ]) {
@@ -57,12 +62,105 @@ module.exports = async function(browser,url) {
       await page.locator(".world-terrain-options summary").click();
       await page.locator(".world-environment").selectOption(env);
       await page.locator(".world-terrain-seed").fill(seed);
+      await page.evaluate(()=>{if(!UI.state.paused)UI.pause();});
+      const beforePreview=await index(),beforeMarker=await marker();
+      // Reject every IndexedDB write while trying the actual preview. The
+      // renderer may decode PNGs normally but opening an IDB write is a bug.
+      await page.evaluate(()=>{
+        const original=IDBDatabase.prototype.transaction;
+        let attempts=0;
+        IDBDatabase.prototype.transaction=function(stores,mode,...args){
+          if(this.name==="sandspiel-worlds"&&mode==="readwrite"){
+            attempts++;
+            throw new DOMException("Preview cannot write worlds","QuotaExceededError");
+          }
+          return original.call(this,stores,mode,...args);
+        };
+        window.finishOpeningPreviewGuard=()=>{
+          IDBDatabase.prototype.transaction=original;
+          return attempts;
+        };
+      });
+      let attempts, expected, openingPng;
+      const preview=page.locator("[data-opening-preview]");
+      const buttonPreview=page.locator("[data-preview-opening]");
+      const seedEntry=page.locator(".world-terrain-seed");
+      const image=page.locator("[data-opening-image]");
+      async function measure(actualSeed) {
+        await preview.waitFor({state:"visible"});
+        const map=generateWorld(size,actualSeed,env,S);
+        for (const [k,v] of Object.entries(map.ledger)) {
+          assert.equal(await preview.locator(`[data-opening-resource="${k}"]`).textContent(),String(v),k);
+        }
+        // Match real opening pixels of each material and soil moisture
+        // from the generator; the raster must not show Stone as liquid.
+        const examples=new Map();
+        for(let i=0;i<map.cells.length;i+=4){
+          const k=map.cells[i], wet=k===S.Soil?map.cells[i+2]:0;
+          if(!examples.has(k+":"+wet)){
+            const q=i/4,c=palette.get(k);
+            examples.set(k+":"+wet,{x:Math.floor(q/size),y:q%size,expected:[c[0]-9*wet,c[1]-6*wet,c[2]-4*wet,255]});
+          }
+        }
+        const pix=Array.from(examples.values());
+        const crop=await image.evaluate(async(img,positions)=>{
+          await img.decode();
+          const out=document.createElement("canvas");
+          out.width=img.naturalWidth;out.height=img.naturalHeight;
+          const ctx=out.getContext("2d");ctx.drawImage(img,0,0);
+          return [out.width,out.height, ...positions.map(({x,y})=>Array.from(ctx.getImageData(x,y,1,1).data))];
+        },pix);
+        assert.deepEqual(crop,[size,size,...pix.map(x=>x.expected)]);
+        assert.ok(await page.locator(".world-menu").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        return [map,await image.getAttribute("src")];
+      }
+      try{
+        await seedEntry.fill("");
+        await buttonPreview.press("Enter");
+        await preview.waitFor();
+        const randomSeed=await seedEntry.inputValue();
+        assert.ok(randomSeed.length>0&&randomSeed.length<=80);
+        await measure(randomSeed);
+        assert.equal(id(),blank);assert.deepEqual(await marker(),beforeMarker);assert.deepEqual(await index(),beforePreview);
+        await page.keyboard.press("Escape");await page.locator(".world-menu").waitFor({state:"detached"});
+        assert.equal(id(),blank);assert.deepEqual(await index(),beforePreview);
+        await open();
+        await page.locator(".world-name").fill("Source "+size);
+        await page.locator(".world-new-size").selectOption(String(size));
+        await page.locator(".world-terrain-options summary").click();
+        await page.locator(".world-environment").selectOption(env);
+        await seedEntry.fill(seed);
+        await buttonPreview.press("Enter");
+        [expected,openingPng]=await measure(seed);
+        await seedEntry.fill(seed+" different");
+        await preview.waitFor({state:"detached"});
+        await seedEntry.fill(seed);
+        await buttonPreview.press("Enter");
+        await preview.waitFor();
+        assert.equal(await image.getAttribute("src"),openingPng);
+        await page.locator(".world-new-size").selectOption(size===300?"450":"300");
+        await preview.waitFor({state:"detached"});
+        await page.locator(".world-new-size").selectOption(String(size));
+        await buttonPreview.press("Enter");
+        await preview.waitFor();
+        assert.equal(await image.getAttribute("src"),openingPng);
+        assert.deepEqual(await index(),beforePreview);
+      }finally{attempts=await page.evaluate(()=>window.finishOpeningPreviewGuard());}
+      assert.equal(attempts,0);
       await page.locator(".world-create-button").click();
       await hasChange(blank);await ready();await open();
       const source=id(), pristine=await exportBackup(), initialMark=await marker();
       assert.equal(initialMark[0],0);
       assert.equal(pristine.snapshot.ticks,0);
       assert.ok(pristine.snapshot.random,"real WASM initialized RNG captured");
+      assert.deepEqual(pristine.terrain,expected.terrain);
+      assert.equal(pristine.snapshot.cells,b64(expected.cells));
+      const exactHeat=Buffer.alloc(2*expected.heat.length);
+      for(let i=0;i<expected.heat.length;i++)exactHeat.writeInt16LE(expected.heat[i],i*2);
+      assert.equal(pristine.snapshot.heat,b64(exactHeat));
+      console.log("WORLD_OPENING_PREVIEW_BROWSER",JSON.stringify({language,size,width,height,environment:env,
+        variantSeedLocked:true,realOpeningRaster:true,fullCreatedBytesEqual:true,cancelUnchanged:true,
+        stalePreviewCleared:true,noWrites:attempts===0,ledger:expected.ledger,openingGrid:hash(pristine.snapshot.cells)}));
       await page.locator(".world-recipe-copy").press("Enter");
       const status = page.locator(".world-recipe-status");
       await page.waitForFunction(t=>document.querySelector(".world-recipe-status")?.textContent===t,

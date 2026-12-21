@@ -5,7 +5,7 @@ import { cloudAvailable, mountCloud } from "../cloud-save";
 import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -96,6 +96,24 @@ export default class WorldMenu extends React.Component {
         }
       });
     }
+  };
+  previewTerrain = () => {
+    const {size,environment,seed,busy}=this.state;
+    if(busy || !environment)return;
+    const zh=this.props.language==="zh";
+    try{
+      const map=worlds.previewTerrain(size,{environment,seed});
+      const c=document.createElement("canvas");
+      c.width=c.height=map.size;
+      const ctx=c.getContext("2d");
+      if(!ctx)throw Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
+      ctx.putImageData(new ImageData(map.pixels,map.size,map.size),0,0);
+      const image=c.toDataURL("image/png");
+      if(!image.startsWith("data:image/png;base64,"))
+        throw Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
+      // A blank seed is filled once so Generate creates this exact preview.
+      this.setState({seed:map.terrain.seed,terrainPreview:{...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment},error:""});
+    } catch(e){this.setState({terrainPreview:null,error:e?.message||String(e)});}
   };
   backupInput = null;
   async downloadBackup(worldId) {
@@ -188,17 +206,43 @@ export default class WorldMenu extends React.Component {
             </div>
             <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed })); }}>
               <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
-              <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value) })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
+              <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value),terrainPreview:null })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
               <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{environment ? t("Generate", "生成") : t("Create", "新建")}</button>
               <details className="world-terrain-options">
                 <summary>{t("Random terrain", "随机地形")}</summary>
-                <label>{t("Environment", "环境")} <select className="world-environment" value={environment} disabled={busy} onChange={e => this.setState({ environment:e.target.value })}>
+                <label>{t("Environment", "环境")} <select className="world-environment" value={environment} disabled={busy} onChange={e => this.setState({ environment:e.target.value,terrainPreview:null })}>
                   <option value="">{t("Blank", "空白世界")}</option>
                   {Object.entries(environments).map(([key,label])=><option value={key} key={key}>{label}</option>)}
                 </select></label>
                 {environment && <input className="world-terrain-seed" maxLength={80} value={seed} disabled={busy}
-                  onChange={e => this.setState({ seed:e.target.value })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
+                  onChange={e => this.setState({ seed:e.target.value,terrainPreview:null })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
                   aria-label={t("Terrain seed", "地图种子")}/>}
+                {environment&&<button type="button" data-preview-opening disabled={busy} onClick={this.previewTerrain}>
+                  {t("Preview opening map", "预览开局地图")}
+                </button>}
+                {environment&&this.state.terrainPreview?.seed===seed&&this.state.terrainPreview.size===size&&
+                 this.state.terrainPreview.environment===environment&&(()=>{
+                  const p=this.state.terrainPreview;
+                  return <section aria-label={t("Opening map preview","开局地图预览")} data-opening-preview>
+                    <p className="world-storage-note" role="status">
+                      {t("Preview only. Generate to create this map.", "仅预览。点击生成才会建立这个世界。")}
+                    </p>
+                    <img alt={t("Opening terrain","开局地形")} data-opening-image src={p.image} width={p.size} height={p.size}
+                      style={{display:"block",width:"min(220px,100%)",height:"auto",imageRendering:"pixelated"}} />
+                    <p className="world-storage-note">{t("Blue is liquid water; darker soil is wetter.",
+                      "蓝色是地表水；土壤越深色，含水越多。")}</p>
+                    <dl aria-label={t("Actual opening resources","开局实际资源")} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:".15rem .5rem"}}>
+                      {[
+                        ["liquid",t("Liquid water","地表水")],
+                        ["soilWater",t("Water in soil","土壤含水")],
+                        ["minerals",t("Soil minerals","土壤养分")],
+                        ["seeds",t("Grass seeds","草籽")],
+                      ].map(([k,label])=><React.Fragment key={k}>
+                        <dt>{label}</dt><dd data-opening-resource={k} style={{margin:0,textAlign:"end"}}>{p[k]}</dd>
+                      </React.Fragment>)}
+                    </dl>
+                  </section>;
+                })()}
               </details>
             </form>
             <details className="world-recipe-options">
