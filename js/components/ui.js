@@ -122,6 +122,7 @@ class Index extends React.Component {
       spot: null,
       inspectMode: false,
       panMode: false,
+      lineMode: false,
       zoom: 1,
     };
     this.spotPoint = null;
@@ -179,10 +180,16 @@ class Index extends React.Component {
     });
   };
 
+  toggleLine = () => {
+    if (this.state.panMode || this.state.inspectMode || this.state.selectedElement<0) return;
+    this.camera?.cancelLine?.();
+    this.setState(state=>({lineMode:!state.lineMode}));
+  };
+
   chooseElement = id => {
     this.camera?.cancel();
     document.getElementById("world-view").removeAttribute("data-pan");
-    this.setState(state=>({panMode:false,selectedElement:id,
+    this.setState(state=>({panMode:false,selectedElement:id,lineMode:id>=0&&state.lineMode,
       inspectMode:!state.panMode&&state.inspectMode&&watchableSpot(id)}),this.reportSpot);
   };
 
@@ -190,9 +197,12 @@ class Index extends React.Component {
     (open ? this.paletteInput : this.paletteToggle)?.focus({preventScroll:true});
   });
 
-  toggleInspect=()=>this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
-    if (!this.state.inspectMode) this.clearSpot();
-  });
+  toggleInspect=()=>{
+    this.camera?.cancelLine?.();
+    this.setState(state=>({inspectMode:!state.inspectMode}),()=>{
+      if (!this.state.inspectMode) this.clearSpot();
+    });
+  };
 
   componentDidMount() {
     this.updateEcologyLayout();
@@ -281,6 +291,7 @@ class Index extends React.Component {
 
   setSize(event, size) {
     event.preventDefault();
+    this.camera?.cancelLine?.();
     this.setState({
       size,
     });
@@ -772,6 +783,12 @@ class Index extends React.Component {
             </button>
           ))}
         </span>}
+        {!panMode&&<button type="button" className="line-button" onClick={this.toggleLine}
+          disabled={this.state.inspectMode||selectedElement<0} aria-pressed={this.state.lineMode}
+          aria-label={t("Straight material stroke","直线材料笔")}
+          title={t("Straight stroke: drag and release to draw","直线：拖动，松手时绘制")}>
+          {t("Line","直线")}
+        </button>}
         <button
           type="button" onClick={undo}
           disabled={!this.state.undoReady}

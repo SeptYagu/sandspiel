@@ -31,6 +31,7 @@ mod lifecycle;
 mod woodland;
 mod weather;
 mod water_ledger;
+mod brush_line;
 mod mineral_ledger;
 mod utils;
 #[cfg(test)]
@@ -836,20 +837,32 @@ impl Universe {
                     continue;
                 }
                 if self.get_cell(px, py).species == Species::Empty || species == Species::Empty {
-                    self.temperatures[i] = thermal::initial(species);
-                    lifecycle::on_change(self,i,species);
-                    self.cells[i] = Cell {
-                        species: species,
-                        ra: if let Some(ra) = botany::initial_ra(species) { ra } else { 60
-                            + (size as u8)
-                            + (self.rng.gen::<f32>() * 30.) as u8
-                            + ((self.generation % 127) as i8 - 60).abs() as u8 },
-                        rb: 0,
-                        clock: self.generation,
-                    }
+                    self.write_brush_cell(i,size,species);
                 }
             }
         }
+    }
+
+    /// Read-only preflight. An all-blocked or already-erased line is no edit.
+    pub fn can_paint_straight(&self,x0:i32,y0:i32,x1:i32,y1:i32,size:i32,species:Species)->bool {
+        brush_line::visit(self.width,self.height,(x0,y0),(x1,y1),size,|x,y| {
+            (self.get_cell(x,y).species==Species::Empty) != (species==Species::Empty)
+        })
+    }
+
+    /// Apply the same material brush once to each cell of a round line.
+    /// The caller owns the one ordinary undo/history checkpoint.
+    pub fn paint_straight(&mut self,x0:i32,y0:i32,x1:i32,y1:i32,size:i32,species:Species)->u32 {
+        let mut changed=0u32;
+        brush_line::visit(self.width,self.height,(x0,y0),(x1,y1),size,|x,y| {
+            let i=self.get_index(x,y);
+            if (self.cells[i].species==Species::Empty) != (species==Species::Empty) {
+                self.write_brush_cell(i,size,species);
+                changed+=1;
+            }
+            false
+        });
+        changed
     }
 
     pub fn push_undo(&mut self) -> u32 {
@@ -1045,6 +1058,21 @@ impl Universe {
 
 //private methods
 impl Universe {
+
+    fn write_brush_cell(&mut self,i:usize,size:i32,species:Species) {
+        self.temperatures[i] = thermal::initial(species);
+        lifecycle::on_change(self,i,species);
+        self.cells[i] = Cell {
+            species: species,
+            ra: if let Some(ra) = botany::initial_ra(species) { ra } else { 60
+                + (size as u8)
+                + (self.rng.gen::<f32>() * 30.) as u8
+                + ((self.generation % 127) as i8 - 60).abs() as u8 },
+            rb: 0,
+            clock: self.generation,
+        }
+    }
+
     fn get_index(&self, x: i32, y: i32) -> usize {
         (x * self.height + y) as usize
     }

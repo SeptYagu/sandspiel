@@ -10,6 +10,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
   const ui = window.UI;
   let view = origin, mode = "idle", start, base, prev, brush;
   let hold, repeat, lastHeat = -Infinity, saved = false;
+  let lineStart, guide, guideSegment, guideDot;
 
   function local(e) {
     const box = viewport.getBoundingClientRect();
@@ -17,6 +18,47 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
   }
   const cell = p => hit(view,p,width,height);
   const pair = () => Array.from(points.values()).slice(0,2);
+  function grid(p) {
+    const hitCell=cell(p);
+    if (!hitCell) return null;
+    const x=Math.floor(hitCell.x), y=Math.floor(hitCell.y);
+    return x>=0&&x<width&&y>=0&&y<height ? {x,y} : null;
+  }
+  function hideGuide(){if(guide)guide.setAttribute("hidden","");}
+  function showGuide(end) {
+    if(!lineStart||!end){hideGuide();return;}
+    if(!guide){
+      const ns="http://www.w3.org/2000/svg";
+      guide=document.createElementNS(ns,"svg");
+      guide.setAttribute("class","straight-stroke-preview");
+      guide.setAttribute("aria-hidden","true");
+      guide.setAttribute("viewBox","0 0 "+width+" "+height);
+      guide.setAttribute("preserveAspectRatio","none");
+      guideSegment=document.createElementNS(ns,"line");
+      guideDot=document.createElementNS(ns,"circle");
+      guide.append(guideSegment,guideDot);
+      viewport.append(guide);
+    }
+    const x1=(lineStart.x+.5)*view.z+view.x*width;
+    const y1=(lineStart.y+.5)*view.z+view.y*height;
+    const attrs=(node,a)=>{for(const [key,v] of Object.entries(a))node.setAttribute(key,String(v));};
+    attrs(guideSegment,{x1,y1,x2:(end.x+.5)*view.z+view.x*width,
+      y2:(end.y+.5)*view.z+view.y*height,"stroke-width":brush.size*view.z});
+    attrs(guideDot,{cx:x1,cy:y1,r:brush.size*view.z/2});
+    const zero=lineStart.x===end.x&&lineStart.y===end.y;
+    guideDot.style.display=zero?"":"none";
+    guideSegment.style.display=zero?"none":"";
+    guide.removeAttribute("hidden");
+  }
+  function commitLine(end) {
+    if(!lineStart||!end||!ui.state.lineMode||ui.state.panMode||ui.state.inspectMode||
+       ui.state.worldMenuOpen||brush.id<0)return;
+    const args=[lineStart.x,lineStart.y,end.x,end.y,brush.size,brush.id];
+    if(!universe.can_paint_straight(...args))return;
+    firstPaint?.(brush.stamp);
+    checkpoint();
+    if(universe.paint_straight(...args)>0)changed();
+  }
   function show(next) {
     const zoomed = view.z !== next.z;
     view = next;
@@ -27,6 +69,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     clearInterval(repeat);
     clearTimeout(hold);
     prev = null;
+    lineStart=null;hideGuide();
     if (mode === "wind") fluid.setWind(null);
     mode = points.size ? "wait" : "idle";
   }
@@ -40,7 +83,11 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     if (points.size) return;
     show(factor ? transform(view,view.z*factor,anchor) : origin);
   }
-  ui.camera = {zoom, cancel};
+  function cancelLine(){if(mode==="line")cancel();}
+  ui.camera = {zoom, cancel, cancelLine};
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&mode==="line"){e.preventDefault();cancelLine();}
+  });
   canvas.addEventListener("wheel", e => {
     if (!ui.state.panMode || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
@@ -95,6 +142,12 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     if (ui.state.panMode) { mode="pan"; return; }
     if (ui.state.inspectMode) { mode="inspect"; return; }
     brush={stamp,id:ui.state.selectedElement,size:sizeMap[ui.state.size]};
+    if(ui.state.lineMode&&brush.id>=0){
+      lineStart=grid(p);
+      mode=lineStart?"line":"wait";
+      if(lineStart)showGuide(lineStart);
+      return;
+    }
     mode="pending"; saved=false; lastHeat=-Infinity;
     if (touch) hold=setTimeout(begin,70);
     else begin();
@@ -113,6 +166,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
       return;
     }
     if (mode==="pan") { show(transform(base,base.z,start,p)); return; }
+    if (mode === "line") { showGuide(grid(p)); return; }
     if (mode==="pending" && Math.hypot(p.x-start.x,p.y-start.y)*viewport.clientWidth>=4) begin();
     const next=cell(p);
     if (mode==="wind" && prev && next && !window.paused) {
@@ -131,6 +185,7 @@ export function installInput(canvas, universe, fluid, changed, checkpoint, first
     if (!points.has(id)) return;
     const third = Array.from(points.keys()).indexOf(id)>1;
     if (!aborted && mode==="pending") begin();
+    if (!aborted && mode==="line" && points.size===1)commitLine(grid(local(e)));
     if (!aborted && mode==="inspect") ui.probeSpot(cell(local(e)),true);
     points.delete(id);
     if (!third) stop();
