@@ -61,7 +61,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,arrivalReading:null,waterFlowReading:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,arrivalReading:null,waterFlowReading:null,grassMineralFlowReading:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,grassStagesReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -389,6 +389,49 @@ export default class EcologyMenu extends React.Component {
       <p className="world-storage-note">{t("Reopen, clear, undo or redo ends the measurement. The counters are not saved or shared.","重开、清空、撤销或重做会结束测量。累计量不写档、不共享。")}</p>
     </details>;
   }
+  sampleGrassMineralFlow=(command="read")=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
+    let values=null;
+    try {
+      if(command==="start")universe.start_grass_mineral_flow_observation();
+      if(command==="stop")universe.stop_grass_mineral_flow_observation();
+      const reading=Array.from(universe.grass_mineral_flow_observation());
+      if(reading.length===0&&command!=="start")values=[];
+      if(reading.length===7&&reading.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
+        reading[0]<=reading[1]&&reading[1]<=tick&&(reading[2]===0||(reading[2]===1&&reading[1]===tick)))values=reading;
+    } catch {}
+    this.setState({grassMineralFlowReading:{universe,worldIdentity,epoch,tick,values}});
+  };
+  renderGrassMineralFlow(t){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const reading=this.state.grassMineralFlowReading;
+    const valid=reading?.universe===universe && reading.worldIdentity===worldIdentity &&
+      reading.epoch===waterEditEpoch() && reading.tick<=universe.simulation_ticks() ? reading : null;
+    const data=valid?.values;
+    const routes=[
+      ["soil",t("Soil into grass reserves","土壤进入草本储备")],
+      ["new-tissue",t("Grass reserves into new tissue","草本储备投入新组织")],
+      ["cover-tissue",t("Cover into new grass tissue","覆盖层投入新草本组织")],
+      ["branch-seed",t("Grass reserves into branch-grown seeds","草本储备投入枝生草籽")]
+    ];
+    return <details className="ecology-grass-mineral-flow">
+      <summary>{t("Grass mineral flow","草本养分流向")}</summary>
+      <p className="world-storage-note">{t("Selected actual transfers, in mineral units. One unit can count again as it moves. Not net storage or nutrient availability.","只统计下列真实转移，单位是养分单位。同一单位在不同时段转移时可多次计入，不代表净库存或可用养分。")}</p>
+      <button type="button" data-grass-flow-start="" onClick={()=>this.sampleGrassMineralFlow("start")}>{t("Start new measurement","开始新测量")}</button>
+      <button type="button" data-grass-flow-read="" onClick={()=>this.sampleGrassMineralFlow()}>{t("Read totals","读取累计量")}</button>
+      <button type="button" data-grass-flow-stop="" onClick={()=>this.sampleGrassMineralFlow("stop")}>{t("Stop and read","停止并读取")}</button>
+      {valid&&!data&&<p role="status">{t("Grass mineral flow unavailable.","暂不能读取草本养分流向。")}</p>}
+      {data?.length===0&&<p role="status">{t("No measurement. Start to count future transfers.","当前未测量；开始后才记录后续转移。")}</p>}
+      {data?.length===7&&<>
+        <div className="world-storage-note"><span data-grass-flow-active="">{data[2]===1?t("Recording","正在记录"):t("Stopped","已停止")}</span>
+          {" · "}{t("Observed ticks","观察步数")} <span data-grass-flow-start-tick="">{data[0]}</span>–<span data-grass-flow-end-tick="">{data[1]}</span></div>
+        <table className="ecology-seed-table"><tbody>{routes.map(([key,label],i)=>
+          <tr key={key}><th scope="row">{label}</th><td data-grass-flow-route={key}>{data[i+3]===0xffffffff?"≥4294967295":data[i+3]}</td></tr>)}</tbody></table>
+      </>}
+      <p className="world-storage-note">{t("Seed heads that ripen in place reuse existing structure. Germination, animal feeding, litter decay and edits are not included. Reopening, clearing or undo/redo discards the measurement; nothing is saved or shared.","原位成熟的籽沿用原有组织，不另计养分。不含发芽、动物取食、腐解或编辑。重开、清空、撤销或重做会清除本次测量；不写档、不共享。")}</p>
+    </details>;
+  }
   readNaturalArrivals=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
@@ -523,6 +566,7 @@ export default class EcologyMenu extends React.Component {
           {this.renderDeaths(t,c.ticks)}
           {this.renderWater(t,c.ticks)}
           {this.renderMinerals(t,c.ticks)}
+          {this.renderGrassMineralFlow(t)}
           {this.renderVegetation(t,c.ticks)}
           {this.renderGrassStages(t,c.ticks)}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>

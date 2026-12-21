@@ -51,6 +51,7 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
         _=>return false,
     }};
     if w>MAX_WATER || m>MAX_RESERVE+1 || (w==0 && *a==0) || (m==0 && *n==0) {return false;}
+    let from_cover=m!=0;
     if m==0 {*n-=1;} else {m-=1;}
     if w==0 {*a-=1;w=1;}
     let role=if u.cells[i].species==Plant {Plant}
@@ -65,6 +66,10 @@ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bo
     u.marks.write(j);
     u.cells[j]=super::Cell{species:role,ra:energy,rb:pack(w,m),clock:u.generation.wrapping_add(1)};
     u.birth[j]=u.birth[i];
+    if role==Plant {
+        use super::grass_mineral_flow::Event;
+        u.grass_mineral_flow.record(if from_cover {Event::CoverToTissue}else{Event::ReserveToTissue});
+    }
     true
 }
 #[cfg(test)]

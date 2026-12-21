@@ -172,7 +172,10 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             }
             // Draw a small working reserve instead of stopping at two units, so
             // a shoot can build more than one tissue between root contacts.
-            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
+            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {
+                u.cells[j].ra-=1;b+=1;
+                u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+            }
             u.cells[i].rb=pack(a,b);
         }
     }
@@ -437,7 +440,12 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                     u.marks.write(j);
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
-                    if species==Species::Seed {u.grass_seed_birth_observation.record(u.simulation_ticks,true);}
+                    if species==Species::Seed {
+                        u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                        u.grass_seed_birth_observation.record(u.simulation_ticks,true);
+                    } else {
+                        u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToTissue);
+                    }
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);

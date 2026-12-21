@@ -33,6 +33,7 @@ mod woodland;
 mod weather;
 mod water_ledger;
 mod water_flow_observation;
+mod grass_mineral_flow;
 mod brush_line;
 mod mineral_ledger;
 mod utils;
@@ -149,6 +150,7 @@ pub struct Universe {
     birth_observation: birth_observation::BirthObservation,
     colony_arrivals: colonization::ArrivalObservation,
     water_flow: water_flow_observation::Observation,
+    grass_mineral_flow: grass_mineral_flow::Observation,
     grass_observation: grass_observation::GrassGerminationObservation,
     grass_seed_birth_observation: grass_observation::GrassSeedBirthObservation,
     death_observation: death_observation::DeathObservation,
@@ -373,6 +375,7 @@ impl Universe {
     pub fn reset(&mut self) {
         self.colony_arrivals.reset(self.simulation_ticks);
         self.water_flow.stop();
+        self.grass_mineral_flow.clear();
         self.shared_bed=Default::default();
         self.grass_observation.reset(self.simulation_ticks);
         self.grass_seed_birth_observation.reset(self.simulation_ticks);
@@ -450,9 +453,25 @@ impl Universe {
         self.water_flow.export(self.simulation_ticks)
     }
 
+    /// Start a new unsaved observation of four selected physical mineral allocations.
+    pub fn start_grass_mineral_flow_observation(&mut self) {
+        self.grass_mineral_flow.start(self.simulation_ticks);
+    }
+
+    /// Freeze the current observation without advancing the world.
+    pub fn stop_grass_mineral_flow_observation(&mut self) {
+        self.grass_mineral_flow.stop(self.simulation_ticks);
+    }
+
+    /// Empty when no observation; otherwise start, end or live tick, active flag, four counts.
+    pub fn grass_mineral_flow_observation(&self) -> Vec<u32> {
+        self.grass_mineral_flow.export(self.simulation_ticks)
+    }
+
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.colony_arrivals.reset(ticks);
         self.water_flow.stop();
+        self.grass_mineral_flow.clear();
         self.grass_observation.reset(ticks);
         self.grass_seed_birth_observation.reset(ticks);
         self.birth_observation.reset(ticks);
@@ -926,6 +945,7 @@ impl Universe {
         self.simulation_ticks = state.simulation_ticks;
         self.colony_arrivals.reset(self.simulation_ticks);
         self.water_flow.stop();
+        self.grass_mineral_flow.clear();
         self.generation = state.generation;
         self.rng = state.rng;
         self.climate = state.climate;
@@ -1037,6 +1057,7 @@ impl Universe {
             grass_seed_birth_observation: Default::default(),
             colony_arrivals: Default::default(),
             water_flow: Default::default(),
+            grass_mineral_flow: Default::default(),
             death_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,

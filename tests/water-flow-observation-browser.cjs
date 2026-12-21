@@ -13,7 +13,7 @@ function fixture(n){
     format:6,size:n,ticks:sample,cells:cells.toString("base64"),heat:heat.toString("base64"),birth:birth.toString("base64"),
     random:[73,1,0],history:[],sharedBed:[]}};
 }
-module.exports=async function checkWaterFlowObservation(browser,base){
+async function checkWaterFlowObservation(browser,base){
   for(const [layout,language,n,viewport] of [
     ["desktop","en",300,{width:1320,height:850}],
     ["portrait","zh",450,{width:320,height:568}],
@@ -94,4 +94,10 @@ module.exports=async function checkWaterFlowObservation(browser,base){
         waterAndMineral:moved.inventory.slice(25,27),readOnly:true,checkedWorldSwitch:true,cleared:layout==="desktop"}));
     }finally{await ctx.close();}
   }
+}
+
+// The formal browser smoke already runs this resource-observation suite.
+module.exports=async function checkResourceFlowObservation(browser,base){
+  await checkWaterFlowObservation(browser,base);
+  await require("./grass-mineral-flow-browser.cjs")(browser,base);
 };
