@@ -1,0 +1,11 @@
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -100,6 +100,8 @@
+     super::lifetime::arrive(u,site,s);
+     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
+     lifecycle::born(u,site);
++    #[cfg(test)]
++    if s==Predator {super::lifetime::colony_prey_lab::record_actual_predator_arrival(u,site);}
+ }
+ 
+ // Cool, damp litter redistributes real moisture from below. Leave at

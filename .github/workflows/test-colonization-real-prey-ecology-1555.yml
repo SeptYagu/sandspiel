@@ -1,0 +1,116 @@
+name: Validate actual prey-aware colonization and producer ecosystem
+on:
+  push:
+    branches: [dot/test-colonization-real-prey-ecology-1555]
+permissions:
+  contents: read
+concurrency:
+  group: test-colonization-real-prey-ecology-1555
+  cancel-in-progress: false
+env:
+  LAB: experiments/colonization-real-prey-ecology-1555
+  PARENT: e5f511a93859433631844f7166719b44f4cc9329
+  SOURCE_TREE: 21efd6dd16fed5ddb7b7c0294fae55c6e91315cd
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    strategy:
+      max-parallel: 5
+      fail-fast: false
+      matrix:
+        lane: [0,1,2,3,4,5,6,7,8,9]
+        arm: [stock,prey]
+    env:
+      COLONY_LANE: ${{ matrix.lane }}
+      COLONY_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin release source and scope; activate test observer only inside job
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-colonization-real-prey-ecology-1555
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/test-colonization-real-prey-ecology-1555.yml "$LAB"/{PREREG.md,colony-candidate.patch,colony-observer.patch,compare.py,fauna-observer.patch,layout.mjs,native.rs} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/colonization.rs)" = 913f437bd03a4b8be612468728cb2ce5376fab2b
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/scenarios.rs)" = 052cefb3da290a2d5aea13f913bda7f8c1ed659e
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          git apply --check "$LAB/colony-observer.patch" "$LAB/fauna-observer.patch"
+          git apply "$LAB/colony-observer.patch" "$LAB/fauna-observer.patch"
+          test "$(git hash-object crate/src/colonization.rs)" = af857ed981afd07e55c0d79f28520c09d70322c1
+          test "$(git hash-object crate/src/fauna.rs)" = 6ab83763c6edc533ce50287600d11212d13e32d1
+          git apply --check "$LAB/colony-candidate.patch"
+          if [[ "$COLONY_ARM" == prey ]]; then
+            git apply "$LAB/colony-candidate.patch"
+            test "$(git hash-object crate/src/colonization.rs)" = 9260605ba801773a7502ec3abc010dda2aad0d8f
+          fi
+          test ! -e crate/src/lifetime/colony_prey_lab.rs
+          cp "$LAB/native.rs" crate/src/lifetime/colony_prey_lab.rs
+          printf '\npub(crate) mod colony_prey_lab;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/colonization.rs crate/src/fauna.rs crate/src/lifetime.rs | diff - <(git diff --name-only)
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Freeze each exact ordinary physical world and lifetime trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          export COLONY_WORLD_FIXTURE="$RUNNER_TEMP/fixture"
+          if [[ "$COLONY_LANE" -ge 6 ]]; then
+            node "$LAB/layout.mjs" "$COLONY_LANE" "$COLONY_WORLD_FIXTURE" 2>&1 | tee proof/setup.log
+            test "$(grep -c '^COLONY_SWEEP_MAP ' proof/setup.log)" -eq 1
+          fi
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$COLONY_LANE" "$COLONY_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> proof/meta.txt
+          timeout 2190 cargo test --release --locked --manifest-path crate/Cargo.toml --lib paired_real_colony_food_and_producer_outcomes -- --ignored --nocapture 2>&1 | tee proof/run.log
+          test "$(grep -c '^COLONY_SWEEP_OPEN ' proof/run.log)" -eq 1
+          test "$(grep -c '^COLONY_SWEEP_CLOSED ' proof/run.log)" -eq 1
+          (cd proof && sha256sum *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prey-ecology-${{ matrix.lane }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prey-ecology-*
+          path: raw
+      - name: Actual outside arrivals, made food, no real ecological regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 20
+          for d in raw/prey-ecology-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prey-ecology-summary
+          path: |
+            analysis.txt
+            summary.json
+          retention-days: 14
+          if-no-files-found: error
