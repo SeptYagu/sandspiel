@@ -4,6 +4,7 @@ import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
 import {OPENING_PRESETS, openingPreset} from "../world-presets.mjs";
+import {OPENING_SEASONS} from "../opening-season.mjs";
 const backupDateFormats=new Map();
 function savedBackupLabel(w,language){
   const label=w.name+" · "+w.size+"×"+w.size;
@@ -15,7 +16,7 @@ function savedBackupLabel(w,language){
 
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", startSeason:"spring", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -115,16 +116,16 @@ export default class WorldMenu extends React.Component {
     const name=p.name[this.props.language]||p.name.en;
     this.setState(state=>{
       const usePresetName=!state.name.trim()||state.name===state.presetTitle;
-      return {starterPreset:p.id,size:p.size,environment:p.environment,seed:p.seed,
+      return {starterPreset:p.id,size:p.size,environment:p.environment,seed:p.seed,startSeason:"spring",
         name:usePresetName?name:state.name,presetTitle:usePresetName?name:"",terrainPreview:null,error:""};
     });
   };
   previewTerrain = () => {
-    const {size,environment,seed,busy}=this.state;
+    const {size,environment,seed,startSeason,busy}=this.state;
     if(busy || !environment)return;
     const zh=this.props.language==="zh";
     try{
-      const map=worlds.previewTerrain(size,{environment,seed});
+      const map=worlds.previewTerrain(size,{environment,seed,startSeason});
       const c=document.createElement("canvas");
       c.width=c.height=map.size;
       const ctx=c.getContext("2d");
@@ -134,7 +135,7 @@ export default class WorldMenu extends React.Component {
       if(!image.startsWith("data:image/png;base64,"))
         throw Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
       // A blank seed is filled once so Generate creates this exact preview.
-      this.setState({seed:map.terrain.seed,terrainPreview:{...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment},error:""});
+      this.setState({seed:map.terrain.seed,terrainPreview:{...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment,startSeason:map.terrain.startSeason??"spring"},error:""});
     } catch(e){this.setState({terrainPreview:null,error:e?.message||String(e)});}
   };
   backupInput = null;
@@ -165,7 +166,7 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy, starterPreset, savedBackupId } = this.state;
+    const { name, size, busy, error, environment, seed, startSeason, seedCopy, recipeText, recipeName, recipeCopy, progressCopy, starterPreset, savedBackupId } = this.state;
     const current = storage.current;
     const backupWorlds=current?storage.list.filter(w=>w.id!==current.id):[];
     const backupTarget=backupWorlds.find(w=>w.id===savedBackupId);
@@ -173,6 +174,7 @@ export default class WorldMenu extends React.Component {
     const alternatives = !storage.ready && storage.failedWorldId
       ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
     const environments = {grassland:t("Grassland","草地"),wetland:t("Wetland","湿地"),mountain:t("Mountains","山地"),desert:t("Desert","沙漠")};
+    const openingNames={spring:t("Spring","春季"),summer:t("Summer","夏季"),autumn:t("Autumn","秋季"),winter:t("Winter","冬季")};
     const status = { saved: t("Saved", "已保存"), saving: t("Saving…", "保存中…"), error: t("Save failed", "保存失败"), loading: t("Loading…", "加载中…") }[storage.status];
     return (
       <div className="menu-scrim world-menu-scrim" onClick={e => { if (e.target === e.currentTarget && !busy) close(); }}>
@@ -181,6 +183,7 @@ export default class WorldMenu extends React.Component {
           <p className="world-save-status" role="status">{status}{current ? " · " + current.name : ""}</p>
           {current?.terrain && <p className="world-storage-note world-terrain-info">
             {environments[current.terrain.environment] || current.terrain.environment} · {t("Seed", "地图种子")} <code ref={node=>{this.seedLabel=node;}}>{current.terrain.seed}</code>{" "}
+            {current.terrain.version===2&&<span data-saved-opening-season={current.terrain.startSeason}>{t("Opening season: ","开局季节：")}{openingNames[current.terrain.startSeason]}{" · "}</span>}
             <button className="world-seed-copy" type="button" disabled={busy} onClick={()=>this.copySeed(current.terrain.seed,current.id)}>{t("Copy seed","复制种子")}</button>
             <span className="world-seed-status" role="status">{{
               copied:t("Seed copied.","已复制地图种子。"),
@@ -241,7 +244,7 @@ export default class WorldMenu extends React.Component {
                 <span data-copy-id={progressCopy.created.id}>{progressCopy.created.name}</span>
               </p>}
             </div>
-            <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed })); }}>
+            <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed, startSeason })); }}>
               <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value,presetTitle:"" })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
               <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value),terrainPreview:null,starterPreset:"" })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
               <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{environment ? t("Generate", "生成") : t("Create", "新建")}</button>
@@ -262,15 +265,23 @@ export default class WorldMenu extends React.Component {
                 {environment && <input className="world-terrain-seed" maxLength={80} value={seed} disabled={busy}
                   onChange={e => this.setState({ seed:e.target.value,terrainPreview:null,starterPreset:"" })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
                   aria-label={t("Terrain seed", "地图种子")}/>}
+                {environment&&<label>{t("Opening season", "开局季节")} <select data-opening-season value={startSeason} disabled={busy}
+                  onChange={e=>this.setState({startSeason:e.target.value,terrainPreview:null,starterPreset:""})}>
+                  {Object.keys(OPENING_SEASONS).map(s=><option key={s} value={s}>{openingNames[s]}</option>)}
+                </select></label>}
+                {environment&&startSeason!=="spring"&&<p className="world-storage-note">{t(
+                  "Only the new world starts in this season. Terrain and water/mineral amounts stay the same. Use a local backup or map recipe to keep the opening settings.",
+                  "只改变新世界的开局季节，地形、水量和养分不变。请用本机备份或地图配方保留开局设置。")}</p>}
                 {environment&&<button type="button" data-preview-opening disabled={busy} onClick={this.previewTerrain}>
                   {t("Preview opening map", "预览开局地图")}
                 </button>}
                 {environment&&this.state.terrainPreview?.seed===seed&&this.state.terrainPreview.size===size&&
-                 this.state.terrainPreview.environment===environment&&(()=>{
+                 this.state.terrainPreview.environment===environment&&this.state.terrainPreview.startSeason===startSeason&&(()=>{
                   const p=this.state.terrainPreview;
                   return <section aria-label={t("Opening map preview","开局地图预览")} data-opening-preview>
                     <p className="world-storage-note" role="status">
                       {t("Preview only. Generate to create this map.", "仅预览。点击生成才会建立这个世界。")}
+                      {p.startSeason!=="spring"&&<>{" "}<span data-preview-opening-season={p.startSeason}>{t("Opening season: ","开局季节：")}{openingNames[p.startSeason]}</span></>}
                     </p>
                     <img alt={t("Opening terrain","开局地形")} data-opening-image src={p.image} width={p.size} height={p.size}
                       style={{display:"block",width:"min(220px,100%)",height:"auto",imageRendering:"pixelated"}} />
