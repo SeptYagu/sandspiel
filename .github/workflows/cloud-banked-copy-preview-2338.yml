@@ -1,0 +1,142 @@
+name: Preview independent cloud copies when local grass seed bed is not uploadable
+on:
+  push:
+    branches: [dot/preview-cloud-banked-copy-2338]
+permissions:
+  contents: read
+concurrency:
+  group: cloud-banked-copy-preview-2338
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Exact independent-copy client scope; production workflow, cloud service and engine unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-cloud-banked-copy-2338
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = e584d7d0dfacb4e55cb8bab340f98de8ec17d352
+          test "$(git rev-parse 'HEAD^^{tree}')" = ee32bca033404f7fb197661ec38ab6a859e61c39
+          mkdir -p proof
+          printf '%s\n' .github/workflows/cloud-banked-copy-preview-2338.yml deploy/private-cloud-save/cloud-sync.mjs deploy/private-cloud-save/test_sync.mjs tests/cloud-banked-copy-browser.cjs > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml crate js deploy/private-cloud-save/service.py deploy/private-cloud-save/game_service.py deploy/private-cloud-save/store.py deploy/private-cloud-save/cloud-panel.mjs tests/cloud-local-ecology-browser.cjs tests/world-opening-season-browser.cjs
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          node --check tests/cloud-banked-copy-browser.cjs
+      - uses: actions/checkout@v4
+        with:
+          ref: fe0a06262db48d9467d38669b51eebad83c78ce0
+          path: stock-dist
+          persist-credentials: false
+      - name: Authoritative old release controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C stock-dist rev-parse HEAD)" = fe0a06262db48d9467d38669b51eebad83c78ce0
+          test "$(git -C stock-dist rev-parse 'HEAD^{tree}')" = c3d5428621d5271a17afae05c3487316a469dc64
+          test "$(cat stock-dist/build-commit.txt)" = e8c588f20978c13e37bcb852b0797ff2785455a0
+          test "$(git -C stock-dist ls-files | wc -l)" -eq 55
+          printf '%s\n' "$(git -C stock-dist rev-parse HEAD)" "$(git -C stock-dist rev-parse 'HEAD^{tree}')" "$(cat stock-dist/build-commit.txt)" > proof/stock-meta.txt
+      - name: Build exact source and verify unchanged engine replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture > proof/native.log 2>&1
+          test "$(grep -c '^ENGINE_PARITY ' proof/native.log)" -eq 104
+          node tests/engine-replay.cjs --native proof/native.log
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          node tests/engine-replay.cjs dist/*.module.wasm proof/native.log | tee proof/wasm-parity.log
+          node tests/engine-replay.cjs stock-dist/*.module.wasm proof/native.log | tee proof/stock-wasm-parity.log
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real physical bank plus stock/candidate cloud-copy, history and seasonal controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cloud-observation-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/cloud-observation-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-candidate.log" 2>&1 & candidate=$!
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory stock-dist > "$RUNNER_TEMP/sand-stock.log" 2>&1 & stock=$!
+          trap 'kill "$candidate" "$stock" 2>/dev/null || true' EXIT
+          for p in 8080 8081; do
+            for i in $(seq 1 40); do
+              if curl -fsS "http://127.0.0.1:$p/" >/dev/null; then break; fi
+              sleep 0.25
+            done
+            curl -fsS "http://127.0.0.1:$p/" >/dev/null
+          done
+          node deploy/private-cloud-save/test_sync.mjs 2>&1 | tee proof/cloud-sync-unit.log
+          NODE_PATH="$RUNNER_TEMP/cloud-observation-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            console.log("CLOUD_BANK_COPY_CHROMIUM "+browser.version());
+            try{
+              const origin="http://127.0.0.1:8080/";
+              const run=require("./tests/cloud-banked-copy-browser.cjs");
+              await run(browser,"http://127.0.0.1:8081/",{stock:true});
+              await run(browser,origin);
+              await require("./tests/world-opening-season-browser.cjs")(browser,origin);
+              await require("./tests/cloud-local-ecology-browser.cjs")(browser,origin);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          python3 - <<'PROOF'
+          import json
+          from pathlib import Path
+          rows=Path("proof/browser.log").read_text().splitlines()
+          get=lambda p:[json.loads(l.split(' ',1)[1])for l in rows if l.startswith(p+' ')]
+          pairs=get('CLOUD_BANK_COPY_BROWSER')
+          assert len(pairs)==8 and {(x['size'],x['lang'],x['active'],x['stock']) for x in pairs}=={(n,lang,active,stock) for n,lang in [(300,'en'),(450,'zh')] for active in [True,False] for stock in [True,False]}
+          assert all(x['nativeParked']==1 and x['nativeWnClosed'] and x['hiddenSavedFormat']==6 and x['existingReplaceAndUploadGuard'] and x['sourceStateVerified'] and x['mockWrites']==0 for x in pairs)
+          assert all(x['createdIndependent']!=x['stock'] and x['invalidRejected']!=x['stock'] and x['remoteReads']==(0 if x['stock'] else 2) for x in pairs)
+          season=get('WORLD_OPENING_SEASON_BROWSER')
+          summer,=[r for r in season if r['season']=='summer']
+          assert len(season)==3 and summer['cloudSameWorldPreserved'] and summer['cloudHistoryProtected']
+          old=get('CLOUD_ECOLOGY_BROWSER')
+          assert len(old)==14 and all(not x['stock'] and x['originalsByteVerified'] and x['acceptedApiWritesToMock']==1 for x in old)
+          Path("proof/banked-cloud-acceptance.json").write_text(json.dumps({"pairs":pairs,"season":season,"existingCloud":old},indent=2,sort_keys=True)+"\n")
+          PROOF
+      - name: Seal isolated evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-banked-copy-preview-2338-proof
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: cloud-banked-copy-preview-2338-dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error

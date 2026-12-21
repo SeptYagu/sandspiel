@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { makeCloudSync, CloudSaveError } from './cloud-sync.mjs';
 const records = new Map(), links = new Map();
+let bankedLocal=null,localReads=0,linkReads=0,remoteReads=0;
 const local = {
-  readLocal: async id => records.get(id) || null,
-  getLink: async id => links.get(id) || null,
+  readLocal: async id => {
+    localReads++;
+    if(id===bankedLocal)throw new Error('this local world cannot be serialized for upload');
+    return records.get(id) || null;
+  },
+  getLink: async id => { linkReads++;return links.get(id) || null; },
   setLink: async (id,v) => links.set(id,v),
   importLocal: async (d,{asCopy,expectedLocalRevision}) => {
-    assert.equal(records.get(d.id)?.localRevision ?? null,expectedLocalRevision);
+    assert.equal(expectedLocalRevision,asCopy?null:records.get(d.id)?.localRevision??null);
     const r={...d,id:asCopy?d.id+'-copy':d.id,localRevision:1};
     records.set(r.id,r);
     return r;
@@ -14,7 +19,7 @@ const local = {
 };
 let net = true, remote = null, next = 0;
 const api = {
-  read: async () => remote,
+  read: async () => {remoteReads++;return remote;},
   write: async (id,p) => {
     if (!net) throw new TypeError('offline simulation');
     if (p.expectedRevision !== next) throw new CloudSaveError(409,'version_conflict');
@@ -49,3 +54,22 @@ assert.equal((await sync.pull(meta)).status,'restored');
 assert.equal(records.get('a').snapshot.ticks,50);
 assert.equal((await sync.syncChanged('a')).status,'unchanged');
 console.log('opt-in upload, offline retry, two-version conflict copy and new-device restore: pass');
+
+
+// The case deliberately has a real local revision/link and a codec refusal
+// on its local serialization path; copy must use neither local reader.
+bankedLocal='a';
+const lastReads=remoteReads;
+await assert.rejects(sync.pull(meta),/cannot be serialized/);
+await assert.rejects(sync.uploadExisting('a'),/cannot be serialized/);
+assert.equal(remoteReads,lastReads);
+const beforeCopy={record:records.get('a'),link:links.get('a'),localReads,linkReads,remoteReads};
+assert.equal((await sync.pull(meta,{asCopy:true})).status,'copied');
+assert.equal(localReads,beforeCopy.localReads);
+assert.equal(linkReads,beforeCopy.linkReads);
+assert.equal(remoteReads,beforeCopy.remoteReads+1);
+assert.equal(records.get('a'),beforeCopy.record);
+assert.equal(links.get('a'),beforeCopy.link);
+assert.equal(records.get('a-copy').snapshot.ticks,50);
+assert.equal(links.has('a-copy'),false);
+console.log('CLOUD_BANK_COPY_UNIT independent copy needs no source serialization or cloud linkage');
