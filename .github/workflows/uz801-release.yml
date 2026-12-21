@@ -113,6 +113,7 @@ jobs:
           grep -q "$GITHUB_SHA" dist/index.html
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
           node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
+          node tests/mineral-ledger.cjs dist/*.module.wasm
           node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           cp LICENSE dist/LICENSE.txt
           printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
@@ -737,6 +738,7 @@ jobs:
               await require("./tests/ecology-csv.cjs")(browser, url);
               await require("./tests/grass-seed-birth-browser.cjs")(browser, url);
               await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);
+              await require("./tests/mineral-ledger-browser.cjs")(browser, url);
               await require("./tests/world-copy-live-browser.cjs")(browser, url);
               await require("./tests/world-recipe-browser.cjs")(browser, url);
               await require("./tests/world-preset-browser.cjs")(browser, url);

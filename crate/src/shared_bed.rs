@@ -82,12 +82,22 @@ impl Bank{
         for q in self.slots.values() {
             let c=q.cell;
             s[c.species as usize]+=1;
-            match c.species {
-                Seed=>{s[25]+=botany::water(c.rb) as u32;s[26]+=1+botany::nutrient(c.rb) as u32;},
-                Organic=>{s[25]+=botany::water(c.ra) as u32;s[26]+=botany::nutrient(c.ra) as u32;},
+            let (water,mineral)=super::mineral_ledger::modeled_units(c);
+            s[25]+=water;s[26]+=mineral;
+        }
+    }
+
+    pub(super) fn mineral_storage(&self)->[u32;2] {
+        let mut n=[0,0];
+        for q in self.slots.values() {
+            let (_,mineral)=super::mineral_ledger::modeled_units(q.cell);
+            match q.cell.species {
+                Seed=>n[0]+=mineral,
+                Organic=>n[1]+=mineral,
                 _=>unreachable!(),
             }
         }
+        n
     }
 
     pub(super) fn water_into(&self,w:&mut [u32;8]){

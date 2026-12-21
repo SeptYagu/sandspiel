@@ -3,7 +3,7 @@
 //! wet cells or an estimate of water accessible to roots.
 use super::{botany, Species, Universe};
 
-const SHALLOW_SOIL_DEPTH: usize = 4;
+pub(super) const SHALLOW_SOIL_DEPTH: usize = 4;
 
 pub(super) fn census(u: &Universe) -> Vec<u32> {
     let mut water = [0u32; 8];

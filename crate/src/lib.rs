@@ -31,6 +31,7 @@ mod lifecycle;
 mod woodland;
 mod weather;
 mod water_ledger;
+mod mineral_ledger;
 mod utils;
 #[cfg(test)]
 mod scenarios;
@@ -478,16 +479,7 @@ impl Universe {
         for c in self.cells.iter() {
             let k=c.species as usize;
             if k<25{s[k]+=1;} else if k<=28 {s[k+2]+=1;}
-            let (w,n)=match c.species {
-                Species::Water|Species::Ice|Species::Steam|Species::Cloud=>(1,0),
-                Species::Soil=>(c.rb as u32,c.ra as u32),
-                Species::Plant|Species::Seed|Species::Fungus|Species::Mite|Species::Predator|
-                Species::TreeSeed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf=>
-                    (botany::water(c.rb) as u32,1+botany::nutrient(c.rb) as u32),
-                Species::Organic=>(botany::water(c.ra) as u32,botany::nutrient(c.ra) as u32),
-                Species::Wood=>(0,4),
-                _=>(0,0)
-            };
+            let (w,n)=mineral_ledger::modeled_units(*c);
             s[25]+=w;s[26]+=n;
         }
         self.shared_bed.count_into(&mut s);
@@ -495,6 +487,8 @@ impl Universe {
     }
     /// Optional read-only modeled water breakdown in eight disjoint compartments.
     pub fn ecology_water_ledger(&self) -> Vec<u32> { water_ledger::census(self) }
+    /// Optional read-only modeled mineral inventory, separate from the tick loop.
+    pub fn ecology_mineral_ledger(&self) -> Vec<u32> { mineral_ledger::census(self) }
     /// Horizontal modeled vegetation occupancy. Grass and foliage may share
     /// a column; the union counts that column once. No writes or RNG draws.
     pub fn ecology_vegetation_cover(&self) -> Vec<u32> {

@@ -24,6 +24,11 @@ const waterCompartments=[
   ["Shallow soil", "浅层土"], ["Deeper soil", "深层土"],
   ["Living reserves", "活体储水"], ["Organic reserves", "有机质储水"]
 ];
+const mineralCompartments=[
+  ["Shallow soil","浅层土"],["Deeper soil","深层土"],
+  ["Grass tissue","草本组织"],["Grass seeds","草籽"],["Trees and acorns","木本和树种"],
+  ["Fungi","真菌"],["Animals","动物"],["Organic matter","有机质"],["Dead wood","死木"]
+];
 const seasonNames=[["Spring","春"],["Summer","夏"],["Autumn","秋"],["Winter","冬"]];
 function windDir(x,y,t){
   if(Math.abs(x)+Math.abs(y)<4)return t("calm","静风");
@@ -51,7 +56,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],seedConditions:null,germinations:[],deaths:[],deathDay:null,waterReading:null,mineralReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -76,6 +81,34 @@ export default class EcologyMenu extends React.Component {
           <p className="world-storage-note" data-water-tick={water.tick}>{t("Sampled at step ","采样步数：")}{water.tick} · {t("Total: ","合计：")}{water.values.reduce((total,n)=>total+n,0)}</p>
           <div className="ecology-counts">{waterCompartments.map(([en,zh],i)=><div key={en}><small>{t(en,zh)}</small><strong data-water-part={i}>{water.values[i]}</strong></div>)}</div>
         </> : <p className="world-storage-note">{t("Water details unavailable.","水量分项不可用。")}</p>}
+      </div>}
+    </details>;
+  }
+  measureMinerals=()=>{
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const tick=universe.simulation_ticks(),epoch=waterEditEpoch();
+    let values=null;
+    try {
+      const raw=Array.from(universe.ecology_mineral_ledger());
+      if(raw.length===mineralCompartments.length && raw.every(n=>Number.isSafeInteger(n)&&n>=0) &&
+        Number.isSafeInteger(raw.reduce((a,b)=>a+b,0)))values=raw;
+    } catch {}
+    this.setState({mineralReading:{universe,worldIdentity,epoch,tick,values}});
+  };
+  renderMinerals(t,ticks){
+    const {universe,worldIdentity,waterEditEpoch}=this.props;
+    const reading=this.state.mineralReading;
+    const minerals=reading?.universe===universe && reading.worldIdentity===worldIdentity &&
+      reading.epoch===waterEditEpoch() && reading.tick<=ticks ? reading : null;
+    return <details className="ecology-mineral-details">
+      <summary>{t("Mineral storage","养分库存分项")}</summary>
+      <p className="world-storage-note">{t("Modeled mineral units at one moment, not nutrients roots can reach. Shallow soil means the first four cells of each continuous soil column. Seed and organic totals include shared beds.","这是该时刻的模型养分库存，不等于根系能吸收的养分。浅层土指每段连续土柱的前四格。草籽和有机质含同床储存。")}</p>
+      <div className="ecology-controls"><button type="button" data-measure-minerals onClick={this.measureMinerals}>{t("Measure now","现在测量")}</button></div>
+      {minerals&&<div role="status">
+        {minerals.values ? <>
+          <p className="world-storage-note" data-mineral-tick={minerals.tick}>{t("Sampled at step ","采样步数：")}{minerals.tick} · {t("Total: ","合计：")}{minerals.values.reduce((total,n)=>total+n,0)}</p>
+          <div className="ecology-counts">{mineralCompartments.map(([en,zh],i)=><div key={en}><small>{t(en,zh)}</small><strong data-mineral-part={i}>{minerals.values[i]}</strong></div>)}</div>
+        </> : <p className="world-storage-note">{t("Mineral details unavailable.","养分库存分项不可用。")}</p>}
       </div>}
     </details>;
   }
@@ -368,6 +401,7 @@ export default class EcologyMenu extends React.Component {
           {this.renderGerminations(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}
           {this.renderWater(t,c.ticks)}
+          {this.renderMinerals(t,c.ticks)}
           {this.renderVegetation(t,c.ticks)}
           <p className="world-storage-note">{t("Population counts by simulation tick; up to "+MAX_SAMPLES+" saved samples (recent: dense; older: daily or weekly). Water and minerals include stored resources; classic reactions and editing can change totals. Seasons derive from the saved simulation clock. Humidity is the dampest air touching the ground; precipitation is the share of the cloud deck releasing water or snow.","按模拟时间步记录种群，最多保存"+MAX_SAMPLES+"个采样点，近期细记、较早按日或周保留。总水量、总养分含内部储备；经典物质反应及编辑可能改变总量。四季由已保存的模拟时钟推导。湿度取贴近地面最湿的一层空气，降水为正在释放雨或雪的云所占比例。")}</p>
         </>}
