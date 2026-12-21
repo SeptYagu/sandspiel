@@ -10,7 +10,7 @@ import { terrainPreviewRgba } from "./terrain-preview.mjs";
 import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { validateBirthObservation, validateGrassGerminations, validateGrassSeedBirths } from "./birth-observation.mjs";
-import { validateDeathObservation } from "./death-observation.mjs";
+import { DEATH_ROW_WIDTH, validateDeathObservation } from "./death-observation.mjs";
 import { validateWeatherCheckpoint } from "./weather-checkpoint.mjs";
 import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
 import { getLanguage } from "./language";
@@ -896,16 +896,28 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-// Cloud v1 does not carry this local observation. A closed all-zero day is
-// still real evidence; an empty first partial day is not a populated history.
-function protectLocalGrassSeedBirths(snapshot) {
-  if(snapshot?.grassSeedBirths===undefined)return;
-  const days=validateGrassSeedBirths(snapshot.grassSeedBirths,snapshot.ticks);
-  if(days.length===4&&days[2]===0&&days[3]===0)return;
-  const error=Error(tr("The local world has grass seed records that the cloud cannot preserve. Save the cloud version as a copy.",
-                        "云端不能保留本机的草本结籽记录，已保留本机世界。请把云端版本另存为副本。"));
-  error.code="grass_seed_births_local_only";
-  throw error;
+// Cloud snapshots omit these local observations. A closed all-zero day is
+// evidence; a solitary empty partial day keeps the usual replacement behavior.
+function hasLocalObservation(words, rowWidth) {
+  return words!==undefined && (words.length>1+rowWidth || words.slice(2).some(count=>count!==0));
+}
+function protectLocalCloudObservations(snapshot) {
+  if(!snapshot)return;
+  const {ticks}=snapshot;
+  if(hasLocalObservation(validateGrassSeedBirths(snapshot.grassSeedBirths,ticks),3)){
+    const error=Error(tr("The local world has grass seed records that the cloud cannot preserve. Save the cloud version as a copy.",
+                         "云端不能保留本机的草本结籽记录，已保留本机世界。请把云端版本另存为副本。"));
+    error.code="grass_seed_births_local_only";
+    throw error;
+  }
+  if(hasLocalObservation(validateGrassGerminations(snapshot.grassGerminations,ticks),3) ||
+     hasLocalObservation(validateBirthObservation(snapshot.animalBirths,ticks),3) ||
+     hasLocalObservation(validateDeathObservation(snapshot.animalDeaths,ticks),DEATH_ROW_WIDTH)){
+    const error=Error(tr("Local ecology records kept. Save the cloud version as a copy.",
+                         "已保留本机生态记录，请把云端版本另存为副本。"));
+    error.code="ecology_observation_local_only";
+    throw error;
+  }
 }
 function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations, grassSeedBirths) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
@@ -928,7 +940,7 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
       // transaction so even another tab cannot race this replace operation.
       const existing=snapshots.get(meta.id);
       existing.onsuccess=()=>{
-        try {protectLocalGrassSeedBirths(existing.result);}
+        try {protectLocalCloudObservations(existing.result);}
         catch(error){abort(error);return;}
         const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
         store.put(next);
@@ -980,7 +992,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   if (existing.revision !== expectedLocalRevision) {
     throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
   }
-  protectLocalGrassSeedBirths(localSnapshot);
+  protectLocalCloudObservations(localSnapshot);
   // The open world is never patched in memory: saving is frozen for the instant
   // it takes the menu to reload this world from storage.
   const wasCurrent = existing.id === current?.id;
