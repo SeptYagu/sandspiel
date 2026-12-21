@@ -1,0 +1,67 @@
+name: Native isolated grass footing and true rooted transition
+on:
+  push:
+    branches: [dot/test-grass-bank-footing-2120]
+permissions:
+  contents: read
+concurrency:
+  group: grass-bank-footing-2120
+  cancel-in-progress: false
+env:
+  BASE: a3104a287d2fbb19a3cfc22de6814cbf7bfdd4a0
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact add-only evidence scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-bank-footing-2120
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 02142f53bc54def965b45f0b37d4b40a3de073c0
+          printf '%s\n' .github/workflows/grass-bank-footing-2120.yml experiments/grass-bank-footing-2120/{PREREG.md,mechanism.patch,native.rs} | LC_ALL=C sort > proof/allowed.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/meta.txt
+          git apply --check experiments/grass-bank-footing-2120/mechanism.patch
+          git apply experiments/grass-bank-footing-2120/mechanism.patch
+          cp experiments/grass-bank-footing-2120/native.rs crate/src/lifetime/grass_bank_footing_2120.rs
+          printf '%s\n' crate/src/{lifetime.rs,shared_bed.rs,species.rs} | LC_ALL=C sort > proof/patched.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/patched.txt
+          git ls-files --others --exclude-standard crate | diff - <(printf '%s\n' crate/src/lifetime/grass_bank_footing_2120.rs)
+      - name: Native physical original, tested treatment and excluded cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          (
+            cd crate
+            cargo test --release --lib grass_bank_footing_2120_guard -- --nocapture --test-threads=1
+          ) 2>&1 | tee proof/native.log
+          test "$(grep -Ec '(^| )GRASS_FOOTING_GUARD paid_real_seed_same_id_then_stock_branch_then_litter_falls_and_true_soil_uptake$' proof/native.log)" -eq 1
+          grep -Eo 'GRASS_FOOTING_NEGATIVE [a-z_]+ exact_stock$' proof/native.log | LC_ALL=C sort > proof/negatives.txt
+          printf 'GRASS_FOOTING_NEGATIVE %s exact_stock\n' banked dry_bank dry_bed fire frozen_bank fungus heat lava mature occupied_shoot tree unsupported_bank | LC_ALL=C sort | diff - proof/negatives.txt
+          grep -Fq 'test result: ok. 1 passed; 0 failed' proof/native.log
+      - name: Seal shape-specific raw receipts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-bank-footing-2120-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
