@@ -1,0 +1,34 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -123,6 +123,18 @@
+     let birth_phase=(ticks/lifecycle::TICKS_PER_PHASE)
+         .saturating_sub(u32::from(lifecycle::age(ticks,birth)));
+     season_at(birth_phase*lifecycle::TICKS_PER_PHASE)==Season::Winter
++}
++
++// A physically rooted young stem can ride a cold interval without the
++// full warm-growth upkeep. Its water, usable carbon and root contact stay
++// finite; the existing wood pass must have established connectivity.
++fn wet_grounded_young_cold_stem(u:&Universe,i:usize,d:&[Option<usize>;4],
++    c:Cell,stage:&Stage,t:i16,generous:bool)->bool {
++    generous && c.species==Species::TreeStem && matches!(stage,Stage::Young) &&
++        (-8..2).contains(&t) && water(c.rb)>0 && u.birth[i]!=0 &&
++        u.rooted_plants.get(i)==Some(&true) && d.iter().flatten().any(|&j|
++            tissue(u.cells[j].species) && u.birth[j]==u.birth[i] &&
++            u.rooted_plants.get(j)==Some(&true))
+ }
+ 
+ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
+@@ -156,9 +168,9 @@
+     // shoots or fruit. Seedlings still have the normal upkeep burden.
+     let dormant=t<2;
+     let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
+-    let cost=if mild_winter_young_root(c.species,&stage,t,u.simulation_ticks,u.birth[i],generous) {
+-        // Preserve the finite root reserve in mild winter dormancy.
+-        // Charge only on an existing maintenance tick, one payment in twelve.
++    let cost=if mild_winter_young_root(c.species,&stage,t,u.simulation_ticks,u.birth[i],generous) ||
++        wet_grounded_young_cold_stem(u,i,&d,c,&stage,t,generous) {
++        // Preserve finite reserves; charge one of twelve ordinary payments.
+         ordinary_cost*u8::from(phase%(24*12)==0)
+     } else if dormant && !matches!(stage,Stage::Young) {
+         lifecycle::dormant_cost(&stage,phase)

@@ -1,0 +1,98 @@
+name: Native guard for independently grounded young woody stem cold upkeep
+on:
+  push:
+    branches: [dot/test-woody-stem-cold-v283-1522]
+permissions:
+  contents: read
+concurrency:
+  group: test-woody-stem-cold-v283-1522
+  cancel-in-progress: false
+env:
+  LAB: experiments/woody-stem-cold-v283-1522
+  PARENT: 7e7b5b9734f8a92121634dd1efa356bfc11af60b
+  SOURCE_TREE: 2cf8a5308e357db188bc4d2161e0b3c8dae250ee
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [stock, stem]
+    env:
+      WOOD_COLD_GUARD_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check exact isolated additive provenance and candidate scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-woody-stem-cold-v283-1522
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/test-woody-stem-cold-v283-1522.yml "$LAB"/{PREREG.md,check.py,guard.rs,woodland.patch} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/woodland.rs)" = 6a1d96019be32303edd528b894a3a676b4ef28e0
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          git apply --check "$LAB/woodland.patch"
+          if [[ "$WOOD_COLD_GUARD_ARM" == stem ]]; then
+            git apply "$LAB/woodland.patch"
+            test "$(git hash-object crate/src/woodland.rs)" = e788c58cbded13fc266a697c8fe1a46e4b240ea3
+          fi
+          test ! -e crate/src/woodland/grounded_cold_guard.rs
+          mkdir -p crate/src/woodland
+          cp "$LAB/guard.rs" crate/src/woodland/grounded_cold_guard.rs
+          printf '\n#[cfg(test)]\nmod grounded_cold_guard;\n' >> crate/src/woodland.rs
+          test "$(git diff --name-only)" = crate/src/woodland.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Native current treatment debit and negative physical guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$WOOD_COLD_GUARD_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          timeout 690 cargo test --release --locked --manifest-path crate/Cargo.toml --lib grounded_juvenile_stem_cold_lever_real_guard -- --ignored --nocapture 2>&1 | tee proof/run.log
+          test "$(grep -c '^WOOD_COLD_GUARD ' proof/run.log)" -eq 10
+          (cd proof && sha256sum meta.txt run.log scope.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-cold-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wood-cold-*
+          path: raw
+      - name: Distinguish mechanical proof from ecological evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          for d in raw/wood-cold-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/check.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-cold-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
