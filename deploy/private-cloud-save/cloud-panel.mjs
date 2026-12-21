@@ -25,6 +25,7 @@ export function mountCloudPanel(host, adapter, options={}) {
   function error(err) {
     setStatus(err?.code === 'shared_bed_local_only' ? t('Cloud sync cannot preserve seeds sharing a bed. Export a local backup instead.','云同步暂不支持共床草籽，请导出本机备份。') :
       err?.code === 'grass_seed_births_local_only' ? t('Local grass seed records kept. Save the cloud version as a copy.','已保留本机草本结籽记录，请把云端版本另存为副本。') :
+      err?.code === 'ecology_observation_local_only' ? t('Local ecology records kept. Save the cloud version as a copy.','已保留本机生态记录，请把云端版本另存为副本。') :
       err?.status === 401 ? t('Incorrect password or sign-in expired.','密码不正确或登录已过期。') :
       err?.status === 429 ? t('Too many attempts. Try again in 30 seconds.','尝试次数太多，请稍等半分钟。') : t('Sync is unavailable. Your local save is safe.','同步暂不可用，本机存档不会丢。'));
   }
