@@ -1,0 +1,104 @@
+{
+  "key": "SAND-FUNGAL-WARM-WAIT-HOLDOUT-A-v1",
+  "maps": [
+    {
+      "habitat": "grassland",
+      "kind": "v1-natural",
+      "lane": 8,
+      "mapSeed": "2370054291",
+      "n": 300,
+      "season": "spring",
+      "simulationSeed": 2732012252,
+      "start": 0
+    },
+    {
+      "habitat": "wetland",
+      "kind": "v1-natural",
+      "lane": 9,
+      "mapSeed": "2612875848",
+      "n": 450,
+      "season": "summer",
+      "simulationSeed": 625707714,
+      "start": 96000
+    },
+    {
+      "habitat": "wetland",
+      "kind": "v1-natural",
+      "lane": 10,
+      "mapSeed": "3623110224",
+      "n": 300,
+      "season": "autumn",
+      "simulationSeed": 1431772634,
+      "start": 192000
+    },
+    {
+      "habitat": "grassland",
+      "kind": "v1-natural",
+      "lane": 11,
+      "mapSeed": "2969835372",
+      "n": 450,
+      "season": "winter",
+      "simulationSeed": 12333928,
+      "start": 288000
+    }
+  ],
+  "mixed": [
+    {
+      "kind": "mixed-old",
+      "lane": 0,
+      "season": "spring",
+      "simulationSeed": 1972802761,
+      "start": 0
+    },
+    {
+      "kind": "mixed-old",
+      "lane": 1,
+      "season": "summer",
+      "simulationSeed": 2541194336,
+      "start": 96000
+    },
+    {
+      "kind": "mixed-old",
+      "lane": 2,
+      "season": "autumn",
+      "simulationSeed": 2881155229,
+      "start": 192000
+    },
+    {
+      "kind": "mixed-old",
+      "lane": 3,
+      "season": "winter",
+      "simulationSeed": 3850999877,
+      "start": 288000
+    },
+    {
+      "kind": "mixed-new",
+      "lane": 4,
+      "season": "spring",
+      "simulationSeed": 99910288,
+      "start": 0
+    },
+    {
+      "kind": "mixed-new",
+      "lane": 5,
+      "season": "summer",
+      "simulationSeed": 2008314412,
+      "start": 96000
+    },
+    {
+      "kind": "mixed-new",
+      "lane": 6,
+      "season": "autumn",
+      "simulationSeed": 1605825079,
+      "start": 192000
+    },
+    {
+      "kind": "mixed-new",
+      "lane": 7,
+      "season": "winter",
+      "simulationSeed": 2290342263,
+      "start": 288000
+    }
+  ],
+  "status": "unrun and not a release"
+}

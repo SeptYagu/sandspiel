@@ -1,0 +1,10 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        super::lifetime::fungus_wait_lab::record_actual_meal(u,i,b.species);
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;

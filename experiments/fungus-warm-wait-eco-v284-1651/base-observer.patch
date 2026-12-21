@@ -1,0 +1,38 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -474,6 +474,13 @@
+             } else if active {if !generous||(phase+i)%2==0 {1}else{0}}
+                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
++            #[cfg(test)]
++            if active&&t>=TEMP_MIN&&(1..=20).contains(&c.ra)&&matches!(stage,Stage::Young|Stage::Mature)&&
++                !ns.iter().flatten().copied().any(|j| u.cells[j].species==Species::Wood ||
++                    fungus_can_colonize_litter(u,j)||fungus_can_digest_litter(u,j)) {
++                let normal=u8::from(!generous||(phase+i)%2==0);
++                super::lifetime::fungus_wait_lab::record_wait(u,i,c.ra,wt,normal,maintenance);
++            }
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
+             if active {
+                 // Slow transpiration: mycelium loses moisture to the air, so a
+@@ -498,7 +505,10 @@
+                         // the next generation finds a damp substrate.
+                         let lw=if wt>0 {wt-=1;1}else{0};
+                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+-                        u.temperatures[j]=t;e=(e+26).min(100);
++                        u.temperatures[j]=t;
++                        #[cfg(test)] let prior=e;
++                        e=(e+26).min(100);
++                        #[cfg(test)] super::lifetime::fungus_wait_lab::record_digest(u,i,j,0,prior,e);
+                     }
+                 }
+                 // Colonising litter inherits its water and minerals, so the
+@@ -530,7 +540,9 @@
+                         // a steady trickle of energy. Digestion recycles its own
+                         // moisture, so this does not drain the ground.
+                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
++                        #[cfg(test)] let prior=e;
+                         e=(e+8).min(100);
++                        #[cfg(test)] super::lifetime::fungus_wait_lab::record_digest(u,i,j,1,prior,e);
+                     }
+                 }
+                 // Hyphae can also extend onto nearby open ground. Only
