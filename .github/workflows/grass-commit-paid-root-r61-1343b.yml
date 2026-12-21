@@ -1,0 +1,70 @@
+name: Grass R61 conserved paid-root commitment guard
+on:
+  push:
+    branches: [dot/test-grass-commit-paid-root-r61-1343b]
+permissions:
+  contents: read
+concurrency:
+  group: isolated-r61-conserved-seed-guard
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2, persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify immutably add-only scope and install isolated native test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-commit-paid-root-r61-1343b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad
+          test "$(git rev-parse 'HEAD^^{tree}')" = f027e2ed85617c0e3e5d80e35a8bf956340415c6
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          LAB=experiments/grass-commit-paid-root-r61-guard
+          printf '%s\n' .github/workflows/grass-commit-paid-root-r61-1343b.yml "$LAB"/{DESIGN.md,guard.rs,module.patch} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          check(){ test "$(git hash-object "$1")" = "$2"; }
+          check crate/src/botany.rs 561d281fb08ed840cf434f0f5a39ff8c9f0f942a
+          check crate/src/lifetime.rs 9d68925b858a6a3991485dc7b56d5455acd3f610
+          check crate/src/shared_bed.rs 9e008b0b7ceb77d3f978c7f7ee8f1b7a5165b34d
+          check crate/src/lib.rs b65f6e63a2b075050530489eb6ceae27f2341a7b
+          check crate/src/ecology_work.rs c0e9439b2484a103384d6a1d847536b23a211f5f
+          check crate/src/lifecycle.rs 192be81c1f22f7c60f4af4c7b94239cbb7b20a9d
+          check crate/src/fauna.rs 44763875895157f295fe289f690bdeb065484b89
+          check crate/src/soil.rs 9742decdf2d13a6d3b8df274cb96316d6999d693
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          target=crate/src/lifetime/grass_commit_paid_root_r61.rs
+          test ! -e "$target"
+          cp "$LAB/guard.rs" "$target"
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs crate/src/shared_bed.rs '
+          git diff --exit-code -- js deploy .github/workflows/uz801-release.yml crate/src/{lib,lifecycle,soil,fauna,climate,ecology_work}.rs
+          sha256sum "$LAB"/{DESIGN.md,guard.rs,module.patch} > proof/source.sha256
+      - name: Real committed seed, exact closed ledger, RNG and actual negative-route guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock > proof/native-lock.sha256
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_commit_paid_root_r61_guard -- --nocapture 2>&1 | tee proof/guard.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/guard.log
+          test "$(grep -c '^R61_MICRO ' proof/guard.log)" = 1
+      - name: Seal guard evidence
+        if: always()
+        run: |
+          test -d proof
+          (cd proof; find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r61-actual-conserved-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
