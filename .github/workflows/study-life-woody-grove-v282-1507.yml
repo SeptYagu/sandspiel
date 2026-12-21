@@ -1,0 +1,108 @@
+name: Study original v282 woody cohorts in the existing grove
+on:
+  push:
+    branches: [dot/study-life-woody-grove-v282-1507]
+permissions:
+  contents: read
+concurrency:
+  group: study-life-woody-grove-v282-1507
+  cancel-in-progress: false
+env:
+  LAB: experiments/life-woody-grove-v282-1507
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        season: [0, 1, 2, 3]
+        batch: [0, 1]
+    env:
+      WOOD_LIFE_SEASON: ${{ matrix.season }}
+      WOOD_LIFE_BATCH: ${{ matrix.batch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin exact old public-profile source and allow only isolated test files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/study-life-woody-grove-v282-1507
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'HEAD^')" = 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad
+          test "$(git rev-parse 'HEAD^^{tree}')" = f027e2ed85617c0e3e5d80e35a8bf956340415c6
+          mkdir proof
+          printf '%s\n' .github/workflows/study-life-woody-grove-v282-1507.yml "$LAB"/{PREREG.md,compare.py,frozen.json,native.rs} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/woodland.rs)" = 6a1d96019be32303edd528b894a3a676b4ef28e0
+          test "$(git hash-object crate/src/scenarios.rs)" = 052cefb3da290a2d5aea13f913bda7f8c1ed659e
+          test "$(git hash-object crate/src/lifecycle.rs)" = 192be81c1f22f7c60f4af4c7b94239cbb7b20a9d
+          test "$(git hash-object crate/src/botany.rs)" = 561d281fb08ed840cf434f0f5a39ff8c9f0f942a
+          test "$(git hash-object crate/src/lib.rs)" = b65f6e63a2b075050530489eb6ceae27f2341a7b
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/shared_bed.rs)" = 9e008b0b7ceb77d3f978c7f7ee8f1b7a5165b34d
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          test ! -e crate/src/lifetime/woodlife_v282.rs
+          cp "$LAB/native.rs" crate/src/lifetime/woodlife_v282.rs
+          printf '\nmod woodlife_v282;\n' >> crate/src/lifetime.rs
+          test "$(git diff --name-only)" = crate/src/lifetime.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Actual 56-day uninterrupted native paired grove and true woody parent identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad "$WOOD_LIFE_SEASON" "$WOOD_LIFE_BATCH" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 1380 cargo test --locked --release --manifest-path crate/Cargo.toml --lib four_seasons_existing_woody_grove_original_cohort -- --ignored --nocapture 2>&1 | tee proof/run.log
+          grep -q '^test result: ok. 1 passed; 0 failed;' proof/run.log
+          size=2
+          if [[ "$WOOD_LIFE_BATCH" == 0 ]]; then size=3; fi
+          grep -Fx "WOOD_LIFE_WITNESS $WOOD_LIFE_SEASON $WOOD_LIFE_BATCH $size" proof/run.log
+          test "$(grep -c '^WOOD_LIFE_OPEN ' proof/run.log)" -eq "$((size*2))"
+          test "$(grep -c '^WOOD_LIFE_END ' proof/run.log)" -eq "$((size*8))"
+          (cd proof && sha256sum meta.txt scope.txt run.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-life-${{ matrix.season }}-${{ matrix.batch }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [witness]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wood-life-*
+          path: raw
+      - name: Audit original sow-to-whole-tree identity, actual no-age contrast and sampled footing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then
+            echo "INCOMPLETE_NATIVE_LANES" > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 8
+          for d in raw/wood-life-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-life-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
