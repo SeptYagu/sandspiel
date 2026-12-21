@@ -1,0 +1,43 @@
+name: Read-only physical screen for an optional stock lake recipe
+on:
+  push:
+    branches: [dot/test-stock-lake-distinct-2015]
+permissions:
+  contents: read
+concurrency:
+  group: stock-lake-distinct-2015
+  cancel-in-progress: false
+jobs:
+  physical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify exact unchanged v1 sources and two real opening layouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-stock-lake-distinct-2015
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = ae7622fa02aa6c0283375fb987478c231e70b9e2
+          test "$(git rev-parse 'HEAD^^{tree}')" = 6dde3174d944d85a64a17cd549055484fe0761a1
+          mkdir -p proof
+          printf '%s\n' .github/workflows/test-stock-lake-distinct-2015.yml experiments/stock-lake-distinct-2015/PREREG.md experiments/stock-lake-distinct-2015/compare.mjs > proof/paths.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/paths.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/paths.txt
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse HEAD^{tree})" > proof/meta.txt
+          node tests/worldgen.mjs 2>&1 | tee proof/legacy-worldgen.log
+          node experiments/stock-lake-distinct-2015/compare.mjs proof/result.json 2>&1 | tee proof/results.log
+          test "$(grep -c '^STOCK_LAKE_OPENING ' proof/results.log)" -eq 1
+          (cd proof && sha256sum *.json *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stock-lake-distinct-2015
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
