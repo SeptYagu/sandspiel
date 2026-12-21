@@ -31,6 +31,27 @@ function fixture(n){
     format:5,size:n,ticks:start,cells:cell.toString("base64"),heat:heat.toString("base64"),
     birth:birth.toString("base64"),history:[],random:[73,1,0]}};
 }
+function isolatedGerminationFixture(n) {
+  const cells=Buffer.alloc(n*n*4),heat=Buffer.alloc(n*n*2),birth=Buffer.alloc(n*n*2);
+  for(let i=0;i<n*n;i++)heat.writeInt16LE(20,2*i);
+  for(let k=0;k<16;k++){
+    const x=4+4*k, i=x*n+21;
+    // Stable small wells prevent heat exposure, sideways moisture leakage
+    // and seed/soil movement. The stock rules allow real dark germination.
+    for(let y=20;y<=23;y++){
+      cells.set([1,0,0,0],4*((x-1)*n+y));
+      cells.set([1,0,0,0],4*((x+1)*n+y));
+    }
+    cells.set([1,0,0,0],4*(i-1));
+    cells.set([19,30,0x11,0],4*i);
+    cells.set([22,4,4,0],4*(i+1));
+    cells.set([1,0,0,0],4*(i+2));
+    birth.writeUInt16LE(1,2*i);
+  }
+  return {kind:"sandspiel-world-backup",version:1,name:"Isolated planted seeds, no parents",
+     snapshot:{format:5,size:n,ticks:0,cells:cells.toString("base64"),heat:heat.toString("base64"),
+        birth:birth.toString("base64"),history:[],random:[73,1,0]}};
+}
 module.exports=async function grassSeedBirthBrowser(browser,base){
   for(const [tag,lang,n,viewport] of [
     ["desktop","en",300,{width:1320,height:850}],
@@ -98,6 +119,24 @@ module.exports=async function grassSeedBirthBrowser(browser,base){
       a.equal(await p.locator("[data-seed-birth-day] th").textContent(),"2*");
       a.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       a.deepEqual(await p.evaluate(()=>[u.simulation_ticks(),u.undo_depth(),u.redo_depth(),Array.from(u.simulation_random_state()),u.ecology_stats()[19]]),beforeView);
+      const observe=async()=>p.evaluate(()=>({tick:u.simulation_ticks(),undo:u.undo_depth(),redo:u.redo_depth(),
+        births:Array.from(u.grass_seed_birth_observation()),germ:Array.from(u.grass_germination_observation()),
+        state:Array.from(u.simulation_random_state()),counts:Array.from(u.ecology_stats()),meta:UI.state.worldStorage.current}));
+      const downloadGrass=async()=>{
+        const button=p.locator(".ecology-grass-export");
+        a.equal(await button.textContent(),lang==="zh"?"导出草本记录 CSV":"Export grass records CSV");
+        const before=await observe();
+        const [d]=await Promise.all([p.waitForEvent("download"),button.press("Enter")]);
+        a.equal(d.suggestedFilename(),"sandspiel-grass-reproduction-"+before.tick+".csv");
+        const lines=(await fs.readFile(await d.path(),"utf8")).trimEnd().split("\r\n");
+        a.equal(lines.length,2);
+        a.equal(lines[0].split(",").length,13);
+        a.deepEqual(await observe(),before);
+        return lines[1].split(",");
+      };
+      const born=await downloadGrass();
+      a.deepEqual(born,["2","partial",String(start),String(start+1),"1",String(actual),String(actual+1),
+        "partial",String(start),String(start+1),"0","0","0"]);
       await sel.press("Enter");
       const id=await world();
       const [,rev]=await meta();
@@ -170,7 +209,44 @@ module.exports=async function grassSeedBirthBrowser(browser,base){
       delete old.snapshot.grassSeedBirths;
       await load(old);
       a.notEqual(await world(),prior);a.deepEqual(await mark(),[start+1,1,0,0]);
+      await load(isolatedGerminationFixture(n));
+      const roots=await p.evaluate(()=>{
+        const initial=Array.from({length:16},(_,k)=>{
+          const x=4+4*k;
+          return [u.species_at(x,21),u.species_at(x,22),u.species_at(x,23),u.temperature_at(x,22)];
+        });
+        const before=Array.from(u.ecology_stats());
+        const begin=u.simulation_ticks();
+        for(let i=0;i<2400;i++){
+          u.tick();
+          if(i%8===7&&u.grass_germination_observation()[2]>0)break;
+        }
+        const g=Array.from(u.grass_germination_observation());
+        const cells=Array.from(u.ecology_stats());
+        const end=u.simulation_ticks();
+        return {g,b:Array.from(u.grass_seed_birth_observation()),seed:cells[19],tissue:cells[11],
+          waterBefore:before[25],waterAfter:cells[25],mineralBefore:before[26],mineralAfter:cells[26],
+          initial,beforeSeeds:before[19],beforeGrass:before[11],begin,end};
+      });
+      console.log("GRASS_REPRO_GERMINATION_FIXTURE "+JSON.stringify({tag,n,...roots}));
+      a.equal(roots.begin,0);
+      a.equal(roots.beforeSeeds,16);
+      a.equal(roots.beforeGrass,0);
+      a.ok(roots.initial.every(([seed,bed,support,heat])=>seed===19&&bed===22&&support===1&&heat>0));
+      a.ok(roots.end>0&&roots.end<=2400);
+      a.deepEqual(roots.b,[0,0,0,0]);
+      a.ok(roots.g[2]>0&&roots.g[2]<=16&&roots.tissue>0);
+      a.equal(roots.g[3],0);
+      a.equal(roots.waterBefore,roots.waterAfter);
+      a.equal(roots.mineralBefore,roots.mineralAfter);
+      if(!(await p.locator(".ecology-menu").isVisible()))await p.locator(".ecology-button").press("Enter");
+      await p.locator(".ecology-seed-births summary").press("Enter");
+      const sprouted=await downloadGrass();
+      a.deepEqual(sprouted,["1","partial","0",String(roots.end),"0","0","0",
+        "partial","0",String(roots.end),String(roots.g[2]),"0",String(roots.g[2])]);
       a.deepEqual(errors,[]);
+      console.log("GRASS_REPRODUCTION_CSV_BROWSER "+JSON.stringify({tag,lang,n,actualBirths:actual+1,
+        seededWithoutNewBirth:16,actualGerminations:roots.g[2],noMutation:true,stableHeader:true}));
       console.log("GRASS_SEED_BIRTH_BROWSER "+JSON.stringify({tag,lang,n,actual:{stem:1,branch:actual,clones},clock:start+1,
         truePlacedExcluded:2,waterMineralClosed:true,undoRedo:true,localRefresh:true,manualBackup:true,recoveryJournal:tag==="desktop",oldNoHistory:true}));
     }finally{await c.close();}

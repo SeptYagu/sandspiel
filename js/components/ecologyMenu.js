@@ -1,6 +1,7 @@
 import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { observationCsv } from "../observation-history.mjs";
+import { grassReproductionCsv } from "../grass-reproduction-csv.mjs";
 import { observationDay } from "../birth-observation.mjs";
 import { DEATH_ROW_WIDTH } from "../death-observation.mjs";
 import { downloadText } from "../download";
@@ -152,6 +153,15 @@ export default class EcologyMenu extends React.Component {
     this.seedBirthsOpen=e.currentTarget.open;
     this.setState({seedBirths:this.seedBirthsOpen?this.readSeedBirths():[]});
   };
+  exportGrassReproduction=()=>{
+    // Both native observations come from one live tick. Never sample or
+    // reconstruct missing events, and never change an open world.
+    const tick=this.props.universe.simulation_ticks();
+    let germinations=[];
+    try {germinations=this.readGerminations();} catch {}
+    const text=grassReproductionCsv(this.readSeedBirths(),germinations,tick);
+    if(text) downloadText({filename:"sandspiel-grass-reproduction-"+tick+".csv",text,type:"text/csv;charset=utf-8"});
+  };
   renderSeedBirths(t,ticks){
     const [since,...values]=this.state.seedBirths;
     const current=observationDay(ticks);
@@ -173,6 +183,11 @@ export default class EcologyMenu extends React.Component {
           <thead><tr><th scope="col">{t("Day","日")}</th><th scope="col">{t("On stem","原位结籽")}</th><th scope="col">{t("From branch","枝条散籽")}</th></tr></thead>
           <tbody>{rows}</tbody>
         </table>
+        <button type="button" className="ecology-grass-export" onClick={this.exportGrassReproduction}>
+          {t("Export grass records CSV","导出草本记录 CSV")}
+        </button>
+        <p className="world-storage-note">{t("The CSV includes separate birth and germination coverage. Blank counts are unobserved, not zero.",
+          "CSV 分别标记结籽和发芽的观测范围。空白表示未观测，不是零。")}</p>
       </section>:this.seedBirthsOpen&&<p className="world-storage-note">{t("Observation unavailable.","结籽记录暂不可用。")}</p>}
       <p className="world-storage-note">{t("Up to 56 observed days; * partial day. Only newly formed seeds count, not placed seeds, natural arrivals, movement, or germination. Earlier unobserved days are unknown. This history stays in local saves and manual backups, not in the cloud. Export a backup before using an older game version.","最多保留 56 个观测日，* 为未观测整天。只计草本实际新结的籽，不计开局或画笔放置、自然定殖、种子移动或发芽。未观测的旧日期未知。记录仅随本机存档和手动备份保留，不进云存档；使用旧版前请导出备份。")}</p>
     </details>;
