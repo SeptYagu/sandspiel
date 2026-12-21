@@ -1,0 +1,108 @@
+name: Native guard for warm low-vigor fungal recovery with existing litter
+on:
+  push:
+    branches: [dot/test-fungus-warm-fast-1616]
+permissions:
+  contents: read
+concurrency:
+  group: fungus-warm-fast-1616
+  cancel-in-progress: false
+env:
+  LAB: experiments/fungus-warm-fast-1616
+  PARENT: e5f95f5e00533c721edb0a48ac62f72f1f217aee
+  SOURCE_TREE: 820b1e5e66cb81d03d256972759ba6c6170588bc
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [stock, rest]
+    env:
+      FUNGUS_WARM_FAST_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify exact additive scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-fungus-warm-fast-1616
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/test-fungus-warm-fast-1616.yml "$LAB"/{PREREG.md,check.py,guard.rs,fungus.patch} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/botany.rs)" = e5be57bbb2baf2db366082533c86f6abd315269c
+          test "$(git hash-object crate/src/ecology_work.rs)" = c0e9439b2484a103384d6a1d847536b23a211f5f
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 22d66eeca6cebf904a66828007b7eb63d8f3e3e1
+          git apply --check "$LAB/fungus.patch"
+          if [[ "$FUNGUS_WARM_FAST_ARM" == rest ]]; then
+            git apply "$LAB/fungus.patch"
+            test "$(git hash-object crate/src/botany.rs)" = 6207cecc2a06fe4ed3974322d7f42823bd24313a
+          fi
+          test ! -e crate/src/botany/fungus_warm_fast.rs
+          mkdir -p crate/src/botany
+          cp "$LAB/guard.rs" crate/src/botany/fungus_warm_fast.rs
+          printf '\n#[cfg(test)]\nmod fungus_warm_fast;\n' >> crate/src/botany.rs
+          test "$(git diff --name-only)" = crate/src/botany.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Real native cost and recovery of an original colony, same physical resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$FUNGUS_WARM_FAST_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/meta.txt
+          timeout 690 cargo test --release --locked --manifest-path crate/Cargo.toml --lib warm_fungal_fast_wait -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/run.log
+          test "$(grep -c '^FUNGUS_WARM_FAST_BOUNDARY ' proof/run.log)" -eq 12
+          test "$(grep -c '^FUNGUS_WARM_FAST_RECOVERY ' proof/run.log)" -eq 1
+          (cd proof && sha256sum meta.txt run.log scope.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fungus-warm-fast-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fungus-warm-fast-*
+          path: raw
+      - name: Distinguish native mechanism proof from ecological improvement
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 2
+          for d in raw/fungus-warm-fast-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          for arm in stock rest; do
+            test "$(sed -n '1p' "raw/fungus-warm-fast-$arm/meta.txt")" = "$GITHUB_SHA"
+            test "$(sed -n '2p' "raw/fungus-warm-fast-$arm/meta.txt")" = "$PARENT"
+            test "$(sed -n '3p' "raw/fungus-warm-fast-$arm/meta.txt")" = "$arm"
+          done
+          diff <(tail -n+4 raw/fungus-warm-fast-stock/meta.txt) <(tail -n+4 raw/fungus-warm-fast-rest/meta.txt)
+          python3 "$LAB/check.py" raw summary.json | tee analysis.txt
+          sha256sum analysis.txt summary.json > evidence.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fungus-warm-fast-summary
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
