@@ -1,0 +1,75 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -418,6 +418,25 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    // Save a rooted young crown's final stored reserve instead of
++                    // buying a redundant side leaf. First and upward growth,
++                    // true seed output, and all ordinary age/hazard checks stay.
++                    let retain=generous&&matches!(stage,Stage::Young)&&species==Species::Plant
++                        &&n==1&&j%h==y&&y>0&&y+1<h
++                        &&u.cells[i+1].species==Species::Soil&&u.temperatures[i+1]>0
++                        &&u.cells[i-1].species==Species::Plant&&u.birth[i-1]==u.birth[i];
++                    #[cfg(test)]
++                    let pre=(e,a,n,u.cells[j]);
++                    #[cfg(test)]
++                    let defer=retain&&super::lifetime::grass_reproductive_reserve_r58::enabled();
++                    #[cfg(not(test))]
++                    let defer=retain;
++                    if defer {
++                        u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
++                        #[cfg(test)]
++                        super::lifetime::grass_reproductive_reserve_r58::event(u,i,j,pre,true,(e,a,n));
++                        return;
++                    }
+                     n-=1;e-=30;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+@@ -432,6 +451,14 @@
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
+                     if species==Species::Seed {u.grass_seed_birth_observation.record(u.simulation_ticks,true);}
++                    #[cfg(test)]
++                    if retain {
++                        super::lifetime::grass_reproductive_reserve_r58::event(u,i,j,pre,false,(e,a,n));
++                    }
++                    #[cfg(test)]
++                    if species==Species::Seed {
++                        super::lifetime::grass_reproductive_reserve_r58::ordinary_seed(u,i,j);
++                    }
+                 }
+             }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::grass_reproductive_reserve_r58::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_reproductive_reserve_matrix_r58;
++pub(crate) mod grass_reproductive_reserve_r58;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_reproductive_reserve_r58::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
