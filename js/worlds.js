@@ -6,6 +6,7 @@ import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateFromRecipe, generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
+import { terrainPreviewRgba } from "./terrain-preview.mjs";
 import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { validateBirthObservation, validateGrassGerminations, validateGrassSeedBirths } from "./birth-observation.mjs";
@@ -540,6 +541,12 @@ function cleanName(name) {
   if (!value) throw Error(tr("Enter a world name.", "请输入世界名称。"));
   return value;
 }
+function openingTerrain(size,options) {
+  if(!options?.environment)return null;
+  const typed=String(options.seed ?? "").trim();
+  if(typed.length>80)throw Error(tr("Enter at most 80 characters for the seed.", "地图种子最多 80 个字符。"));
+  return generateWorld(size,typed||id(),options.environment,Species);
+}
 // A failed renderer must not run world creation, draft migration or autosave.
 // Recovery reads the committed pair. Older records are upgraded in a scratch
 // universe, never in the stored snapshot or in the running world.
@@ -622,16 +629,17 @@ export const worlds = {
     // healthy active world's storage as failed.
     if(rejected)throw Error(rejected);
   },
+  previewTerrain(size,options) {
+    const opening=openingTerrain(size,options);
+    if(!opening)return null;
+    // No database, active universe, simulation draw, save or sync.
+    return {size,terrain:opening.terrain,ledger:opening.ledger,
+      pixels:terrainPreviewRgba(size,opening.cells,Species)};
+  },
   async create(name, size, options = null) {
     return exclusive(async () => {
       const title = cleanName(name);
-      let terrain = null;
-      if (options?.environment) {
-        const typed = String(options.seed ?? "").trim();
-        if (typed.length > 80) throw Error(tr("Enter at most 80 characters for the seed.", "地图种子最多 80 个字符。"));
-        const seed = typed || id();
-        terrain = generateWorld(size, seed, options.environment, Species);
-      }
+      const terrain=openingTerrain(size,options);
       await save(true);
       const meta = terrain ? await putNew(title, size, terrain.cells, id(), terrain) : await putNew(title, size);
       navigate(meta);
