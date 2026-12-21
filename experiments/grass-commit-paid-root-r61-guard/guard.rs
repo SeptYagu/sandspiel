@@ -1,0 +1,164 @@
+//! Private test draft: native material, conditional RNG and true plant identity.
+use super::{botany,lifecycle,Scenario,Trial,DAY_TICKS};
+use super::super::{climate,shared_bed,Cell,Species,Universe,EMPTY_CELL};
+use self::Species::{Empty,Gas,Plant,Seed,Soil,Stone,Wall};
+use std::cell::RefCell;
+#[derive(Default)]
+struct Observed{on:bool,watch:bool,attempts:Vec<Attempt>,commits:usize}
+#[derive(Clone,Debug,PartialEq,Eq)]
+struct Attempt{
+    src:usize,dst:usize,donor:usize,tick:u32, vigor:u8,wet:u8,
+    mineral:u8,donor_w:u8,owner:usize,win:bool,
+}
+thread_local!{static O:RefCell<Observed>=RefCell::new(Observed::default());}
+fn arm(on:bool,watch:bool){O.with(|c|*c.borrow_mut()=Observed{on,watch,..Observed::default()});}
+pub(crate) fn enabled()->bool{O.with(|c|c.borrow().on)}
+pub(crate) fn observing()->bool{O.with(|c|c.borrow().watch)}
+fn log()->(Vec<Attempt>,usize){O.with(|c|{let o=c.borrow();(o.attempts.clone(),o.commits)})}
+fn root(u:&Universe,i:usize)->Option<usize>{u.life_trial.as_ref().unwrap().positions[i]}
+fn ledger(u:&Universe)->Vec<u32>{u.ecology_stats()[25..=26].to_vec()}
+fn image(u:&Universe)->(Vec<Cell>,Vec<i16>,Vec<u16>,Vec<u32>,Vec<u32>,Vec<u32>,Vec<u32>,Trial){
+  (u.cells.clone(),u.temperatures.clone(),u.birth.clone(),u.simulation_random_state(),ledger(u),
+   u.grass_seed_birth_observation(),u.shared_bed_checkpoint(),u.life_trial.as_ref().unwrap().clone())
+}
+pub(crate) fn opportunity(u:&Universe,i:usize,j:usize,d:usize,win:bool,energy:u8,w:u8){
+    if !observing(){return;}
+    let owner=root(u,i).unwrap();
+    let donor=u.cells[d];
+    assert_eq!(donor.species,Soil);
+    assert!(donor.ra>=2&&donor.rb>0&&energy>=77&&w>=1);
+    assert_eq!(u.cells[j].species,Empty);
+    assert_eq!(botany::nutrient(u.cells[i].rb),0);
+    assert!(matches!(lifecycle::stage_at(u,i),lifecycle::Stage::Mature));
+    O.with(|c|c.borrow_mut().attempts.push(Attempt{src:i,dst:j,donor:d,tick:u.simulation_ticks,wet:w,vigor:energy,
+        mineral:donor.ra,donor_w:donor.rb,owner,win}));
+}
+pub(crate) fn committed(u:&Universe,i:usize,j:usize,d:usize,e:u8,w:u8){
+    if !observing(){return;}
+    O.with(|c|{
+        let mut o=c.borrow_mut();
+        assert!(o.on);
+        let a=o.attempts.last().unwrap();
+        assert_eq!((i,j,d,u.simulation_ticks,true),(a.src,a.dst,a.donor,a.tick,a.win));
+        let (t,k)=(u.life_trial.as_ref().unwrap(),root(u,j).unwrap());
+        assert_eq!((t.records[k].species,t.records[k].parent,t.records[k].birth,t.records[k].arrival),
+                   (Seed,Some(a.owner),a.tick,false));
+        assert!(t.records[a.owner].living());
+        assert_eq!(u.birth[j],lifecycle::stamp(u.simulation_ticks));
+        assert_eq!((u.cells[j].species,u.cells[j].ra,u.cells[j].rb),(Seed,30,botany::pack(1,0)));
+        assert_eq!((u.cells[d].species,u.cells[d].ra,u.cells[d].rb),(Soil,a.mineral-1,a.donor_w));
+        assert_eq!((e,w),(a.vigor-30,a.wet-1));
+        o.commits+=1;
+    });
+}
+const X:usize=4;const Y:usize=6;
+fn garden(rng:u32,kind:usize)->Scenario{
+    let mut s=Scenario::new(10,12);
+    s.u.seed_initial_simulation(rng);
+    s.u.test_generous_ecology=kind!=6;s.u.test_shared_bed=true;
+    s.set_with(X,Y,Plant,if kind==4{72}else{85},botany::pack(if kind==4{1}else{2},if kind==5{1}else{0}));
+    if kind!=9{s.set(X,Y-1,Gas);}
+    s.set(X-1,Y,Wall);
+    if kind==8{s.set(X+1,Y,Wall);}
+    s.set_with(X,Y+1,Soil,0,4);
+    s.set_with(X,Y+2,Soil,if kind==2{1}else{5},if kind==3{0}else{4});
+    s.set(X,Y+3,Wall);
+    s.set_with(X+1,Y+1,Soil,6,5);s.set(X+1,Y+2,Wall);
+    if kind==1{s.set(X,Y+1,Stone);}
+    if kind==11{s.set(X,Y+2,Empty);}
+    if kind==12 {
+        s.set_with(X+1,Y-1,Seed,30,botany::pack(1,0));
+        s.set_with(X+1,Y,Plant,55,botany::pack(1,0));
+    }
+    s.u.temperatures.fill(20);
+    if kind==10{let d=s.idx(X,Y+2);s.u.temperatures[d]=0;}
+    let i=s.idx(X,Y);
+    let at=(DAY_TICKS..2*DAY_TICKS).step_by(8).find(|&t|climate::daylight(t)>=95&&
+        !botany::transpiration_window(i,(t/8) as usize)).unwrap();
+    if kind==7{s.u.restore_simulation_ticks(at);}
+    Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,i);
+    if kind!=7{s.u.restore_simulation_ticks(if kind==13{at+28*DAY_TICKS}else{at});}
+    if kind==12 {
+        let seed=s.idx(X+1,Y-1);let host=s.idx(X+1,Y);
+        lifecycle::born(&mut s.u,seed);lifecycle::born(&mut s.u,host);
+        assert!(shared_bed::try_park(&mut s.u,seed));
+        super::lost(&mut s.u,host,lifecycle::Outcome::Detached);
+        lifecycle::clear(&mut s.u,host);
+        s.u.cells[host]=EMPTY_CELL;
+        assert!(shared_bed::is_claimed(&s.u,host));
+        s.u.life_trial.as_ref().unwrap().audit(&s.u);
+    }
+    s
+}
+fn step(s:&mut Scenario,on:bool){
+    arm(on,true);
+    let light=climate::light_at(&s.u,X,Y);
+    assert!(light>=botany::LIGHT_MIN);
+    botany::step_cell(&mut s.u,X,Y,light);
+}
+#[test]
+fn grass_commit_paid_root_r61_guard(){
+    let mut winners=Vec::new();let mut decline=None;
+    for rng in 1..=256{
+        let mut a=garden(rng,0);
+        step(&mut a,true);
+        let (tr,c)=log();assert_eq!(tr.len(),1);
+        if c==1 && winners.len()<2{winners.push(rng);}
+        if c==0{decline=Some(rng);}
+        if winners.len()==2&&decline.is_some(){break;}
+    }
+    assert_eq!(winners.len(),2);
+    for rng in winners{
+        let mut a=garden(rng,0);let mut b=garden(rng,0);
+        assert_eq!(image(&a.u),image(&b.u));
+        let i=a.idx(X,Y);let j=a.idx(X+1,Y);let donor=a.idx(X,Y+2);
+        let original=ledger(&a.u);let actual_stock_rng=a.u.simulation_random_state();let mother=root(&a.u,i).unwrap();
+        let a_start=a.u.cells[donor];
+        step(&mut a,false);
+        let (shadow,zero)=log();assert_eq!((shadow.len(),zero),(1,0));
+        assert!(shadow[0].win);
+        assert_eq!(a.u.simulation_random_state(),actual_stock_rng);
+        assert_eq!(a.u.cells[j].species,Empty);
+        assert_eq!(a.u.cells[donor],a_start);
+        step(&mut b,true);
+        let (real,one)=log();assert_eq!(shadow,real);assert_eq!(one,1);
+        let child=root(&b.u,j).unwrap();
+        assert_eq!(a.u.cells[i].ra-b.u.cells[i].ra,30);
+        assert_eq!(botany::water(a.u.cells[i].rb)-botany::water(b.u.cells[i].rb),1);
+        assert_eq!((b.u.cells[i].species,root(&b.u,i),b.u.birth[i]),(Plant,Some(mother),a.u.birth[i]));
+        assert_eq!((b.u.cells[donor].ra,b.u.cells[donor].rb),(a_start.ra-1,a_start.rb));
+        assert_eq!((b.u.cells[j].ra,b.u.cells[j].rb),(30,botany::pack(1,0)));
+        assert_eq!(ledger(&a.u),original);assert_eq!(ledger(&b.u),original);
+        assert_eq!(b.u.grass_seed_birth_observation()[3],1);
+        // All bytes outside the only donor, mother and emitted tile,
+        // plus their legitimate mark bookkeeping, are still ordinary.
+        for pos in 0..a.u.cells.len(){
+            if pos!=i&&pos!=j&&pos!=donor{
+                assert_eq!((a.u.cells[pos],a.u.temperatures[pos],a.u.birth[pos]),
+                           (b.u.cells[pos],b.u.temperatures[pos],b.u.birth[pos]));
+            }
+        }
+        assert_ne!(b.u.simulation_random_state(),actual_stock_rng);
+        for k in 1..=13{
+            let mut x=garden(rng,k);let mut y=garden(rng,k);
+            step(&mut x,false);step(&mut y,true);
+            assert_eq!(image(&x.u),image(&y.u),"unexpected native change on negative {}",k);
+        }
+        arm(false,false);b.run(320);
+        let tr=b.u.life_trial.as_ref().unwrap();
+        assert_eq!(tr.records[child].finish.map(|f|f.1),Some(lifecycle::Outcome::Germinated));
+        let count=tr.records.iter().filter(|x|x.parent==Some(child)&&x.species==Plant&&x.living()).count();
+        assert_eq!(count,1);
+        let p=tr.records.iter().position(|x|x.parent==Some(child)&&x.species==Plant&&x.living()).unwrap();
+        let h=b.h;
+        assert!(tr.positions.iter().enumerate().any(|(k,&id)|id==Some(p)&&
+            [if k%h+1<h{Some(k+1)}else{None},k.checked_sub(h),if k+h<b.w*h{Some(k+h)}else{None}]
+              .iter().flatten().any(|&q|matches!(b.u.cells[q].species,Soil|Species::Organic))));
+        assert_eq!(ledger(&b.u),original);tr.audit(&b.u);
+    }
+    let mut x=garden(decline.unwrap(),0);let mut y=garden(decline.unwrap(),0);
+    step(&mut x,false);let ref_log=log();
+    step(&mut y,true);assert_eq!(ref_log,log());
+    assert_eq!(image(&x.u),image(&y.u),"declined branch must be wholly state/RNG neutral");
+    println!("R61_MICRO exact_same_shadow_rng_whole_debit_two_real_living_roots thirteen_precluded_modes");
+}

@@ -1,0 +1,95 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -29,6 +29,23 @@
+     }
+ }
+ fn new_cell(s:Species,energy:u8,resources:u8,g:u8)->Cell {Cell{species:s,ra:energy,rb:resources,clock:g}}
++
++// Only the ordinary parent which visibly touches a continuous warm column
++// can pay a seed with one existing deep mineral. Neither a root reserve
++// credit nor a depleted last unit is issued by this route.
++#[inline]
++fn committed_seed_donor(u:&Universe,i:usize,y:usize,h:usize)->Option<usize> {
++    if y+1>=h||u.cells[i+1].species!=Species::Soil||
++        u.temperatures[i+1]<=0||u.cells[i+1].ra!=0 {return None;}
++    for hop in 2..=4 {
++        if y+hop>=h {break;}
++        let j=i+hop;
++        let c=u.cells[j];
++        if c.species!=Species::Soil||u.temperatures[j]<=0 {break;}
++        if c.ra>=2&&c.rb>0 {return Some(j);}
++    }
++    None
++}
+ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
+     #[cfg(test)]
+     super::lifetime::lost(u,i,_cause);
+@@ -408,6 +425,47 @@
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
++            if generous&&suitable&&light>=LIGHT_MIN&&e>=77&&a>0&&n==0&&matches!(stage,Stage::Mature) {
++                #[cfg(test)]
++                let permit=super::lifetime::grass_commit_paid_root_r61::enabled();
++                #[cfg(not(test))]
++                let permit=true;
++                #[cfg(test)]
++                let evaluate=permit||super::lifetime::grass_commit_paid_root_r61::observing();
++                #[cfg(not(test))]
++                let evaluate=permit;
++                if evaluate {
++                    // Keep the established empty-destination order; the low
++                    // reserve bypass is only for the ordinary lateral slot.
++                    let dest=[ns[3],ns[1],ns[2]].iter().flatten().copied()
++                        .find(|&j|u.cells[j].species==Species::Empty);
++                    if let Some(j)=dest.filter(|&j|j%h==y&&!super::shared_bed::is_claimed(u,j)) {
++                        if let Some(donor)=committed_seed_donor(u,i,y,h) {
++                            // Preview the same two RNG choices. An unsuccessful
++                            // new aperture cannot perturb stock's absent action.
++                            let mut random=u.rng.clone();
++                            let seed_chance=if season==super::climate::Season::Autumn{1}else{2};
++                            let chosen=random.gen_range(0..u.growth_interval(3))==0&&
++                                random.gen_range(0..seed_chance)==0;
++                            #[cfg(test)]
++                            super::lifetime::grass_commit_paid_root_r61::opportunity(u,i,j,donor,chosen,e,a);
++                            if permit&&chosen {
++                                u.rng=random;
++                                u.cells[donor].ra-=1;
++                                e-=30;a-=1;
++                                #[cfg(test)]
++                                super::lifetime::grow(u,i,j,Species::Seed,true);
++                                lifecycle::born(u,j);u.marks.write(j);
++                                u.cells[j]=new_cell(Species::Seed,30,pack(1,0),u.generation.wrapping_add(1));
++                                u.temperatures[j]=t;
++                                u.grass_seed_birth_observation.record(u.simulation_ticks,true);
++                                #[cfg(test)]
++                                super::lifetime::grass_commit_paid_root_r61::committed(u,i,j,donor,e,a);
++                            }
++                        }
++                    }
++                }
++            }
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod grass_commit_paid_root_r61;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -156,6 +156,8 @@
+     u.shared_bed=bank;
+     u.shared_bed_keys=keys;
+ }
++
++pub(super) fn is_claimed(u:&Universe,k:usize)->bool{u.shared_bed.slots.contains_key(&k)}
+ 
+ pub(super) fn consume(u:&mut Universe,eater:usize,k:usize)->bool {
+     if u.cells[eater].species!=Mite||u.cells[k].species!=Plant||
