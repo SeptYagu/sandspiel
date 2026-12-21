@@ -1,0 +1,139 @@
+name: Mature rooted grass - post-establishment nutrient screen
+on:
+  push:
+    branches: [dot/test-grass-mature-root-0056]
+permissions:
+  contents: read
+concurrency:
+  group: grass-mature-root-0056
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-mature-root-0056
+  RUST_BACKTRACE: 1
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact parent, add-only files, legacy type negative check
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash "$LAB/prepare.sh" 2>&1 | tee proof/setup.log
+      - name: Actual bounded soil debit and ordinary root negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" ad9f802dac9bd1da8d805ca994fcfdc8b4a48b3d > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 260 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_mature_root_0056_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          test "$(grep -c '^DEEP_ROOT_GUARD ' proof/micro.log)" -eq 1
+          test "$(grep -c '^PAID_LANDING_CODEC ' proof/setup.log)" -eq 1
+          (cd proof && sha256sum micro.log meta.txt setup.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mature-root-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        world: [f0-0, f0-5, f0-88, f0-89, m300-n8, m450-n8, m300-n9, m450-n9]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact stock engine, shared physical map and input receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{stock,side}
+          for mode in stock side; do
+            printf '%s\n' "$GITHUB_SHA" ad9f802dac9bd1da8d805ca994fcfdc8b4a48b3d "$FATE_CASE" "$mode" > "proof/$mode/meta.txt"
+            (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> "proof/$mode/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/side-fixture" 2>&1 | tee proof/stock/setup.log
+            cp proof/stock/setup.log proof/side/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/stock/setup.log)" -eq 1
+          fi
+      - name: Normal native stock versus direct root nutrient candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/side-fixture"
+          for mode in stock side; do
+            export SIDE_ARM="$mode" FATE_STATE="$RUNNER_TEMP/side-$mode.state"
+            timeout --signal=TERM 855 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_mature_root_0056_native -- --ignored --nocapture 2>&1 | tee "proof/$mode/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode/run.log"
+            test "$(grep -c '^DEEP_ROOT_TOTAL ' "proof/$mode/run.log")" -eq 1
+            test "$(grep -c '^GRF_EXPECTED ' "proof/$mode/run.log")" -eq 1
+            test -s "$FATE_STATE"
+            sha256sum < "$FATE_STATE" > "proof/$mode/engine.state"
+            (cd "proof/$mode" && sha256sum *.log *.state meta.txt > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mature-root-${{ matrix.world }}-stock
+          path: proof/stock
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mature-root-${{ matrix.world }}-side
+          path: proof/side
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mature-root-*
+          path: raw
+      - name: Verify real root uptake and all ecological guardrails
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 17
+          test "$(sed -n 1p raw/mature-root-native-guard/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p raw/mature-root-native-guard/meta.txt)" = ad9f802dac9bd1da8d805ca994fcfdc8b4a48b3d
+          for d in raw/mature-root-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json 2>&1 | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mature-root-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14

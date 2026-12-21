@@ -1,0 +1,228 @@
+{
+  "r48_fresh_opening": {
+    "m300-n8": {
+      "cells": "10d4609ae2fd424ecba2c231048a20efc3a6989d3dee26b21c19d0cca54115ec",
+      "fresh": true,
+      "habitat": "wetland",
+      "heat": "0c14101dfeae90f2228702c725c1bfab98b97a7cce278971dda86e9d876c7715",
+      "mineral": 75563,
+      "rngSeed": 3031588559,
+      "seed": "deep-root-soil-20261221-300-holdout-n8",
+      "seeds": 17,
+      "short": "n8",
+      "size": 300,
+      "startDay": 20,
+      "water": 73060
+    },
+    "m450-n8": {
+      "cells": "3dd35ea6031798b9761d1f82fc930d5ca6a650a30bf71fd022ebe6cf0ae8fbaf",
+      "fresh": true,
+      "habitat": "grassland",
+      "heat": "7266bb1db0deaaa9fd980d7be54f2e9e7d901a864a35d2a57178468f97f0d062",
+      "mineral": 136867,
+      "rngSeed": 1347395023,
+      "seed": "deep-root-soil-20261221-450-holdout-n8",
+      "seeds": 42,
+      "short": "n8",
+      "size": 450,
+      "startDay": 10,
+      "water": 98142
+    }
+  },
+  "r49_fresh_opening": {
+    "m300-n9": {
+      "cells": "3bc0cec2874845371c0ab408ba4641c2ad6b2db1987b626c94e65372ad5f6e5e",
+      "fresh": true,
+      "habitat": "grassland",
+      "heat": "4929e97e0dc26e849552aa07d7ebd31a31af0c667f9ae2d0ad74e6581ee76960",
+      "mineral": 56864,
+      "rngSeed": 3167795823,
+      "seed": "mature-root-soil-20261221-300-fresh-n9",
+      "seeds": 19,
+      "short": "n9",
+      "size": 300,
+      "startDay": 0,
+      "water": 42721
+    },
+    "m450-n9": {
+      "cells": "c9e16e8037d52e9f121d089dd9ce73820d3006a351c20781a31c69c098953306",
+      "fresh": true,
+      "habitat": "wetland",
+      "heat": "7c8a0c8d8236a741901787e115f1f123b25c34ffe1c8f680eb5668d9f32244a5",
+      "mineral": 190400,
+      "rngSeed": 917368339,
+      "seed": "mature-root-soil-20261221-450-fresh-n9",
+      "seeds": 26,
+      "short": "n9",
+      "size": 450,
+      "startDay": 20,
+      "water": 179800
+    }
+  },
+  "stock_lineage_locks": {
+    "f0-0": {
+      "input_digest": "02cb3f8b097e625c4b8856974b6d9f781f9f5d0447a791d7efe796047edba08c",
+      "replay": [
+        "929ff300ff4929993018b46b297d1254b6ec0d5871636223e24fc447423ecdd7",
+        "669b516afb5a474b038c2ffe6c010ed43199fec8d3bd54135f329c6844edb323",
+        "95618a1627cfe6291a116308e200d30a6b0d89918160fe3d2cf8437e9356c137"
+      ],
+      "start": {
+        "days": 37,
+        "end": 355200,
+        "initial_seeds": 0,
+        "label": "f0-0",
+        "mineral": 7424,
+        "mode": "on",
+        "start": 0,
+        "water": 7324
+      }
+    },
+    "f0-5": {
+      "input_digest": "b63b8dd027e8202abd2d74abde69aab038486d9870998e7bf5fe11a56ec23338",
+      "replay": [
+        "ec2b8cd7e790ecdadf66173d449ecd1e01979c506b20cd64d4c835dd4747822e",
+        "8cfc55b6b13d688a456cc375e5ee4ebf64c04a6e3eb07d082f5d6e7e088ee11b",
+        "d773f792ff3f60dfe3700259d588944d235cbfd1b028d99f11326417df1398c6"
+      ],
+      "start": {
+        "days": 37,
+        "end": 451200,
+        "initial_seeds": 0,
+        "label": "f0-5",
+        "mineral": 7516,
+        "mode": "on",
+        "start": 96000,
+        "water": 7354
+      }
+    },
+    "m300-n7": {
+      "input_digest": "f4f8c6c427f14223384b8260c0cd84b1078e55c7b7578c5dfaf5ed3840cf8be7",
+      "replay": [
+        "f009458956a7c091cbdafe5154bfa68abdac0717f418b8ac2f231e20b7a52590",
+        "3f687dc885bd66fd93bf8c10774bceb45e6a5b0772dad7117dd78eb1b1be8f61",
+        "253760c339854de7bc087a3d0d43f086a2579370065bbab1f2f318d4eac7f5e9"
+      ],
+      "setup": {
+        "cells": "ba706869f8671d2ce0a527618fabc5a527a0cf75d7f37e9a76733c1844924fcc",
+        "fresh": true,
+        "habitat": "grassland",
+        "heat": "925d2fcc26ab34f3351bad810a62d857f7760a5f1bcd1e1b7350f0e270bb2d53",
+        "mineral": 49800,
+        "rngSeed": 3152613891,
+        "seed": "atomic-grass-pavement-20261220-300-n7",
+        "seeds": 25,
+        "short": "n7",
+        "size": 300,
+        "startDay": 10,
+        "water": 37913
+      },
+      "start": {
+        "days": 35,
+        "end": 432000,
+        "initial_seeds": 25,
+        "label": "m300-n7",
+        "mineral": 49800,
+        "mode": "on",
+        "start": 96000,
+        "water": 37913
+      }
+    },
+    "m300-n8": {
+      "input_digest": "e091b62ed9c1c0d368ec19618b4161fdd115a186c89bd5bc6d83dcfc5b30e25a",
+      "replay": [
+        "6860853202fb295124db238e5eb17aa526e90646c1e3315f492f2977c3fb065e",
+        "de53a37f5ac82c49700c4887c0656aef5045202cfb2ed39b96a0d374c72eef2d",
+        "649f6bf59fcc47d47e2f3bcf9c1fc44a5411f3ab1cee5e166bddba5317a106f0"
+      ],
+      "setup": {
+        "cells": "10d4609ae2fd424ecba2c231048a20efc3a6989d3dee26b21c19d0cca54115ec",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "0c14101dfeae90f2228702c725c1bfab98b97a7cce278971dda86e9d876c7715",
+        "mineral": 75563,
+        "rngSeed": 3031588559,
+        "seed": "deep-root-soil-20261221-300-holdout-n8",
+        "seeds": 17,
+        "short": "n8",
+        "size": 300,
+        "startDay": 20,
+        "water": 73060
+      },
+      "start": {
+        "days": 35,
+        "end": 528000,
+        "initial_seeds": 17,
+        "label": "m300-n8",
+        "mineral": 75563,
+        "mode": "on",
+        "start": 192000,
+        "water": 73060
+      }
+    },
+    "m450-n7": {
+      "input_digest": "39019c7ad8977dd2e9a7215b31b974fb1d398b29e8c19ff711616ba272f149c3",
+      "replay": [
+        "39f034dc776b475e34829a646ac563a262b4c1bb6f23869172a7d52e4d4f667f",
+        "6e00618630abcc98a22e102962b1899230ab4a9f8b6d3a1c7d597144c712d215",
+        "fb67a3ba5c315c2c6b8ac1b5c576ac73eea61757e16f806fd43deb854c2cd649"
+      ],
+      "setup": {
+        "cells": "1da3d02f9a8c6836382197f85e8f151da159a6509e308b4c590027e164e7c663",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "640ac4e1c964c1dc7325c41f5ad9f31d932dfa71b3b6f9f0d3c56707fbbe2be9",
+        "mineral": 195659,
+        "rngSeed": 3700994819,
+        "seed": "atomic-grass-pavement-20261220-450-n7",
+        "seeds": 11,
+        "short": "n7",
+        "size": 450,
+        "startDay": 10,
+        "water": 193790
+      },
+      "start": {
+        "days": 35,
+        "end": 432000,
+        "initial_seeds": 11,
+        "label": "m450-n7",
+        "mineral": 195659,
+        "mode": "on",
+        "start": 96000,
+        "water": 193790
+      }
+    },
+    "m450-n8": {
+      "input_digest": "3a88bc056f68cbde3170664c918be7ebe14f4afa3f83805634c13fb7ccff9e15",
+      "replay": [
+        "c1784992e9dd92ed29295035262dc55df87b19ff5a32b4b7cee2b3e98b649eac",
+        "bcad27a8ee7a859c67dc0b5d6f471b3fe78c439afd86d73d0ba03ea5261b4073",
+        "4711abd91b105ecf60c0b5a72601cb0193a0e3b6bc334fe782908a837d6357ae"
+      ],
+      "setup": {
+        "cells": "3dd35ea6031798b9761d1f82fc930d5ca6a650a30bf71fd022ebe6cf0ae8fbaf",
+        "fresh": true,
+        "habitat": "grassland",
+        "heat": "7266bb1db0deaaa9fd980d7be54f2e9e7d901a864a35d2a57178468f97f0d062",
+        "mineral": 136867,
+        "rngSeed": 1347395023,
+        "seed": "deep-root-soil-20261221-450-holdout-n8",
+        "seeds": 42,
+        "short": "n8",
+        "size": 450,
+        "startDay": 10,
+        "water": 98142
+      },
+      "start": {
+        "days": 35,
+        "end": 432000,
+        "initial_seeds": 42,
+        "label": "m450-n8",
+        "mineral": 136867,
+        "mode": "on",
+        "start": 96000,
+        "water": 98142
+      }
+    }
+  }
+}
