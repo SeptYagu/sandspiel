@@ -283,6 +283,7 @@ function checkpoint() {
   return id;
 }
 function clearCanvas() {
+  window.UI?.camera?.cancelLine?.();
   if (!universe) return;
   checkpoint();
   reset();
@@ -290,6 +291,7 @@ function clearCanvas() {
 }
 
 function moveEditHistory(forward) {
+  window.UI?.camera?.cancelLine?.();
   if(!universe || !(forward?universe.redo_depth():universe.undo_depth()))return false;
   const before=observationHistory();
   const id=forward?universe.redo_edit_checkpoint():universe.undo_edit_checkpoint();
