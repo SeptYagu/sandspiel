@@ -114,6 +114,8 @@ function readWorld(worldId) {
 function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = id(), generated = null) {
   validate(bytes, size);
   if (generated) validateHeat(generated.heat, size);
+  const openingTicks=generated?.openingTicks??0;
+  if (!validTicks(openingTicks)) throw Error("Invalid opening clock");
   const now = Date.now();
   const format = generated ? 5 : 1;
   const meta = { id: fixedId, name, size, format, revision: 1, createdAt: now, updatedAt: now, writer,
@@ -121,7 +123,7 @@ function putNew(name, size, bytes = new Uint8Array(size * size * 4), fixedId = i
   return transact(["worlds", "snapshots"], "readwrite", (tx, done) => {
     tx.objectStore("worlds").add(meta);
     tx.objectStore("snapshots").add({ id: meta.id, format, bytes,
-      ...(generated ? { heat: generated.heat, ticks: 0, history: [] } : {}) });
+      ...(generated ? { heat: generated.heat, ticks: openingTicks, history: [] } : {}) });
     done(meta);
   });
 }
@@ -545,7 +547,7 @@ function openingTerrain(size,options) {
   if(!options?.environment)return null;
   const typed=String(options.seed ?? "").trim();
   if(typed.length>80)throw Error(tr("Enter at most 80 characters for the seed.", "地图种子最多 80 个字符。"));
-  return generateWorld(size,typed||id(),options.environment,Species);
+  return generateWorld(size,typed||id(),options.environment,Species,options.startSeason ?? "spring");
 }
 // A failed renderer must not run world creation, draft migration or autosave.
 // Recovery reads the committed pair. Older records are upgraded in a scratch
