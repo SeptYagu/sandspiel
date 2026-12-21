@@ -1,6 +1,7 @@
 import React from "react";
 import { SPEEDS, BASE_TPS } from "../simulation-speed.mjs";
 import { observationCsv } from "../observation-history.mjs";
+import { animalEventCsv } from "../animal-event-csv.mjs";
 import { grassReproductionCsv } from "../grass-reproduction-csv.mjs";
 import { observationDay } from "../birth-observation.mjs";
 import { DEATH_ROW_WIDTH } from "../death-observation.mjs";
@@ -178,6 +179,14 @@ export default class EcologyMenu extends React.Component {
       </div>}
     </details>;
   }
+  exportAnimals=()=>{
+    // Both native counters correspond to the same live step. Never mark
+    // dirty, take a new observation, or combine distinct cohort histories.
+    const {universe}=this.props;
+    const tick=universe.simulation_ticks();
+    const csv=animalEventCsv(this.readBirths(),this.readDeaths(),tick);
+    if(csv)downloadText({filename:"sandspiel-animal-events-"+tick+".csv",text:csv,type:"text/csv;charset=utf-8"});
+  };
   readBirths=()=>Array.from(this.props.universe.animal_birth_observation());
   readDeaths=()=>Array.from(this.props.universe.animal_death_observation());
   toggleDeaths=e=>{
@@ -354,6 +363,10 @@ export default class EcologyMenu extends React.Component {
         <thead><tr><th scope="col">{t("Day","日")}</th><th scope="col">{t("Mites","螨虫")}</th><th scope="col">{t("Predators","捕食者")}</th></tr></thead>
         <tbody>{rows}</tbody>
       </table>}
+      <button type="button" className="ecology-animal-event-export" onClick={this.exportAnimals}>
+        {t("Export animal records CSV","导出动物记录 CSV")}
+      </button>
+      <p className="world-storage-note">{t("The export lists births and recorded causes of death separately. Blank means not observed.","导出分别注明出生和已记录的死因。空白表示未观测。")}</p>
       <p className="world-storage-note">{t("Up to 28 observed days. * Partial day. Painting and movement do not count. Earlier days in old saves are unknown. Kept in local saves and exported backups, not cloud sync.","最多保留 28 个已观测日，* 为未观测整日。画笔放置和移动不计入。旧存档中未观测的日期不补记。数据随本机存档与手动备份保留，暂不同步到云端。")}</p>
     </details>;
   }

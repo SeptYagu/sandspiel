@@ -1,0 +1,122 @@
+name: Preview observed animal birth and death CSV
+on:
+  push:
+    branches: [dot/preview-animal-event-csv-1231]
+permissions:
+  contents: read
+concurrency:
+  group: animal-event-csv-preview-1231
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Exact sealed read-only app scope and unit coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-animal-event-csv-1231
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0fdf384cb400522b52da18ce10bf17d72dda179e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 80c80b745b85419dd93fd41680913bc47094079c
+          printf '%s\n' .github/workflows/uz801-release.yml .github/workflows/animal-event-csv-1231.yml js/components/ecologyMenu.js js/animal-event-csv.mjs tests/animal-event-csv.mjs tests/animal-event-browser.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/worlds.js js/world-backup.mjs js/cloud-save.js js/observation-history.mjs js/grass-reproduction-csv.mjs js/birth-observation.mjs js/death-observation.mjs
+          git diff HEAD^ HEAD -- .github/workflows/uz801-release.yml | grep '^+[^+]' > "$RUNNER_TEMP/release-add"
+          test "$(wc -l < "$RUNNER_TEMP/release-add")" = 3
+          grep -Fx '+      - name: Animal observation CSV coverage and ordering' "$RUNNER_TEMP/release-add"
+          grep -Fx '+        run: node tests/animal-event-csv.mjs' "$RUNNER_TEMP/release-add"
+          grep -Fx '+              await require("./tests/animal-event-browser.cjs")(browser, url);' "$RUNNER_TEMP/release-add"
+          test -z "$(git diff HEAD^ HEAD -- .github/workflows/uz801-release.yml | grep '^-[^-]' || true)"
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/animal-event-csv.mjs; node tests/grass-reproduction-csv.mjs; node tests/birth-observation.mjs; node tests/death-observation.mjs; node tests/world-backup.mjs; } 2>&1 | tee proof/format.log
+      - name: Real original native counters and undo
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib natural_birth_observation_undoes_and_does_not_count_paint_or_movement -- --nocapture 2>&1 | tee proof/native-birth.log
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib natural_death_observation_tracks_committed_events_and_undo -- --nocapture 2>&1 | tee proof/native-death.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/native-birth.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/native-death.log
+      - name: Build exact web preview without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Isolated Chromium real births and recorded deaths, local download and no writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/animal-event-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/animal-event-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/animal-event-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("ANIMAL_EVENT_CSV_CHROMIUM "+browser.version());
+              await require("./tests/animal-event-browser.cjs")(browser,url);
+              await require("./tests/grass-stage-browser.cjs")(browser,url);
+              await require("./tests/world-copy-live-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser,url);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          for name in ANIMAL_EVENT_CSV_BROWSER GRASS_STAGE_BROWSER WORLD_COPY_LIVE_BROWSER GRASS_SEED_BIRTH_BROWSER GRASS_REPRODUCTION_CSV_BROWSER; do
+            test "$(grep -c "^$name " proof/browser.log)" -eq 3
+          done
+      - name: Seal actual evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: animal-event-csv-preview-proof
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: animal-event-csv-preview-dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import {animalEventCsv} from "../js/animal-event-csv.mjs";
+
+const birth=[1200,0,1,2,1,0,0,2,7,8];
+const deaths=[9601,1,1,2,3,4,5,6,7,8,9,10,2,0,1,0,2,0,0,0,0,4,0];
+const tick=20_000;
+const out=animalEventCsv(birth,deaths,tick);
+assert.equal(typeof out,"string");
+assert.ok(out.endsWith("\r\n"));
+const [header,...rows]=out.trimEnd().split("\r\n").map(s=>s.split(","));
+assert.equal(header.length,21);
+assert.deepEqual(header.slice(0,10),["simulation_day","birth_coverage","birth_observed_from_tick","birth_observed_through_tick",
+  "mite_births","predator_births","death_coverage","death_observed_from_tick","death_observed_through_tick","mite_deaths_old_age"]);
+assert.equal(new Set(header).size,header.length);
+assert.ok(rows.every(row=>row.length===header.length));
+assert.deepEqual(rows[0],["1","partial","1200","4799","1","2","not_observed",...Array(14).fill("")]);
+assert.deepEqual(rows[1].slice(0,9),["2","complete","4800","14399","0","0","partial","9601","14399"]);
+assert.deepEqual(rows[1].slice(9),["1","2","3","4","5","15","6","7","8","9","10","40"]);
+assert.deepEqual(rows[2].slice(0,9),["3","partial","14400","20000","7","8","partial","14400","20000"]);
+assert.deepEqual(rows[2].slice(9),["0","1","0","2","0","3","0","0","0","4","0","4"]);
+assert.ok(animalEventCsv(undefined,deaths,tick).includes("2,not_observed,,,,,partial,9601,14399"));
+assert.ok(animalEventCsv(birth,undefined,tick).includes("1,partial,1200,4799,1,2,not_observed"));
+assert.equal(animalEventCsv([],undefined,tick),null);
+assert.equal(animalEventCsv(birth,deaths,-1),null);
+assert.equal(animalEventCsv([...birth,1],deaths,tick),null);
+assert.equal(animalEventCsv(birth,deaths.map((n,i)=>i===3?-1:n),tick),null);
+assert.equal(animalEventCsv(birth,deaths.map((n,i)=>i===3?"=3":n),tick),null);
+const end=9600*240+75;
+const births=[23,...Array.from({length:28},(_,j)=>[240-27+j,0,0]).flat()];
+const clipped=animalEventCsv(births,undefined,end).split("\r\n");
+assert.equal(clipped.length,30);
+assert.ok(clipped[1].startsWith("214,complete,2040000,2049599,0,0,not_observed"));
+assert.ok(clipped.at(-2).startsWith("241,partial,2299200,2304075,0,0,not_observed"));
+console.log("ANIMAL_EVENT_CSV_UNIT coverage, decoded archive widths, observed zeros, unset history and verified count order");
