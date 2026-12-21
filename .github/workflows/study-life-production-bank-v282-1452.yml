@@ -1,0 +1,105 @@
+name: Study existing mixed lifetimes with production seed-bank profile
+on:
+  push:
+    branches: [dot/study-life-production-bank-v282-1452]
+permissions:
+  contents: read
+concurrency:
+  group: study-life-production-bank-v282-1452
+  cancel-in-progress: false
+env:
+  LAB: experiments/life-production-bank-v282-1452
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        season: [0, 1, 2, 3]
+        batch: [0, 1]
+    env:
+      LIFE_BANK_SEASON: ${{ matrix.season }}
+      LIFE_BANK_BATCH: ${{ matrix.batch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin exact old public-profile source and allow only isolated test files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/study-life-production-bank-v282-1452
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'HEAD^')" = 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad
+          test "$(git rev-parse 'HEAD^^{tree}')" = f027e2ed85617c0e3e5d80e35a8bf956340415c6
+          mkdir proof
+          printf '%s\n' .github/workflows/study-life-production-bank-v282-1452.yml "$LAB"/{PREREG.md,compare.py,frozen.json,native.rs} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/botany.rs)" = 561d281fb08ed840cf434f0f5a39ff8c9f0f942a
+          test "$(git hash-object crate/src/lib.rs)" = b65f6e63a2b075050530489eb6ceae27f2341a7b
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/shared_bed.rs)" = 9e008b0b7ceb77d3f978c7f7ee8f1b7a5165b34d
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          test ! -e crate/src/lifetime/lifebank_v282.rs
+          cp "$LAB/native.rs" crate/src/lifetime/lifebank_v282.rs
+          printf '\nmod lifebank_v282;\n' >> crate/src/lifetime.rs
+          test "$(git diff --name-only)" = crate/src/lifetime.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Actual 50-day uninterrupted native paired world with true original cohort
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad "$LIFE_BANK_SEASON" "$LIFE_BANK_BATCH" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 1380 cargo test --locked --release --manifest-path crate/Cargo.toml --lib current_mixed_cohorts_with_production_shared_bed -- --ignored --nocapture 2>&1 | tee proof/run.log
+          grep -q '^test result: ok. 1 passed; 0 failed;' proof/run.log
+          size=2
+          if [[ "$LIFE_BANK_BATCH" == 0 ]]; then size=3; fi
+          grep -Fx "LIFE_BANK_WITNESS $LIFE_BANK_SEASON $LIFE_BANK_BATCH $size" proof/run.log
+          test "$(grep -c '^LIFE_BANK_OPEN ' proof/run.log)" -eq "$((size*2))"
+          test "$(grep -c '^LIFE_BANK_FOUNDER ' proof/run.log)" -eq "$((size*68))"
+          (cd proof && sha256sum meta.txt scope.txt run.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: life-bank-${{ matrix.season }}-${{ matrix.batch }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [witness]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: life-bank-*
+          path: raw
+      - name: Audit actual old-age contrast, complete original denominators and each season separately
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then
+            echo "INCOMPLETE_NATIVE_LANES" > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 8
+          for d in raw/life-bank-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: life-bank-summary
+          path: |
+            analysis.txt
+            summary.json
+          if-no-files-found: error
+          retention-days: 14
