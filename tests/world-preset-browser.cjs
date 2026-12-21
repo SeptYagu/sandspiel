@@ -16,7 +16,12 @@ module.exports=async function(browser,url) {
       totals:[2572,185714,195138,17],hash:"c7bf2c1a5a1b6da2b34a6f6271808a21db42edeb9d0864f0ac3107dd1825239d"},
     {id:"ridge",size:450,world:"mountain",word:"山地坡谷",zh:true,w:667,h:375,
       totals:[71,32218,38586,28],hash:"d02076b421aa5f8f4c9c8577d50d940543d44b1de0c95fabaa85cca0d10051ff"},
+    ...[{word:"Deep natural lake",zh:false,w:1280,h:800},{word:"天然深湖",zh:true,w:320,h:568}].map(l=>({
+      ...l,id:"lake",size:450,world:"wetland",seed:"dry-ridges-native-heldout-20261221-01",
+      totals:[2455,178340,190266,32],hash:"3e0d64c8d8d50f7b56512d297632954e469609eaefbf783ee76f7fbe665dcab4"
+    })),
   ];
+  const order=["meadow","wetland","ridge","lake"];
   for(const p of cases) {
     const lang=p.zh?"zh":"en";
     const c=await browser.newContext({viewport:{width:p.w,height:p.h},locale:lang,hasTouch:p.w<1000,serviceWorkers:"block"});
@@ -62,11 +67,28 @@ module.exports=async function(browser,url) {
         return backup;
       };
       const title=()=>p.word;
-      const expectedSeed="复现 A \\ 🌱 "+p.size+" "+p.world;
+      const expectedSeed=p.seed??"复现 A \\ 🌱 "+p.size+" "+p.world;
       const real=generateWorld(p.size,expectedSeed,p.world,S);
       const totals=map=>["liquid","soilWater","minerals","seeds"].map(k=>map[k]);
       assert.deepEqual(totals(real.ledger),p.totals);
       assert.equal(sha(Buffer.from(real.cells).toString("base64")),p.hash);
+      if(p.id==="lake"){
+        let literalBottoms=0,maxDepth=0;
+        for(let x=0;x<p.size;x++){
+          let depth=0;
+          for(let y=0;y<p.size;y++){
+            const j=(x*p.size+y)*4;
+            if(real.cells[j]!==S.Water)continue;
+            depth++;
+            if(y+1<p.size&&real.cells[j+4]!==S.Water){
+              assert.deepEqual(Array.from(real.cells.subarray(j+4,j+7)),[S.Soil,6,6]);
+              literalBottoms++;
+            }
+          }
+          maxDepth=Math.max(maxDepth,depth);
+        }
+        assert.deepEqual([literalBottoms,maxDepth],[117,38]);
+      }
       await page.goto(entry.href);await ready();
       await page.evaluate(()=>{if(!UI.state.paused)UI.pause();u.paint(19,16,1,species.Stone);u.restore_simulation_ticks(9605);});
       await open();await save();
@@ -86,11 +108,11 @@ module.exports=async function(browser,url) {
       });
       let attempts;
       try{
-        assert.equal(await selector.locator("option").count(),4);
+        assert.equal(await selector.locator("option").count(),5);
         await size.selectOption(p.size===300?"450":"300");
         // Select using actual keyboard UI; the first item is the custom choice.
         await selector.focus();await selector.press("Home");
-        for(let i=0;i<cases.indexOf(p)+1;i++)await selector.press("ArrowDown");
+        for(let i=0;i<order.indexOf(p.id)+1;i++)await selector.press("ArrowDown");
         assert.equal(await selector.inputValue(),p.id);
         assert.equal(await selector.locator("option:checked").textContent(),p.word+" · "+p.size+"×"+p.size);
         assert.equal(await name.inputValue(),title());
