@@ -44,6 +44,8 @@ jobs:
         run: node tests/worldgen.mjs && node tests/world-opening-season.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/grass-seed-birth-observation.mjs && node tests/grass-reproduction-csv.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
       - name: Animal observation CSV coverage and ordering
         run: node tests/animal-event-csv.mjs
+      - name: World evolution seed opening and portable replay
+        run: node tests/world-evolution-seed.mjs
       - name: Private save checkpoint compatibility
         working-directory: deploy/private-cloud-save
         run: python3 -m unittest test_store test_service && node test_sync.mjs
@@ -750,6 +752,7 @@ jobs:
               await require("./tests/world-recipe-browser.cjs")(browser, url);
               await require("./tests/world-preset-browser.cjs")(browser, url);
               await require("./tests/world-opening-season-browser.cjs")(browser, url);
+              await require("./tests/world-evolution-seed-browser.cjs")(browser, url);
               await require("./tests/world-saved-backup-browser.cjs")(browser, url);
               await require('./tests/device-profile.cjs')(browser, url);
               await require('./tests/fast-forward.cjs')(browser, url);

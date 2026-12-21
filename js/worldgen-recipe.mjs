@@ -25,8 +25,21 @@ export function generateFromRecipe(size, recipe, species) {
   }
   return world;
 }
-export function generateNewWorld(size,seed,environment,species,startSeason="spring") {
-  return generateFromRecipe(size,startSeason==="spring" ?
-    {version:DEFAULT_RECIPE_VERSION,seed,environment} :
-    {version:2,seed,environment,startSeason},species);
+// The form uses decimal text so zero is distinct from the automatic default.
+export function parseEvolutionSeed(value) {
+  if (value===undefined || value===null) return undefined;
+  if (typeof value!=="string") throw new RangeError("Invalid evolution seed");
+  const text=value.trim();
+  if (text==="") return undefined;
+  if (!/^\d{1,10}$/.test(text) || Number(text)>0xffffffff)
+    throw new RangeError("Invalid evolution seed");
+  return Number(text);
+}
+
+export function generateNewWorld(size,seed,environment,species,startSeason="spring",simulationSeed) {
+  const recipe=startSeason==="spring"
+    ? {version:DEFAULT_RECIPE_VERSION,seed,environment}
+    : {version:2,seed,environment,startSeason};
+  if (simulationSeed!==undefined) recipe.simulationSeed=simulationSeed;
+  return generateFromRecipe(size,recipe,species);
 }

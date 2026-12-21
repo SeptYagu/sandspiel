@@ -1,0 +1,106 @@
+name: Preview optional evolution seed and precise new world replay
+on:
+  push:
+    branches: [dot/preview-world-evolution-seed-1300]
+permissions:
+  contents: read
+concurrency:
+  group: world-evolution-seed-preview-1300
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Exact private preview source and unit regression
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-world-evolution-seed-1300
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 2be0a6bfb48ec74f47297bc5e3cfea7c1061eb7c
+          test "$(git rev-parse 'HEAD^^{tree}')" = 4b69da4fb4b65decbef333a0afa6215b2f2c1356
+          printf '%s\n' .github/workflows/uz801-release.yml .github/workflows/world-evolution-seed-1300.yml js/components/worldMenu.js js/worlds.js js/worldgen-recipe.mjs tests/world-evolution-seed.mjs tests/world-evolution-seed-browser.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/worldgen.mjs js/opening-season.mjs js/map-recipe-transfer.mjs js/world-backup.mjs js/cloud-save.js
+          git diff HEAD^ HEAD -- .github/workflows/uz801-release.yml | grep '^+[^+]' > "$RUNNER_TEMP/release-add"
+          test "$(wc -l < "$RUNNER_TEMP/release-add")" = 3
+          grep -Fx '+      - name: World evolution seed opening and portable replay' "$RUNNER_TEMP/release-add"
+          grep -Fx '+        run: node tests/world-evolution-seed.mjs' "$RUNNER_TEMP/release-add"
+          grep -Fx '+              await require("./tests/world-evolution-seed-browser.cjs")(browser, url);' "$RUNNER_TEMP/release-add"
+          test -z "$(git diff HEAD^ HEAD -- .github/workflows/uz801-release.yml | grep '^-[^-]' || true)"
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cp "$RUNNER_TEMP/scope.txt" proof/changed-paths.txt
+          { node -v; rustc --version; node tests/world-evolution-seed.mjs; node tests/worldgen.mjs; node tests/world-opening-season.mjs; node tests/world-backup.mjs; node tests/random-checkpoint.mjs; } 2>&1 | tee proof/pure.log
+      - name: Build exact web preview without deployment
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Actual new worlds and random state across three isolated Chromium layouts
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/world-evolution-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/world-evolution-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/world-evolution-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("WORLD_EVOLUTION_SEED_CHROMIUM "+browser.version());
+              await require("./tests/world-evolution-seed-browser.cjs")(browser,url);
+              await require("./tests/world-opening-season-browser.cjs")(browser,url);
+              await require("./tests/world-preset-browser.cjs")(browser,url);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^WORLD_EVOLUTION_SEED_BROWSER ' proof/browser.log)" = 3
+      - name: Seal actual evidence
+        if: always()
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-evolution-seed-preview-proof
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: world-evolution-seed-preview-dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error

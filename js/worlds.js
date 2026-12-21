@@ -5,7 +5,7 @@ import { Species, Universe } from "../crate/pkg/sandtable";
 import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
-import { generateFromRecipe, generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
+import { generateFromRecipe, generateNewWorld as generateWorld, parseEvolutionSeed } from "./worldgen-recipe.mjs";
 import { terrainPreviewRgba } from "./terrain-preview.mjs";
 import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
@@ -547,7 +547,12 @@ function openingTerrain(size,options) {
   if(!options?.environment)return null;
   const typed=String(options.seed ?? "").trim();
   if(typed.length>80)throw Error(tr("Enter at most 80 characters for the seed.", "地图种子最多 80 个字符。"));
-  return generateWorld(size,typed||id(),options.environment,Species,options.startSeason ?? "spring");
+  let evolutionSeed;
+  try { evolutionSeed=parseEvolutionSeed(options.evolutionSeed); }
+  catch { throw Error(tr(
+    "Enter an evolution seed from 0 to 4294967295, or leave it blank.",
+    "演化种子请输入 0 到 4294967295 之间的整数，或留空。")); }
+  return generateWorld(size,typed||id(),options.environment,Species,options.startSeason ?? "spring",evolutionSeed);
 }
 // A failed renderer must not run world creation, draft migration or autosave.
 // Recovery reads the committed pair. Older records are upgraded in a scratch
