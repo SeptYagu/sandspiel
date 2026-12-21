@@ -253,23 +253,29 @@ fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool)->SeedSite {
     else {SeedSite::Ready}
 }
 
+/// The current visible seed's gate. Match the plant pass: hard danger,
+/// existing age expiry, and the ordinary direct seed bed gate, in that order.
+/// Read-only and deliberately makes no random germination draw.
+fn visible_grass_seed_condition(u:&Universe,i:usize)->SeedSite {
+    let h=u.height as usize;
+    let (x,y)=(i/h,i%h);
+    let t=u.temperatures[i];
+    match tissue_hazard(u,&near(x,y,u.width as usize,h),t) {
+        Some(Outcome::Hazard)=>SeedSite::Hazard,
+        Some(_)=>SeedSite::Temperature,
+        None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
+        None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t)),
+    }
+}
+
 /// Read-only look at the actual current seed-site gates. A ready site is
 /// permission to try the ordinary germination draw, never a prediction.
 pub(super) fn visible_seed_conditions(u:&Universe)->[u32;8] {
     let mut report=[0;8];
-    let h=u.height as usize;
-    let w=u.width as usize;
     for (i,c) in u.cells.iter().enumerate(){
-        if c.species!=Species::Seed {continue;}
-        let (x,y)=(i/h,i%h);
-        let t=u.temperatures[i];
-        let result=match tissue_hazard(u,&near(x,y,w,h),t) {
-            Some(Outcome::Hazard)=>SeedSite::Hazard,
-            Some(_)=>SeedSite::Temperature,
-            None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
-            None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t)),
-        };
-        report[result as usize]+=1;
+        if c.species==Species::Seed {
+            report[visible_grass_seed_condition(u,i) as usize]+=1;
+        }
     }
     report
 }
@@ -551,7 +557,8 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
 
 /// Why a living cell here cannot grow. 0 means no blocker is detetected:
 /// 1 dry soil, 2 no nutrients, 3 not enough light, 4 unsuitable temperature,
-/// 5 no moist germination bed, 6 no decomposable substrate, 7 deep burial. Shares every
+/// 5 no germination bed, 6 no decomposable substrate, 7 deep burial,
+/// 8 adjacent fire/lava and 9 expiry for ordinary grass seeds. Shares every
 /// threshold with `step_cell` so the panel cannot give advice that contradicts
 /// the simulation.
 pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
@@ -560,6 +567,13 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     let i=x*h+y;
     let c=u.cells[i];
     let t=u.temperatures[i];
+    if c.species==Species::Seed {
+        return match visible_grass_seed_condition(u,i) {
+            SeedSite::Ready=>0, SeedSite::Dry=>1, SeedSite::NoMinerals=>2,
+            SeedSite::Temperature=>4, SeedSite::NoBed=>5, SeedSite::Cover=>7,
+            SeedSite::Hazard=>8, SeedSite::Expired=>9,
+        };
+    }
     if c.species==Species::TreeSeed {
         // Share the actual tree germination checks rather than reporting
         // that bare/dry ground is suitable for an acorn.
@@ -577,20 +591,6 @@ pub fn blocker(u:&Universe,x:usize,y:usize,light:u8)->u8 {
     }
     if t<TEMP_MIN||t>TEMP_MAX {return 4;}
     match c.species {
-        Species::Seed=>{
-            let blocked=super::sprout::cover_blocker(u,i,y);
-            if blocked!=0 {return blocked;}
-            if y+1>=h {return 5;}
-            let j=i+1;
-            match u.cells[j].species {
-                Species::Soil|Species::Organic if u.temperatures[j]<=0=>4,
-                Species::Soil if u.cells[j].rb>0&&u.cells[j].ra>0=>0,
-                Species::Soil if u.cells[j].rb==0=>1,
-                Species::Soil=>2,
-                Species::Organic if water(u.cells[j].ra)>0&&nutrient(u.cells[j].ra)>0=>0,
-                _=>5
-            }
-        },
         Species::Plant=>{
             if light<LIGHT_MIN {return 3;}
             let soil_food=near(x,y,w,h).iter().flatten().any(|&j|

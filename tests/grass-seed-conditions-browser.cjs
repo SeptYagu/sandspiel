@@ -1,18 +1,27 @@
 const assert=require("node:assert/strict");
-const ticks=120*9600, dayStart=960;
+const ticks=120*9600, dayStart=960, seedY=32;
+const seedX=(kind,slot=0)=>2+3*(kind*(kind+1)/2+slot);
+const spotCodes=[0,5,1,2,4,7,8,9];
+const spotText={
+  en:["Can attempt germination here","no seed bed below","seed bed lacks water",
+      "seed bed lacks nutrients","unsuitable temperature","buried too deep","fire or lava nearby","seed lifespan expired"],
+  zh:["此处可尝试发芽","下方没有发芽基质","发芽基质缺水","发芽基质缺养分","温度不宜","埋得过深","附近有火或熔岩","草籽已到寿命"],
+};
 function fixture(n) {
   const cells=Buffer.alloc(n*n*4),heat=Buffer.alloc(n*n*2),birth=Buffer.alloc(n*n*2);
   for(let i=0;i<n*n;i++)heat.writeInt16LE(20,2*i);
-  const y=6,k=(x,y)=>x*n+y;
+  const y=seedY,k=(x,y)=>x*n+y;
   function set(x,y,s,a,b,stage=0){
     const i=k(x,y);cells.set([s,a,b,0],4*i);birth.writeUInt16LE(stage,2*i);
   }
   for(let j=0;j<8;j++)for(let slot=0;slot<=j;slot++){
-    const x=2+3*(j*(j+1)/2+slot);
-    set(x,y,19,30,0x11,j===7?1:dayStart+1);
+    const x=seedX(j,slot);
+    set(x,y,19,30,0x11,j===7||(j===6&&slot===0)?1:dayStart+1);
     if(j===1)set(x,y+1,1,0,0);
+    else if(j===2&&slot===0)set(x,y+1,23,0x40,0); // N=4 and W=0 in litter
+    else if(j===3&&slot===0)set(x,y+1,23,0x04,0); // N=0 and W=4 in litter
     else set(x,y+1,22,j===3?0:4,j===2?0:4);
-    if(j===4)heat.writeInt16LE(0,2*k(x,y));
+    if(j===4||(j===7&&slot===0))heat.writeInt16LE(0,2*k(x,y));
     if(j===5)for(let d=1;d<=4;d++)set(x,y-d,22,4,4);
     if(j===6)set(x+1,y,6,110,0);
   }
@@ -46,6 +55,49 @@ module.exports=async function checkSeedConditions(browser,base){
         rng:Array.from(u.simulation_random_state()),meta:UI.state.worldStorage.current}));
       const before=await state();
       assert.equal(before.clock,ticks);assert.equal(before.inventory[19],37);assert.equal(before.bank.length,6);
+      const rawSpots=await p.evaluate(y=>{
+        const out=[];
+        for(let kind=0;kind<8;kind++)for(let slot=0;slot<=kind;slot++){
+          const x=2+3*(kind*(kind+1)/2+slot);
+          const row=Array.from(u.spot_report(x,y));
+          out.push([kind,x,row[0],row[8],row.length]);
+        }
+        return {out,host:u.spot_report(112,y)[0],species:window.species.Seed,plant:window.species.Plant,
+          count:u.width()};
+      },seedY);
+      assert.equal(rawSpots.count,n);
+      assert.equal(rawSpots.host,rawSpots.plant);
+      assert.equal(rawSpots.out.length,36);
+      for(const [kind,x,s,reason,len] of rawSpots.out){
+        assert.deepEqual([s,reason,len],[rawSpots.species,spotCodes[kind],12],"physical seed "+x);
+      }
+      const pointer=tag==="desktop"?"click":"tap";
+      await p.locator("[data-species=Seed]")[pointer]();
+      await p.locator(".element-inspect")[pointer]();
+      assert.equal(await p.locator(".element-inspect").getAttribute("aria-pressed"),"true");
+      const canvas=p.locator("#sand-canvas");
+      const box=await canvas.boundingBox();
+      // Find an interior physical CSS coordinate for each of these cases.
+      // Small DPR-1 viewports can omit a cell centre after integer input rounding.
+      const at=(cell,origin,width)=>Math.floor(origin+width*(cell+.5)/n+.5);
+      const hits=(pixel,cell,origin,width)=>Math.floor((pixel-origin)*n/width)===cell;
+      const y=at(seedY,box.y,box.height);
+      assert(hits(y,seedY,box.y,box.height),JSON.stringify({y,box,n}));
+      const probe=p.locator(".element-diagnosis b");
+      for(const kind of (tag==="desktop"?[0,1,2,3,4,5,6,7]:[6,7])){
+        const candidates=Array.from({length:kind+1},(_,slot)=>seedX(kind,slot));
+        const cellX=candidates.find(cx=>hits(at(cx,box.x,box.width),cx,box.x,box.width));
+        assert(Number.isInteger(cellX),JSON.stringify({kind,box,n,candidates}));
+        const x=at(cellX,box.x,box.width);
+        if(tag==="desktop")await p.mouse.click(x,y);
+        else await p.touchscreen.tap(x,y);
+        await p.waitForFunction(({x,y})=>UI.state.spot?.x===x&&UI.state.spot?.y===y,{x:cellX,y:seedY});
+        assert.equal(await probe.innerText(),spotText[lang][kind]);
+      }
+      await p.locator(".element-inspect")[pointer]();
+      assert.deepEqual(await state(),before);
+      console.log("GRASS_SEED_SPOT_EXACT_BROWSER "+JSON.stringify({tag,lang,n,ticks,
+        wasmAll36:true,uiCases:tag==="desktop"?8:2,format6Imported:true,hiddenSeparate:true,readOnly:true}));
       if(!(await p.locator(".ecology-menu").isVisible()))await p.locator(".ecology-button").press("Enter");
       const details=p.locator(".ecology-seed-births summary");
       await details.press("Enter");

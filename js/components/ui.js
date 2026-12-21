@@ -666,20 +666,25 @@ class Index extends React.Component {
       parts.push(t("Age", "年龄") + " " + age*3 + t(" sim h", " 模拟小时") + " · " + phase);
     }
     const hasGrowthRule = [Species.Seed, Species.TreeSeed, Species.Plant, Species.Fungus].includes(r[0]);
+    const grassSeed = r[0]===Species.Seed;
     const reasons = [
-      t("conditions suitable", "条件适宜"),
-      r[0]===Species.Plant ? t("this tissue is short of water", "这处组织暂时缺水") : t("dry soil", "土壤缺水"),
-      r[0]===Species.Plant ? t("this tissue is short of nutrients", "这处组织暂时缺养分") : t("no nutrients", "土壤缺肥"),
+      grassSeed ? t("Can attempt germination here", "此处可尝试发芽") : t("conditions suitable", "条件适宜"),
+      r[0]===Species.Plant ? t("this tissue is short of water", "这处组织暂时缺水") : grassSeed ? t("seed bed lacks water", "发芽基质缺水") : t("dry soil", "土壤缺水"),
+      r[0]===Species.Plant ? t("this tissue is short of nutrients", "这处组织暂时缺养分") : grassSeed ? t("seed bed lacks nutrients", "发芽基质缺养分") : t("no nutrients", "土壤缺肥"),
       t("not enough light", "光照不足"),
       t("unsuitable temperature", "温度不宜"),
-      t("no moist seed bed", "缺少湿润基质"),
+      grassSeed ? t("no seed bed below", "下方没有发芽基质") : t("no moist seed bed", "缺少湿润基质"),
       t("no decomposable substrate", "缺少可分解底物"),
       t("buried too deep", "埋得过深"),
+      t("fire or lava nearby", "附近有火或熔岩"),
+      t("seed lifespan expired", "草籽已到寿命"),
     ];
+    const diagnosis = reasons[blocker] ||
+      (grassSeed ? t("germination status unavailable", "暂无法判断发芽条件") : reasons[0]);
     return (
       <p className="element-diagnosis" aria-live="off" data-tick={spot.tick}>
         {t("Tick ","模拟步 ")}{spot.tick} · ({spot.x}, {spot.y}) · {name} ·{" "}
-        {parts.join(" · ")}{hasGrowthRule&&<> · <b>{reasons[blocker] || reasons[0]}</b></>}
+        {parts.join(" · ")}{hasGrowthRule&&<> · <b>{diagnosis}</b></>}
       </p>
     );
   }
