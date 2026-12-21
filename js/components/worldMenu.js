@@ -1,12 +1,21 @@
 import React from "react";
-import { worlds } from "../worlds";
+import { savedBackup, worlds } from "../worlds";
 import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
 import {OPENING_PRESETS, openingPreset} from "../world-presets.mjs";
+const backupDateFormats=new Map();
+function savedBackupLabel(w,language){
+  const label=w.name+" · "+w.size+"×"+w.size;
+  if(!Number.isFinite(w.updatedAt)||Math.abs(w.updatedAt)>8.64e15)return label;
+  const locale=language==="zh"?"zh-CN":"en-US";
+  if(!backupDateFormats.has(locale))backupDateFormats.set(locale,new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short"}));
+  return label+" · "+backupDateFormats.get(locale).format(w.updatedAt);
+}
+
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -133,6 +142,19 @@ export default class WorldMenu extends React.Component {
     const result=await worlds.exportBackup(worldId);
     if(result) downloadBackup(result);
   }
+  async downloadOtherSavedBackup(worldId,activeId) {
+    const stillSelected=()=>!this.cloudCancelled&&this.props.storage.current?.id===activeId&&
+      worldId!==activeId&&this.props.storage.list.some(w=>w.id===worldId);
+    if(!stillSelected())return;
+    let backup;
+    try{backup=await savedBackup(worldId);}
+    catch{
+      if(!stillSelected())return;
+      throw Error(this.props.language==="zh"?"无法读取该世界的已保存备份。当前世界未切换。":
+        "The saved backup could not be read. The current world was not switched.");
+    }
+    if(stillSelected())downloadBackup(backup);
+  }
   async run(fn) {
     if (this.state.busy) return;
     this.setState({ busy: true, error: "" });
@@ -143,8 +165,10 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy, starterPreset } = this.state;
+    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy, starterPreset, savedBackupId } = this.state;
     const current = storage.current;
+    const backupWorlds=current?storage.list.filter(w=>w.id!==current.id):[];
+    const backupTarget=backupWorlds.find(w=>w.id===savedBackupId);
     const originalRecipe = mapRecipeText(current?.size, current?.terrain);
     const alternatives = !storage.ready && storage.failedWorldId
       ? storage.list.filter(w=>w.id!==storage.failedWorldId) : [];
@@ -303,6 +327,24 @@ export default class WorldMenu extends React.Component {
                   if(file)void this.run(()=>worlds.importBackup(file));
                 }}/>
             </div>
+            {backupWorlds.length>0 && <details className="world-recipe-options world-other-backup">
+              <summary>{t("Back up another saved world","备份其他已保存世界")}</summary>
+              <p className="world-storage-note">{t(
+                "Downloads its last saved progress without opening it, not unsaved edits.",
+                "只下载该世界已保存的进度，不切换世界，不包含未保存的改动。")}</p>
+              <label>{t("Saved world","已保存的世界")}
+                <select data-other-saved-world value={backupTarget?.id||""} disabled={busy}
+                  style={{display:"block",width:"100%",maxWidth:"100%"}}
+                  onChange={e=>this.setState({savedBackupId:e.target.value,error:""})}>
+                  <option value="">{t("Choose a saved world","选择一个已保存的世界")}</option>
+                  {backupWorlds.map(w=><option key={w.id} value={w.id}>{savedBackupLabel(w,language)}</option>)}
+                </select>
+              </label>
+              <button type="button" data-download-other-saved disabled={busy||!backupTarget}
+                onClick={()=>this.run(()=>this.downloadOtherSavedBackup(backupTarget?.id,current?.id))}>
+                {t("Download saved backup","下载已保存的备份")}
+              </button>
+            </details>}
             {this.state.cloud && <section className="world-cloud" ref={this.cloudSlot} />}
           </>}
           <p className="world-storage-note">{t("Saved on this browser. Worlds are paused while closed; clearing site data removes saves. Switch worlds before deleting the current one.", "存档保存在此浏览器。关闭后世界暂停；清除网站数据会删除存档。删除当前世界前请先切换。")}</p>
