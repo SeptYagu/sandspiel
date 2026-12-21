@@ -8,7 +8,7 @@ import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./w
 import { generateFromRecipe, generateNewWorld as generateWorld } from "./worldgen-recipe.mjs";
 import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
-import { validateBirthObservation, validateGrassGerminations } from "./birth-observation.mjs";
+import { validateBirthObservation, validateGrassGerminations, validateGrassSeedBirths } from "./birth-observation.mjs";
 import { validateDeathObservation } from "./death-observation.mjs";
 import { validateWeatherCheckpoint } from "./weather-checkpoint.mjs";
 import { ageBytes, birthStamps } from "./age-checkpoint.mjs";
@@ -153,6 +153,7 @@ function sameDraft({meta, snapshot}, draft, size) {
     snapshot.heat instanceof Int16Array && snapshot.heat.length === draft.heat.length &&
     snapshot.heat.every((temperature,i) => temperature === draft.heat[i]) &&
     (draft.grassGerminations===undefined ? snapshot.grassGerminations===undefined : Array.isArray(snapshot.grassGerminations) && snapshot.grassGerminations.length===draft.grassGerminations.length && draft.grassGerminations.every((word,i)=>word===snapshot.grassGerminations[i])) &&
+    (draft.grassSeedBirths===undefined ? snapshot.grassSeedBirths===undefined : Array.isArray(snapshot.grassSeedBirths) && snapshot.grassSeedBirths.length===draft.grassSeedBirths.length && draft.grassSeedBirths.every((word,i)=>word===snapshot.grassSeedBirths[i])) &&
     (draft.sharedBed===undefined ? snapshot.sharedBed===undefined : Array.isArray(snapshot.sharedBed) && snapshot.sharedBed.length===draft.sharedBed.length && draft.sharedBed.every((word,i)=>word===snapshot.sharedBed[i]));
 }
 
@@ -218,6 +219,7 @@ function decodeRecovery(journal, meta) {
     if (observation && journal.birth !== undefined) observation.birth = decodeBirth(journal.birth,meta.size);
     if (observation && journal.weather !== undefined) observation.weather = validateWeatherCheckpoint(journal.weather,meta.size);
     if (observation && journal.grassGerminations !== undefined) observation.grassGerminations = validateGrassGerminations(journal.grassGerminations,journal.ticks);
+    if (observation && journal.grassSeedBirths !== undefined) observation.grassSeedBirths = validateGrassSeedBirths(journal.grassSeedBirths,journal.ticks);
     if (observation && journal.animalBirths !== undefined) observation.animalBirths = validateBirthObservation(journal.animalBirths,journal.ticks);
     if (observation && journal.animalDeaths !== undefined) observation.animalDeaths = validateDeathObservation(journal.animalDeaths,journal.ticks);
     return {format,bytes,heat,observation};
@@ -294,9 +296,10 @@ function snapshotForOpen(meta,snapshot) {
   const birth=snapshot.birth===undefined?undefined:validateBirth(snapshot.birth,meta.size);
   const weather=snapshot.weather===undefined?undefined:validateWeatherCheckpoint(snapshot.weather,meta.size);
   const grassGerminations=validateGrassGerminations(snapshot.grassGerminations,snapshot.ticks);
+  const grassSeedBirths=validateGrassSeedBirths(snapshot.grassSeedBirths,snapshot.ticks);
   const animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   const animalDeaths=validateDeathObservation(snapshot.animalDeaths,snapshot.ticks);
-  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths, grassGerminations, sharedBed:bank };
+  return { size: meta.size, bytes: snapshot.bytes, heat: snapshot.heat, format: snapshot.format, ticks:snapshot.ticks, history:cleanHistory(snapshot.history,snapshot.ticks), random, birth, weather, animalBirths, animalDeaths, grassGerminations, grassSeedBirths, sharedBed:bank };
 }
 
 // Check an inactive world without promoting a checkpoint, touching the
@@ -381,7 +384,7 @@ function decodeHeat(encoded, size) {
 }
 function checkpoint() {
   return {...captureSharedBed(universe,current.size),...observationSnapshot(universe), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
-    weather:Array.from(universe.weather_checkpoint()),grassGerminations:Array.from(universe.grass_germination_observation()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
+    weather:Array.from(universe.weather_checkpoint()),grassGerminations:Array.from(universe.grass_germination_observation()),grassSeedBirths:Array.from(universe.grass_seed_birth_observation()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
 }
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
@@ -477,6 +480,7 @@ export function attachWorld(u, snapshot) {
   if (Number.isInteger(current.terrain?.simulationSeed)) u.seed_initial_simulation(current.terrain.simulationSeed);
   restoreObservation(u,snapshot.ticks,snapshot.history);
   if(snapshot.grassGerminations&&!u.restore_grass_germination_observation(Uint32Array.from(snapshot.grassGerminations)))throw Error("Invalid grass germination observation");
+  if(snapshot.grassSeedBirths&&!u.restore_grass_seed_birth_observation(Uint32Array.from(snapshot.grassSeedBirths)))throw Error("Invalid grass seed birth observation");
   if(snapshot.animalBirths&&!u.restore_animal_birth_observation(Uint32Array.from(snapshot.animalBirths)))throw Error("Invalid animal birth observation");
   if(snapshot.animalDeaths&&!u.restore_animal_death_observation(Uint32Array.from(snapshot.animalDeaths)))throw Error("Invalid animal death observation");
   if(snapshot.random)u.restore_simulation_random_state(...snapshot.random);
@@ -567,6 +571,7 @@ export async function savedBackup(worldId) {
   if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
   if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
   if(snapshot.grassGerminations!==undefined)data.grassGerminations=validateGrassGerminations(snapshot.grassGerminations,snapshot.ticks);
+  if(snapshot.grassSeedBirths!==undefined)data.grassSeedBirths=validateGrassSeedBirths(snapshot.grassSeedBirths,snapshot.ticks);
   if(snapshot.animalBirths!==undefined)data.animalBirths=validateBirthObservation(snapshot.animalBirths,snapshot.ticks);
   if(snapshot.animalDeaths!==undefined)data.animalDeaths=validateDeathObservation(snapshot.animalDeaths,snapshot.ticks);
   return {filename:backupFilename(meta.name),text:formatBackup(meta.name,data,meta.terrain)};
@@ -657,7 +662,7 @@ export const worlds = {
       if(!file || !Number.isInteger(file.size) || file.size<1 || file.size>MAX_BACKUP_BYTES) {
         throw Error(tr("The backup must be smaller than 3 MiB.", "请选择不超过 3 MiB 的世界备份。"));
       }
-      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations;
+      let clean, bytes, heat, observation, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations, grassSeedBirths;
       try {
         clean=parseBackup(await file.text());
         const incoming=clean.snapshot;
@@ -674,6 +679,7 @@ export const worlds = {
         if(incoming.weather!==undefined)weather=validateWeatherCheckpoint(incoming.weather,incoming.size);
         animalBirths=validateBirthObservation(incoming.animalBirths,incoming.ticks);
         grassGerminations=validateGrassGerminations(incoming.grassGerminations,incoming.ticks);
+        grassSeedBirths=validateGrassSeedBirths(incoming.grassSeedBirths,incoming.ticks);
         animalDeaths=validateDeathObservation(incoming.animalDeaths,incoming.ticks);
       } catch (error) {
         throw Error(tr("This is not a readable Sandspiel backup. The current world was not replaced.",
@@ -683,7 +689,7 @@ export const worlds = {
       const now=Date.now(), name=(clean.name || tr("Imported world","导入世界")).slice(0,60);
       const entry={id:id(),name,size:clean.snapshot.size,format:clean.snapshot.format,
         revision:1,createdAt:now,updatedAt:now,writer,...(clean.terrain?{terrain:clean.terrain}:{})};
-      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed,grassGerminations);
+      const created=await writeImported(entry,bytes,heat,clean.snapshot.ticks,observation,true,random,birth,weather,animalBirths,animalDeaths,sharedBed,grassGerminations,grassSeedBirths);
       navigate(created);
     });
   },
@@ -811,13 +817,24 @@ async function cloudReadLocal(worldId, {committedOnly=false}={}) {
   }
   return data ? { id: meta.id, name: meta.name, localRevision: meta.revision, snapshot: data } : null;
 }
-function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations) {
+// Cloud v1 does not carry this local observation. A closed all-zero day is
+// still real evidence; an empty first partial day is not a populated history.
+function protectLocalGrassSeedBirths(snapshot) {
+  if(snapshot?.grassSeedBirths===undefined)return;
+  const days=validateGrassSeedBirths(snapshot.grassSeedBirths,snapshot.ticks);
+  if(days.length===4&&days[2]===0&&days[3]===0)return;
+  const error=Error(tr("The local world has grass seed records that the cloud cannot preserve. Save the cloud version as a copy.",
+                        "云端不能保留本机的草本结籽记录，已保留本机世界。请把云端版本另存为副本。"));
+  error.code="grass_seed_births_local_only";
+  throw error;
+}
+function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, weather, animalBirths, animalDeaths, sharedBed, grassGerminations, grassSeedBirths) {
   return transact(["worlds", "snapshots"], "readwrite", (tx, done, abort) => {
     const store = tx.objectStore("worlds");
     const snapshots = tx.objectStore("snapshots");
     if (asNew) {
       store.add(meta);
-      snapshots.put({ id: meta.id, format: meta.format, bytes, heat, ticks, history, ...(sharedBed===undefined?{}:{sharedBed}), ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}) });
+      snapshots.put({ id: meta.id, format: meta.format, bytes, heat, ticks, history, ...(sharedBed===undefined?{}:{sharedBed}), ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}), ...(grassSeedBirths===undefined?{}:{grassSeedBirths}) });
       done(meta);
       return;
     }
@@ -828,10 +845,17 @@ function writeImported(meta, bytes, heat, ticks, history, asNew, random, birth, 
         abort(Error(tr("World changed while importing; reload and try again.", "导入期间本机世界已变化，请重新加载后再试。")));
         return;
       }
-      const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
-      store.put(next);
-      snapshots.put({ id: next.id, format: next.format, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}) });
-      done(next);
+      // The revision and existing observation are validated in the same
+      // transaction so even another tab cannot race this replace operation.
+      const existing=snapshots.get(meta.id);
+      existing.onsuccess=()=>{
+        try {protectLocalGrassSeedBirths(existing.result);}
+        catch(error){abort(error);return;}
+        const next = { ...live, name:meta.name, format: CLOUD_FORMAT, revision: live.revision + 1, updatedAt: Date.now(), writer };
+        store.put(next);
+        snapshots.put({ id: next.id, format: next.format, bytes, heat, ticks, history, ...(random===undefined?{}:{random}), ...(birth===undefined?{}:{birth}), ...(weather===undefined?{}:{weather}), ...(animalBirths===undefined?{}:{animalBirths}), ...(animalDeaths===undefined?{}:{animalDeaths}), ...(grassGerminations===undefined?{}:{grassGerminations}), ...(grassSeedBirths===undefined?{}:{grassSeedBirths}) });
+        done(next);
+      };
     };
   });
 }
@@ -863,7 +887,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
     await refresh();
     return created;
   }
-  const existing = await read("worlds", remote.id);
+  const {meta:existing,snapshot:localSnapshot}=await readWorld(remote.id);
   if (!existing) {
     if (expectedLocalRevision !== null) {
       throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
@@ -877,6 +901,7 @@ async function cloudImportLocal(remote, { asCopy = false, expectedLocalRevision 
   if (existing.revision !== expectedLocalRevision) {
     throw Error(tr("World changed on this device; reload and try again.", "本机这个世界已变化，请重新加载后再试。"));
   }
+  protectLocalGrassSeedBirths(localSnapshot);
   // The open world is never patched in memory: saving is frozen for the instant
   // it takes the menu to reload this world from storage.
   const wasCurrent = existing.id === current?.id;

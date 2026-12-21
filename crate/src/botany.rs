@@ -359,6 +359,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 super::lifetime::seed_head(u,i);
                 lifecycle::born(u,i);
                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                u.grass_seed_birth_observation.record(u.simulation_ticks,false);
                 return;
             }
             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
@@ -387,6 +388,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                     u.marks.write(j);
                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
                     u.temperatures[j]=t;
+                    if species==Species::Seed {u.grass_seed_birth_observation.record(u.simulation_ticks,true);}
                 }
             }
             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
@@ -841,9 +843,40 @@ mod tests {    use super::*;
         step_cell(&mut u,0,1,100);
         assert_eq!(u.cells[1].species,Species::Seed);
         assert_eq!(u.cells[2].species,Species::Plant);
+        assert_eq!(u.grass_seed_birth_observation(),vec![5376,1,1,0]);
         assert_eq!(u.birth[2],parent);
         assert_eq!(u.birth[1],lifecycle::stamp(u.simulation_ticks));
         assert_eq!(totals(&u),before);
+    }
+
+    #[test]
+    fn grass_seed_births_count_actual_paid_branch_not_clonal_growth_or_placed_seeds() {
+        let mut seed_hit=false;
+        let mut clone_hit=false;
+        let mut noop_hit=false;
+        for seed in 0..128 {
+            let mut u=Universe::new(3,4);
+            let i=5;
+            u.seed_initial_simulation(seed);
+            u.cells[i]=new_cell(Species::Plant,100,pack(2,3),0);
+            u.cells[i+1]=new_cell(Species::Soil,2,1,0);
+            // A placed seed outside the emitter's destinations is not a birth.
+            u.cells[11]=new_cell(Species::Seed,30,0,0);
+            lifecycle::born(&mut u,i);
+            u.restore_simulation_ticks(5376);
+            let before=totals(&u);
+            assert_eq!(u.grass_seed_birth_observation(),vec![5376,1,0,0]);
+            step_cell(&mut u,1,1,100);
+            let emitted=u.cells[i-1].species;
+            assert_eq!(u.cells[11].species,Species::Seed);
+            assert_eq!(u.cells[i].species,Species::Plant);
+            assert_eq!(totals(&u),before);
+            assert_eq!(u.grass_seed_birth_observation(),vec![5376,1,0,u32::from(emitted==Species::Seed)]);
+            seed_hit|=emitted==Species::Seed;
+            clone_hit|=emitted==Species::Plant;
+            noop_hit|=emitted==Species::Empty;
+        }
+        assert!(seed_hit&&clone_hit&&noop_hit);
     }
 
     #[test]
@@ -884,6 +917,7 @@ mod tests {    use super::*;
         }
         assert_eq!(u.cells[i].species,Species::Plant);
         assert_eq!(u.grass_germination_observation(),vec![0,0,1,0]);
+        assert_eq!(u.grass_seed_birth_observation(),vec![0,0,0,0]);
         assert_eq!(totals(&u),before);
     }
     #[test]

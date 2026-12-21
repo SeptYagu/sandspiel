@@ -50,7 +50,7 @@ function graph(rows,label) {  if(!rows.length)return null;
   </svg>;
 }
 export default class EcologyMenu extends React.Component {
-  state={data:null,rows:[],births:[],germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
+  state={data:null,rows:[],births:[],seedBirths:[],germinations:[],deaths:[],deathDay:null,waterReading:null,coverReading:null};
   measureWater=()=>{
     const {universe,worldIdentity,waterEditEpoch}=this.props;
     const tick=universe.simulation_ticks(), epoch=waterEditEpoch();
@@ -144,6 +144,40 @@ export default class EcologyMenu extends React.Component {
     </details>;
   }
 
+  readSeedBirths=()=>{
+    try {return Array.from(this.props.universe.grass_seed_birth_observation());}
+    catch {return [];}
+  };
+  toggleSeedBirths=e=>{
+    this.seedBirthsOpen=e.currentTarget.open;
+    this.setState({seedBirths:this.seedBirthsOpen?this.readSeedBirths():[]});
+  };
+  renderSeedBirths(t,ticks){
+    const [since,...values]=this.state.seedBirths;
+    const current=observationDay(ticks);
+    const rows=[];
+    let total=0;
+    for(let i=values.length-3;i>=0;i-=3){
+      const [day,onStem,fromBranch]=values.slice(i,i+3);
+      const partial=day===current||(day===observationDay(since)&&(since+DAY_TICKS/2)%DAY_TICKS!==0);
+      total+=onStem+fromBranch;
+      rows.push(<tr key={day} data-seed-birth-day={day+1}><th scope="row">{day+1}{partial?"*":""}</th>
+        <td data-seed-birth-stem>{onStem}</td><td data-seed-birth-branch>{fromBranch}</td></tr>);
+    }
+    return <details className="ecology-seed-births" onToggle={this.toggleSeedBirths}>
+      <summary>{t("Grass seed births","草本结籽记录")}</summary>
+      {rows.length>0?<section>
+        <p className="world-storage-note"><strong data-seed-birth-total>{total}</strong>{" "}
+          {t("new seeds recorded in the days below","颗新草籽（下表所列日期合计）")}</p>
+        <table aria-label={t("New grass seeds by simulation day","按模拟日统计新草籽")}>
+          <thead><tr><th scope="col">{t("Day","日")}</th><th scope="col">{t("On stem","原位结籽")}</th><th scope="col">{t("From branch","枝条散籽")}</th></tr></thead>
+          <tbody>{rows}</tbody>
+        </table>
+      </section>:this.seedBirthsOpen&&<p className="world-storage-note">{t("Observation unavailable.","结籽记录暂不可用。")}</p>}
+      <p className="world-storage-note">{t("Up to 56 observed days; * partial day. Only newly formed seeds count, not placed seeds, natural arrivals, movement, or germination. Earlier unobserved days are unknown. This history stays in local saves and manual backups, not in the cloud. Export a backup before using an older game version.","最多保留 56 个观测日，* 为未观测整天。只计草本实际新结的籽，不计开局或画笔放置、自然定殖、种子移动或发芽。未观测的旧日期未知。记录仅随本机存档和手动备份保留，不进云存档；使用旧版前请导出备份。")}</p>
+    </details>;
+  }
+
   readGerminations=()=>Array.from(this.props.universe.grass_germination_observation());
   toggleGerminations=e=>{
     this.germinationsOpen=e.currentTarget.open;
@@ -208,7 +242,7 @@ export default class EcologyMenu extends React.Component {
     if(this.props.paused && previous===cached && this.rowsRevision===rowsRevision)return;
     const rows=this.rowsRevision===rowsRevision?this.lastRows:observationHistory();
     this.rowsRevision=rowsRevision; this.lastRows=rows;
-    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{}),...(this.germinationsOpen?{germinations:this.readGerminations()}:{}),...(this.deathsOpen?{deaths:this.readDeaths()}:{})});
+    this.setState({data:cached.data,rows,...(this.birthsOpen?{births:this.readBirths()}:{}),...(this.germinationsOpen?{germinations:this.readGerminations()}:{}),...(this.seedBirthsOpen?{seedBirths:this.readSeedBirths()}:{}),...(this.deathsOpen?{deaths:this.readDeaths()}:{})});
   };
   exportHistory=()=>{
     // A download does not sample, advance time, or mark the world dirty.
@@ -263,6 +297,7 @@ export default class EcologyMenu extends React.Component {
           <button type="button" className="ecology-history-export" disabled={!rows.length} onClick={this.exportHistory}
             title={t("Download recorded samples only","仅导出已记录的观测采样")}>{t("Export CSV","导出 CSV")}</button>
           {this.renderBirths(t,c.ticks)}
+          {this.renderSeedBirths(t,c.ticks)}
           {this.renderGerminations(t,c.ticks)}
           {this.renderDeaths(t,c.ticks)}
           {this.renderWater(t,c.ticks)}

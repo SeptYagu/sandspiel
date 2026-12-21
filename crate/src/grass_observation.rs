@@ -1,28 +1,33 @@
-//! Bounded counts of committed grass-seed germinations, not plant census.
+//! Bounded counts of committed grass seed events, not a census.
 use super::climate;
-const DAYS: usize = 28;
+pub(super) type GrassGerminationObservation = GrassObservation<28>;
+pub(super) type GrassSeedBirthObservation = GrassObservation<56>;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct GrassObservation {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct GrassObservation<const DAYS:usize> {
     since: u32,
     rows: [Option<(u32, [u32; 2])>; DAYS],
 }
 
-impl GrassObservation {
+impl<const DAYS:usize> Default for GrassObservation<DAYS> {
+    fn default()->Self{Self{since:0,rows:[None;DAYS]}}
+}
+
+impl<const DAYS:usize> GrassObservation<DAYS> {
     pub(super) fn reset(&mut self, ticks:u32) {
         *self=Self{since:ticks,..Self::default()};
     }
-    pub(super) fn record(&mut self, ticks:u32, shared:bool){
+    pub(super) fn record(&mut self, ticks:u32, second_route:bool){
         if ticks<self.since{self.reset(ticks);}
         let day=climate::calendar_day(ticks) as u32;
         let row=&mut self.rows[day as usize%DAYS];
         if row.as_ref().map(|r|r.0)!=Some(day){*row=Some((day,[0;2]));}
         if let Some((_,counts))=row{
-            let index=usize::from(shared);
+            let index=usize::from(second_route);
             counts[index]=counts[index].saturating_add(1);
         }
     }
-    // [first observed tick, day, direct, shared, ...].
+    // [first observed tick, day, first route, second route, ...].
     pub(super) fn export(&self,ticks:u32)->Vec<u32>{
         let since=self.since.min(ticks);
         let last=climate::calendar_day(ticks) as u32;
@@ -78,7 +83,41 @@ mod tests {
         assert!(v.restore_grass_germination_observation(second.clone()));
         assert_eq!(v.grass_germination_observation(),second);
         let expired=u.grass_observation.export(30*d);
-        assert_eq!(expired.len(),1+3*DAYS);
+        assert_eq!(expired.len(),1+3*28);
         assert!(expired[1..].chunks_exact(3).all(|v|v[1..]==[0,0]));
+    }
+    #[test]
+    fn grass_seed_births_observe_56_days_without_rebuilding_old_history() {
+        let d=climate::DAY_TICKS;
+        let mut u=super::super::Universe::new(4,4);
+        u.restore_simulation_ticks(d/2-1);
+        let zero=vec![d/2-1,0,0,0];
+        assert_eq!(u.grass_seed_birth_observation(),zero);
+        u.push_undo();
+        u.grass_seed_birth_observation.record(d/2-1,false);
+        u.simulation_ticks=d/2;
+        u.grass_seed_birth_observation.record(d/2,true);
+        let captured=vec![d/2-1,0,1,0,1,0,1];
+        assert_eq!(u.grass_seed_birth_observation(),captured);
+        assert_ne!(u.undo_edit_checkpoint(),0);
+        assert_eq!(u.grass_seed_birth_observation(),zero);
+        assert_ne!(u.redo_edit_checkpoint(),0);
+        assert_eq!(u.grass_seed_birth_observation(),captured);
+        assert!(!u.restore_grass_seed_birth_observation(vec![0,0,1,0]));
+        assert_eq!(u.grass_seed_birth_observation(),captured);
+        let at_35=u.grass_seed_birth_observation.export(35*d);
+        assert_eq!(&at_35[..7],&captured[..]);
+        let aged=u.grass_seed_birth_observation.export(56*d);
+        assert_eq!(aged.len(),1+3*56);
+        assert_eq!(aged[1],1);
+        assert_eq!(aged[3],1);
+        let expired=u.grass_seed_birth_observation.export(57*d);
+        assert_eq!(expired[1],2);
+        assert!(expired[1..].chunks_exact(3).all(|v|v[1..]==[0,0]));
+        let mut v=super::super::Universe::new(4,4);
+        v.restore_simulation_ticks(d/2);
+        assert!(v.restore_grass_seed_birth_observation(captured.clone()));
+        assert_eq!(v.grass_seed_birth_observation(),captured);
+        assert_eq!(v.grass_germination_observation(),vec![d/2,1,0,0]);
     }
 }

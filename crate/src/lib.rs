@@ -143,7 +143,8 @@ pub struct Universe {
     #[cfg(test)]
     test_shared_bed: bool,
     birth_observation: birth_observation::BirthObservation,
-    grass_observation: grass_observation::GrassObservation,
+    grass_observation: grass_observation::GrassGerminationObservation,
+    grass_seed_birth_observation: grass_observation::GrassSeedBirthObservation,
     death_observation: death_observation::DeathObservation,
     thermal_tick: u8,
     simulation_ticks: u32,
@@ -366,6 +367,7 @@ impl Universe {
     pub fn reset(&mut self) {
         self.shared_bed=Default::default();
         self.grass_observation.reset(self.simulation_ticks);
+        self.grass_seed_birth_observation.reset(self.simulation_ticks);
         self.birth_observation.reset(self.simulation_ticks);
         self.death_observation.reset(self.simulation_ticks);
         self.fluid_source=None;
@@ -395,11 +397,20 @@ impl Universe {
         self.grass_observation.export(self.simulation_ticks)
     }
     pub fn restore_grass_germination_observation(&mut self,values:Vec<u32>)->bool{
-        if let Some(next)=grass_observation::GrassObservation::decode(&values,self.simulation_ticks){
+        if let Some(next)=grass_observation::GrassGerminationObservation::decode(&values,self.simulation_ticks){
             self.grass_observation=next;
             return true;
         }
         false
+    }
+    pub fn grass_seed_birth_observation(&self) -> Vec<u32> {
+        self.grass_seed_birth_observation.export(self.simulation_ticks)
+    }
+    pub fn restore_grass_seed_birth_observation(&mut self, values:Vec<u32>) -> bool {
+        if let Some(next)=grass_observation::GrassSeedBirthObservation::decode(&values,self.simulation_ticks) {
+            self.grass_seed_birth_observation=next;
+            true
+        } else { false }
     }
     pub fn animal_birth_observation(&self) -> Vec<u32> { self.birth_observation.export(self.simulation_ticks) }
     pub fn restore_animal_birth_observation(&mut self, values:Vec<u32>) -> bool {
@@ -417,6 +428,7 @@ impl Universe {
     }
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
         self.grass_observation.reset(ticks);
+        self.grass_seed_birth_observation.reset(ticks);
         self.birth_observation.reset(ticks);
         self.death_observation.reset(ticks);
         self.simulation_ticks=ticks;
@@ -874,6 +886,7 @@ impl Universe {
         self.climate = state.climate;
         self.birth_observation = state.birth_observation;
         self.grass_observation = state.grass_observation;
+        self.grass_seed_birth_observation = state.grass_seed_birth_observation;
         self.death_observation = state.death_observation;
         self.winds.fill(Wind { dx:126,dy:126,pressure:0,density:0 });
         self.fluid_source=None;
@@ -976,6 +989,7 @@ impl Universe {
             #[cfg(test)] test_shared_bed:false,
             birth_observation: Default::default(),
             grass_observation: Default::default(),
+            grass_seed_birth_observation: Default::default(),
             death_observation: Default::default(),
             thermal_tick: 0,
             simulation_ticks: 0,
