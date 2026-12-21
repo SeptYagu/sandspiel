@@ -7,7 +7,7 @@ import { observationDay } from "../birth-observation.mjs";
 import { DEATH_ROW_WIDTH } from "../death-observation.mjs";
 import { downloadText } from "../download";
 import { markWorldChanged } from "../worlds";
-import { metrics, metricById } from "../dataOverlay";
+import { metrics, metricById, seedLocationKinds } from "../dataOverlay";
 import { census, observationHistory, observationHistoryRevision, sampleEcology, clearObservation, clockLabel, DAY_TICKS, MAX_SAMPLES } from "../ecology";
 
 const lines=[
@@ -524,13 +524,26 @@ export default class EcologyMenu extends React.Component {
         <header className="ecology-heading"><strong>{t("Ecology data","生态数据")}</strong>{!docked && <button type="button" className="ecology-back" onClick={close}>{t("Elements","返回元素")}</button>}</header>
         <div className="ecology-content">
         <section className="data-layer-menu">
-          <strong>{t("Map contours","全图等值线")}</strong>
+          <strong>{t("Map layers","地图图层")}</strong>
           <div className="data-layer-options">
             <button type="button" data-layer="" aria-pressed={!dataLayer} onClick={()=>chooseLayer("")}>{t("Off","关闭图层")}</button>
             {metrics.map(m=><button type="button" key={m.id} data-layer={m.id} aria-pressed={dataLayer===m.id} onClick={()=>chooseLayer(m.id)}><i style={{background:m.color}}/>{t(m.en,m.zh)}</button>)}
           </div>
           <div className="data-layer-legend" aria-live="off" style={{color:m?.color||"#555"}}>
-            {m ? <><strong>{t(m.en,m.zh)}</strong> · {s?.id===m.id?(s.count?s.min+"–"+s.max+m.unit+" · "+t("Interval","间隔")+" "+s.step:t("No applicable cells","无适用区域")):t("Reading…","读取中…")}</> : t("No layer displayed","未显示图层")}
+            {m?.seedLocations ? <>
+              <strong>{t("Visible grass seed locations","可见草籽位置")}</strong> · {
+                !paused || s?.waitingForPause ? t("Pause to mark current seeds.","暂停后标记当前草籽。") :
+                s?.id!==m.id || s.pending ? t("Reading…","读取中…") :
+                s.unavailable ? t("Seed locations unavailable.","暂不能读取草籽位置。") : <>
+                  <span data-seed-location-tick={s.ticks}>{t("Step ","步数 ")}{s.ticks}</span>
+                  {" · "}<span data-seed-location-visible={s.count}>{s.count} {t("visible","粒可见")}</span>
+                  {s.count>0&&<div className="data-layer-options">{seedLocationKinds.map((k,i)=>
+                    <span key={i} data-seed-location-kind={i} style={{borderBottom:"2px solid "+k.color}}>
+                      {t(k.en,k.zh)} {s.counts[i]}
+                    </span>)}</div>}
+                  <p className="world-storage-note">{t("First real blocker at each visible seed. Ready only allows an attempt. Parked seeds have no marker.","每粒可见草籽只标第一项实际阻碍。「可尝试」不等于会发芽。同床暂存的草籽不标。")}</p>
+                </>}
+            </> : m ? <><strong>{t(m.en,m.zh)}</strong> · {s?.id===m.id?(s.count?s.min+"–"+s.max+m.unit+" · "+t("Interval","间隔")+" "+s.step:t("No applicable cells","无适用区域")):t("Reading…","读取中…")}</> : t("No layer displayed","未显示图层")}
           </div>
         </section>
         {c&&<>

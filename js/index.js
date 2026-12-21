@@ -219,7 +219,7 @@ async function initialize() {
       drawSand();
       drawnRevision = dataRevision;
     }
-    if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}));
+    if(drawData && window.UI) drawData(window.UI.state.dataLayer, performance.now(), dataRevision, report => window.UI.setState({dataSummary: report}), window.paused);
     profiler?.frame(dirty);
     window.animationId = requestAnimationFrame(renderLoop);
   };

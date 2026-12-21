@@ -116,6 +116,38 @@ module.exports=async function checkSeedConditions(browser,base){
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       await button.press("Enter");
       assert.deepEqual(await state(),before);
+      // Exercise exactly the production layer and its existing canvas.
+      await p.evaluate(()=>{
+        const real=u.grass_seed_condition_map.bind(u);
+        window.nativeSeedLocationScans=0;
+        u.grass_seed_condition_map=()=>{window.nativeSeedLocationScans++;return real();};
+      });
+      const seedLayer=p.locator('[data-layer="grassSeedLocations"]');
+      const emptyLayer=p.locator('[data-layer=""]');
+      const overlay=p.locator('#data-overlay');
+      await seedLayer.press("Enter");
+      await p.locator('[data-seed-location-visible="36"]').waitFor({state:"visible"});
+      assert.equal(await p.locator('[data-seed-location-tick]').getAttribute("data-seed-location-tick"),String(ticks));
+      assert.equal(await p.locator('[data-seed-location-kind]').count(),8);
+      assert.equal(await overlay.getAttribute('data-valid'),"36");
+      const rgba=[[73,220,114],[216,221,229],[255,210,67],[237,157,82],[88,198,255],[200,164,251],[247,72,89],[118,133,169]];
+      const screen=await p.evaluate(y=>{
+        const ctx=document.getElementById("data-overlay").getContext("2d"), out=[];
+        for(let kind=0;kind<8;kind++)for(let slot=0;slot<=kind;slot++){
+          const x=2+3*(kind*(kind+1)/2+slot);
+          out.push([kind,Array.from(ctx.getImageData(2*x,2*y,1,1).data)]);
+        }
+        return {out,absent:[1,112,115].map(x=>ctx.getImageData(2*x,2*y,1,1).data[3])};
+      },seedY);
+      assert.equal(screen.out.length,36);
+      for(const [kind,pixel] of screen.out)assert.deepEqual(pixel,[...rgba[kind],255]);
+      assert.deepEqual(screen.absent,[0,0,0]);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await p.evaluate(()=>window.nativeSeedLocationScans),1);
+      assert.deepEqual(await state(),before);
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      console.log("GRASS_SEED_LOCATIONS_BROWSER "+JSON.stringify({tag,lang,n,ticks,mapMarks:36,allEight:true,hiddenUnmarked:true,
+        wasMeasuredOnce:true,runtimeCountersAndSaveMetadataUnchanged:true}));
       if(tag==="desktop"){
         // Clear through the real app, which leaves the current simulation
         // tick fixed but invalidates the same-world edit generation.
@@ -127,7 +159,26 @@ module.exports=async function checkSeedConditions(browser,base){
         await button.press("Enter");
         await visible.waitFor({state:"visible"});
         assert.equal(await visible.textContent(),"0");
+        await p.locator('[data-seed-location-visible="0"]').waitFor({state:"visible"});
+        assert.equal(await overlay.getAttribute("data-valid"),"0");
+        assert.equal(await p.evaluate(()=>document.getElementById("data-overlay").getContext("2d").getImageData(4,64,1,1).data[3]),0);
+        const scans=await p.evaluate(()=>window.nativeSeedLocationScans);
+        await p.evaluate(()=>UI.play());
+        await overlay.waitFor({state:"hidden"});
+        await p.waitForFunction(t=>u.simulation_ticks()>t,ticks);
+        assert.equal(await p.evaluate(()=>window.nativeSeedLocationScans),scans);
+        await pause();
+        await p.locator('[data-seed-location-tick]').waitFor({state:"visible"});
+        assert.equal(await p.evaluate(()=>window.nativeSeedLocationScans),scans+1);
+        console.log("GRASS_SEED_LOCATION_PAUSE_GUARD exact_same_tick_clear_no_scan_during_true_steps_resume");
       }
+      await emptyLayer.press("Enter");
+      await overlay.waitFor({state:"hidden"});
+      const disabledScans=await p.evaluate(()=>window.nativeSeedLocationScans);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await p.evaluate(()=>window.nativeSeedLocationScans),disabledScans);
+      await seedLayer.press("Enter");
+      await p.locator('[data-seed-location-tick]').waitFor({state:"visible"});
       // Open a distinct saved world via the real world manager. Returning to
       // the inspector must never show the old world's reading on arrival.
       await p.locator(".world-manager-button").click();
@@ -135,6 +186,8 @@ module.exports=async function checkSeedConditions(browser,base){
       await p.waitForURL(u=>u.searchParams.get("world")===old);
       await ready(); await pause();
       if(!(await p.locator(".ecology-menu").isVisible()))await p.locator(".ecology-button").press("Enter");
+      assert.equal(await p.evaluate(()=>UI.state.dataLayer),"");
+      assert.equal(await p.locator('[data-seed-location-tick]').count(),0);
       await p.locator(".ecology-seed-births summary").press("Enter");
       assert.equal(await visible.count(),0);
       const newVisible=await p.evaluate(()=>Array.from(u.grass_seed_conditions()).slice(0,8).reduce((a,b)=>a+b,0));

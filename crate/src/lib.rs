@@ -692,6 +692,13 @@ impl Universe {
         counts
     }
 
+    /// Optional screen overlay, not a simulation pass. The visible seed
+    /// gate is shared with the census and spot checker; the parked layer
+    /// has no visible position and is intentionally absent.
+    pub fn grass_seed_condition_map(&self) -> Vec<u8> {
+        botany::visible_seed_condition_map(self)
+    }
+
     /// One compact report for the ecology panel so the browser never has to
     /// re-implement simulation rules to explain a spot.
     /// [species, light, temperature, soil water, soil fertility,
@@ -1649,8 +1656,16 @@ mod grass_seed_conditions_test {
         let held=s.u.grass_germination_observation();let resources=s.u.ecology_stats();
         assert_eq!(resources[Seed as usize],37);
         let codes=[0,5,1,2,4,7,8,9];
+        let mut expected=vec![0u8;122*13];
+        for k in 0..8 {for slot in 0..=k {
+            let x=2+3*(k*(k+1)/2+slot);
+            expected[s.idx(x,y)]=(k+1) as u8;
+        }}
         for _ in 0..2 {
             assert_eq!(s.u.grass_seed_conditions(),vec![1,2,3,4,5,6,7,8,1]);
+            assert_eq!(s.u.grass_seed_condition_map(),expected);
+            assert_eq!(expected[a],0,"a host does not inherit a parked seed's colour");
+            assert_eq!(expected[b],0,"a parked litter record is not a visible seed");
             for (k,&reason) in codes.iter().enumerate() {
                 for slot in 0..=k {
                     let x=(2+3*(k*(k+1)/2+slot)) as i32;
@@ -1665,6 +1680,7 @@ mod grass_seed_conditions_test {
         assert_eq!(s.u.weather_checkpoint(),weather);assert_eq!(s.u.grass_germination_observation(),held);
         assert_eq!(s.u.simulation_ticks(),t);assert_eq!(s.u.ecology_stats(),resources);
         println!("GRASS_SEED_CONDITIONS_NATIVE visible_36_parked_1_exact_read_only");
+        println!("GRASS_SEED_LOCATIONS_NATIVE exact_36_coordinates_eight_codes_parked_unmarked_read_only");
         println!("GRASS_SEED_SPOT_EXACT_NATIVE point36_same_eight_statuses_dry_and_mineral_litter_fire_before_expiry_unchanged");
     }
 }

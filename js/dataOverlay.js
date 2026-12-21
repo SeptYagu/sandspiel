@@ -1,6 +1,19 @@
 import * as wasm from "../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../crate/pkg/sandtable";
 
+// Same order as the native grass seed gate. These are discrete markers,
+// not a ranked gradient or a prediction of the next germination draw.
+export const seedLocationKinds=Object.freeze([
+ {en:"Ready to try",zh:"可尝试",color:"#49dc72",rgb:[73,220,114]},
+ {en:"No seed bed",zh:"无种床",color:"#d8dde5",rgb:[216,221,229]},
+ {en:"Dry bed",zh:"种床缺水",color:"#ffd243",rgb:[255,210,67]},
+ {en:"No bed nutrients",zh:"种床缺养分",color:"#ed9d52",rgb:[237,157,82]},
+ {en:"Temperature",zh:"温度不宜",color:"#58c6ff",rgb:[88,198,255]},
+ {en:"Too much cover",zh:"覆盖过厚",color:"#c8a4fb",rgb:[200,164,251]},
+ {en:"Fire or lava",zh:"附近有火或熔岩",color:"#f74859",rgb:[247,72,89]},
+ {en:"Age expired",zh:"已到寿命",color:"#7685a9",rgb:[118,133,169]},
+]);
+export const seedLocationLayer="grassSeedLocations";
 // All values use the simulation's units. Missing values are masked, not zero.
 export const metrics=[
  {id:"temperature",en:"Temperature",zh:"温度",color:"#e64a29",rgb:[230,74,41],unit:"°C",lo:-100,hi:1400,step:5},
@@ -15,7 +28,8 @@ export const metrics=[
  {id:"animalNutrients",en:"Animal nutrients",zh:"动物养分",color:"#c24283",rgb:[194,66,131],unit:"/14",lo:0,hi:14,step:2,mask:"animal",reg:"n"},
  // Air humidity is a block field in the simulation; solid cells are masked so
  // ground is never painted as if it were dry air.
- {id:"humidity",en:"Humidity",zh:"相对湿度",color:"#2f7fbf",rgb:[47,127,191],unit:"%",lo:0,hi:100,step:20,mask:"air"}
+ {id:"humidity",en:"Humidity",zh:"相对湿度",color:"#2f7fbf",rgb:[47,127,191],unit:"%",lo:0,hi:100,step:20,mask:"air"},
+ {id:seedLocationLayer,en:"Grass seed locations",zh:"草籽位置",color:"#49a36b",seedLocations:true}
 ];
 export const metricById=id=>metrics.find(m=>m.id===id);
 function matches(m,s) {
@@ -116,10 +130,28 @@ export function createDataOverlay(u,sand){
   }
 
   let active="",last=-Infinity,previousSummary="",lastRevision=-1;
-  return (id,now,revision,onSummary)=>{
+  return (id,now,revision,onSummary,paused=false)=>{
     const m=metricById(id);
     if(!m){if(active){canvas.style.display="none";canvas.dataset.metric="";active="";previousSummary="";}return;}
-    if(active!==id||(revision!==lastRevision && now-last>=250)){
+    if(m.seedLocations&&!paused) {
+      // No running scans, no retained stale layer, not even at high speed.
+      if(active!==id || lastRevision!==-1) {
+        active=id;lastRevision=-1;previousSummary="";
+        canvas.style.display="none";canvas.dataset.metric="";
+        onSummary({id,waitingForPause:true});
+      }
+      return;
+    }
+    if(m.seedLocations && active===id && lastRevision!==-1 && revision!==lastRevision && now-last<250){
+      // During a paused edit never show a stale seed position. Retain the
+      // existing layer cadence but hide the old markers until the next scan.
+      if(canvas.style.display!=="none"){
+        canvas.style.display="none";canvas.dataset.metric="";
+        previousSummary="";onSummary({id,pending:true});
+      }
+      return;
+    }
+    if(active!==id||(revision!==lastRevision && now-last>=250)||(m.seedLocations&&lastRevision===-1)){
       // Keep the normal sandbox path free of 2D analysis backing stores.
       // Allocate once on the first real selection, then reuse across metrics.
       if(!resources){resources=allocate();watchResize();}
@@ -130,6 +162,36 @@ export function createDataOverlay(u,sand){
         canvas.style.display="block";
       }
       last=now;active=id;lastRevision=revision;
+      if(m.seedLocations){
+        const counts=Array(8).fill(0);
+        const ticks=u.simulation_ticks();
+        try{
+          const locations=u.grass_seed_condition_map();
+          if(!(locations instanceof Uint8Array)||locations.length!==w*h)throw Error("seed map size");
+          const data=pixels.data;data.fill(0);
+          for(let x=0;x<w;x++)for(let y=0;y<h;y++){
+            const c=locations[x*h+y];
+            if(c===0)continue;
+            const kind=seedLocationKinds[c-1];
+            if(!kind)throw Error("seed map category");
+            const k=(y*w+x)*4;
+            data[k]=kind.rgb[0];data[k+1]=kind.rgb[1];data[k+2]=kind.rgb[2];data[k+3]=255;
+            counts[c-1]++;
+          }
+          ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
+          sc.putImageData(pixels,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(scratch,0,0);
+          const count=counts.reduce((a,b)=>a+b,0);
+          canvas.style.display="block";canvas.dataset.metric=id;canvas.dataset.valid=String(count);
+          canvas.dataset.min="";canvas.dataset.max="";canvas.dataset.segments="0";
+          const report={id,ticks,count,counts};
+          const json=JSON.stringify(report);
+          if(json!==previousSummary){previousSummary=json;onSummary(report);}
+        }catch{
+          canvas.style.display="none";canvas.dataset.metric="";
+          previousSummary="";onSummary({id,unavailable:true});
+        }
+        return;
+      }
       const summary=readField(u,m,field);
       const step=niceStep(m,summary.max-summary.min);
       const paths=new Map(),boundary=new Path2D();

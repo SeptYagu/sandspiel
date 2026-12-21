@@ -283,6 +283,15 @@ pub(super) fn visible_seed_conditions(u:&Universe)->[u32;8] {
     report
 }
 
+/// One unsigned byte per position, in native x-major order. Zero means
+/// there is no visible seed at this location. The other values are the
+/// existing deterministic first blockers (or ready), plus one.
+pub(super) fn visible_seed_condition_map(u:&Universe)->Vec<u8> {
+    u.cells.iter().enumerate().map(|(i,c)| {
+        if c.species==Species::Seed {visible_grass_seed_condition(u,i) as u8+1} else {0}
+    }).collect()
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     step_cell_impl(u,x,y,light,true);
 }
