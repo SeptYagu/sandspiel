@@ -3,9 +3,10 @@ import { worlds } from "../worlds";
 import { downloadBackup } from "../download";
 import { cloudAvailable, mountCloud } from "../cloud-save";
 import { mapRecipeText, MAX_MAP_RECIPE_LENGTH } from "../map-recipe-transfer.mjs";
+import {OPENING_PRESETS, openingPreset} from "../world-presets.mjs";
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -97,6 +98,18 @@ export default class WorldMenu extends React.Component {
       });
     }
   };
+  chooseStarterPreset = (id) => {
+    if(this.state.busy)return;
+    if(!id){this.setState({starterPreset:"",error:""});return;}
+    const p=openingPreset(id);
+    if(!p)return;
+    const name=p.name[this.props.language]||p.name.en;
+    this.setState(state=>{
+      const usePresetName=!state.name.trim()||state.name===state.presetTitle;
+      return {starterPreset:p.id,size:p.size,environment:p.environment,seed:p.seed,
+        name:usePresetName?name:state.name,presetTitle:usePresetName?name:"",terrainPreview:null,error:""};
+    });
+  };
   previewTerrain = () => {
     const {size,environment,seed,busy}=this.state;
     if(busy || !environment)return;
@@ -130,7 +143,7 @@ export default class WorldMenu extends React.Component {
   render() {
     const { language, storage, close } = this.props;
     const t = (en, zh) => language === "zh" ? zh : en;
-    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy } = this.state;
+    const { name, size, busy, error, environment, seed, seedCopy, recipeText, recipeName, recipeCopy, progressCopy, starterPreset } = this.state;
     const current = storage.current;
     const originalRecipe = mapRecipeText(current?.size, current?.terrain);
     const alternatives = !storage.ready && storage.failedWorldId
@@ -205,17 +218,25 @@ export default class WorldMenu extends React.Component {
               </p>}
             </div>
             <form className="world-create" onSubmit={e => { e.preventDefault(); this.run(() => worlds.create(name, size, { environment, seed })); }}>
-              <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
-              <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value),terrainPreview:null })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
+              <input className="world-name" value={name} onChange={e => this.setState({ name: e.target.value,presetTitle:"" })} maxLength={60} required placeholder={t("New world name", "新世界名称")} aria-label={t("New world name", "新世界名称")} disabled={busy}/>
+              <select className="world-new-size" value={size} onChange={e => this.setState({ size: Number(e.target.value),terrainPreview:null,starterPreset:"" })} aria-label={t("New world size", "新世界尺寸")} disabled={busy}><option value={300}>300×300</option><option value={450}>450×450</option></select>
               <button type="submit" className="world-create-button" disabled={busy || !name.trim()}>{environment ? t("Generate", "生成") : t("Create", "新建")}</button>
               <details className="world-terrain-options">
-                <summary>{t("Random terrain", "随机地形")}</summary>
-                <label>{t("Environment", "环境")} <select className="world-environment" value={environment} disabled={busy} onChange={e => this.setState({ environment:e.target.value,terrainPreview:null })}>
+                <summary>{t("Random terrain and presets", "随机地形与预设")}</summary>
+                <label>{t("Starting map preset", "开局地图预设")} <select value={starterPreset} data-opening-preset disabled={busy}
+                  onChange={e=>this.chooseStarterPreset(e.target.value)}>
+                  <option value="">{t("Custom", "自定义")}</option>
+                  {OPENING_PRESETS.map(p=><option value={p.id} key={p.id}>{p.name[language]||p.name.en} · {p.size}×{p.size}</option>)}
+                </select></label>
+                {starterPreset&&<p className="world-storage-note">{t(
+                  "A fixed opening with editable settings. Preview real starting resources or Generate to create a separate world.",
+                  "固定开局，参数仍可修改。可先预览真实开局资源，点击生成才建立独立世界。")}</p>}
+                <label>{t("Environment", "环境")} <select className="world-environment" value={environment} disabled={busy} onChange={e => this.setState({ environment:e.target.value,terrainPreview:null,starterPreset:"" })}>
                   <option value="">{t("Blank", "空白世界")}</option>
                   {Object.entries(environments).map(([key,label])=><option value={key} key={key}>{label}</option>)}
                 </select></label>
                 {environment && <input className="world-terrain-seed" maxLength={80} value={seed} disabled={busy}
-                  onChange={e => this.setState({ seed:e.target.value,terrainPreview:null })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
+                  onChange={e => this.setState({ seed:e.target.value,terrainPreview:null,starterPreset:"" })} placeholder={t("Seed (optional)", "地图种子（可留空）")}
                   aria-label={t("Terrain seed", "地图种子")}/>}
                 {environment&&<button type="button" data-preview-opening disabled={busy} onClick={this.previewTerrain}>
                   {t("Preview opening map", "预览开局地图")}
