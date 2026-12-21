@@ -744,6 +744,7 @@ jobs:
               await require("./tests/ecology-csv.cjs")(browser, url);
               await require("./tests/grass-seed-birth-browser.cjs")(browser, url);
               await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);
+              await require("./tests/natural-arrivals-browser.cjs")(browser, url);
               await require("./tests/mineral-ledger-browser.cjs")(browser, url);
               await require("./tests/grass-stage-browser.cjs")(browser, url);
               await require("./tests/animal-event-browser.cjs")(browser, url);
