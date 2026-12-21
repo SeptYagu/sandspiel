@@ -1,0 +1,118 @@
+name: Preview exporting inactive committed worlds read-only
+on:
+  push:
+    branches: [dot/preview-inactive-world-backup-0729b]
+permissions:
+  contents: read
+concurrency:
+  group: inactive-world-backup-0729b
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact source and unchanged physical engine, recipes, codecs and cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-inactive-world-backup-0729b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 455e82f24f5a56cd7cab407ed1b480ba53968c52
+          test "$(git rev-parse 'HEAD^^{tree}')" = 5f7fccf0eef468d1f04a033935e7fe5c2366c7a5
+          printf '%s\n' .github/workflows/inactive-world-backup-0729b.yml .github/workflows/uz801-release.yml js/components/worldMenu.js tests/world-saved-backup-browser.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/worlds.js js/terrain-preview.mjs js/worldgen.mjs js/worldgen-recipe.mjs js/world-backup.mjs js/cloud-save.js js/ecology.js js/snapshot-validation.js tests/world-recipe-browser.cjs tests/world-preset-browser.cjs js/world-presets.mjs
+          git diff HEAD^ HEAD -- .github/workflows/uz801-release.yml | grep '^+[^+]' > "$RUNNER_TEMP/release-add"
+          test "$(wc -l < "$RUNNER_TEMP/release-add")" = 1
+          grep -Fx '+              await require("./tests/world-saved-backup-browser.cjs")(browser, url);' "$RUNNER_TEMP/release-add"
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/worldgen.mjs; node tests/world-backup.mjs; node tests/world-recipe-transfer.mjs; node tests/grass-seed-birth-observation.mjs; } 2>&1 | tee proof/static.log
+      - name: Exact web build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real Chromium committed backup while another world remains open
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/copy-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/copy-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/copy-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("WORLD_COPY_CHROMIUM "+browser.version());
+              await require("./tests/world-copy-live-browser.cjs")(browser,url);
+              await require("./tests/world-recipe-browser.cjs")(browser,url);
+              await require("./tests/world-preset-browser.cjs")(browser,url);
+              await require("./tests/world-saved-backup-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser,url);
+              await require("./tests/world-dialog-shortcuts.cjs")(browser,url);
+              await require("./tests/world-safety.cjs")(browser,url);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^WORLD_OPENING_PREVIEW_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_PRESET_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^OTHER_WORLD_BACKUP_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_CONDITIONS_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_COPY_LIVE_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_RECIPE_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_BIRTH_BROWSER ' proof/browser.log)" -eq 3
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inactive-world-backup-preview-proof-b
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: inactive-world-backup-preview-dist-b
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
