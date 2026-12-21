@@ -1,0 +1,143 @@
+name: Prospective natural lake rescue paired native behavior audit
+on:
+  push:
+    branches: [dot/audit-random-lake-native-2200]
+permissions:
+  contents: read
+concurrency:
+  group: random-lake-native-2200
+  cancel-in-progress: false
+env:
+  LAB: experiments/random-lake-native-2200
+  BASE: a3104a287d2fbb19a3cfc22de6814cbf7bfdd4a0
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Exact archived old v1 and independent prospective actual shapes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/audit-random-lake-native-2200
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 02142f53bc54def965b45f0b37d4b40a3de073c0
+          printf '%s\n' .github/workflows/random-lake-native-2200.yml "$LAB"/{PREREG.md,compare.py,family.mjs,native.rs,observer.patch,prepare.mjs} | LC_ALL=C sort > proof/allow.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/parent.txt
+          node tests/map00-replay.mjs 2>&1 | tee proof/original-v1.log
+          node "$LAB/prepare.mjs" prospect proof/selection.json 2>&1 | tee proof/selection.log
+      - name: Exact prospective geometry evidence
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: random-lake-prospective-evidence
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: ['300-1','300-2','450-1','450-2']
+        arm: [baseline, selected]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: random-lake-prospective-evidence
+          path: selection
+      - name: Actual unmodified stock basin, forage and native lineage outcomes
+        shell: bash
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          (cd selection && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n 1p selection/parent.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p selection/parent.txt)" = "$BASE"
+          printf '%s\n' "$GITHUB_SHA" "$BASE" "$CASE" "$ARM" > proof/parent.txt
+          node "$LAB/prepare.mjs" materialize "$CASE" selection/selection.json "$RUNNER_TEMP/lake-input" 2>&1 | tee proof/setup.log
+          git apply --check "$LAB/observer.patch"
+          git apply "$LAB/observer.patch"
+          cp "$LAB/native.rs" crate/src/lifetime/random_lake_native_2200.rs
+          printf '%s\n' crate/src/{fauna.rs,lifetime.rs} | LC_ALL=C sort > proof/observed.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/observed.txt
+          export RANDOM_LAKE_NATIVE_INPUT="$RUNNER_TEMP/lake-input/$ARM"
+          (cd crate && cargo test --release --target x86_64-unknown-linux-gnu --lib random_lake_native_2200_lineages -- --ignored --nocapture --test-threads=1) 2>&1 | tee proof/native.log
+          test "$(grep -c '^LAKE_STOCK_NATIVE_DAY ' proof/native.log)" -eq 43
+          test "$(grep -c '^LAKE_STOCK_NATIVE_CLOSED ' proof/native.log)" -eq 1
+      - name: Exact raw pair arm proof
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: random-lake-native-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [geometry,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: random-lake-*
+          path: raw
+      - name: Verify whole prospective matched stock evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "${{ needs.geometry.result }}" = success
+          test "${{ needs.witnesses.result }}" = success
+          python3 "$LAB/compare.py" raw proof 2>&1 | tee proof/analysis.txt
+      - name: Final evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: random-lake-native-decision
+          path: proof
+          if-no-files-found: warn
+          retention-days: 14
