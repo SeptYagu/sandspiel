@@ -1576,7 +1576,9 @@ mod grass_seed_conditions_test {
             lifecycle::born(&mut s.u,i);
             match k {
                 1=>s.set(x,y+1,Wall),
+                2 if slot==0=>s.set_with(x,y+1,Organic,botany::pack(0,4),0),
                 2=>s.set_with(x,y+1,Soil,4,0),
+                3 if slot==0=>s.set_with(x,y+1,Organic,botany::pack(4,0),0),
                 3=>s.set_with(x,y+1,Soil,0,4),
                 _=>s.set_with(x,y+1,Soil,4,4),
             }
@@ -1584,6 +1586,8 @@ mod grass_seed_conditions_test {
             if k==5 {for d in 1..=4 {s.set_with(x,y-d,Soil,4,4);}}
             if k==6 {s.set(x+1,y,Fire);}
             if k==7 {s.u.birth[i]=1;}
+            if k==6&&slot==0 {s.u.birth[i]=1;} // current hard hazard takes priority
+            if k==7&&slot==0 {s.u.temperatures[i]=0;} // non-lethal cold does not reset expiry
           }
         }
         let a=s.idx(112,y);let b=s.idx(115,y);
@@ -1596,11 +1600,23 @@ mod grass_seed_conditions_test {
         let bank=s.u.shared_bed_checkpoint();let rng=s.u.simulation_random_state();let weather=s.u.weather_checkpoint();
         let held=s.u.grass_germination_observation();let resources=s.u.ecology_stats();
         assert_eq!(resources[Seed as usize],37);
-        for _ in 0..2 {assert_eq!(s.u.grass_seed_conditions(),vec![1,2,3,4,5,6,7,8,1]);}
+        let codes=[0,5,1,2,4,7,8,9];
+        for _ in 0..2 {
+            assert_eq!(s.u.grass_seed_conditions(),vec![1,2,3,4,5,6,7,8,1]);
+            for (k,&reason) in codes.iter().enumerate() {
+                for slot in 0..=k {
+                    let x=(2+3*(k*(k+1)/2+slot)) as i32;
+                    let row=s.u.spot_report(x,y as i32);
+                    assert_eq!((row[0],row[8]),(Seed as i32,reason),"physical seed at {x}");
+                }
+            }
+            assert_eq!(s.u.spot_report(112,y as i32)[0],Plant as i32,"hidden seed is not the host");
+        }
         assert_eq!(s.u.cells,bytes);assert_eq!(s.u.temperatures,temp);assert_eq!(s.u.birth,birth);
         assert_eq!(s.u.shared_bed_checkpoint(),bank);assert_eq!(s.u.simulation_random_state(),rng);
         assert_eq!(s.u.weather_checkpoint(),weather);assert_eq!(s.u.grass_germination_observation(),held);
         assert_eq!(s.u.simulation_ticks(),t);assert_eq!(s.u.ecology_stats(),resources);
         println!("GRASS_SEED_CONDITIONS_NATIVE visible_36_parked_1_exact_read_only");
+        println!("GRASS_SEED_SPOT_EXACT_NATIVE point36_same_eight_statuses_dry_and_mineral_litter_fire_before_expiry_unchanged");
     }
 }

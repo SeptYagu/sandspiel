@@ -1,0 +1,136 @@
+name: Preview accurate grass seed point diagnosis
+on:
+  push:
+    branches: [dot/preview-grass-seed-point-1401b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-seed-point-preview-1401b
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact source and guarded read-only seed conditions scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-grass-seed-point-1401b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 9bf876313e0b6ec5fbd3e0f8991bc0ec3ac313ad
+          test "$(git rev-parse 'HEAD^^{tree}')" = f027e2ed85617c0e3e5d80e35a8bf956340415c6
+          printf '%s\n' .github/workflows/grass-seed-point-preview-1401b.yml crate/src/botany.rs crate/src/lib.rs js/components/ui.js tests/grass-seed-conditions-browser.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate/Cargo.toml crate/src/fauna.rs crate/src/climate.rs crate/src/ecology_work.rs crate/src/species.rs crate/src/lifecycle.rs deploy js/worlds.js js/worldgen.mjs js/worldgen-recipe.mjs js/world-backup.mjs js/cloud-save.js js/ecology.js js/snapshot-validation.js js/birth-observation.mjs
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml crate/src/shared_bed.rs js/components/ecologyMenu.js
+          git show HEAD^:.github/workflows/uz801-release.yml | grep -Fx '              await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);'
+          test "$(git rev-parse HEAD^:crate/src/botany.rs)" = 561d281fb08ed840cf434f0f5a39ff8c9f0f942a
+          test "$(git rev-parse HEAD^:crate/src/lib.rs)" = b65f6e63a2b075050530489eb6ceae27f2341a7b
+          test "$(git rev-parse HEAD^:js/components/ui.js)" = 728c4a77ab5c8c0f110ae05dce825905cf098249
+          test "$(git rev-parse HEAD^:tests/grass-seed-conditions-browser.cjs)" = fb5b25ec2c47f4615df5d3b8bd098d9a0ba1450d
+          node --check tests/grass-seed-conditions-browser.cjs
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/worldgen.mjs; node tests/world-backup.mjs; node tests/world-recipe-transfer.mjs; node tests/grass-seed-birth-observation.mjs; node tests/grass-reproduction-csv.mjs; } 2>&1 | tee proof/static.log
+      - name: Exact old-versus-new native engine plus true blocker fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/seed-condition-stock" HEAD^
+          old="$RUNNER_TEMP/seed-condition-stock"
+          cargo generate-lockfile --manifest-path "$old/crate/Cargo.toml"
+          cp "$old/crate/Cargo.lock" crate/Cargo.lock
+          CARGO_TARGET_DIR="$RUNNER_TEMP/seed-stock-target" cargo test --locked --release --manifest-path "$old/crate/Cargo.toml" --lib native_replay -- --nocapture > proof/native-stock.log 2>&1
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture > proof/native-current.log 2>&1
+          grep '^ENGINE_PARITY ' proof/native-stock.log > proof/native-stock-parity.txt
+          grep '^ENGINE_PARITY ' proof/native-current.log > proof/native-current-parity.txt
+          test "$(wc -l <proof/native-stock-parity.txt)" -eq 104
+          cmp proof/native-stock-parity.txt proof/native-current-parity.txt
+          node tests/engine-replay.cjs --native proof/native-current.log
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib seed_conditions_read_real_visible_sites_and_keep_hidden_separate -- --nocapture 2>&1 | tee proof/native-seeds.log
+          grep -Fx 'GRASS_SEED_CONDITIONS_NATIVE visible_36_parked_1_exact_read_only' proof/native-seeds.log
+          grep -Fx 'GRASS_SEED_SPOT_EXACT_NATIVE point36_same_eight_statuses_dry_and_mineral_litter_fire_before_expiry_unchanged' proof/native-seeds.log
+      - name: Exact web build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          node tests/engine-replay.cjs dist/*.module.wasm proof/native-current.log | tee proof/wasm-parity.log
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Chromium actual readiness, read-only world state and prior features
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/seed-condition-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/seed-condition-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/seed-condition-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("GRASS_SEED_CONDITION_CHROMIUM "+browser.version());
+              await require("./tests/cloud-and-probe.cjs")(browser,url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser,url);
+              await require("./tests/ecology-csv.cjs")(browser,url);
+
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^GRASS_REPRODUCTION_CSV_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_SPOT_EXACT_BROWSER ' proof/browser.log)" -eq 3
+          grep -Fx 'Stationary probe, cloud localization, menu layouts and linked background rename passed' proof/browser.log
+          test "$(grep -c '^GRASS_SEED_CONDITIONS_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_BIRTH_BROWSER ' proof/browser.log)" -eq 3
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-seed-point-preview-proof-1401b
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: grass-seed-point-preview-dist-1401b
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
