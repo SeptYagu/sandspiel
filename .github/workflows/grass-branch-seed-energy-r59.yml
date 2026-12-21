@@ -1,0 +1,58 @@
+name: Guard real branch seed startup energy
+on:
+  push:
+    branches: [dot/test-grass-branch-seed-energy-r59]
+permissions:
+  contents: read
+concurrency:
+  group: grass-branch-seed-energy-r59-guard
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-branch-seed-energy-r59
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact app parent, add-only test, no formal scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-branch-seed-energy-r59
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0fdf384cb400522b52da18ce10bf17d72dda179e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 80c80b745b85419dd93fd41680913bc47094079c
+          { printf '%s\n' .github/workflows/grass-branch-seed-energy-r59.yml; printf '%s\n' "$LAB"/{PREREG.md,guard.rs,module.patch}; } | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" 0fdf384cb400522b52da18ce10bf17d72dda179e "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs '
+          git diff --exit-code -- js .github/workflows/uz801-release.yml crate/src/{lifecycle,fauna,soil,climate,shared_bed,species}.rs
+          install -m 0644 "$LAB/guard.rs" crate/src/lifetime/grass_seed_branch_energy_r59.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          { sha256sum crate/Cargo.lock; rustc --version; cargo --version; } >> proof/meta.txt
+      - name: Test actual normal mature seed, material closure and both viable daughters
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM 320 cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_seed_branch_energy_r59_guard -- --nocapture 2>&1 | tee proof/micro.log
+          grep -Fx 'GRASS_SEED_ENERGY_R59_GUARD actual_pairs=2 negatives=7 cost30and12 same_water_mineral_rng_ancestry both_germinated_320t unchanged_mite_food standard_bank' proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+      - name: Seal exact proof
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-branch-seed-energy-r59-micro
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
