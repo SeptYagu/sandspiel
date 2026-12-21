@@ -74,8 +74,10 @@ export function makeCloudSync(api, local) {
   }
   async function pull(meta, { asCopy = false } = {}) {
     return run(meta.id, async () => {
-      const before = await local.readLocal(meta.id);
-      const link = await local.getLink(meta.id);
+      // A new independent copy never replaces or uploads the matching
+      // local world. It does not require that world to be cloud-compatible.
+      const before = asCopy ? null : await local.readLocal(meta.id);
+      const link = asCopy ? null : await local.getLink(meta.id);
       if (!asCopy && before && (!link || before.localRevision !== link.localRevision)) {
         return { status: 'conflict' };
       }
