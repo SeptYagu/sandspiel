@@ -1,0 +1,52 @@
+name: Stock terrain optional deep lake family geometry audit
+on:
+  push:
+    branches: [dot/audit-random-lake-family-2156]
+permissions:
+  contents: read
+concurrency:
+  group: stock-lake-family-2156
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Exact unchanged engine and 192 legacy maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/audit-random-lake-family-2156
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a3104a287d2fbb19a3cfc22de6814cbf7bfdd4a0
+          test "$(git rev-parse 'HEAD^^{tree}')" = 02142f53bc54def965b45f0b37d4b40a3de073c0
+          printf '%s\n' .github/workflows/stock-lake-family-2156.yml experiments/stock-lake-family-2156/{PREREG.md,probe.mjs} | LC_ALL=C sort > proof/allow.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" > proof/meta.txt
+          node tests/map00-replay.mjs 2>&1 | tee proof/legacy.log
+      - name: Actual diverse opening geometry and seed resource locations
+        shell: bash
+        run: |
+          set -euo pipefail
+          node experiments/stock-lake-family-2156/probe.mjs proof/results.json 2>&1 | tee proof/geometry.log
+      - name: Immutable evidence
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stock-lake-family-2156
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
