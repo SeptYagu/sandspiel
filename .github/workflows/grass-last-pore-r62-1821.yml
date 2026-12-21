@@ -1,0 +1,69 @@
+name: Grass R62 mature dry root finite pore guard
+on:
+  push:
+    branches: [dot/test-grass-last-pore-r62-1821]
+permissions:
+  contents: read
+concurrency:
+  group: isolated-r62-last-pore-guard
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2, persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify immutably add-only scope and install isolated native test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-last-pore-r62-1821
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 7b9bb092d443a3e829500ede0da29d11e982a1b7
+          test "$(git rev-parse 'HEAD^^{tree}')" = b7f6ff3d8211c8bc6b490ed28aa1f62e22f07551
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          LAB=experiments/grass-last-pore-r62
+          printf '%s\n' .github/workflows/grass-last-pore-r62-1821.yml "$LAB"/{PREREG.md,guard.rs,module.patch,check.py} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          check(){ test "$(git hash-object "$1")" = "$2"; }
+          check crate/src/botany.rs e5be57bbb2baf2db366082533c86f6abd315269c
+          check crate/src/lifetime.rs 9d68925b858a6a3991485dc7b56d5455acd3f610
+          check crate/src/shared_bed.rs 9e008b0b7ceb77d3f978c7f7ee8f1b7a5165b34d
+          check crate/src/lib.rs 67e3a9c0398e3d44161b979321a00b2782c4a16a
+          check crate/src/ecology_work.rs c0e9439b2484a103384d6a1d847536b23a211f5f
+          check crate/src/lifecycle.rs 192be81c1f22f7c60f4af4c7b94239cbb7b20a9d
+          check crate/src/fauna.rs 44763875895157f295fe289f690bdeb065484b89
+          check crate/src/soil.rs a696b5b4fed72cf0a3914321f3e878316d02c4b6
+          git apply --check "$LAB/module.patch"
+          git apply "$LAB/module.patch"
+          target=crate/src/lifetime/mature_deep_water_r62.rs
+          test ! -e "$target"
+          cp "$LAB/guard.rs" "$target"
+          test "$(git diff --name-only | LC_ALL=C sort | tr '\n' ' ')" = 'crate/src/botany.rs crate/src/lifetime.rs '
+          git diff --exit-code -- js deploy .github/workflows/uz801-release.yml crate/src/{lib,lifecycle,soil,fauna,climate,ecology_work}.rs
+          sha256sum "$LAB"/{PREREG.md,guard.rs,module.patch,check.py} > proof/source.sha256
+      - name: Real committed root water, exact closed totals and fourteen actual negative fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock > proof/native-lock.sha256
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib grass_last_pore_r62_guard -- --nocapture 2>&1 | tee proof/guard.log
+          python3 experiments/grass-last-pore-r62/check.py proof/guard.log proof/guard.json
+      - name: Seal guard evidence
+        if: always()
+        run: |
+          test -d proof
+          (cd proof; find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r62-last-pore-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error

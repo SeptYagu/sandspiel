@@ -1,0 +1,21 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -175,6 +175,8 @@
+             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
+             u.cells[i].rb=pack(a,b);
+         }
++        #[cfg(test)]
++        super::lifetime::mature_deep_water_r62::after_ordinary_transport(u,i,y,h);
+     }
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -887,4 +887,5 @@
+             }));
+         }
+     }
+-}
+\ No newline at end of file
++}
++pub(crate) mod mature_deep_water_r62;
