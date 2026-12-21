@@ -1,0 +1,94 @@
+diff --git a/crate/src/botany.rs b/crate/src/botany.rs
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -222,6 +222,31 @@
+ // maintenance but cannot keep refilling the entire growth reserve.
+ const DRY_CEILING:u8=56;
+ const DRY_MAINTENANCE_STRIDE:usize=8;
++
++
++// A grass leaf with a real rooted path may collect ambient light through one
++// immediately adjacent open-air face. No ray can cross a solid face, no
++// diagonal path is searched, and this cannot make night into daytime.
++// Down-column sunlight is unchanged for every other use, including soil
++// and water transfer, respiration, germination, growth and seed timings.
++fn usable_grass_side_light(u:&Universe,x:usize,y:usize,i:usize)->bool {
++    if !u.rooted_plants.get(i).copied().unwrap_or(false) {return false;}
++    const SIDE_TRANSMISSION:u16=4;
++    const SIDE_DIVISOR:u16=5;
++    let meets=|light:u8|u16::from(light)*SIDE_TRANSMISSION>=u16::from(LIGHT_MIN)*SIDE_DIVISOR;
++    if !meets(super::climate::daylight(u.simulation_ticks)) {return false;}
++    let h=u.height as usize;
++    let width=u.width as usize;
++    let points=[x.checked_sub(1),(x+1<width).then_some(x+1)];
++    for xx in points.iter().flatten().copied() {
++        let adj=xx*h+y;
++        if !matches!(u.cells[adj].species,Species::Empty|Species::Gas|Species::Steam) {continue;}
++        #[cfg(test)]
++        super::lifetime::grass_side_light_0314::trace_probe(y);
++        if meets(super::climate::light_at(u,xx,y)) {return true;}
++    }
++    false
++}
+ 
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+@@ -324,7 +349,17 @@
+             }
+             // Photosynthesis draws on sunlight and real absorbed water.
+             // Transpiration creates exactly one cool-vapor particle per unit.
+-            if suitable&&light>=LIGHT_MIN&&e<=76 {
++            #[cfg(test)]
++            let side_enabled=super::lifetime::grass_side_light_0314::enabled();
++            #[cfg(not(test))]
++            let side_enabled=true;
++            let side=side_enabled && suitable && !lit && a>0 && e<=76 &&
++                !matches!(stage,Stage::Old) &&
++                (a>1||e<DRY_CEILING||transpiration_window(i,phase)) &&
++                usable_grass_side_light(u,x,y,i);
++            #[cfg(test)] let side_before=(e,a);
++            #[cfg(test)] let mut side_vent=None;
++            if suitable&&(lit||side)&&e<=76 {
+                 if a>0 {
+                     let vent=if transpiration_window(i,phase) {
+                         around(x,y,w,h).iter().flatten().copied()
+@@ -333,6 +368,7 @@
+                     } else {None};
+                     if let Some(j)=vent {
+                         a-=1;e=(e+24).min(100);
++                        #[cfg(test)] {side_vent=Some(j);}
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
+                     } else {
+@@ -345,6 +381,8 @@
+                     }
+                 }
+             }
++            #[cfg(test)]
++            if side {super::lifetime::grass_side_light_0314::trace_gain(u,i,side_before,(e,a),side_vent);}
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_side_light_matrix_0314;
++pub(crate) mod grass_side_light_0314;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_side_light_0314::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
