@@ -1,0 +1,117 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -43,6 +43,25 @@
+ 
+ pub fn step(u: &mut Universe) {
+     step_rows(u,0..u.height as usize);
++}
++
++// A live grass root directly touching damp mineral-bearing litter can
++// encourage the already scheduled in-place soil formation. Do not draw
++// from raw litter here, add minerals/water or change the fungal rate.
++// Require actual footing; do not accelerate loose material falling away.
++fn rooted_humus(u:&Universe,i:usize,above:Option<usize>,below:Option<usize>)->bool {
++    #[cfg(test)]
++    if !(super::lifetime::grass_humus_2142::armed()||super::lifetime::grass_humus_2142::wants_shadow()){return false;}
++    let (Some(a),Some(b))=(above,below)else{return false;};
++    let p=u.cells[a];let ground=u.cells[b];let h=u.height as usize;
++    if p.species!=Species::Plant || p.ra==0 || u.birth[a]==0 ||
++       super::botany::water(p.rb)==0 ||
++       !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[a])||
++       matches!(super::lifecycle::stage_at(u,a),super::lifecycle::Stage::Expired)||
++       super::botany::nutrient(u.cells[i].ra)==0{return false;}
++    ground.species==Species::Wall ||
++        (ground.species==Species::Soil && ground.rb>0 && u.temperatures[b]>0 && b%h+1<h &&
++            matches!(u.cells[b+1].species,Species::Soil|Species::Wall|Species::Stone))
+ }
+ 
+ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
+@@ -72,15 +91,35 @@
+                     // used. A colony next to it works several times faster.
+                     // Staggering by column keeps the pass cheap and avoids every
+                     // litter cell advancing on the same tick.
++                    #[cfg(test)]
++                    let previous_litter=u.cells[i];
++                    #[cfg(test)]
++                    let mut deposited_early=false;
+                     if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
+                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+-                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
++                        let contact=!fungal && rooted_humus(u,i,above,below);
++                        #[cfg(not(test))]
++                        let rooted=contact;
++                        #[cfg(test)]
++                        let rooted={
++                            let apply=contact && super::lifetime::grass_humus_2142::armed();
++                            if contact {super::lifetime::grass_humus_2142::first_eligible(u,i,above.unwrap(),apply);}
++                            apply
++                        };
++                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal||rooted {3} else {1});
++                        #[cfg(test)]{
++                            deposited_early=rooted&&previous_litter.rb.saturating_add(1)<DECAY_DONE&&u.cells[i].rb>=DECAY_DONE;
++                        }
+                     }
+                     if u.cells[i].rb >= DECAY_DONE {
+                         u.cells[i].species = Species::Soil;
+                         let reserves=u.cells[i].ra;
+                         u.cells[i].ra = super::botany::nutrient(reserves).min(MAX_FERTILITY);
+                         u.cells[i].rb = super::botany::water(reserves).min(CAPACITY);
++                        #[cfg(test)]
++                        if deposited_early{
++                            super::lifetime::grass_humus_2142::newly_paid_formation(u,i,above.unwrap(),previous_litter.rb,previous_litter);
++                        }
+                     }
+                 }
+                 continue;
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -153,6 +153,8 @@
+         if x+1<w {move_reserves(u,i,i+h,false);}
+         for j in near(x,y,w,h).iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
++            #[cfg(test)]
++            let source_budget=(u.cells[j].rb,u.cells[j].ra);
+             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+             if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
+             else if a<=1&&u.cells[j].rb==0 {
+@@ -177,6 +179,8 @@
+                 u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+             }
+             u.cells[i].rb=pack(a,b);
++            #[cfg(test)]
++            super::lifetime::grass_humus_2142::in_place_uptake(u,i,j,source_budget.0-u.cells[j].rb,source_budget.1-u.cells[j].ra);
+         }
+     }
+ }
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::grass_humus_2142::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_humus_2142::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,8 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod grass_humus_2142;
++mod grass_humus_r64_native;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
