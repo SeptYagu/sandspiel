@@ -1,0 +1,44 @@
+[
+  {
+    "archive": {
+      "cells": "9af35df4ee3e38ec6afe06bcdce5a42a99ab536b38c8910f79839ab3312407fe",
+      "heat": "9caaf0fd4cbc07e9ebedd5e3ace8073efb1c7523d25cf08da513e51105239fc6",
+      "rngSeed": 1305023022
+    },
+    "case": "300-reference",
+    "fresh": false,
+    "habitat": "grassland",
+    "season": "spring",
+    "seed": "world02-closed-shelves-holdout-01",
+    "size": 300
+  },
+  {
+    "case": "300-fresh",
+    "fresh": true,
+    "habitat": "wetland",
+    "season": "autumn",
+    "seed": "grass-footing-shadow-20261221-300-wetland-f1",
+    "size": 300
+  },
+  {
+    "archive": {
+      "cells": "c84e433adb26265e5e08da094b122c55408d53f9f788c5dd020c6dfaa1722d43",
+      "heat": "035e15cf4b32b902d885d1e9a3bf09ccba9fa7f1078a6ec9e15fbba46effb51f",
+      "rngSeed": 1305023022
+    },
+    "case": "450-reference",
+    "fresh": false,
+    "habitat": "grassland",
+    "season": "spring",
+    "seed": "world02-closed-shelves-holdout-01",
+    "size": 450
+  },
+  {
+    "case": "450-fresh",
+    "fresh": true,
+    "habitat": "wetland",
+    "season": "autumn",
+    "seed": "grass-footing-shadow-20261221-450-wetland-f2",
+    "size": 450
+  }
+]

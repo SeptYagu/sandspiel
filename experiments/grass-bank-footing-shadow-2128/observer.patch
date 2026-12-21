@@ -1,0 +1,92 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -139,9 +139,42 @@
+ 
+ pub fn update_organic(cell: Cell, mut api: SandApi) {
+     // Litter can settle through loose mycelium to the soil below.
++    #[cfg(test)]
++    let footing=super::lifetime::grass_footing_shadow_2128::before(&api,cell);
+     if matches!(api.get(0,1).species,Species::Empty|Species::Fungus) {
+         api.move_to(0,1,cell,true);
+     }
++    #[cfg(test)]
++    super::lifetime::grass_footing_shadow_2128::after(&api,footing);
++}
++
++#[cfg(test)]
++pub(super) fn grass_footing_holds(api:&SandApi, bed:Cell)->bool {
++    let u=&*api.universe;
++    let (x,y,h,w)=(api.x as usize,api.y as usize,u.height as usize,u.width as usize);
++    if y<2||y+2>=h||super::botany::water(bed.ra)==0||super::botany::nutrient(bed.ra)==0{return false;}
++    let at=x*h+y;
++    let child=at-1;
++    let blade=u.cells[child];
++    if blade.species!=Species::Plant||blade.ra<12||super::botany::water(blade.rb)==0||
++       super::botany::nutrient(blade.rb)==0||u.birth[child]==0||
++       !matches!(super::lifecycle::stage_at(u,child),super::lifecycle::Stage::Young)||
++       !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[child])||
++       u.temperatures[at]<=0{return false;}
++    let side=[x.checked_sub(1),(x+1<w).then_some(x+1)];
++    if [child-1,at].iter().copied().chain(side.iter().copied().flatten().map(|k|k*h+y-1))
++       .any(|j|matches!(u.cells[j].species,Species::Fire|Species::Lava)){return false;}
++    if u.shared_bed.occupies(child)||u.shared_bed.occupies(at)||u.shared_bed.occupies(at+1){return false;}
++    side.iter().copied().flatten().any(|k|{
++        let bank=k*h+y;
++        let ground=u.cells[bank];
++        let foot=u.cells[bank+1];
++        u.cells[bank-1].species==Species::Empty&&
++        ground.species==Species::Soil&&ground.ra>0&&ground.rb>0&&u.temperatures[bank]>0&&
++        foot.species==Species::Soil&&foot.rb>0&&u.temperatures[bank+1]>0&&
++        matches!(u.cells[bank+2].species,Species::Soil|Species::Wall)&&
++        !u.shared_bed.occupies(bank-1)&&!u.shared_bed.occupies(bank)&&!u.shared_bed.occupies(bank+1)
++    })
+ }
+ 
+ pub fn update_dust(cell: Cell, mut api: SandApi) {
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(super) fn occupies(&self,i:usize)->bool{self.slots.contains_key(&i)}
+     pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+@@ -70,7 +72,10 @@
+         let next=pop(u,k);put(u,k,host);
+         let ready=u.cells[k-1].species==Empty;
+         match next.cell.species{
+-            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
++            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);
++                #[cfg(test)]
++                super::lifetime::grass_footing_shadow_2128::registered(u,k-1,true);
++                true}
+             Seed=>{self.slots.insert(k,next);false}
+             Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
+             other=>panic!("unexpected botanical response {other:?}")
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -338,7 +338,10 @@
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+-                if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                if observe_direct {u.grass_observation.record(u.simulation_ticks,false);
++                    #[cfg(test)]
++                    super::lifetime::grass_footing_shadow_2128::registered(u,i,false);
++                }
+             }
+         },
+         Species::Plant=>{
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod grass_footing_shadow_2128;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;

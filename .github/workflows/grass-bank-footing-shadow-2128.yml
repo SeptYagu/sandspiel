@@ -1,0 +1,133 @@
+name: Native stock grass footing exposure without model changes
+on:
+  push:
+    branches: [dot/audit-grass-bank-footing-stock-2128]
+permissions:
+  contents: read
+concurrency:
+  group: grass-bank-footing-stock-2128
+  cancel-in-progress: false
+env:
+  BASE: a3104a287d2fbb19a3cfc22de6814cbf7bfdd4a0
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact add-only observer and short native guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/audit-grass-bank-footing-stock-2128
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 02142f53bc54def965b45f0b37d4b40a3de073c0
+          d=experiments/grass-bank-footing-shadow-2128
+          printf '%s\n' .github/workflows/grass-bank-footing-shadow-2128.yml "$d"/{PREREG.md,cases.json,compare.py,layout.mjs,native.rs,observer.patch} | LC_ALL=C sort > proof/allowed.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/source.txt
+          git apply --check "$d/observer.patch"
+          git apply "$d/observer.patch"
+          cp "$d/native.rs" crate/src/lifetime/grass_footing_shadow_2128.rs
+          printf '%s\n' crate/src/{botany.rs,lifetime.rs,shared_bed.rs,species.rs} | LC_ALL=C sort > proof/patched.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/patched.txt
+          (cd crate && cargo test --release --target x86_64-unknown-linux-gnu --lib grass_footing_shadow_2128_guard -- --nocapture --test-threads=1) 2>&1 | tee proof/native.log
+          for s in on dry off; do test "$(grep -c "FOOTING_SHADOW_GUARD $s actual_stock_fall_detach" proof/native.log)" -eq 1; done
+      - name: Seal original guard evidence
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: footing-stock-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witness:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-reference, 300-fresh, 450-reference, 450-fresh]
+        mode: ['off', 'on']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Actual unchanged stock 35-day root exposures
+        env:
+          CASE: ${{ matrix.case }}
+          MODE: ${{ matrix.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          d=experiments/grass-bank-footing-shadow-2128
+          git apply "$d/observer.patch"
+          cp "$d/native.rs" crate/src/lifetime/grass_footing_shadow_2128.rs
+          printf '%s\n' "$GITHUB_SHA" "$BASE" "$CASE" "$MODE" > proof/source.txt
+          export FOOTING_SHADOW_INPUT="$RUNNER_TEMP/footing-stock-input"
+          export FOOTING_SHADOW_MODE="$MODE"
+          node "$d/layout.mjs" "$CASE" "$FOOTING_SHADOW_INPUT"
+          cp "$FOOTING_SHADOW_INPUT/meta.json" proof/opening.json
+          (cd crate && cargo test --release --target x86_64-unknown-linux-gnu --lib grass_footing_shadow_2128_witness -- --ignored --nocapture --test-threads=1) 2>&1 | tee proof/native.log
+          test "$(grep -c 'FOOTING_SHADOW_DAY ' proof/native.log)" -eq 36
+          test "$(grep -c 'FOOTING_SHADOW_CLOSED ' proof/native.log)" -eq 1
+      - name: Seal original world evidence
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: footing-stock-native-${{ matrix.case }}-${{ matrix.mode }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: [guard,witness]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: footing-stock-native-*
+          path: raw
+      - name: Exact parity then preregistered true natural prevalence decision
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "${{ needs.guard.result }}" = success
+          test "${{ needs.witness.result }}" = success
+          d=experiments/grass-bank-footing-shadow-2128
+          python3 "$d/compare.py" "$d/cases.json" raw proof 2>&1 | tee proof/analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: footing-stock-shadow-summary
+          path: proof
+          if-no-files-found: warn
+          retention-days: 14
