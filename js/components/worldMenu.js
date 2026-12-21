@@ -98,8 +98,8 @@ export default class WorldMenu extends React.Component {
     }
   };
   backupInput = null;
-  async downloadBackup() {
-    const result=await worlds.exportBackup();
+  async downloadBackup(worldId) {
+    const result=await worlds.exportBackup(worldId);
     if(result) downloadBackup(result);
   }
   async run(fn) {
@@ -226,7 +226,9 @@ export default class WorldMenu extends React.Component {
               })}>{t("Protect storage", "保护存档")}</button>
             </div>
             <div className="world-menu-actions world-backup-actions">
-              <button type="button" className="world-backup-export" disabled={busy} onClick={() => this.run(() => this.downloadBackup())}>{t("Export backup","导出备份")}</button>
+              <button type="button" className="world-backup-export" disabled={busy || !current}
+                title={t("Download this moment without saving or syncing it","下载这一刻的进度，不写存档或同步")}
+                onClick={() => this.run(() => this.downloadBackup(current?.id))}>{t("Export backup","导出备份")}</button>
               <button type="button" className="world-backup-import" disabled={busy} onClick={() => this.backupInput?.click()}>{t("Import as new world","导入为新世界")}</button>
               <input type="file" className="world-backup-file" hidden accept=".json,application/json"
                 ref={node=>{this.backupInput=node;}}

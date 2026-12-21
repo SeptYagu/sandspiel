@@ -386,6 +386,15 @@ function checkpoint(visibleObservation = null) {
   return {...captureSharedBed(universe,current.size),...(visibleObservation ?? observationSnapshot(universe)), random:Array.from(universe.simulation_random_state()), birth:new Uint16Array(birthView()),
     weather:Array.from(universe.weather_checkpoint()),grassGerminations:Array.from(universe.grass_germination_observation()),grassSeedBirths:Array.from(universe.grass_seed_birth_observation()),animalBirths:Array.from(universe.animal_birth_observation()),animalDeaths:Array.from(universe.animal_death_observation())};
 }
+// Read the single visible checkpoint synchronously. Unlike a save, this
+// never forces a census row, opens a database transaction or notifies sync.
+function captureVisibleWorld() {
+  const bytes=capture(), heat=captureHeat();
+  const ticks=universe.simulation_ticks();
+  const obs=checkpoint({ticks,history:observationHistory()});
+  if(universe.simulation_ticks()!==ticks)throw Error("World advanced during capture");
+  return {format:obs.sharedBed?BANK_FORMAT:5,bytes,heat,...obs};
+}
 function journal() {
   if (!current || !universe || stopped || frozen || location.hash || (!dirty && !writing && window.paused)) return;
   const key = RECOVERY + current.id;
@@ -565,8 +574,11 @@ export async function savedBackup(worldId) {
       meta={...meta,format:5};
     } finally {copy.free();}
   }
+  return formatPortableBackup(meta,snapshot);
+}
+function formatPortableBackup(meta,snapshot) {
   const data=portableSnapshot(meta,snapshot);
-  if(!data) throw Error(tr("Save this world before exporting.", "请先保存这个世界再导出。"));
+  if(!data) throw Error(tr("This world could not be exported.", "无法导出这个世界。"));
   if(snapshot.random!==undefined)data.random=validateRandomCheckpoint(snapshot.random);
   if(snapshot.birth!==undefined)data.birth=encode(ageBytes(validateBirth(snapshot.birth,meta.size)));
   if(snapshot.weather!==undefined)data.weather=validateWeatherCheckpoint(snapshot.weather,meta.size);
@@ -660,10 +672,7 @@ export const worlds = {
         // before the full copy is captured from the running world.
         const source=current;
         const size=source.size;
-        const bytes=capture(), heat=captureHeat();
-        const ticks=universe.simulation_ticks();
-        const obs=checkpoint({ticks,history:observationHistory()});
-        if(universe.simulation_ticks()!==ticks)throw Error("World advanced during capture");
+        const live=captureVisibleWorld();
         const rootName=tr("copy","副本");
         const names=new Set(state.list.map(x=>x.name));
         let title, i=0;
@@ -673,10 +682,9 @@ export const worlds = {
           title=source.name.slice(0,60-suffix.length).trimEnd()+suffix;
         } while(names.has(title));
         const now=Date.now();
-        const format=obs.sharedBed?BANK_FORMAT:5;
-        const meta={id:id(),name:title,size,format,revision:1,createdAt:now,updatedAt:now,writer,
+        const meta={id:id(),name:title,size,format:live.format,revision:1,createdAt:now,updatedAt:now,writer,
           ...(source.terrain?{terrain:{...source.terrain}}:{})};
-        const checked=snapshotForOpen(meta,{format,bytes,heat,...obs});
+        const checked=snapshotForOpen(meta,live);
         const {size:checkedSize,...snapshot}=checked;
         if(checkedSize!==size)throw Error("Copied world size differs");
         const data=Object.fromEntries(Object.entries(snapshot).filter(([,v])=>v!==undefined));
@@ -700,10 +708,15 @@ export const worlds = {
                                     "副本未保存，原世界没有改动。"));
     return result;
   },
-  async exportBackup() {
-    return exclusive(async () => {
-      await save(true);
-      return savedBackup(current.id);
+  async exportBackup(expectedId=current?.id) {
+    return exclusive(() => {
+      if(!current || !universe || stopped || frozen || current.id!==expectedId ||
+         location.hash || location.pathname!=="/") {
+        throw Error(tr("The displayed world changed or is unavailable. Reopen it to export.",
+                       "当前世界已变更或无法读取，请重新打开后再导出。"));
+      }
+      const live=captureVisibleWorld();
+      return formatPortableBackup({...current,format:live.format},live);
     });
   },
   async importBackup(file) {

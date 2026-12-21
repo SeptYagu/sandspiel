@@ -1,4 +1,5 @@
 const assert=require("node:assert/strict");
+const fs=require("node:fs/promises");
 const start=14500, bankHost=[22,44], marker=[39,45];
 const history=[4800,1,3,2,2,4,1], censusAt4800=[4800,1,0,0,0,1,9,6];
 function fixture(n,bank){
@@ -180,11 +181,84 @@ module.exports=async function worldCopyLive(browser,base) {
           assert.equal((await saveMeta(p)).id,source);
         }finally{await p.evaluate(()=>window.releaseCopyFailure());}
       }
+      // A real downloaded file must represent the current in-memory state
+      // even with unchanged committed bytes and forbidden IndexedDB writes.
+      // The web APIs are guarded only during the specific export operation.
+      await p.evaluate(()=>{
+        const original=IDBDatabase.prototype.transaction;
+        let attempts=0;
+        IDBDatabase.prototype.transaction=function(stores,mode,...rest){
+          if(this.name==="sandspiel-worlds"&&mode==="readwrite"){
+            attempts++;
+            throw new DOMException("Intentional test-only checkpoint write failure","QuotaExceededError");
+          }
+          return original.call(this,stores,mode,...rest);
+        };
+        window.finishBackupGuard=()=>{
+          IDBDatabase.prototype.transaction=original;
+          return attempts;
+        };
+      });
+      let fileBuffer,attempts;
+      try{
+        const backup=p.locator(".world-backup-export");
+        assert((await backup.getAttribute("title")).length>0);
+        const [download]=await Promise.all([p.waitForEvent("download"),backup.press("Enter")]);
+        assert.match(download.suggestedFilename(),/\.sandspiel\.json$/);
+        fileBuffer=await fs.readFile(await download.path());
+        const snapshot=JSON.parse(fileBuffer.toString("utf8"));
+        assert.equal(snapshot.kind,"sandspiel-world-backup");
+        assert.equal(snapshot.version,1);
+        assert.equal(snapshot.name,sourceBefore.meta.name);
+        assert.deepEqual(snapshot.terrain,sourceBefore.meta.terrain);
+        const q=snapshot.snapshot;
+        assert.equal(q.format,bank?6:5);
+        assert.equal(q.size,n);
+        assert.equal(q.ticks,live.tick);
+        const cell=marker[0]*n+marker[1];
+        assert.equal(Buffer.from(q.cells,"base64")[cell*4],live.marker);
+        assert.equal(Buffer.from(q.heat,"base64").readInt16LE(cell*2),live.temp);
+        assert.deepEqual(q.random,live.random);
+        assert.deepEqual(q.weather,live.weather);
+        assert.deepEqual(q.sharedBed??[],live.bank);
+        assert.deepEqual(q.grassSeedBirths,live.seeds);
+        assert.deepEqual(q.grassGerminations,live.germ);
+        assert.deepEqual(q.animalBirths,live.animal);
+        assert.deepEqual(q.animalDeaths,live.deaths);
+        assert.deepEqual(q.history,first.checkpoint.history);
+        assert.deepEqual(await record(p,source),sourceBefore);
+        assert.deepEqual(await counts(p),priorTotal.map(x=>x+2));
+        assert.deepEqual(await p.evaluate(id=>({
+          cloud:JSON.parse(localStorage.getItem("sandspiel-cloud-link:"+id)).cloudRevision,
+          peer:JSON.parse(localStorage.getItem("sandspiel-recovery:"+id)).test,
+          live:[u.simulation_ticks(),u.undo_depth(),u.redo_depth()]
+        }),source),{cloud:8,peer:"untouched pending peer",live:[live.tick,live.undo,live.redo]});
+      }finally{attempts=await p.evaluate(()=>window.finishBackupGuard());}
+      assert.equal(attempts,0);
       await p.evaluate(id=>{localStorage.removeItem("sandspiel-recovery:"+id);},source);
-      // Two reusable independent tabs at the exact same checkpoint.
-      const tabs=[await c.newPage(),await c.newPage()];
+      // Import the exact downloaded bytes into an independent world from
+      // another page; the original page and both earlier copies stay put.
+      const importer=await c.newPage();
+      importer.on("pageerror",e=>errors.push(e.message));
+      await fakeCloud(importer);
+      await importer.goto(url(initial));await ready(importer,initial);
+      await open(importer);
+      await importer.locator(".world-backup-file").setInputFiles({
+        name:"reopened-live-backup.sandspiel.json",mimeType:"application/json",buffer:fileBuffer
+      });
+      await importer.waitForURL(u=>u.searchParams.get("world")&&u.searchParams.get("world")!==initial);
+      await ready(importer);
+      const backupId=(await saveMeta(importer)).id;
+      assert(![initial,source,firstId,secondId].includes(backupId));
+      const reopened=await record(importer,backupId);
+      assert.deepEqual(reopened.checkpoint,first.checkpoint);
+      assert.deepEqual(reopened.meta.terrain,sourceBefore.meta.terrain);
+      assert.equal(await importer.evaluate(id=>localStorage.getItem("sandspiel-cloud-link:"+id),backupId),null);
+      await importer.close();
+      const targetIds=[firstId,secondId,backupId];
+      const tabs=[await c.newPage(),await c.newPage(),await c.newPage()];
       for(let i=0;i<tabs.length;i++){
-        const page=tabs[i],id=[firstId,secondId][i];
+        const page=tabs[i],id=targetIds[i];
         page.on("pageerror",e=>errors.push(e.message));
         await fakeCloud(page);
         await page.goto(url(id));await ready(page,id);
@@ -194,14 +268,19 @@ module.exports=async function worldCopyLive(browser,base) {
         await page.locator(".world-save").click();
         await page.waitForFunction(()=>UI.state.worldStorage.current.revision>1);
       }
-      const a=await record(p,firstId),b=await record(p,secondId);
+      const a=await record(p,firstId),b=await record(p,secondId),fromFile=await record(p,backupId);
       assert.equal(a.checkpoint.ticks,live.tick+64);
       assert.deepEqual(a.checkpoint,b.checkpoint);
+      assert.deepEqual(a.checkpoint,fromFile.checkpoint);
+      assert.deepEqual(await counts(p),priorTotal.map(x=>x+3));
       assert.deepEqual(await record(p,source),sourceBefore);
       assert.equal((await saveMeta(p)).id,source);
       assert.deepEqual(errors,[]);
       assert.ok(cloudSessions>0);
       assert.equal(cloudWrites,0);
+      console.log("WORLD_BACKUP_READ_ONLY_BROWSER "+JSON.stringify({tag,lang,n,format:reopened.checkpoint.format,
+        liveTick:live.tick,previousSavedTick:sourceBefore.checkpoint.ticks,importedSameBytes:true,replayed64:true,
+        downloadedWithWritesRejected:true,attempts,originalUntouched:true,observationsPreserved:true,cloudWrites}));
       console.log("WORLD_COPY_LIVE_BROWSER "+JSON.stringify({tag,lang,n,format:first.checkpoint.format,tick:live.tick,
         sameSavedStateAfter64:true,sourceUnwritten:true,materialState:true,separateUndoAndCloud:true,independentCopies:2,cloudSessions,cloudWrites,
         transactionalFailure:tag==="desktop",savedBirths:first.checkpoint.grassSeedBirths}));
