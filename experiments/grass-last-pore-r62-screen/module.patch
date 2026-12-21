@@ -1,0 +1,43 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -175,6 +175,8 @@
+             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {u.cells[j].ra-=1;b+=1;}
+             u.cells[i].rb=pack(a,b);
+         }
++        #[cfg(test)]
++        super::lifetime::mature_deep_water_r62::after_ordinary_transport(u,i,y,h);
+     }
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -887,4 +887,6 @@
+             }));
+         }
+     }
+-}
+\ No newline at end of file
++}
++pub(crate) mod mature_deep_water_r62;
++mod mature_deep_water_r62_native;
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::mature_deep_water_r62::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::mature_deep_water_r62::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;

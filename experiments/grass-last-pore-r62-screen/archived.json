@@ -1,0 +1,132 @@
+{
+  "fresh": {
+    "m300-n62": [
+      300,
+      "R62-300-spring-wetland-last-pore-v1",
+      "wetland",
+      0
+    ],
+    "m450-n62": [
+      450,
+      "R62-450-autumn-grassland-last-pore-v1",
+      "grassland",
+      20
+    ]
+  },
+  "new_fixed": {
+    "161": [
+      2567631757,
+      10,
+      true
+    ],
+    "162": [
+      138546601,
+      30,
+      false
+    ]
+  },
+  "stock_lineage_locks": {
+    "f0-0": {
+      "input_digest": "02cb3f8b097e625c4b8856974b6d9f781f9f5d0447a791d7efe796047edba08c",
+      "replay": [
+        "929ff300ff4929993018b46b297d1254b6ec0d5871636223e24fc447423ecdd7",
+        "669b516afb5a474b038c2ffe6c010ed43199fec8d3bd54135f329c6844edb323",
+        "95618a1627cfe6291a116308e200d30a6b0d89918160fe3d2cf8437e9356c137"
+      ],
+      "setup": null,
+      "start": {
+        "days": 37,
+        "end": 355200,
+        "initial_seeds": 0,
+        "label": "f0-0",
+        "mineral": 7424,
+        "mode": "on",
+        "start": 0,
+        "water": 7324
+      }
+    },
+    "f0-120": {
+      "input_digest": "6c157be7f484b14c645d70e50b1c250882e0d0bc62b9839482aec25425221f37",
+      "replay": [
+        "622458384677cc069933604e1b90504eaadbe091447e6975211b4d5b607b4d8d",
+        "17c96702efd1eaf7f6dce30849c93c5b79847d2d0e3961b8e53f4a8574a56d4d",
+        "2bbbfd365f76f804d92a09cd1bab37ae6f4021dbb3f7e565a05feca28277f6e2"
+      ],
+      "setup": null,
+      "start": {
+        "days": 37,
+        "end": 547200,
+        "initial_seeds": 0,
+        "label": "f0-120",
+        "mineral": 7516,
+        "mode": "on",
+        "start": 192000,
+        "water": 7354
+      }
+    },
+    "m300-n20": {
+      "input_digest": "a6661823128e5a8d9f31e8c30ce45dac5772f6561a623ff7d1469785fb338c5e",
+      "replay": [
+        "f9bd35839816fad08a4935a7f85f9ba8455b3ce70fcdb8afb85e367de8e64f25",
+        "3456a41325af9fd6d6f78271a48b892df7c63d51265436e00889dd0a9e5ec239",
+        "53f7038774775b96326fad0ffbb8e485b3a14ffc6f448981707b7d1f37c779f0"
+      ],
+      "setup": {
+        "cells": "16da61d71320dcf5cfcd5fa0a1c70a1bedfe4dc98bd2450cba0771aa7b8e7488",
+        "fresh": true,
+        "habitat": "grassland",
+        "heat": "b61490f58cd0839f32b72af9e6263ed4e83324cda86a0ae7e6ceb82ace95a8f2",
+        "mineral": 54173,
+        "rngSeed": 1083616105,
+        "seed": "R61-300-summer-grassland-paid-root-v1",
+        "seeds": 28,
+        "short": "n20",
+        "size": 300,
+        "startDay": 10,
+        "water": 39181
+      },
+      "start": {
+        "days": 35,
+        "end": 432000,
+        "initial_seeds": 28,
+        "label": "m300-n20",
+        "mineral": 54173,
+        "mode": "on",
+        "start": 96000,
+        "water": 39181
+      }
+    },
+    "m450-n20": {
+      "input_digest": "a69d54141368be5db1853b93d620ee99a7cf1467aee4c94de38e2ce2f6ed8df3",
+      "replay": [
+        "7fbdca3caa55a7e48f68dff74f613f59193ba7872362839a95e3c7940da99db5",
+        "32254d1c038c6d65dfcea697cd7b8058a401f49e592cd5ead7a6d95a7c1d531a",
+        "f1f56624f5c7fdcb5c5ac01e926840003b09c2c20196fbec3b004b2f978c512f"
+      ],
+      "setup": {
+        "cells": "20713544cbf018765eba6130cabe1ac227edf3a5ea50dc360345305cd009eae0",
+        "fresh": true,
+        "habitat": "wetland",
+        "heat": "6bf06fc8e0cd116216d16f874ee2a7fd0422434df1603a8ae4f344d3e6b24124",
+        "mineral": 191414,
+        "rngSeed": 1753228370,
+        "seed": "R61-450-autumn-wetland-paid-root-v1",
+        "seeds": 20,
+        "short": "n20",
+        "size": 450,
+        "startDay": 20,
+        "water": 187371
+      },
+      "start": {
+        "days": 35,
+        "end": 528000,
+        "initial_seeds": 20,
+        "label": "m450-n20",
+        "mineral": 191414,
+        "mode": "on",
+        "start": 192000,
+        "water": 187371
+      }
+    }
+  }
+}
