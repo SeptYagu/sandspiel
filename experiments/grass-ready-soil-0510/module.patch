@@ -1,0 +1,53 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -303,9 +303,18 @@
+             // A moist, nutrient-bearing substrate is required directly below:
+             // bare soil or the humid litter layer. Germination is staggered so
+             // a small watering only sprouts part of the seed bank.
+-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+-                u.rng.gen_range(0..if generous{2}else{4})==0 {
++            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready {
+                 let j=i+1;
++                // Keep the old single draw and exact paid physical route.
++                // Only direct grass in actual eligible Soil is easier.
++                // Loose litter, shared-bed and classic stay unchanged.
++                let picked=u.rng.gen_range(0..if generous{2}else{4})==0;
++                let solid_ready=generous&&observe_direct&&u.cells[j].species==Species::Soil;
++                #[cfg(test)]
++                let solid_ready=solid_ready&&super::lifetime::grass_ready_soil_0510::enabled();
++                if !picked&&!solid_ready {return;}
++                #[cfg(test)]
++                let earlier=if !picked {super::lifetime::grass_ready_soil_0510::before(u,i,j)} else {None};
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+@@ -321,6 +330,8 @@
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                #[cfg(test)]
++                if let Some(before)=earlier{super::lifetime::grass_ready_soil_0510::after(u,i,j,before);}
+             }
+         },
+         Species::Plant=>{
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod grass_ready_soil_matrix_0510;
++pub(crate) mod grass_ready_soil_0510;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_ready_soil_0510::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
