@@ -25,6 +25,7 @@ mod dispatch;
 mod botany;
 mod birth_observation;
 mod grass_observation;
+mod grass_stage_census;
 mod death_observation;
 mod fauna;
 mod lifecycle;
@@ -636,6 +637,10 @@ impl Universe {
         if x < 0 || y < 0 || x >= self.width || y >= self.height { return thermal::AMBIENT; }
         self.temperatures[self.get_index(x, y)]
     }
+
+    /// Optional read-only age census of live grass cells, not individual plants.
+    /// [young, mature, old, expired pending update, no birth stamp]
+    pub fn ecology_grass_stages(&self) -> Vec<u32> {grass_stage_census::count(self).to_vec()}
 
     /// Snapshot counts by one deterministic readiness gate per visible Grass Seed.
     /// The bank count is separate: parked seeds are not projected or disturbed.

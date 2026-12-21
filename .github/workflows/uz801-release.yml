@@ -114,6 +114,7 @@ jobs:
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
           node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           node tests/mineral-ledger.cjs dist/*.module.wasm
+          node tests/grass-stage-census.cjs dist/*.module.wasm
           node tests/straight-material.cjs dist/*.module.wasm
           node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
           cp LICENSE dist/LICENSE.txt
@@ -740,6 +741,7 @@ jobs:
               await require("./tests/grass-seed-birth-browser.cjs")(browser, url);
               await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);
               await require("./tests/mineral-ledger-browser.cjs")(browser, url);
+              await require("./tests/grass-stage-browser.cjs")(browser, url);
               await require("./tests/straight-material-browser.cjs")(browser, url);
               await require("./tests/world-copy-live-browser.cjs")(browser, url);
               await require("./tests/world-recipe-browser.cjs")(browser, url);
