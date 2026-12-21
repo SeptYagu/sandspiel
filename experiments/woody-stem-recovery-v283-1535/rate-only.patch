@@ -1,0 +1,15 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -168,9 +168,9 @@
+     // shoots or fruit. Seedlings still have the normal upkeep burden.
+     let dormant=t<2;
+     let ordinary_cost=u8::from(phase%(if generous{24}else{16})==0);
+-    let cost=if mild_winter_young_root(c.species,&stage,t,u.simulation_ticks,u.birth[i],generous) {
+-        // Preserve the finite root reserve in mild winter dormancy.
+-        // Charge only on an existing maintenance tick, one payment in twelve.
++    let cost=if mild_winter_young_root(c.species,&stage,t,u.simulation_ticks,u.birth[i],generous) ||
++        wet_grounded_young_cold_stem(u,i,&d,c,&stage,t,generous) {
++        // Preserve finite reserves; charge one of twelve ordinary payments.
+         ordinary_cost*u8::from(phase%(24*12)==0)
+     } else if dormant && !matches!(stage,Stage::Young) {
+         lifecycle::dormant_cost(&stage,phase)

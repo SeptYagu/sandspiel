@@ -1,0 +1,46 @@
+[
+  {
+    "name": "fresh-winter-grove",
+    "season": 3,
+    "mixed": false,
+    "seeds": [
+      2243745751,
+      574614001,
+      1424130341,
+      1020539915
+    ]
+  },
+  {
+    "name": "fresh-winter-mixed",
+    "season": 3,
+    "mixed": true,
+    "seeds": [
+      3971977087,
+      4149295111,
+      1747867249,
+      1013125702
+    ]
+  },
+  {
+    "name": "fresh-spring-mixed",
+    "season": 0,
+    "mixed": true,
+    "seeds": [
+      3394641206,
+      2452990489,
+      374626959,
+      250027854
+    ]
+  },
+  {
+    "name": "fresh-autumn-mixed",
+    "season": 2,
+    "mixed": true,
+    "seeds": [
+      92784788,
+      1184464064,
+      31854686,
+      3008898894
+    ]
+  }
+]

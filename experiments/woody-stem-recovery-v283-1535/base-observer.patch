@@ -1,0 +1,47 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -123,6 +123,18 @@
+     let birth_phase=(ticks/lifecycle::TICKS_PER_PHASE)
+         .saturating_sub(u32::from(lifecycle::age(ticks,birth)));
+     season_at(birth_phase*lifecycle::TICKS_PER_PHASE)==Season::Winter
++}
++
++// A physically rooted young stem can ride a cold interval without the
++// full warm-growth upkeep. Its water, usable carbon and root contact stay
++// finite; the existing wood pass must have established connectivity.
++fn wet_grounded_young_cold_stem(u:&Universe,i:usize,d:&[Option<usize>;4],
++    c:Cell,stage:&Stage,t:i16,generous:bool)->bool {
++    generous && c.species==Species::TreeStem && matches!(stage,Stage::Young) &&
++        (-8..2).contains(&t) && water(c.rb)>0 && u.birth[i]!=0 &&
++        u.rooted_plants.get(i)==Some(&true) && d.iter().flatten().any(|&j|
++            tissue(u.cells[j].species) && u.birth[j]==u.birth[i] &&
++            u.rooted_plants.get(j)==Some(&true))
+ }
+ 
+ pub fn step(u:&mut Universe,x:usize,y:usize,light:u8) {
+@@ -163,6 +175,11 @@
+     } else if dormant && !matches!(stage,Stage::Young) {
+         lifecycle::dormant_cost(&stage,phase)
+     } else {ordinary_cost};
++    #[cfg(test)]
++    if c.species==Species::TreeStem && ordinary_cost>0 &&
++        wet_grounded_young_cold_stem(u,i,&d,c,&stage,t,generous) {
++        super::lifetime::wood_recovery_lab::paid_ordinary_slot(u,i,ordinary_cost,cost);
++    }
+     let mut e=c.ra.min(100).saturating_sub(cost);
+     if e==0{dead(u,i,Outcome::Exhausted);return;}
+     if dormant {u.cells[i].ra=e;return;}
+@@ -176,9 +193,13 @@
+         if t>=4&&t<=44&&light>=33&&a>0&&e<=80 {
+             if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
+                 .or_else(||super::climate::outlet(u,i,y)) {
++                #[cfg(test)]
++                let before_payment=(e,a);
+                 a-=1;e=(e+22).min(100);
+                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                 lifecycle::clear(u,j);
++                #[cfg(test)]
++                super::lifetime::wood_recovery_lab::leaf_payment(u,i,j,before_payment,(e,a));
+             }
+         }
+         if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {

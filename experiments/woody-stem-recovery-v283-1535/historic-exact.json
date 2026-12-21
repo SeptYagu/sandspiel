@@ -1,0 +1,3125 @@
+{
+  "authenticSummarySha256": "dbe900e2b0c3e09348f4d607aabf0fed35f4e8c39cec6437ecc5c0346a6cb419",
+  "head": "3b256d38086ac9180df13669af3a0a3692e6bb38",
+  "known": [
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439984,
+          "observed": 537584,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 2,
+            "role": "TreeStem",
+            "temp": 18,
+            "water": 0
+          },
+          "endpoint": [
+            150336,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439992,
+          "observed": 150328,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "4010b4d5d4fec40524a3a1905def7dd855402ebd339698863596132652fe2e95",
+      "openHash": "7f4832333e502aeb08542f556d9ce243600083ecd89a8968b9afca47e2416fcc",
+      "season": 0,
+      "seed": 3982061646
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439984,
+          "observed": 537584,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 2,
+            "role": "TreeStem",
+            "temp": 18,
+            "water": 0
+          },
+          "endpoint": [
+            150336,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439992,
+          "observed": 150328,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "4010b4d5d4fec40524a3a1905def7dd855402ebd339698863596132652fe2e95",
+      "openHash": "7f4832333e502aeb08542f556d9ce243600083ecd89a8968b9afca47e2416fcc",
+      "season": 0,
+      "seed": 3982061646
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 80,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 8,
+            "role": "TreeRoot",
+            "temp": 17,
+            "water": 6
+          },
+          "endpoint": [
+            515712,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4439920,
+          "observed": 515632,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 32,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 0,
+            "role": "TreeStem",
+            "temp": 19,
+            "water": 5
+          },
+          "endpoint": [
+            522432,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4439968,
+          "observed": 522400,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeStem",
+            "temp": 24,
+            "water": 1
+          },
+          "endpoint": [
+            492288,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4439984,
+          "observed": 492272,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 40,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 20,
+            "water": 0
+          },
+          "endpoint": [
+            186624,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439960,
+          "observed": 186584,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "1db3df652bdb7804be87b2b96ac4afd17b32563b10f788532bb049d08687941d",
+      "openHash": "ad261ec4d49fd783aa115a37bd7e090f0b2af6f3858f6db3269c739dd64874e6",
+      "season": 0,
+      "seed": 1954053080
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 80,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 8,
+            "role": "TreeRoot",
+            "temp": 17,
+            "water": 6
+          },
+          "endpoint": [
+            515712,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4439920,
+          "observed": 515632,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 32,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 0,
+            "role": "TreeStem",
+            "temp": 19,
+            "water": 5
+          },
+          "endpoint": [
+            522432,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4439968,
+          "observed": 522400,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeStem",
+            "temp": 24,
+            "water": 1
+          },
+          "endpoint": [
+            492288,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4439984,
+          "observed": 492272,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 40,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 20,
+            "water": 0
+          },
+          "endpoint": [
+            186624,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439960,
+          "observed": 186584,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "1db3df652bdb7804be87b2b96ac4afd17b32563b10f788532bb049d08687941d",
+      "openHash": "ad261ec4d49fd783aa115a37bd7e090f0b2af6f3858f6db3269c739dd64874e6",
+      "season": 0,
+      "seed": 1954053080
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 16,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439984,
+          "observed": 537584,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4439984,
+          "observed": 537584,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeRoot",
+            "temp": 10,
+            "water": 0
+          },
+          "endpoint": [
+            448704,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439976,
+          "observed": 448680,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 23,
+            "water": 0
+          },
+          "endpoint": [
+            163008,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4439976,
+          "observed": 162984,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "2c22c233be22fcfe34390fee23a7b237d5a60e12649a5e066f592b84239782ba",
+      "openHash": "41e02797782009fafe8efe3b66134964cc3b24b7a678414ff484f3045b14c70a",
+      "season": 0,
+      "seed": 2421431597
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 0,
+            "role": "TreeStem",
+            "temp": 9,
+            "water": 6
+          },
+          "endpoint": [
+            416256,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4439984,
+          "observed": 416240,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 7,
+            "role": "TreeStem",
+            "temp": 9,
+            "water": 6
+          },
+          "endpoint": [
+            416448,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4439984,
+          "observed": 416432,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 1
+          },
+          "endpoint": [
+            411840,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439976,
+          "observed": 411816,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 23,
+            "water": 0
+          },
+          "endpoint": [
+            163008,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4439976,
+          "observed": 162984,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "646a2d5e0072d191d9f7cd77cb4e55348455928da1291cc2c6b8ec07ae50411a",
+      "openHash": "41e02797782009fafe8efe3b66134964cc3b24b7a678414ff484f3045b14c70a",
+      "season": 0,
+      "seed": 2421431597
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4439976,
+          "observed": 537576,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 64,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439936,
+          "observed": 537536,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 56,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 19,
+            "water": 2
+          },
+          "endpoint": [
+            513984,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439944,
+          "observed": 513928,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "5c0937fe8c509ca5dd5fc3931e1f8995b3b89780139a724766ff1e252e380f3d",
+      "openHash": "7b59cd936131d7247575194373baa6c802000cf84601956a63e8d8db8d491a62",
+      "season": 0,
+      "seed": 4064300343
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 24,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4439976,
+          "observed": 537576,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 64,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439936,
+          "observed": 537536,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 56,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 19,
+            "water": 2
+          },
+          "endpoint": [
+            513984,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439944,
+          "observed": 513928,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "5c0937fe8c509ca5dd5fc3931e1f8995b3b89780139a724766ff1e252e380f3d",
+      "openHash": "7b59cd936131d7247575194373baa6c802000cf84601956a63e8d8db8d491a62",
+      "season": 0,
+      "seed": 4064300343
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 32,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439968,
+          "observed": 537568,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 4,
+            "role": "TreeRoot",
+            "temp": 22,
+            "water": 1
+          },
+          "endpoint": [
+            488832,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439984,
+          "observed": 488816,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 9,
+            "role": "TreeRoot",
+            "temp": 21,
+            "water": 0
+          },
+          "endpoint": [
+            522240,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4439992,
+          "observed": 522232,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "a3831b755d56e6710825d85f1fffbb3b087307a1d489dc16f15434a475c0e3c7",
+      "openHash": "fc4d3eba781666a620c9330f39a3d0b683b4c3cebbd32a711c7a6e6d029ffa50",
+      "season": 0,
+      "seed": 1514948011
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 8,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4439992,
+          "observed": 537592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 32,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4439968,
+          "observed": 537568,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 16,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 4,
+            "role": "TreeRoot",
+            "temp": 22,
+            "water": 1
+          },
+          "endpoint": [
+            488832,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4439984,
+          "observed": 488816,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 8,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 9,
+            "role": "TreeRoot",
+            "temp": 24,
+            "water": 0
+          },
+          "endpoint": [
+            520896,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4439992,
+          "observed": 520888,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "8c10fa9d94fcf981e55171c0c645bf410a90ac2f9a35d32c7c316fa135c09233",
+      "openHash": "fc4d3eba781666a620c9330f39a3d0b683b4c3cebbd32a711c7a6e6d029ffa50",
+      "season": 0,
+      "seed": 1514948011
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 0
+          },
+          "endpoint": [
+            429888,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965992,
+          "observed": 333880,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 4,
+            "role": "TreeStem",
+            "temp": 4,
+            "water": 4
+          },
+          "endpoint": [
+            381312,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 3965992,
+          "observed": 285304,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeRoot",
+            "temp": 19,
+            "water": 6
+          },
+          "endpoint": [
+            478464,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 3965992,
+          "observed": 382456,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "d1646d86a8f5105d6aaf69acbf9124e116c9a2a2ba3e2dd820f5aa7852aa540d",
+      "openHash": "1b5f3597e271432122b12b75c56ff87fea65edb0def3522c7fc32f71afcd17fe",
+      "season": 1,
+      "seed": 1680140151
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 0
+          },
+          "endpoint": [
+            429888,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965992,
+          "observed": 333880,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 4,
+            "role": "TreeStem",
+            "temp": 4,
+            "water": 4
+          },
+          "endpoint": [
+            381312,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 3965992,
+          "observed": 285304,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeRoot",
+            "temp": 19,
+            "water": 6
+          },
+          "endpoint": [
+            478464,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 3965992,
+          "observed": 382456,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "0dad5937fac50cf4a6c5e7a7a406e23400a8016597bb797d08aa67640fdf151b",
+      "openHash": "1b5f3597e271432122b12b75c56ff87fea65edb0def3522c7fc32f71afcd17fe",
+      "season": 1,
+      "seed": 1680140151
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 3965992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 3965984,
+          "observed": 537584,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "551ad4cca65e1ef5a125c280366b42997ff39bc8d316587de143cd207c8e8621",
+      "openHash": "5ba7fcfc19e68e173099f53412344a1b8aa0bdf3fc8711de1326c9b18cef009a",
+      "season": 1,
+      "seed": 3993085209
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 3965992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 3965984,
+          "observed": 537584,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "551ad4cca65e1ef5a125c280366b42997ff39bc8d316587de143cd207c8e8621",
+      "openHash": "5ba7fcfc19e68e173099f53412344a1b8aa0bdf3fc8711de1326c9b18cef009a",
+      "season": 1,
+      "seed": 3993085209
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 96016,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 3965984,
+          "observed": 537584,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 7,
+            "role": "TreeRoot",
+            "temp": 11,
+            "water": 5
+          },
+          "endpoint": [
+            466176,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 3965976,
+          "observed": 370152,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 3965992,
+          "observed": 537592,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 7,
+            "role": "TreeStem",
+            "temp": 21,
+            "water": 5
+          },
+          "endpoint": [
+            531648,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 3965976,
+          "observed": 435624,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "a8eecb86f5ccc5ba542bb6e36ad862666af4d4360c5369aaa5aac039b8dfd8d0",
+      "openHash": "534c116377e933b8f7f21f01ee31b2eb5038146d325f8e58840c0cb7ed9c46d7",
+      "season": 1,
+      "seed": 3024506036
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 96016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 9,
+            "role": "TreeStem",
+            "temp": 8,
+            "water": 5
+          },
+          "endpoint": [
+            628608,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 3965984,
+          "observed": 532592,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 7,
+            "role": "TreeRoot",
+            "temp": 11,
+            "water": 5
+          },
+          "endpoint": [
+            466176,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 3965976,
+          "observed": 370152,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 0
+          },
+          "endpoint": [
+            602496,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965992,
+          "observed": 506488,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 7,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 1
+          },
+          "endpoint": [
+            591744,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 3965976,
+          "observed": 495720,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "90627edf526483cc59ee29479c2c6d407748205a08a42ac7b9c028fa44377a04",
+      "openHash": "534c116377e933b8f7f21f01ee31b2eb5038146d325f8e58840c0cb7ed9c46d7",
+      "season": 1,
+      "seed": 3024506036
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 96024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 3965976,
+          "observed": 537576,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 13,
+            "role": "TreeRoot",
+            "temp": 10,
+            "water": 0
+          },
+          "endpoint": [
+            436992,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 3965976,
+          "observed": 340968,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 0
+          },
+          "endpoint": [
+            274944,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965984,
+          "observed": 178928,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "6d2f31a4bf0e99bf308975718aec92a3f158c6727810c3682570640161d9d998",
+      "openHash": "c3ddf2bdf886630d56f5160539e9a0c27a2723c599f8c5d0c2480b2bbb679dda",
+      "season": 1,
+      "seed": 4199272301
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 96024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 3965976,
+          "observed": 537576,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96040,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965960,
+          "observed": 537560,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 13,
+            "role": "TreeRoot",
+            "temp": 10,
+            "water": 0
+          },
+          "endpoint": [
+            436992,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 3965976,
+          "observed": 340968,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 5,
+            "role": "TreeRoot",
+            "temp": 9,
+            "water": 0
+          },
+          "endpoint": [
+            274944,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965984,
+          "observed": 178928,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "6d2f31a4bf0e99bf308975718aec92a3f158c6727810c3682570640161d9d998",
+      "openHash": "c3ddf2bdf886630d56f5160539e9a0c27a2723c599f8c5d0c2480b2bbb679dda",
+      "season": 1,
+      "seed": 4199272301
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": 11,
+            "water": 0
+          },
+          "endpoint": [
+            580992,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965992,
+          "observed": 484984,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965984,
+          "observed": 537584,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96032,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965968,
+          "observed": 537568,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": 21,
+            "water": 0
+          },
+          "endpoint": [
+            512256,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 3965992,
+          "observed": 416248,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "e955ffaa1a702be5aa86e11965e192287b7849892115d8567ffdbe1bd5c82574",
+      "openHash": "439394ce9046903ac196d1b018a8cfa8bf03c1c7f44e37bb877bd59f27f9581b",
+      "season": 1,
+      "seed": 3595643182
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": 11,
+            "water": 0
+          },
+          "endpoint": [
+            580992,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 3965992,
+          "observed": 484984,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 96016,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 3965984,
+          "observed": 537584,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 96032,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 3965968,
+          "observed": 537568,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 96008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": 21,
+            "water": 0
+          },
+          "endpoint": [
+            512256,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 3965992,
+          "observed": 416248,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "e955ffaa1a702be5aa86e11965e192287b7849892115d8567ffdbe1bd5c82574",
+      "openHash": "439394ce9046903ac196d1b018a8cfa8bf03c1c7f44e37bb877bd59f27f9581b",
+      "season": 1,
+      "seed": 3595643182
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 192040,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -2,
+            "water": 5
+          },
+          "endpoint": [
+            374408,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565960,
+          "observed": 182368,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381128,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 189120,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 4565976,
+          "observed": 537576,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4565992,
+          "observed": 537592,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "de531769da89398d6627a6c27232b63cd992b251baf95d078aba8be443893bf2",
+      "openHash": "1203f079ee15728c0b66a0769eddf50a500d60608c916fe85d999c227801db75",
+      "season": 2,
+      "seed": 2022139725
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 192040,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -2,
+            "water": 5
+          },
+          "endpoint": [
+            374408,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565960,
+          "observed": 182368,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381128,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 189120,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 6,
+          "limit": 4565976,
+          "observed": 537576,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4565992,
+          "observed": 537592,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "de531769da89398d6627a6c27232b63cd992b251baf95d078aba8be443893bf2",
+      "openHash": "1203f079ee15728c0b66a0769eddf50a500d60608c916fe85d999c227801db75",
+      "season": 2,
+      "seed": 2022139725
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 192024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4565976,
+          "observed": 537576,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4565992,
+          "observed": 537592,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192080,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 8,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 6
+          },
+          "endpoint": [
+            372008,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565920,
+          "observed": 179928,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 13,
+            "role": "TreeStem",
+            "temp": 6,
+            "water": 6
+          },
+          "endpoint": [
+            380552,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565968,
+          "observed": 188520,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "67e1dbea652afb681e6d042a736fc685c04a29fd4fb11780e1dca18b116f8336",
+      "openHash": "05f93649eef57207d867da3bcc6cadce4037e1d3ecca7972c565442e4f788570",
+      "season": 2,
+      "seed": 3157212889
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 192024,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 5,
+          "limit": 4565976,
+          "observed": 537576,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4565992,
+          "observed": 537592,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192080,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 8,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 6
+          },
+          "endpoint": [
+            372008,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565920,
+          "observed": 179928,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 13,
+            "role": "TreeStem",
+            "temp": 6,
+            "water": 6
+          },
+          "endpoint": [
+            380552,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565968,
+          "observed": 188520,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "d774d9555ed88ba238ee29a5397f688395deee45b5b84e54a689da451711f74c",
+      "openHash": "05f93649eef57207d867da3bcc6cadce4037e1d3ecca7972c565442e4f788570",
+      "season": 2,
+      "seed": 3157212889
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 192112,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4565888,
+          "observed": 537488,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381320,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 189312,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 6
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565984,
+          "observed": 188344,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 9,
+            "role": "TreeStem",
+            "temp": 6,
+            "water": 6
+          },
+          "endpoint": [
+            380552,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565984,
+          "observed": 188536,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "9dcf5e74e363910d7e39078b638187e632a4d92380e899e42d0962debdbd1ade",
+      "openHash": "81edc7258732c2e39f495d02589b0738a1f8eb1aca1c2d90b0078f5a63fadc43",
+      "season": 2,
+      "seed": 3581305818
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 192112,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 7,
+          "limit": 4565888,
+          "observed": 537488,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381320,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 189312,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 6
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565984,
+          "observed": 188344,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 9,
+            "role": "TreeStem",
+            "temp": 6,
+            "water": 6
+          },
+          "endpoint": [
+            380552,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565984,
+          "observed": 188536,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "9dcf5e74e363910d7e39078b638187e632a4d92380e899e42d0962debdbd1ade",
+      "openHash": "81edc7258732c2e39f495d02589b0738a1f8eb1aca1c2d90b0078f5a63fadc43",
+      "season": 2,
+      "seed": 3581305818
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 192024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 0,
+            "role": "TreeStem",
+            "temp": 20,
+            "water": 2
+          },
+          "endpoint": [
+            512256,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4565976,
+          "observed": 320232,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381704,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565984,
+          "observed": 189688,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            360008,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 168000,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 4,
+            "water": 5
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565968,
+          "observed": 188328,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "1cb1ef49226fb3015ef5f3ba75924b7cde72070fbbc3d2513134e226d92c1b54",
+      "openHash": "e957d22c407f4d4a263d0f0978c1961b76abfbb8c92cfbd84f05a3d758c02acb",
+      "season": 2,
+      "seed": 4270616399
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 192024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 0,
+            "role": "TreeStem",
+            "temp": 20,
+            "water": 2
+          },
+          "endpoint": [
+            512256,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4565976,
+          "observed": 320232,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192016,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            381704,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565984,
+          "observed": 189688,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            360008,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 168000,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 2,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": 4,
+            "water": 5
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565968,
+          "observed": 188328,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "a2a6029d5baa555200d087c9f59bce36161bb0f2683b614c559e84ccef6c8331",
+      "openHash": "e957d22c407f4d4a263d0f0978c1961b76abfbb8c92cfbd84f05a3d758c02acb",
+      "season": 2,
+      "seed": 4270616399
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 13,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565968,
+          "observed": 188328,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192024,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 7,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 4
+          },
+          "endpoint": [
+            372008,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565976,
+          "observed": 179984,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192048,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 6
+          },
+          "endpoint": [
+            369608,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565952,
+          "observed": 177560,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 4,
+            "role": "TreeStem",
+            "temp": 19,
+            "water": 0
+          },
+          "endpoint": [
+            511304,
+            "Detached"
+          ],
+          "id": 4,
+          "limit": 4565992,
+          "observed": 319296,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "ccaade8eb11f5fa40ae0654c4188837fe9b5bd05b8b5e300d6cc986fde9cd57f",
+      "openHash": "91c4d638f8006d84780bb9e23b90dd6f05d77a4b3e008b6a12fc9180e399f913",
+      "season": 2,
+      "seed": 256831890
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 192032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 13,
+            "role": "TreeStem",
+            "temp": 7,
+            "water": 5
+          },
+          "endpoint": [
+            380360,
+            "Detached"
+          ],
+          "id": 6,
+          "limit": 4565968,
+          "observed": 188328,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 192024,
+          "censored": false,
+          "endTissue": {
+            "energy": 3,
+            "mineral": 7,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 4
+          },
+          "endpoint": [
+            372008,
+            "Detached"
+          ],
+          "id": 5,
+          "limit": 4565976,
+          "observed": 179984,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 192048,
+          "censored": false,
+          "endTissue": {
+            "energy": 4,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -8,
+            "water": 6
+          },
+          "endpoint": [
+            369608,
+            "Detached"
+          ],
+          "id": 7,
+          "limit": 4565952,
+          "observed": 177560,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 192008,
+          "censored": true,
+          "endTissue": null,
+          "endpoint": null,
+          "id": 4,
+          "limit": 4565992,
+          "observed": 537592,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "d5a9ab4d95750ff5b8df83092255a69c1ed7fdab976a351ac5a066b79e244588",
+      "openHash": "91c4d638f8006d84780bb9e23b90dd6f05d77a4b3e008b6a12fc9180e399f913",
+      "season": 2,
+      "seed": 256831890
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            301440,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090784,
+          "observed": 13424,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 8,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304704,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16696,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303360,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090784,
+          "observed": 15344,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288112,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090688,
+          "observed": 15632,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "839fe62f34da6957dc11a75813b847e196a61c6c7389b341c55bd2215c5ef2b6",
+      "openHash": "dc31e07629598da3fb846d6e29ea11b27ad3680e4bd238338d84fd5c107a8837",
+      "season": 3,
+      "seed": 1582728288
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 11,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            301440,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090784,
+          "observed": 13424,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 8,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304704,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16696,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303360,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090784,
+          "observed": 15344,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288112,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090688,
+          "observed": 15632,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "cfe1cbb1aac7edabb86e710b68f4a677f847e5b856513a0a4d897d16cc38adcc",
+      "openHash": "dc31e07629598da3fb846d6e29ea11b27ad3680e4bd238338d84fd5c107a8837",
+      "season": 3,
+      "seed": 1582728288
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 288048,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304512,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090752,
+          "observed": 16464,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304320,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090784,
+          "observed": 16304,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288040,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            300672,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090760,
+          "observed": 12632,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303552,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 15544,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "54f57e2857e1cef48b079fe09b45dea4aaabf4fe6273439d7296c27f0526133d",
+      "openHash": "59a11511cb8550175e51e03a6ccfbd550600064932368f147c9bdac414abb809",
+      "season": 3,
+      "seed": 576457586
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 288048,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304512,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090752,
+          "observed": 16464,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304320,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090784,
+          "observed": 16304,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288040,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            300672,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090760,
+          "observed": 12632,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303552,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 15544,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "3a478d656180bb9c6b6aa085adc9c408368679213b62006d6a54727630a6d6f5",
+      "openHash": "59a11511cb8550175e51e03a6ccfbd550600064932368f147c9bdac414abb809",
+      "season": 3,
+      "seed": 576457586
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 288040,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            302976,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090760,
+          "observed": 14936,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304512,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16504,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 5
+          },
+          "endpoint": [
+            302400,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 14392,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090784,
+          "observed": 15728,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "d55c8ee68cb9d03d263031c37724a1da580c27d58923c7985ed8ab87f8028b36",
+      "openHash": "7d1d49798a2163a16e77ff4dde9db235a58f900e6716cb0819b48bdc578edee3",
+      "season": 3,
+      "seed": 1137039953
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 288040,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            302976,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090760,
+          "observed": 14936,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304512,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16504,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 6,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 5
+          },
+          "endpoint": [
+            302400,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 14392,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288016,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090784,
+          "observed": 15728,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "bcc793453480a6e7e5203f4b2f47d2a0c114d91c084d947d8220dd466c2bf609",
+      "openHash": "7d1d49798a2163a16e77ff4dde9db235a58f900e6716cb0819b48bdc578edee3",
+      "season": 3,
+      "seed": 1137039953
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 288032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            300672,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090768,
+          "observed": 12640,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304704,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16696,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303168,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090768,
+          "observed": 15136,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 15736,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "1df14726ae27a84af3896b4fe0fcde70f9a4f7a34e4c67d34ee36d4fc586fb74",
+      "openHash": "356890250cb1e0fe893446c9e913fc4374336ef96881d994009845fa8a78c238",
+      "season": 3,
+      "seed": 360090933
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 288032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            300672,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090768,
+          "observed": 12640,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            304704,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 16696,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288032,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 10,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303168,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090768,
+          "observed": 15136,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303744,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 15736,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "4a16cdf4da03cec3f99d3c051827da2c2eed611601f6207cbd3cda9888ee32c6",
+      "openHash": "356890250cb1e0fe893446c9e913fc4374336ef96881d994009845fa8a78c238",
+      "season": 3,
+      "seed": 360090933
+    },
+    {
+      "ageOff": false,
+      "endpoints": [
+        {
+          "birth": 288080,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            302784,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090720,
+          "observed": 14704,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            305856,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090776,
+          "observed": 17832,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            301440,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 13432,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303552,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 15544,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "961d78514d2a1bd7d42673025bc745c78cd2f6630a99c3beb6a94736a560607a",
+      "openHash": "7dadcdfded0b5f0e52d482ed3a18205afae3aa641054fcf8eff66e14c2f034a8",
+      "season": 3,
+      "seed": 1092047183
+    },
+    {
+      "ageOff": true,
+      "endpoints": [
+        {
+          "birth": 288080,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            302784,
+            "Exhausted"
+          ],
+          "id": 7,
+          "limit": 4090720,
+          "observed": 14704,
+          "parent": 0,
+          "registered": true
+        },
+        {
+          "birth": 288024,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 12,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            305856,
+            "Exhausted"
+          ],
+          "id": 6,
+          "limit": 4090776,
+          "observed": 17832,
+          "parent": 1,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -6,
+            "water": 6
+          },
+          "endpoint": [
+            301440,
+            "Exhausted"
+          ],
+          "id": 4,
+          "limit": 4090792,
+          "observed": 13432,
+          "parent": 2,
+          "registered": true
+        },
+        {
+          "birth": 288008,
+          "censored": false,
+          "endTissue": {
+            "energy": 1,
+            "mineral": 14,
+            "role": "TreeStem",
+            "temp": -7,
+            "water": 6
+          },
+          "endpoint": [
+            303552,
+            "Exhausted"
+          ],
+          "id": 5,
+          "limit": 4090792,
+          "observed": 15544,
+          "parent": 3,
+          "registered": true
+        }
+      ],
+      "finalHash": "4b109f87c8b7cf3a9d01ae9159cba8a4b75c62abde32005aa7eb97cdc4f7ecad",
+      "openHash": "7dadcdfded0b5f0e52d482ed3a18205afae3aa641054fcf8eff66e14c2f034a8",
+      "season": 3,
+      "seed": 1092047183
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+name: Screen actual young woody stem cold recovery and producer safety
+on:
+  push:
+    branches: [dot/test-woody-stem-recovery-v283-1535]
+permissions:
+  contents: read
+concurrency:
+  group: test-woody-stem-recovery-v283-1535
+  cancel-in-progress: false
+env:
+  LAB: experiments/woody-stem-recovery-v283-1535
+  PARENT: 7e7b5b9734f8a92121634dd1efa356bfc11af60b
+  SOURCE_TREE: 2cf8a5308e357db188bc4d2161e0b3c8dae250ee
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        lane: [0,1,2,3,4,5,6,7]
+        arm: [stock,stem]
+    env:
+      WOOD_RECOVER_LANE: ${{ matrix.lane }}
+      WOOD_RECOVER_BATCH: '0'
+      WOOD_RECOVER_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Pin unchanged public-profile source and isolated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-woody-stem-recovery-v283-1535
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/test-woody-stem-recovery-v283-1535.yml "$LAB"/{PREREG.md,compare.py,frozen-fresh.json,historic-exact.json,native.rs,base-observer.patch,fauna-observer.patch,rate-only.patch} | LC_ALL=C sort > proof/scope.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/scope.txt
+          test "$(git hash-object crate/src/woodland.rs)" = 6a1d96019be32303edd528b894a3a676b4ef28e0
+          test "$(git hash-object crate/src/scenarios.rs)" = 052cefb3da290a2d5aea13f913bda7f8c1ed659e
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c1797be287134329525cef861d1556c6635caeca
+          git apply --check "$LAB/base-observer.patch" "$LAB/fauna-observer.patch"
+          git apply "$LAB/base-observer.patch" "$LAB/fauna-observer.patch"
+          test "$(git hash-object crate/src/woodland.rs)" = 9e3710d5b64140ced5cd2b48ac3545d54ec505e0
+          test "$(git hash-object crate/src/fauna.rs)" = 2c16719f5a33a41b5e5ae9cba03e6ed0e23104ec
+          git apply --check "$LAB/rate-only.patch"
+          if [[ "$WOOD_RECOVER_ARM" == stem ]]; then
+            git apply "$LAB/rate-only.patch"
+            test "$(git hash-object crate/src/woodland.rs)" = ba1532296583b2dbb104bf604238d832ef196c8e
+          fi
+          test ! -e crate/src/lifetime/wood_recovery_lab.rs
+          cp "$LAB/native.rs" crate/src/lifetime/wood_recovery_lab.rs
+          printf '\npub(crate) mod wood_recovery_lab;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/fauna.rs crate/src/lifetime.rs crate/src/woodland.rs | diff - <(git diff --name-only)
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+      - name: Real 56-day original grove, cold recovery and produced-food witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" "$PARENT" "$WOOD_RECOVER_LANE" "$WOOD_RECOVER_BATCH" "$WOOD_RECOVER_ARM" > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout 1220 cargo test --locked --release --manifest-path crate/Cargo.toml --lib independent_actual_wood_recovery_pairs -- --ignored --nocapture 2>&1 | tee proof/run.log
+          size=5
+          if [[ "$WOOD_RECOVER_LANE" -ge 4 ]]; then size=4; fi
+          grep -Fx "WOOD_RECOVER_WITNESS $WOOD_RECOVER_LANE $WOOD_RECOVER_BATCH $size" proof/run.log
+          test "$(grep -c '^WOOD_RECOVER_OPEN ' proof/run.log)" -eq "$((size*2))"
+          test "$(grep -c '^WOOD_RECOVER_END ' proof/run.log)" -eq "$((size*8))"
+          (cd proof && sha256sum meta.txt scope.txt run.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-recover-${{ matrix.lane }}-0-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wood-recover-*
+          path: raw
+      - name: Actual same-owner seven-day recovery and hard food-web guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ needs.witness.result }}" != success ]]; then echo INCOMPLETE_NATIVE > analysis.txt; exit 1; fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 16
+          for d in raw/wood-recover-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" raw summary.json | tee analysis.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wood-recover-summary
+          path: |
+            analysis.txt
+            summary.json
+          retention-days: 14
+          if-no-files-found: error
