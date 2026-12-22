@@ -1,0 +1,175 @@
+name: Verify live exact one-day playback and full public static bytes
+on:
+  push:
+    branches: [dot/verify-exact-day-playback-public-v295]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-exact-day-playback-public-v295
+  cancel-in-progress: false
+env:
+  SOURCE: 3cae74d1886f17a5aa2c2f352f0f632be2ef39f4
+  SOURCE_TREE: c8e5a327263f98b3095908ba67bd5951e80ed43e
+  OLD_DIST: b7d29dcad7055b3d799a112efdf2e5d40dcf5c72
+  FORMAL_RUN: '50973365987'
+  VERSION: v0.1.295
+  DIST_EXACT: 322196ebed9f72fae5ceaeb8caca32b70fe46a3e
+  DIST_TREE_EXACT: fed6652054a0f9477d45b135d1f3d959429c6e8d
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify unchanged source and exact formal GitHub release tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/verify-exact-day-playback-public-v295
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          printf '%s\n' .github/workflows/verify-exact-day-playback-public-v295.yml experiments/exact-day-playback-public-v295/check.py | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN" > proof/formal-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN/jobs?per_page=100" > proof/formal-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/uz801-dist" > proof/rolling-dist-ref.json
+          dist="$(jq -er '.object.sha' proof/rolling-dist-ref.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$dist" > proof/dist-commit.json
+          tree="$(jq -er '.tree.sha' proof/dist-commit.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$tree?recursive=1" > proof/dist-tree.json
+          python3 - <<'PY'
+          import json,os
+          def rd(n):return json.load(open(f'proof/{n}.json'))
+          f=rd('formal-run');j=rd('formal-jobs');d=rd('dist-commit');t=rd('dist-tree');ref=rd('rolling-dist-ref')
+          src=os.environ['SOURCE'];run=int(os.environ['FORMAL_RUN'])
+          assert (f['id'],f['head_sha'],f['head_branch'],f['event'],f['status'],f['conclusion'],f['run_number'],f['name'],f['path'])==(run,src,'master','push','completed','success',int(os.environ['VERSION'].rsplit('.',1)[-1]),'UZ801 static release','.github/workflows/uz801-release.yml')
+          assert j['total_count']==len(j['jobs'])==1 and j['jobs'][0]['conclusion']=='success'
+          son=[s for s in j['jobs'][0]['steps'] if s['name']=='Publish static build branch']
+          assert len(son)==1 and son[0]['conclusion']=='success'
+          assert ref['ref']=='refs/heads/uz801-dist' and ref['object']['sha']==d['sha']
+          assert d['message']=='Build '+src and [p['sha'] for p in d['parents']]==[os.environ['OLD_DIST']]
+          assert d['tree']['sha']==t['sha'] and not t['truncated'] and sum(x['type']=='blob' for x in t['tree'])==55
+          open('proof/formal.json','w').write(json.dumps(dict(source=src,version=os.environ['VERSION'],dist=d['sha'],tree=t),sort_keys=True)+'\n')
+          assert d['sha']==os.environ['DIST_EXACT'] and t['sha']==os.environ['DIST_TREE_EXACT']
+          print('FORMAL_GATE',src,f['id'],d['sha'],t['sha'])
+          PY
+          printf '%s\n' "$GITHUB_SHA" "$SOURCE" "$FORMAL_RUN" > proof/meta.txt
+      - name: Match public delivery bytes and replay exact user flows in isolated Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/exact-day-playback-public-v295/check.py proof/formal.json "$RUNNER_TEMP/public-bytes" 2>&1 | tee proof/public.log
+          npm install --prefix "$RUNNER_TEMP/exact-day-public-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/exact-day-public-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PUBLIC_ASSETS="$RUNNER_TEMP/public-bytes" NODE_PATH="$RUNNER_TEMP/exact-day-public-browser/node_modules" node <<'JS' 2>&1 | tee -a proof/public.log
+          const assert=require("node:assert/strict");
+          const {chromium}=require("playwright");
+          const fs=require("node:fs/promises"), path=require("node:path");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader","--disable-background-networking","--no-first-run"]});
+            const origin="https://sandspiel-verified.test";
+            const published=JSON.parse(await fs.readFile("proof/public-asset-sha256.json","utf8"));
+            const members=new Set(Object.keys(published));
+            assert.equal(members.size,55);
+            const mime={".html":"text/html",".css":"text/css",".js":"text/javascript",".wasm":"application/wasm",
+              ".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon",
+              ".woff2":"font/woff2",".txt":"text/plain"};
+            let contexts=0,served=0,blocked=0,socketBlocked=0;
+            // All actual GETs already happened in the Python step above.
+            // This Chromium instance is offline; only byte-for-byte release
+            // assets can be fulfilled. No actual cloud endpoint is enabled.
+            // A test continue only passes to the earlier allowlist.
+            const isolated={
+              newContext:async options=>{
+                const c=await browser.newContext({...options,offline:true,serviceWorkers:"block"});
+                contexts++;
+                await c.routeWebSocket("**/*", ws=>{socketBlocked++;ws.close();});
+                await c.route("**/*",async route=>{
+                  const req=route.request(),url=new URL(req.url());
+                  const name=decodeURIComponent(url.pathname.slice(1))||"index.html";
+                  if(req.method()!=="GET"||url.origin!==origin||!members.has(name)){blocked++;return route.abort();}
+                  const body=await fs.readFile(path.join(process.env.PUBLIC_ASSETS,name));
+                  served++;
+                  return route.fulfill({status:200,body,contentType:mime[path.extname(name)]||"application/octet-stream"});
+                });
+                return {
+                  addInitScript:c.addInitScript.bind(c),close:c.close.bind(c),newPage:c.newPage.bind(c),
+                  route:(pattern,handler)=>c.route(pattern,raw=>handler({
+                    request:raw.request.bind(raw),continue:raw.fallback.bind(raw),abort:raw.abort.bind(raw),
+                  })),
+                };
+              }
+            };
+            try {
+              await require("./tests/exact-day-playback.cjs")(isolated,origin+"/");
+              // Small CSS viewport and ordinary simulated browser clicks,
+              // separate from the matched exact-day run and not a touch test.
+              const narrow=await isolated.newContext({locale:"en-US",viewport:{width:390,height:780}});
+              let clean;
+              try{
+                await narrow.addInitScript(()=>{window.stopboot=true;});
+                const page=await narrow.newPage();
+                await page.goto(origin+"/?lang=en");
+                // New default world: neither size nor wind transport forced.
+                await page.waitForFunction(()=>window.UI?.state.worldStorage.ready&&window.u?.width()===450);
+                await page.evaluate(()=>UI.pause());
+                if(!await page.locator(".ecology-step").isVisible())await page.locator('[data-species="Data"]').click();
+                const day=page.locator(".ecology-run-day");
+                await day.waitFor();
+                assert.equal((await day.innerText()).trim(),"Run one simulation day");
+                await day.click();
+                await page.locator("[data-one-day-target]").waitFor();
+                await page.locator(".ecology-cancel-day").click();
+                await page.locator("[data-one-day-result=cancelled]").waitFor();
+                assert(await page.evaluate(()=>window.paused));
+                await page.locator(".language-toggle").click();
+                await page.waitForFunction(()=>document.querySelector(".ecology-run-day")?.textContent.trim()==="运行一个模拟日");
+                clean=await page.locator(".ecology-day-controls").evaluate(node=>{
+                  const r=node.getBoundingClientRect();
+                  return {width:innerWidth,defaultSize:u.width(),controlsStayOnscreen:r.left>=0&&r.right<=innerWidth&&node.scrollWidth<=node.clientWidth+2,
+                    paused:window.paused,lang:document.documentElement.lang};
+                });
+                assert.deepEqual(clean,{width:390,defaultSize:450,controlsStayOnscreen:true,paused:true,lang:"zh-CN"});
+              }finally{await narrow.close();}
+              console.log("EXACT_DAY_PUBLIC_NARROW "+JSON.stringify(clean));
+              assert.equal(contexts,3);assert(served>=3*6);
+              console.log("EXACT_DAY_PUBLIC_OFFLINE "+JSON.stringify({browser:browser.version(),contexts,served,blocked,socketBlocked,origin,offline:true,realCloudRequests:0}));
+            } finally { await browser.close(); }
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
+          test "$(grep -c '^WORLD_PREVIEW_CHOICE_PUBLIC_STATIC ' proof/public.log)" -eq 1
+          test "$(grep -c '^EXACT_DAY_PUBLIC_OFFLINE ' proof/public.log)" -eq 1
+          test "$(grep -c '^EXACT_ONE_DAY_BROWSER ' proof/public.log)" -eq 1
+          test "$(grep -c '^EXACT_DAY_PUBLIC_NARROW ' proof/public.log)" -eq 1
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          lines=Path('proof/public.log').read_text().splitlines()
+          def rows(label):return [json.loads(l[len(label)+1:]) for l in lines if l.startswith(label+' ')]
+          day,=rows("EXACT_ONE_DAY_BROWSER")
+          assert (day["start"],day["stop"],day["actualSteps"])==(7205,16805,9600)
+          assert 1<=day["activeWindSteps"]<=32
+          assert all(day[k] is True for k in ("originalPhysicalParity","resumeRestoresLimit","rateChangeKeepsLimit","undoCancelsLimit","explicitCancel","clockLimitRejected"))
+          r,=rows('EXACT_DAY_PUBLIC_OFFLINE')
+          narrow,=rows('EXACT_DAY_PUBLIC_NARROW')
+          assert r['offline'] is True and r['origin']=='https://sandspiel-verified.test' and r['contexts']==3 and r['served']>=18 and r['realCloudRequests']==0
+          assert narrow == dict(width=390,defaultSize=450,controlsStayOnscreen=True,paused=True,lang="zh-CN")
+          Path('proof/day-public-acceptance.json').write_text(json.dumps(dict(day=day,offline=r,narrow=narrow,hardwarePerformanceQualified=False,physicalTouchQualified=False),indent=2,sort_keys=True)+'\n')
+          PYTHON
+          (cd proof && sha256sum *.json *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-day-playback-public-v295-receipt
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
