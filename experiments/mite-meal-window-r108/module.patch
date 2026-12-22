@@ -1,0 +1,35 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -397,7 +397,22 @@
+         for (dx,dy) in adjacent() {
+             if let Some(j)=index(u,x+dx,y+dy) {
+                 if food(c.species,u.cells[j].species) {
++                    #[cfg(test)]
++                    let before_meal=u.cells[i];
+                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
++                    #[cfg(test)]
++                    if c.species==Species::Mite && super::lifetime::mite_window_r108::is_observing() {
++                        let post=u.cells[i];
++                        let scheduled=mature && brood_window(c.species,u.birth[i],u.simulation_ticks);
++                        let can_pay=scheduled && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)
++                            && post.ra>=(if generous{72}else{85}) && water(post.rb)>0 && nutrient(post.rb)>0;
++                        let site=if can_pay {
++                            adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
++                              .filter_map(|(dx,dy)|index(u,x+dx,y+dy))
++                              .find(|&k|u.cells[k].species==Species::Empty)
++                        } else {None};
++                        super::lifetime::mite_window_r108::note(u,i,j,before_meal,mature,scheduled,can_pay,site);
++                    }
+                     return;
+                 }
+             }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod mite_window_r108;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

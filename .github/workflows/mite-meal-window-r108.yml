@@ -1,0 +1,89 @@
+name: R108 stock original mite normal-life and actual missed feed-brood opportunities
+on:
+  push:
+    branches: [dot/audit-mite-meal-window-r108]
+permissions:
+  contents: read
+concurrency:
+  group: mite-meal-window-r108
+  cancel-in-progress: false
+env:
+  LAB: experiments/mite-meal-window-r108
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Original real replay and positive and negative meal-window fixtures
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r108_actual_stock_meal_window_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" guard proof/native.log proof/guard.json
+      - name: Seal genuine guard bytes
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r108-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  stock:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 31
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [mites100-spring,mites100-summer,mites100-autumn,mites100-winter,wild300-grass,wild450-wet]
+        arm: [off,on]
+    env:
+      R108_CASE: ${{ matrix.case }}
+      R108_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Normal founders and physical, actual stock meal and broth state
+        run: |
+          set -euo pipefail
+          export R108_LAYOUT="$RUNNER_TEMP/layout" R108_EVENTS="$PWD/proof/events.json"
+          if [[ "$R108_CASE" == wild* ]]; then
+            node "$LAB/layout.mjs" "$R108_CASE" "$R108_LAYOUT"
+            cp "$R108_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r108_stock_normal_mite_window_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R108_CASE) \{' proof/native.log | grep -xFq 1
+      - name: Seal native evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r108-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r108-*, path: witnesses}
+      - name: Exact observer parity and truthful normal founder opportunity classification
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r108-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}
