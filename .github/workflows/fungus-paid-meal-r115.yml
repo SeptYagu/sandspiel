@@ -1,0 +1,85 @@
+name: R115 real finite fungal digestion and producer ecology
+on:
+  push:
+    branches: [dot/test-fungus-paid-meal-r115]
+permissions:
+  contents: read
+concurrency:
+  group: fungus-paid-meal-r115
+  cancel-in-progress: false
+env:
+  LAB: experiments/fungus-paid-meal-r115
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Run original replay and stock observation guard
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r115_actual_fungal_paid_meal_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" guard proof/native.log proof/guard.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r115-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  stock:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [wet300-spring,meadow300-autumn,wet450-summer,meadow450-autumn]
+        arm: [stock,larger]
+    env:
+      R115_CASE: ${{ matrix.case }}
+      R115_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Native producer ecology with actual paid larger meals
+        run: |
+          set -euo pipefail
+          export R115_LAYOUT="$RUNNER_TEMP/layout" R115_EVENTS="$PWD/proof/events.json"
+          node "$LAB/layout.mjs" "$R115_CASE" "$R115_LAYOUT"
+          cp "$R115_LAYOUT/meta.json" proof/layout.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r115_actual_ordinary_fungal_screen -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R115_CASE) \{' proof/native.log | grep -xFq 1
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r115-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r115-*, path: witnesses}
+      - name: Paid fungal meals and non-regressing ordinary producer food web
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r115-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}

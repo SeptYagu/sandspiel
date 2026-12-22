@@ -1,0 +1,50 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -546,8 +546,24 @@
+                         // it is and slowly turns to soil, while the colony gains
+                         // a steady trickle of energy. Digestion recycles its own
+                         // moisture, so this does not drain the ground.
+-                        u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+-                        e=(e+8).min(100);
++                        #[cfg(test)]
++                        {
++                            let old=u.cells[j];
++                            let larger=(TEMP_MIN..=TEMP_MAX).contains(&t) && e<45 &&
++                                water(old.ra)>0 && super::soil::DECAY_DONE-old.rb>=8;
++                            let amount=if larger && crate::lifetime::fungal_paid_meal_r115::active(){8}else{4};
++                            let p=(old.rb+amount).min(super::soil::DECAY_DONE);
++                            let gained=(e+2*amount).min(100);
++                            if crate::lifetime::fungal_paid_meal_r115::watching() {
++                                crate::lifetime::fungal_paid_meal_r115::digest(u,i,j,larger,amount,old.rb,p,e,gained);
++                            }
++                            u.cells[j].rb=p;e=gained;
++                        }
++                        #[cfg(not(test))]
++                        {
++                            u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
++                            e=(e+8).min(100);
++                        }
+                     }
+                 }
+                 // Hyphae can also extend onto nearby open ground. Only
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -67,6 +67,8 @@
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+     #[cfg(test)]
++    crate::lifetime::fungal_paid_meal_r115::bite(a.species,b.species);
++    #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod fungal_paid_meal_r115;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
