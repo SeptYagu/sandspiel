@@ -1,0 +1,87 @@
+name: R117 fully paid first crown and natural-life producer field
+on:
+  push:
+    branches: [dot/test-grass-first-crown-r117]
+permissions:
+  contents: read
+concurrency:
+  group: grass-first-crown-r117
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-first-crown-r117
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Run original replay and stock observation guard
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r116_actual_paid_first_crown_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" guard proof/native.log proof/guard.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r117-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  stock:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [f0-spring,f0-autumn,grass300-spring,wet450-autumn]
+        arm: [stock,crown]
+    env:
+      R117_CASE: ${{ matrix.case }}
+      R117_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Native producer ecology with actual paid first crown
+        run: |
+          set -euo pipefail
+          export R117_LAYOUT="$RUNNER_TEMP/layout" R117_EVENTS="$PWD/proof/events.json"
+          if [[ "$R117_CASE" != f0-* ]]; then
+            node "$LAB/layout.mjs" "$R117_CASE" "$R117_LAYOUT"
+            cp "$R117_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r117_paid_first_crown_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R117_CASE) \{' proof/native.log | grep -xFq 1
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r117-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r117-*, path: witnesses}
+      - name: Complete actual original families and ordinary food web
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r117-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}
