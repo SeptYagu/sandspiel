@@ -1,0 +1,68 @@
+name: R123 combined isolated offline real-device acceptance kit (not run on hardware)
+on:
+  push:
+    branches: [dot/preview-perf-combined-device-kit-r123]
+permissions:
+  contents: read
+concurrency:
+  group: perf-combined-device-kit-r123
+  cancel-in-progress: false
+env:
+  LAB: experiments/perf-combined-device-kit-r123
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '0764cfaa4727a269f886bb5596ca53af269c63d0', path: stock-published, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: bash "$LAB/stage.sh"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Build exact preview WASM through release-profile webpack
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version 2>/dev/null | grep -Fxq 'wasm-pack 0.15.1'; then cargo install wasm-pack --version 0.15.1 --locked; fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          printf '%s  %s\n' d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff crate/Cargo.lock \
+             1e093629398ce630300726c24ce4c50e7dc6b9efec0dd00fbd3837a146b28e11 pnpm-lock.yaml | sha256sum -c -
+          (wasm-pack --version; rustc --version; node --version; sha256sum crate/Cargo.lock pnpm-lock.yaml) >proof/toolchain
+          pnpm run build 2>&1 | tee proof/preview.log
+      - name: Stage unchanged published bytes and offline preview, not a release
+        run: |
+          set -euo pipefail
+          mkdir -p kit/v296-stock kit/combined-engine-probe
+          git -C stock-published archive HEAD | tar -xf - -C kit/v296-stock
+          cp -R dist/. kit/combined-engine-probe
+          find kit/combined-engine-probe -type f -name '*.map' -delete
+          cp LICENSE kit/combined-engine-probe/LICENSE.txt
+          printf 'R123-HARDWARE-PREVIEW-NOT-RELEASE %s\n' "$GITHUB_SHA" >kit/combined-engine-probe/build-commit.txt
+          printf '%s\n' "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim().then(()=>self.registration.unregister())));" >kit/combined-engine-probe/service-worker.js
+          cp "$LAB/DEVICE-ACCEPTANCE.md" kit/DEVICE-ACCEPTANCE.md
+          python3 "$LAB/seal-assets.py" kit stock-published proof | tee proof/manifest.log
+          (cd kit && zip -q -r ../sandspiel-combined-engine-device-kit.zip .)
+          sha256sum sandspiel-combined-engine-device-kit.zip >proof/kit.sha256
+          unzip -tq sandspiel-combined-engine-device-kit.zip
+      - name: Seal evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r123-device-kit-proof, path: proof, if-no-files-found: error, retention-days: 14}
+      - uses: actions/upload-artifact@v4
+        with: {name: r123-offline-device-acceptance-kit, path: sandspiel-combined-engine-device-kit.zip, if-no-files-found: error, retention-days: 14}
+
