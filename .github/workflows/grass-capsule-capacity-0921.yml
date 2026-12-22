@@ -1,0 +1,121 @@
+name: R74 real stock grass ripe-head movement capacity
+on:
+  push:
+    branches: [dot/audit-grass-capsule-capacity-0921]
+permissions:
+  contents: read
+concurrency:
+  group: grass-capsule-capacity-0921
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-capsule-capacity-0921
+  PARENT: 0127a0eb063280737daaf1e87a01fd62d4c0063a
+  PARENT_TREE: 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+jobs:
+  stock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: ["f0-spring","f0-autumn","m300","m450"]
+        observe: ["off","on"]
+    env:
+      R74_CASE: ${{ matrix.case }}
+      R74_MODE: ${{ matrix.observe }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact current source and only newly authored initial inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/audit-grass-capsule-capacity-0921
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$PARENT"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$PARENT_TREE"
+          mkdir proof
+          printf '%s\n' .github/workflows/grass-capsule-capacity-0921.yml "$LAB"/{PREREG.md,observer.patch,layout.mjs,native.rs,compare.py} | LC_ALL=C sort > proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$PARENT" "$R74_CASE" "$R74_MODE" > proof/scope
+          if [[ "$R74_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R74_CASE" "$RUNNER_TEMP/layout"
+            cp "$RUNNER_TEMP/layout/meta.json" proof/layout.json
+          fi
+          git apply --check "$LAB/observer.patch"
+          git apply "$LAB/observer.patch"
+          test ! -e crate/src/lifetime/r74_capsule_admission.rs
+          cp "$LAB/native.rs" crate/src/lifetime/r74_capsule_admission.rs
+          printf '\npub(crate) mod r74_capsule_admission;\n' >> crate/src/lifetime.rs
+          printf '%s\n' crate/src/botany.rs crate/src/lifetime.rs crate/src/species.rs | diff - <(git diff --name-only)
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          (sha256sum crate/Cargo.lock; rustc --version) >> proof/scope
+      - name: Observe real normal births and true old downward falls
+        shell: bash
+        run: |
+          set -euo pipefail
+          R74_LAYOUT="$RUNNER_TEMP/layout" cargo test --release --locked --manifest-path crate/Cargo.toml --lib r74_capsule_actual_stock_capacity -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -q 'test result: ok\. 1 passed; 0 failed;' proof/native.log
+      - name: Seal actual receipts
+        if: always()
+        run: |
+          if test -d proof; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r74-capsule-${{ matrix.case }}-${{ matrix.observe }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  audit:
+    needs: stock
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r74-capsule-*',path: raw}
+        if: ${{ needs.stock.result == 'success' }}
+      - name: Authenticate matched observation-off trajectories and assess the real bound
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir report
+          if test "${{ needs.stock.result }}" != success; then
+            echo R74_CAPSULE_INCOMPLETE_STOCK_TRACE > report/analysis.log
+            exit 1
+          fi
+          for c in f0-spring f0-autumn m300 m450; do for m in off on; do
+            d="raw/r74-capsule-$c-$m"
+            (cd "$d" && sha256sum --strict -c evidence.sha256)
+            test "$(sed -n 1p "$d/scope")" = "$GITHUB_SHA"
+            test "$(sed -n 2p "$d/scope")" = "$(git rev-parse 'HEAD^{tree}')"
+            test "$(sed -n 3p "$d/scope")" = "$PARENT"
+            test "$(sed -n 4p "$d/scope")" = "$c"
+            test "$(sed -n 5p "$d/scope")" = "$m"
+            diff <(tail -n+6 "raw/r74-capsule-$c-off/scope") <(tail -n+6 "$d/scope")
+            if [[ "$c" == m* ]]; then cmp "raw/r74-capsule-$c-off/layout.json" "$d/layout.json"; fi
+          done; done
+          python3 "$LAB/compare.py" raw report/summary.json | tee report/analysis.log
+          (cd report && sha256sum analysis.log summary.json > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r74-capsule-summary
+          path: report
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,40 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -419,7 +419,9 @@
+                 #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+-                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                super::lifetime::r74_capsule_admission::born(u,i,a,n,e);
+                 u.grass_seed_birth_observation.record(u.simulation_ticks,false);
+                 return;
+             }
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -879,12 +879,18 @@
+         (below==Species::Organic && cell.species==Species::TreeSeed);
+     if loose && api.get(0,-1).species==Species::Water {
+         api.move_to(0,-1,cell,true);
+-    } else if matches!(below,Species::Empty|Species::Fungus) {
+-        api.move_to(0,1,cell,true);
+-    }
+-}
+-
+-pub fn update_fungus(cell: Cell, mut api: SandApi) {
++    } else if matches!(below,Species::Empty|Species::Fungus) {
++        #[cfg(test)]
++        let observed=if cell.species==Species::Seed&&below==Species::Empty&&api.y+1<api.universe.height {
++            let src=api.universe.get_index(api.x,api.y);Some((src,src+1))
++        }else{None};
++        api.move_to(0,1,cell,true);
++        #[cfg(test)]
++        if let Some((src,dst))=observed {super::lifetime::r74_capsule_admission::departed(api.universe,src,dst);}
++    }
++}
++
++pub fn update_fungus(cell: Cell, mut api: SandApi) {
+     if api.get(0,1).species==Species::Empty { api.move_to(0,1,cell,false); }
+     // Local decomposer metabolism is handled by botany::step_cell.
+ }
