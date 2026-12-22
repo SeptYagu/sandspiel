@@ -1,0 +1,41 @@
+name: R118 matched seed placement geometry, unchanged stock v1
+on:
+  push:
+    branches: [dot/audit-map-stable-seedbeds-r118]
+permissions:
+  contents: read
+concurrency:
+  group: map-stable-seedbeds-r118
+  cancel-in-progress: false
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: True canonical 32 new layouts and strictly paired geometry only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/audit-map-stable-seedbeds-r118
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0127a0eb063280737daaf1e87a01fd62d4c0063a
+          test "$(git rev-parse 'HEAD^^{tree}')" = 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir proof
+          exp=experiments/map-stable-seedbeds-r118
+          printf '%s\n' .github/workflows/map-stable-seedbeds-r118.yml "$exp"/{PREREG.md,placement.mjs,geometry.mjs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          node "$exp/geometry.mjs" proof/geometry.json | tee proof/geometry.log
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r118-seedbed-geometry, path: proof, if-no-files-found: error, retention-days: 14}
