@@ -1,0 +1,115 @@
+name: Verify an independent desktop offline copy of released v295
+on:
+  push:
+    branches: [dot/package-sandspiel-offline-v295-0526d]
+permissions:
+  contents: read
+concurrency:
+  group: sandspiel-offline-package-v295-0526d
+  cancel-in-progress: false
+env:
+  LAB: experiments/sandspiel-offline-v295
+  DIST_PIN: 322196ebed9f72fae5ceaeb8caca32b70fe46a3e
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify only the isolated offline scope and immutable version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/package-sandspiel-offline-v295-0526d
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 430b47be435f1df8b6cc7cd282217785ccdac9e3
+          test "$(git rev-parse 'HEAD^^{tree}')" = da64c199dd2e5cde2db68a563bee58922199f28a
+          printf '%s\n' .github/workflows/sandspiel-offline-package-v295.yml "$LAB"/{README.md,Start-Windows.cmd,offline.cjs,pack.py,run_offline.py} | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" "$DIST_PIN" > proof/meta.txt
+      - uses: actions/checkout@v4
+        with:
+          ref: 322196ebed9f72fae5ceaeb8caca32b70fe46a3e
+          path: released-site
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Package pinned bytes from the original formal static branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C released-site rev-parse HEAD)" = "$DIST_PIN"
+          test "$(git -C released-site rev-parse 'HEAD^{tree}')" = fed6652054a0f9477d45b135d1f3d959429c6e8d
+          node --check "$LAB/offline.cjs"
+          export PYTHONDONTWRITEBYTECODE=1
+          mkdir "$RUNNER_TEMP/offline-unpack"
+          python3 "$LAB/pack.py" released-site "$RUNNER_TEMP/offline-stage" "Sandspiel-v295-Offline.zip" | tee proof/package.log
+          unzip -t Sandspiel-v295-Offline.zip | tail -1 | tee proof/zip-test.log
+          unzip -q Sandspiel-v295-Offline.zip -d "$RUNNER_TEMP/offline-unpack"
+          python3 "$RUNNER_TEMP/offline-unpack/Sandspiel-v295-Offline/run_offline.py" --verify | tee proof/verify.log
+          test "$(grep -c '^VERIFIED v0.1.295 .* 55$' proof/verify.log)" -eq 1
+          cp "$RUNNER_TEMP/offline-unpack/Sandspiel-v295-Offline/offline-manifest.json" proof/offline-manifest.json
+          sha256sum Sandspiel-v295-Offline.zip > proof/published-package.sha256
+          # A separate synthetic negative: even a matching revised per-file
+          # manifest must not make the launcher trust a changed pinned tree.
+          cp -a "$RUNNER_TEMP/offline-unpack/Sandspiel-v295-Offline" "$RUNNER_TEMP/offline-negative"
+          python3 - "$RUNNER_TEMP/offline-negative" <<'PYTHON'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); f=p/'site/LICENSE.txt'; b=f.read_bytes()+b'\nSynthetic checksum guard only.\n'
+          f.write_bytes(b)
+          q=p/'offline-manifest.json'; m=json.loads(q.read_bytes())
+          m['assets']['LICENSE.txt']=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),
+              git_blob=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest())
+          q.write_text(json.dumps(m,sort_keys=True)+'\n')
+          PYTHON
+          if python3 "$RUNNER_TEMP/offline-negative/run_offline.py" --verify > proof/tamper.log 2>&1; then
+            echo "Modified synthetic tree unexpectedly accepted" >&2
+            exit 1
+          fi
+          grep -Fx 'Cannot start offline Sandspiel / 无法启动离线沙盒: Pinned Git tree mismatch / 发布文件树不匹配' proof/tamper.log
+      - name: Actual extracted loopback package plays, reopens, and imports with remote network blocked
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 "$RUNNER_TEMP/offline-unpack/Sandspiel-v295-Offline/run_offline.py" --no-browser > proof/server.log 2>&1 &
+          launch_pid=$!
+          trap 'kill "$launch_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:17895/build-commit.txt -o proof/served-commit.txt 2>/dev/null; then break; fi
+            kill -0 "$launch_pid"
+            sleep 0.2
+          done
+          test "$(cat proof/served-commit.txt)" = 3cae74d1886f17a5aa2c2f352f0f632be2ef39f4
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node "$LAB/offline.cjs" 2>&1 | tee proof/browser.log
+          test "$(grep -c '^OFFLINE_BROWSER ' proof/browser.log)" -eq 1
+      - name: Seal raw evidence, including partial receipts on failure
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sandspiel-v295-offline-proof
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: sandspiel-v295-desktop-offline
+          path: Sandspiel-v295-Offline.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
