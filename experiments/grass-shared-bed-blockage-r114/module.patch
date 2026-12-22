@@ -1,0 +1,44 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -256,6 +256,15 @@
+     else {SeedSite::Ready}
+ }
+ 
++#[cfg(test)]
++pub(crate) fn test_r114_actual_unguarded_bed(u:&Universe,i:usize,t:i16)->bool {
++    let h=u.height as usize;
++    let y=i%h;
++    (TEMP_MIN..=TEMP_MAX).contains(&t) &&
++        tissue_hazard(u,&near(i/h,y,u.width as usize,h),t).is_none() &&
++        grass_seed_site(u,i,y,true)==SeedSite::Ready
++}
++
+ /// The current visible seed's gate. Match the plant pass: hard danger,
+ /// existing age expiry, and the ordinary direct seed bed gate, in that order.
+ /// Read-only and deliberately makes no random germination draw.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod shared_bed_blockage_r114;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -60,6 +60,13 @@
+         let expiry=matches!(lifecycle::stage(Seed,u.simulation_ticks,q.birth),lifecycle::Stage::Expired);
+         #[cfg(test)] let expiry=expiry&&!u.life_trial.as_ref().is_some_and(|v|v.no_expiry);
+         if q.cell.species!=Seed {self.expose(u,k);return false;}
++        #[cfg(test)]
++        if !danger&&!expiry&&u.cells[k-1].species!=Empty &&
++            crate::lifetime::shared_bed_blockage_r114::on() {
++            let claims=[k.checked_sub(h),if k+h<u.cells.len(){Some(k+h)}else{None}]
++                .map(|j|j.is_some_and(|j|self.slots.contains_key(&j)));
++            crate::lifetime::shared_bed_blockage_r114::blocked(u,k,q.id,q.temp,claims);
++        }
+         if !danger&&!expiry&&u.cells[k-1].species!=Empty{return false;}
+         let host=pop(u,k);
+         let mut q=self.slots.remove(&k).unwrap();
