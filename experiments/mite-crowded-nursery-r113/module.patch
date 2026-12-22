@@ -1,0 +1,67 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -67,6 +67,8 @@
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+     #[cfg(test)]
++    super::lifetime::mite_nursery_r113::meal(u,i,a.species,b.species);
++    #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
+@@ -451,8 +453,21 @@
+     let odds=if c.species==Species::Mite {2} else {3};
+     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
+         // Only an adult leaving a cell behind can displace living tissue.
+-        if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
+-            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
++        let sites=||adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
++            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).filter(|&j|u.cells[j].species==Species::Empty);
++        let first=sites().next();
++        if let Some(j)=first {
++            #[cfg(test)]
++            if c.species==Species::Mite && super::lifetime::mite_nursery_r113::watching() {
++                let crowd=another_mite_by(u,j,i);
++                let spare=if crowd {sites().find(|&k|k!=j && !another_mite_by(u,k,i))}else{None};
++                let target=if super::lifetime::mite_nursery_r113::enabled() {spare.unwrap_or(j)}else{j};
++                reproduce(u,i,target);
++                super::lifetime::mite_nursery_r113::birth(u,i,j,target,crowd,spare);
++                return;
++            }
++            reproduce(u,i,j);return;
++        }
+     }
+     if safe(u,x,y+1)&&!support(u,x,y) {
+         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
+@@ -512,6 +527,21 @@
+         }
+     }
+ }
++#[cfg(test)]
++fn another_mite_by(u:&Universe,place:usize,mother:usize)->bool {
++    let h=u.height as usize;
++    let x=(place/h) as i32;let y=(place%h) as i32;
++    ADJ.iter().filter_map(|&(dx,dy)|index(u,x+dx,y+dy))
++        .any(|k|k!=mother && u.cells[k].species==Species::Mite)
++}
++
++#[cfg(test)]
++pub(crate) fn test_nursery_r113_parent_call(u:&mut Universe,x:i32,y:i32) {
++    u.marks.clear();
++    update(u,x,y);
++    u.marks.clear();
++}
++
+ pub fn step(u:&mut Universe) {
+     step_rows(u,0..u.height);
+ }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod mite_nursery_r113;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
