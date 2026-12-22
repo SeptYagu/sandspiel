@@ -1,0 +1,67 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -61,8 +61,10 @@
+             let right = if x+1<w { Some(i+h) } else { None };
+             let neighbours = [above, left, right, below];
+ 
+-            if u.cells[i].species == Species::Organic {
+-                let t = u.temperatures[i];
++            if u.cells[i].species == Species::Organic {
++                #[cfg(test)]
++                let prior_decay=u.cells[i].rb;
++                let t = u.temperatures[i];
+                 if t >= 5 && t <= 45 && (super::botany::water(u.cells[i].ra)>0 || neighbours.iter().flatten().any(|&j|
+                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
+                     u.cells[j].species == Species::Water)) {
+@@ -76,8 +78,10 @@
+                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+                         u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
+                     }
+-                    if u.cells[i].rb >= DECAY_DONE {
+-                        u.cells[i].species = Species::Soil;
++                    if u.cells[i].rb >= DECAY_DONE {
++                        #[cfg(test)]
++                        crate::lifetime::litter_window_r126::terminal(u,i,prior_decay);
++                        u.cells[i].species = Species::Soil;
+                         let reserves=u.cells[i].ra;
+                         u.cells[i].ra = super::botany::nutrient(reserves).min(MAX_FERTILITY);
+                         u.cells[i].rb = super::botany::water(reserves).min(CAPACITY);
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -546,7 +546,10 @@
+                         // it is and slowly turns to soil, while the colony gains
+                         // a steady trickle of energy. Digestion recycles its own
+                         // moisture, so this does not drain the ground.
+-                        u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
++                        let next_decay=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
++                        #[cfg(test)]
++                        crate::lifetime::litter_window_r126::actual_fungal_digest(u.cells[j].rb,next_decay);
++                        u.cells[j].rb=next_decay;
+                         e=(e+8).min(100);
+                     }
+                 }
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -119,7 +119,9 @@
+     super::lifetime::arrive(u,site,s);
+     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
+     lifecycle::born(u,site);
+-    u.colony_arrivals.record(s);
++    u.colony_arrivals.record(s);
++    #[cfg(test)]
++    crate::lifetime::litter_window_r126::actual_paid_arrival(u,i,s);
+ }
+ 
+ // Cool, damp litter redistributes real moisture from below. Leave at
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -7,7 +7,8 @@
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
+ mod satiety;
+-mod fungus_cold_rest;
++mod fungus_cold_rest;
++pub(super) mod litter_window_r126;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

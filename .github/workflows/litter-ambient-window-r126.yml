@@ -1,0 +1,100 @@
+name: R126 stock-only litter substrate opportunity timing
+on:
+  push:
+    branches: [dot/audit-litter-ambient-window-r126b]
+permissions:
+  contents: read
+concurrency:
+  group: litter-ambient-window-r126
+  cancel-in-progress: false
+env:
+  LAB: experiments/litter-ambient-window-r126
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual ambient and fungal stock native transitions and negatives
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          export R126_REPORT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r126_actual_stock_attribution_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+          test -s "$R126_REPORT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r126-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  ordinary:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-a, g450-a, w450-s]
+        observer: ['off', 'on']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r126-guard, path: pinned-guard}
+      - name: Real normal-age native evolution; no treatment or replacement inputs
+        env:
+          R126_CASE: ${{ matrix.case }}
+          R126_ARM: ${{ matrix.observer }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd pinned-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 pinned-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat pinned-guard/rustc.txt)"
+          cp pinned-guard/Cargo.lock crate/Cargo.lock
+          cp pinned-guard/Cargo.lock pinned-guard/rustc.txt proof/
+          export R126_OPEN="$PWD/proof/opening" R126_REPORT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R126_CASE" "$R126_OPEN"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r126_ordinary_native_observer -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R126_REPORT"
+          mv "$R126_OPEN/open.json" proof/opening.json
+          rm "$R126_OPEN/"{cells.bin,heat.bin}
+          rmdir "$R126_OPEN"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r126-world-${{ matrix.case }}-${{ matrix.observer }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: [guard, ordinary]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r126-*', path: evidence, merge-multiple: false}
+      - name: Exact stock trajectory parity and frozen exposure screen
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r126-summary, path: proof, retention-days: 14, if-no-files-found: error}
