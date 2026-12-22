@@ -1,0 +1,107 @@
+name: R75 grass reserve-on-demand, material guard and actual native outcomes
+on:
+  push:
+    branches: [dot/test-grass-demand-mineral-r75]
+permissions:
+  contents: read
+concurrency:
+  group: grass-demand-mineral-r75
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-demand-mineral-r75
+  PARENT: 0127a0eb063280737daaf1e87a01fd62d4c0063a
+  PARENT_TREE: 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual same-soil proof and positive unmodified old uptake controls
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r75_native_real_one_mineral_shared_bed -- --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+      - name: Seal original material guard
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r75-demand-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  pair:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [f0-demand-spring, f0-demand-autumn, m300, m450]
+        arm: [stock, demand]
+    env:
+      R75_CASE: ${{ matrix.case }}
+      R75_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: True continuous native ordinary grass, seed and late ecology
+        run: |
+          set -euo pipefail
+          export R75_LAYOUT="$RUNNER_TEMP/layout"
+          if [[ "$R75_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R75_CASE" "$R75_LAYOUT"
+            cp "$R75_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r75_demand_mineral_normal_world -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+      - name: Seal original continuous receipts
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r75-demand-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  judge:
+    if: always()
+    needs: [guard, pair]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r75-demand-*',path: raw}
+        if: ${{ needs.guard.result == 'success' && needs.pair.result == 'success' }}
+      - name: Authenticate exact originals and distinguish ecology from tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir report
+          if [[ "${{ needs.guard.result }}" != success || "${{ needs.pair.result }}" != success ]]; then
+            echo R75_REAL_MINERAL_INCOMPLETE_NATIVE > report/analysis.log
+            exit 1
+          fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 9
+          for d in raw/r75-demand-*; do
+            (cd "$d" && sha256sum --strict -c evidence.sha256)
+            test "$(sed -n 1p "$d/source")" = "$GITHUB_SHA"
+            test "$(sed -n 2p "$d/source")" = "$(git rev-parse 'HEAD^{tree}')"
+            test "$(sed -n 3p "$d/source")" = "$PARENT"
+            diff <(tail -n+4 raw/r75-demand-guard/source) <(tail -n+4 "$d/source")
+          done
+          for c in m300 m450; do cmp "raw/r75-demand-$c-stock/layout.json" "raw/r75-demand-$c-demand/layout.json"; done
+          python3 "$LAB/compare.py" raw report/summary.json | tee report/analysis.log
+          (cd report && sha256sum analysis.log summary.json > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r75-demand-summary, path: report, if-no-files-found: error, retention-days: 14}

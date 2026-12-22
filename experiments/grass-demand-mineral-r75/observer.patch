@@ -1,0 +1,55 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -172,10 +172,14 @@
+             }
+             // Draw a small working reserve instead of stopping at two units, so
+             // a shoot can build more than one tissue between root contacts.
+-            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {
+-                u.cells[j].ra-=1;b+=1;
+-                u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+-            }
++            if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {
++                #[cfg(test)] let defer=super::lifetime::r75_demand_mineral::spare_restock(u,i,j,b);
++                #[cfg(not(test))] let defer=false;
++                if !defer {
++                    u.cells[j].ra-=1;b+=1;
++                    u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
++                }
++            }
+             u.cells[i].rb=pack(a,b);
+         }
+     }
+@@ -334,8 +338,10 @@
+                     let p=u.cells[j].ra;
+                     u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
+                 }
+-                #[cfg(test)]
+-                super::lifetime::germinate(u,i,None);
++                #[cfg(test)]
++                super::lifetime::r75_demand_mineral::real_seed_purchase(u,i,j,dn);
++                #[cfg(test)]
++                super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -65,11 +65,13 @@
+ }
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+-    let a=u.cells[i];let b=u.cells[j];
+-    #[cfg(test)]
+-    {
+-        let metric=if a.species==Species::Predator {1}else{0};
+-        u.test_fauna_tally[metric]+=1;
++    let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    super::lifetime::r75_demand_mineral::real_meal(a.species,b.species);
++    #[cfg(test)]
++    {
++        let metric=if a.species==Species::Predator {1}else{0};
++        u.test_fauna_tally[metric]+=1;
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
