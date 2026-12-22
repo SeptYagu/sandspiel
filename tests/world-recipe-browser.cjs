@@ -81,7 +81,7 @@ module.exports = async function(browser,url) {
           return attempts;
         };
       });
-      let attempts, expected, openingPng;
+      let attempts, expected, openingPng, alternateSeed, alternateCellsSHA;
       const preview=page.locator("[data-opening-preview]");
       const buttonPreview=page.locator("[data-preview-opening]");
       const seedEntry=page.locator(".world-terrain-seed");
@@ -144,6 +144,25 @@ module.exports = async function(browser,url) {
         await buttonPreview.press("Enter");
         await preview.waitFor();
         assert.equal(await image.getAttribute("src"),openingPng);
+        assert.equal(await preview.locator("[data-preview-other-opening]").count(),0);
+        const another=preview.locator("[data-preview-another-opening]");
+        const other=preview.locator("[data-preview-other-opening]");
+        await another.press("Enter");await other.waitFor();
+        alternateSeed=await seedEntry.inputValue();
+        assert.ok(alternateSeed&&alternateSeed!==seed);
+        const [alternateMap,alternatePng]=await measure(alternateSeed);
+        alternateCellsSHA=hash(b64(alternateMap.cells));
+        assert.notEqual(alternateCellsSHA,hash(b64(expected.cells)));
+        assert.notEqual(alternatePng,openingPng);
+        assert.equal(await preview.locator("[data-preview-other-seed]").textContent(),seed);
+        for(const [selected,compared,png] of [[seed,alternateSeed,openingPng],[alternateSeed,seed,alternatePng],[seed,alternateSeed,openingPng]]){
+          await other.press("Enter");
+          assert.equal(await seedEntry.inputValue(),selected);
+          assert.equal(await image.getAttribute("src"),png);
+          assert.equal(await preview.locator("[data-preview-other-seed]").textContent(),compared);
+        }
+        assert.equal(id(),blank);
+        assert.deepEqual(await marker(),beforeMarker);
         assert.deepEqual(await index(),beforePreview);
       }finally{attempts=await page.evaluate(()=>window.finishOpeningPreviewGuard());}
       assert.equal(attempts,0);
@@ -161,6 +180,9 @@ module.exports = async function(browser,url) {
       console.log("WORLD_OPENING_PREVIEW_BROWSER",JSON.stringify({language,size,width,height,environment:env,
         variantSeedLocked:true,realOpeningRaster:true,fullCreatedBytesEqual:true,cancelUnchanged:true,
         stalePreviewCleared:true,noWrites:attempts===0,ledger:expected.ledger,openingGrid:hash(pristine.snapshot.cells)}));
+      console.log("WORLD_PREVIEW_CHOICE_BROWSER",JSON.stringify({language,size,width,height,environment:env,activeSeed:seed,alternateSeed,
+        distinctOpening:true,reversibleSelection:true,originalWorldUnchanged:true,noWrites:attempts===0,selectedCreatedBytes:true,
+        activeGrid:hash(pristine.snapshot.cells),alternateGrid:alternateCellsSHA}));
       await page.locator(".world-recipe-copy").press("Enter");
       const status = page.locator(".world-recipe-status");
       await page.waitForFunction(t=>document.querySelector(".world-recipe-status")?.textContent===t,
