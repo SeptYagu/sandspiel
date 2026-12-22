@@ -1,0 +1,113 @@
+name: R77 actual geographically separate grass recovery niches
+on:
+  push:
+    branches: [dot/test-seedless-local-grass-pioneer-r77]
+permissions:
+  contents: read
+concurrency:
+  group: grass-local-pioneer-r77
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-local-pioneer-r77
+  PARENT: 0127a0eb063280737daaf1e87a01fd62d4c0063a
+  PARENT_TREE: 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual structural mineral payment and old negative controls
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r77_bootstrap_native_public_guard -- --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+      - name: Seal original material guard
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r77-local-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  pair:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {case: bare300, arm: stock}
+          - {case: bare300, arm: single}
+          - {case: bare300, arm: local}
+          - {case: bare450, arm: stock}
+          - {case: bare450, arm: single}
+          - {case: bare450, arm: local}
+          - {case: seeded450, arm: stock}
+          - {case: seeded450, arm: local}
+    env:
+      R77_CASE: ${{ matrix.case }}
+      R77_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Real native v3 pioneer and exact v1 control
+        run: |
+          set -euo pipefail
+          export R77_LAYOUT="$RUNNER_TEMP/layout"
+          node "$LAB/layout.mjs" "$R77_CASE" "$R77_LAYOUT"
+          cp "$R77_LAYOUT/meta.json" proof/layout.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r77_seedless_pioneer_whole_world -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+      - name: Seal original continuous receipts
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r77-local-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  judge:
+    if: always()
+    needs: [guard, pair]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r77-local-*',path: raw}
+        if: ${{ needs.guard.result == 'success' && needs.pair.result == 'success' }}
+      - name: Authenticate exact originals and distinguish ecology from tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir report
+          if [[ "${{ needs.guard.result }}" != success || "${{ needs.pair.result }}" != success ]]; then
+            echo R77_SEEDLESS_INCOMPLETE_NATIVE > report/analysis.log
+            exit 1
+          fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 9
+          for d in raw/r77-local-*; do
+            (cd "$d" && sha256sum --strict -c evidence.sha256)
+            test "$(sed -n 1p "$d/source")" = "$GITHUB_SHA"
+            test "$(sed -n 2p "$d/source")" = "$(git rev-parse 'HEAD^{tree}')"
+            test "$(sed -n 3p "$d/source")" = "$PARENT"
+            diff <(tail -n+4 raw/r77-local-guard/source) <(tail -n+4 "$d/source")
+          done
+          for c in bare300 bare450 seeded450; do cmp "raw/r77-local-$c-stock/layout.json" "raw/r77-local-$c-local/layout.json"; done
+          for c in bare300 bare450; do cmp "raw/r77-local-$c-stock/layout.json" "raw/r77-local-$c-single/layout.json"; done
+          python3 "$LAB/compare.py" raw report/summary.json | tee report/analysis.log
+          (cd report && sha256sum analysis.log summary.json > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r77-local-summary, path: report, if-no-files-found: error, retention-days: 14}

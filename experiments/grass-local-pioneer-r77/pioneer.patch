@@ -1,0 +1,83 @@
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -138,18 +138,68 @@
+     u.cells[i].ra+=1;
+ }
+ 
+-pub(super) fn step(u:&mut Universe) {
+-    #[cfg(test)]
+-    if u.habitat.closed {return;}
+-    let phase=(u.simulation_ticks/8) as usize;
+-    for i in (phase%VISIT..u.cells.len()).step_by(VISIT) {
+-        if !matches!(u.cells[i].species,Organic|Soil|Plant|TreeStem|TreeLeaf) {continue;}
+-        if u.cells[i].species==Organic {wick(u,i);}
+-        let r=draw(u.rng.position,u.simulation_ticks,i);
+-        // Each route has a 1/64 chance per visit before habitat checks.
+-        if r&15==0 {establish(u,i,r>>4);}
+-    }
+-}
++#[cfg(test)]
++fn pioneer(u:&mut Universe,phase:usize) {
++    // Once per original visit every one-eighth of a simulated day, and only in the isolated opt-in
++    // recipe. Does not consume the simulation or weather RNG.
++    let role=super::lifetime::r77_pioneer_lab::policy();
++    if phase%VISIT!=0 || role==0 || climate::daylight(u.simulation_ticks)<35 ||
++        u.shared_bed.count_parked_grass_seeds()!=0 {return;}
++    if role==1 && u.cells.iter().any(|c|matches!(c.species,Seed|Plant)) {return;}
++    let (w,h)=(u.width as usize,u.height as usize);
++    if w<3||h<4{return;}
++    let offset=draw(u.rng.position,u.simulation_ticks,w) as usize%(w-2);
++    let wet_ground=|u:&Universe,j:usize|u.cells[j].species==Soil&&u.cells[j].rb>=2&&u.cells[j].ra>=2&&u.temperatures[j]>0;
++    for dx in 0..w-2{
++        let x=1+(offset+dx)%(w-2);
++        for y in 2..h-1 {
++            let i=x*h+y;let site=i-1;
++            if !wet_ground(u,i)||u.cells[site].species!=Empty||!(5..=37).contains(&u.temperatures[site]) ||
++                !matches!(u.cells[i+1].species,Soil|Stone|Wall) {continue;}
++            if ![i-h,i+h].iter().copied().all(|j|wet_ground(u,j)&&u.cells[j-1].species==Empty) {continue;}
++            if [i-h-2,i-h-1,i-h,i-2,i-1,i,i+h-2,i+h-1,i+h].iter().any(|&q|
++                 matches!(u.cells[q].species,Fire|Lava|Acid)) {continue;}
++            if climate::light_at(u,x,y-1)<35 {continue;}
++            if role==2 {
++                // Two old food-patch radii keep separate pioneering
++                // neighborhoods from seeding into each other.
++                let (x,sy)=(x as i32,(y-1) as i32);
++                let mut occupied=false;
++                for dx in -8i32..=8 {
++                    if x+dx<0||x+dx>=u.width {continue;}
++                    let span=8-dx.abs();
++                    for b in (sy-span).max(0)..=(sy+span).min(u.height-1) {
++                        if matches!(u.cells[u.get_index(x+dx,b)].species,Seed|Plant){occupied=true;break;}
++                    }
++                    if occupied{break;}
++                }
++                if occupied{continue;}
++            }
++            let before=u.cells[i];
++            assert!(pay(u,i,Seed));assert_eq!(u.cells[i].ra+1,before.ra);assert_eq!(u.cells[i].rb,before.rb);
++            super::lifetime::arrive(u,site,Seed);
++            u.cells[site]=Cell{species:Seed,ra:25,rb:0,clock:u.generation};
++            lifecycle::born(u,site);
++            u.colony_arrivals.record(Seed);
++            super::lifetime::r77_pioneer_lab::mark(u,i,site,before.ra);
++            return;
++        }
++    }
++}
++
++pub(super) fn step(u:&mut Universe) {
++    #[cfg(test)]
++    if u.habitat.closed {return;}
++    let phase=(u.simulation_ticks/8) as usize;
++    for i in (phase%VISIT..u.cells.len()).step_by(VISIT) {
++        if !matches!(u.cells[i].species,Organic|Soil|Plant|TreeStem|TreeLeaf) {continue;}
++        if u.cells[i].species==Organic {wick(u,i);}
++        let r=draw(u.rng.position,u.simulation_ticks,i);
++        // Each route has a 1/64 chance per visit before habitat checks.
++        if r&15==0 {establish(u,i,r>>4);}
++    }
++    #[cfg(test)] pioneer(u,phase);
++}
+ 
+ #[cfg(test)]
+ mod tests {
