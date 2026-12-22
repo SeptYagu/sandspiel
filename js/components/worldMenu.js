@@ -16,7 +16,7 @@ function savedBackupLabel(w,language){
 
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", startSeason:"spring", evolutionSeed:"", noStartingSeeds:false, seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", startSeason:"spring", evolutionSeed:"", noStartingSeeds:false, seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, previousTerrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -117,26 +117,49 @@ export default class WorldMenu extends React.Component {
     this.setState(state=>{
       const usePresetName=!state.name.trim()||state.name===state.presetTitle;
       return {starterPreset:p.id,size:p.size,environment:p.environment,seed:p.seed,startSeason:"spring",evolutionSeed:"",noStartingSeeds:false,
-        name:usePresetName?name:state.name,presetTitle:usePresetName?name:"",terrainPreview:null,error:""};
+        name:usePresetName?name:state.name,presetTitle:usePresetName?name:"",terrainPreview:null,previousTerrainPreview:null,error:""};
     });
   };
-  previewTerrain = () => {
-    const {size,environment,seed,startSeason,evolutionSeed,noStartingSeeds,busy}=this.state;
-    if(busy || !environment)return;
+  sameOpeningDraft = (preview) => {
+    const {size,environment,startSeason,evolutionSeed,noStartingSeeds}=this.state;
+    return !!preview&&preview.size===size&&preview.environment===environment&&
+      preview.startSeason===startSeason&&preview.evolutionInput===evolutionSeed&&preview.noStartingSeeds===noStartingSeeds;
+  };
+  previewTerrain = () => this.makeOpeningPreview(false);
+  previewAnotherTerrain = () => this.makeOpeningPreview(true);
+  restoreOpeningPreview = () => {
+    const {seed,busy,terrainPreview,previousTerrainPreview}=this.state;
+    if(busy||terrainPreview?.seed!==seed||!this.sameOpeningDraft(terrainPreview)||!this.sameOpeningDraft(previousTerrainPreview))return;
+    this.setState({seed:previousTerrainPreview.seed,terrainPreview:previousTerrainPreview,previousTerrainPreview:terrainPreview,error:""});
+  };
+  makeOpeningPreview = (another) => {
+    const {size,environment,seed,startSeason,evolutionSeed,noStartingSeeds,busy,terrainPreview,starterPreset,presetTitle,name}=this.state;
+    if(busy || !environment || (another && (terrainPreview?.seed!==seed || !this.sameOpeningDraft(terrainPreview))))return;
     const zh=this.props.language==="zh";
+    const cannotShow=()=>Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
     try{
-      const map=worlds.previewTerrain(size,{environment,seed,startSeason,evolutionSeed,noStartingSeeds});
+      const options={environment,seed:another?"":seed,startSeason,evolutionSeed,noStartingSeeds};
+      let map=worlds.previewTerrain(size,options);
+      if(another && map.terrain.seed===seed)map=worlds.previewTerrain(size,options);
+      if(another && map.terrain.seed===seed)throw cannotShow();
       const c=document.createElement("canvas");
       c.width=c.height=map.size;
       const ctx=c.getContext("2d");
-      if(!ctx)throw Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
+      if(!ctx)throw cannotShow();
       ctx.putImageData(new ImageData(map.pixels,map.size,map.size),0,0);
       const image=c.toDataURL("image/png");
-      if(!image.startsWith("data:image/png;base64,"))
-        throw Error(zh?"无法显示开局预览。":"Opening map preview is unavailable.");
-      // A blank seed is filled once so Generate creates this exact preview.
-      this.setState({seed:map.terrain.seed,terrainPreview:{...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment,startSeason:map.terrain.startSeason??"spring",simulationSeed:map.terrain.simulationSeed,noStartingSeeds:map.terrain.noStartingSeeds===true},error:""});
-    } catch(e){this.setState({terrainPreview:null,error:e?.message||String(e)});}
+      if(!image.startsWith("data:image/png;base64,"))throw cannotShow();
+      // Only a successful preview can select a new seed. The earlier image
+      // is a single-session comparison, never a save or a second world.
+      const next={...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment,
+        startSeason:map.terrain.startSeason??"spring",evolutionSeed:map.terrain.simulationSeed,
+        evolutionInput:evolutionSeed,noStartingSeeds:map.terrain.noStartingSeeds===true};
+      const custom=another?{starterPreset:"",presetTitle:"",
+        ...(starterPreset&&presetTitle&&name===presetTitle?{name:zh?"随机地图":"Random map"}:{})}:{};
+      this.setState({...custom,seed:next.seed,terrainPreview:next,previousTerrainPreview:another?terrainPreview:null,error:""});
+    } catch(e){
+      this.setState({...(another?{}:{terrainPreview:null,previousTerrainPreview:null}),error:e?.message||String(e)});
+    }
   };
   backupInput = null;
   async downloadBackup(worldId) {
@@ -292,15 +315,27 @@ export default class WorldMenu extends React.Component {
                 {environment&&<button type="button" data-preview-opening disabled={busy} onClick={this.previewTerrain}>
                   {t("Preview opening map", "预览开局地图")}
                 </button>}
-                {environment&&this.state.terrainPreview?.seed===seed&&this.state.terrainPreview.size===size&&
-                 this.state.terrainPreview.environment===environment&&this.state.terrainPreview.startSeason===startSeason&&
-                  this.state.terrainPreview.noStartingSeeds===noStartingSeeds&&(()=>{
+                {environment&&this.state.terrainPreview?.seed===seed&&this.sameOpeningDraft(this.state.terrainPreview)&&(()=>{
                   const p=this.state.terrainPreview;
+                  const previous=this.sameOpeningDraft(this.state.previousTerrainPreview)?this.state.previousTerrainPreview:null;
                   return <section aria-label={t("Opening map preview","开局地图预览")} data-opening-preview>
                     <p className="world-storage-note" role="status">
                       {t("Preview only. Generate to create this map.", "仅预览。点击生成才会建立这个世界。")}
                       {p.startSeason!=="spring"&&<>{" "}<span data-preview-opening-season={p.startSeason}>{t("Opening season: ","开局季节：")}{openingNames[p.startSeason]}</span></>}
                     </p>
+                    <p>
+                      <button type="button" data-preview-another-opening disabled={busy} onClick={this.previewAnotherTerrain}>
+                        {t("Preview another random map","换一张随机开局")}
+                      </button>
+                      {previous&&<>{" "}<button type="button" data-preview-other-opening disabled={busy} onClick={this.restoreOpeningPreview}>
+                        {t("Switch to the other preview","切换到另一张预览")}
+                      </button></>}
+                    </p>
+                    {previous&&<p className="world-storage-note">{t("Other map seed: ","对照地图种子：")}
+                      <code data-preview-other-seed style={{overflowWrap:"anywhere"}}>{previous.seed}</code>
+                      {" · "}{t("Liquid water: ","地表水：")}{previous.liquid}
+                      {" · "}{t("Soil minerals: ","土壤养分：")}{previous.minerals}
+                    </p>}
                     <img alt={t("Opening terrain","开局地形")} data-opening-image src={p.image} width={p.size} height={p.size}
                       style={{display:"block",width:"min(220px,100%)",height:"auto",imageRendering:"pixelated"}} />
                     <p className="world-storage-note">{t("Blue is liquid water; darker soil is wetter.",
