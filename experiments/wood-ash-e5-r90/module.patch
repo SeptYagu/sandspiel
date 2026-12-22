@@ -1,0 +1,21 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -838,6 +838,8 @@
+             });
+         }
+     } else if rb == 1 {
++        #[cfg(test)]
++        super::lifetime::wood_burn_ash_r90::complete(&mut api, cell);
+         api.set(
+             0,
+             0,
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod wood_burn_ash_r90;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

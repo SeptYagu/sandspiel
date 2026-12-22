@@ -1,0 +1,32 @@
+name: R90 E5 bounded simulated forest fuel recovery
+on:
+  push:
+    branches: [dot/test-wood-ash-e5-r90]
+permissions:
+  contents: read
+concurrency:
+  group: wood-ash-e5-r90
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-ash-e5-r90
+jobs:
+  native-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual stock water and mineral closure and seeded recovery
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r90_ordinary_wood_expiry_returns_real_mineral_to_soil -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/check.py" proof/native.log proof/summary.json
+      - name: Seal provenance and raw evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r90-wood-ash-native, path: proof, if-no-files-found: error, retention-days: 14}
