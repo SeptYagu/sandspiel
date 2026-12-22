@@ -1,0 +1,81 @@
+--- a/crate/src/thermal.rs
++++ b/crate/src/thermal.rs
+@@ -124,11 +124,21 @@
+     (d | d.wrapping_add(ONE)) & 0xfffcfffcfffcfffc == 0
+ }
+ 
++#[inline(always)]
++fn no_air_or_phase(c: &super::Cell) -> bool {
++    // These species have no case in phase_change at any valid temperature.
++    // Keep this positive allowlist adjacent to the original air fast path.
++    matches!(c.species, Species::Sand | Species::Stone | Species::Soil | Species::Organic)
++}
++
+ #[inline]
+-fn stable_group(cells: &[super::Cell], temps: &[i16], air: &[i16]) -> bool {
+-    // Only Empty and Wall can pass this test. Phase-changing materials
+-    // must always reach phase_change, even at the ambient temperature.
++fn stable_group<const INERT: bool>(cells: &[super::Cell], temps: &[i16], air: &[i16]) -> bool {
+     let cells = &cells[..16];
++    if INERT && no_air_or_phase(&cells[0]) {
++        return cells.iter().all(no_air_or_phase);
++    }
++    // Original fast path for Empty/Wall is otherwise unchanged. Phase-changing
++    // materials must always reach phase_change, even at ambient temperature.
+     if cells[0].species as u8 > 1 ||
+         cells.iter().fold(0u8, |acc, c| acc | c.species as u8) > 1 { return false; }
+     let t = &temps[..16];
+@@ -137,11 +147,11 @@
+ }
+ 
+ #[inline]
+-fn column_phases(cells: &mut [super::Cell], temps: &mut [i16], air: &[i16], base: usize, tick: u8) {
++fn column_phases<const INERT: bool>(cells: &mut [super::Cell], temps: &mut [i16], air: &[i16], base: usize, tick: u8) {
+     let mut y = 0;
+     let mut misses = 0;
+     while y+16 <= cells.len() {
+-        if stable_group(&cells[y..], &temps[y..], &air[y..]) {
++        if stable_group::<INERT>(&cells[y..], &temps[y..], &air[y..]) {
+             misses = 0;
+         } else {
+             misses += 1;
+@@ -156,10 +166,17 @@
+ }
+ 
+ pub(super) fn run<const COLUMNS:bool>(u:&mut Universe) {
+-    integrate::<COLUMNS, { !cfg!(feature="scalar-thermal") }>(u);
++    #[cfg(test)]
++    if inert_acceptance::use_baseline() {
++        return integrate::<COLUMNS, { !cfg!(feature="scalar-thermal") }, false>(u);
++    }
++    integrate::<COLUMNS, { !cfg!(feature="scalar-thermal") }, true>(u);
+ }
+ 
+-fn integrate<const COLUMNS:bool, const GROUPS:bool>(u:&mut Universe) {
++#[cfg(test)]
++mod inert_acceptance;
++
++fn integrate<const COLUMNS:bool, const GROUPS:bool, const INERT:bool>(u:&mut Universe) {
+     // Disjoint adjacent pairs, alternating axis and parity. Each bond is
+     // visited once per eight simulation ticks, without a diffusion buffer.
+     let phase = (u.thermal_tick / 2) % 4;
+@@ -203,7 +220,7 @@
+         for (x,(cells,temps)) in u.cells.chunks_exact_mut(h)
+             .zip(u.temperatures.chunks_exact_mut(h)).enumerate() {
+             if GROUPS {
+-                column_phases(cells, temps, ambient, x*h, tick);
++                column_phases::<INERT>(cells, temps, ambient, x*h, tick);
+                 continue;
+             }
+             for (y,((c,t),&air)) in cells.iter_mut().zip(temps).zip(ambient.iter()).enumerate() {
+@@ -320,8 +337,8 @@
+                         // Wake a previously stable group near a seam.
+                         if k == 12 { u.temperatures[(h as usize-1).min(15)] = 400; }
+                     }
+-                    integrate::<true,false>(&mut a);
+-                    integrate::<true,true>(&mut b);
++                    integrate::<true,false,false>(&mut a);
++                    integrate::<true,true,true>(&mut b);
+                     assert_eq!(a.temperatures,b.temperatures,"h={h} ticks={ticks} k={k}");
+                     assert_eq!(a.cells,b.cells,"h={h} ticks={ticks} k={k}");
+                 }
