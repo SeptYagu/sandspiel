@@ -1,0 +1,61 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -254,6 +254,22 @@
+     else if stored==0 {SeedSite::Dry}
+     else if minerals==0 {SeedSite::NoMinerals}
+     else {SeedSite::Ready}
++}
++
++#[cfg(test)]
++pub(crate) fn r66_empty_ready(u:&Universe,i:usize)->bool {
++    if u.cells[i].species!=Species::Empty || i%u.height as usize==0 {return false;}
++    let (w,h)=(u.width as usize,u.height as usize);
++    let t=u.temperatures[i];
++    !u.shared_bed.r66_claim(i) && i%h+1<h && !u.shared_bed.r66_claim(i+1) &&
++        tissue_hazard(u,&near(i/h,i%h,w,h),t).is_none() &&
++        grass_seed_site(u,i,i%h,(TEMP_MIN..=TEMP_MAX).contains(&t))==SeedSite::Ready
++}
++#[cfg(test)]
++pub(crate) fn r66_live_passage(u:&Universe,i:usize)->bool {
++    let (w,h)=(u.width as usize,u.height as usize);
++    u.cells[i].species==Species::Plant && !u.shared_bed.r66_claim(i) &&
++        tissue_hazard(u,&near(i/h,i%h,w,h),u.temperatures[i]).is_none()
+ }
+ 
+ /// The current visible seed's gate. Match the plant pass: hard danger,
+@@ -417,10 +433,14 @@
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
++                let r66=super::lifetime::grass_canopy_r66::before_head(u,i,e,a,n);
++                #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 u.grass_seed_birth_observation.record(u.simulation_ticks,false);
++                #[cfg(test)]
++                super::lifetime::grass_canopy_r66::after_head(u,r66);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod grass_canopy_r66;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(super) fn r66_claim(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
