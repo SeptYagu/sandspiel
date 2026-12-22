@@ -1,0 +1,26 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -130,7 +130,13 @@
+ pub fn update_soil(cell: Cell, mut api: SandApi) {
+     let below = api.get(0, 1).species;
+     if matches!(below, Species::Empty | Species::Water | Species::Steam | Species::Cloud | Species::Fungus) {
++        #[cfg(test)]
++        let r144=if below==Species::Water {
++            crate::lifetime::bank_soil_r144::before(&*api.universe,api.x as usize,api.y as usize)
++        } else {None};
+         api.move_to(0, 1, cell, true);
++        #[cfg(test)]
++        if let Some(r)=r144 {crate::lifetime::bank_soil_r144::after(&*api.universe,r);}
+     } else if cell.rb == 0 {
+         let dx = api.rand_dir_2();
+         if api.get(dx, 1).species == Species::Empty { api.move_to(dx, 1, cell, false); }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod bank_soil_r144;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
