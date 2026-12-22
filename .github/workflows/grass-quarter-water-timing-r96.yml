@@ -1,0 +1,47 @@
+name: R96 genuine local absorption only on actual physiological use
+on:
+  push:
+    branches: [dot/test-grass-quarter-water-timing-r96]
+permissions:
+  contents: read
+concurrency:
+  group: grass-quarter-water-timing-r96
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-quarter-water-timing-r96
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Existing composed crown controls plus real crowded soil and intact sibling grains
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/predecessor.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r84_existing_physical_grain_only_preserves_live_lower_crown -- --nocapture --test-threads=1 2>&1 | tee proof/crown-guard.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r86_one_paid_root_without_removing_other_native_grains -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          for k in predecessor crown-guard native; do grep -Fq 'test result: ok. 1 passed; 0 failed;' "proof/$k.log"; done
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R84_NATIVE) \{' proof/crown-guard.log | grep -xFq 1
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R86_NATIVE) \{' proof/native.log | grep -xFq 1
+      - name: Real rooted quarter and same-owner whole-square promotion
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r92_rooted_small_then_whole_real_owner -- --nocapture --test-threads=1 2>&1 | tee proof/rooted-quarter.log
+          python3 "$LAB/check.py" proof/rooted-quarter.log proof/r92-summary.json
+      - name: Actual wet dark control and fully physical matched physiological water timing
+        run: |
+          set -euo pipefail
+          test "$(sha256sum proof/r92-summary.json | cut -d' ' -f1)" = 94f914f000d6522e0ee1dc509abc5cd20f0dbeb888d03ce72f8e0a22c0379ac6
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r96_use_water_when_biology_actually_uses_it -- --nocapture --test-threads=1 2>&1 | tee proof/water-timing.log
+          python3 "$LAB/check-water.py" proof/water-timing.log proof/summary.json
+      - name: Seal original physical proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r96-deferred-real-water-native, path: proof, if-no-files-found: error, retention-days: 14}
