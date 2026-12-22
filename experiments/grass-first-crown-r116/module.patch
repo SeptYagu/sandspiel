@@ -1,0 +1,48 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -426,7 +426,21 @@
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
+-            if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
++            let ordinary_growth_energy=e>=65;
++            #[cfg(test)]
++            let first_crown=generous && suitable && lit && n>0 && a>=2 &&
++                matches!(stage,Stage::Young) && e>=initial_ra(Species::Plant).unwrap() && !ordinary_growth_energy &&
++                ns[0].is_some_and(|j|u.cells[j].species==Species::Soil&&u.temperatures[j]>0) &&
++                ns[3].is_some_and(|j|u.cells[j].species==Species::Empty) &&
++                !ns.iter().flatten().any(|&j|u.cells[j].species==Species::Plant);
++            #[cfg(test)]
++            if first_crown && crate::lifetime::grass_first_crown_r116::on() {
++                crate::lifetime::grass_first_crown_r116::possible(u,i,ns[3].unwrap(),e,a,n);
++            }
++            #[cfg(test)]
++            let ordinary_growth_energy=ordinary_growth_energy ||
++                (first_crown && crate::lifetime::grass_first_crown_r116::enabled());
++            if suitable&&light>=LIGHT_MIN&&ordinary_growth_energy&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+                 if let Some(j)=target {
+@@ -436,6 +450,12 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    #[cfg(test)]
++                    if first_crown && crate::lifetime::grass_first_crown_r116::enabled() {
++                        assert_eq!(j,ns[3].unwrap());
++                        assert_eq!(species,Species::Plant);
++                        crate::lifetime::grass_first_crown_r116::paid(u,i,j,e,a,n);
++                    }
+                     n-=1;e-=30;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod grass_first_crown_r116;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
