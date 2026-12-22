@@ -1,0 +1,525 @@
+{
+  "schema": "r104-fixed-admission-no-timing",
+  "kitSha256": "05d9b865c604f3089583f977c5db45bd40d00208e470b26d24472815ef5eaad0",
+  "worker": "774.c2a368aaa01ea58c326c.js",
+  "shader": "381.b770b62ee590e9ae6038.js",
+  "pressure": {
+    "clamp": "5e6de28570006438b5ed4c1080e78e3739411ec00f0746845dfd6b323957aa47",
+    "legacy": "1e58a0e7c82d72c587387233e089e4c3c53e233da2fdf6e24197013bd1cb399d"
+  },
+  "arms": {
+    "stock": {
+      "source": "788618dc47eff10ae3ad34395cfde6d46741b5ac",
+      "inventory": "245a27855a0ef355233687a9907652551480de3df1a7bf1339b15fc91469dbf9",
+      "archiveId": "uz801-dist:0764cfaa4727a269f886bb5596ca53af269c63d0",
+      "folder": "v296-stock",
+      "marker": "788618dc47eff10ae3ad34395cfde6d46741b5ac",
+      "files": {
+        "1946d0e88b23ca48ca88.module.wasm": {
+          "size": 205034,
+          "sha256": "285e6e6eca46002e9aedc255a01440cca39a19775d4254cb5d9ce08dacfc684c",
+          "blob": "4b6a8d7ed95f184d80842a34444aea6cae765cac"
+        },
+        "338.d9f44f3cd1d5e81ae0fa.js": {
+          "size": 6900,
+          "sha256": "8245f526df9b9d744219c1c18832abe776fe28fb3cfcfa096ec4477161329252",
+          "blob": "06d4fdc08ce7ae733b34e2e5b5e49787af9bed47"
+        },
+        "35.966221734372b0c050b4.js": {
+          "size": 237027,
+          "sha256": "b89b1c9e3770328ecac21d0debdcbd2eaafbb03ec3abf496ca3cc027aa8cf870",
+          "blob": "8595cf2e511d129f26156a6620332cffeb9bc0c0"
+        },
+        "35.966221734372b0c050b4.js.LICENSE.txt": {
+          "size": 494,
+          "sha256": "0fefda67984522a0aac7fd3aa8f1a9b4ff1b8cb82ba08e4895ecc387313c6123",
+          "blob": "471dbe0fada6e0afbeb54a0c3cd776af9854d281"
+        },
+        "381.b770b62ee590e9ae6038.js": {
+          "size": 40122,
+          "sha256": "8ad2631fccd8a4f3fbc66ec6f05ad4b10ab2179636cbc98069268bba88cca637",
+          "blob": "7530129622fbf3e7b957f1236ba59f8843bb6a46"
+        },
+        "453.9d4a2f9070a8b913b5eb.js": {
+          "size": 696975,
+          "sha256": "f03f0b39233769d0847a650f4be22924f15f5426eb23f93f786796a4d2b3e5c6",
+          "blob": "8c34ca81b5feed694074c4a0f7270cc63eecbdd5"
+        },
+        "453.9d4a2f9070a8b913b5eb.js.LICENSE.txt": {
+          "size": 5403,
+          "sha256": "9a09b4ad26777ab1f1c4a76009f2d0e39afe40dc671cf9702205a54cc2d49af9",
+          "blob": "38ca9dca45d80b13a1d8661c4b74e00bfb1a1fc9"
+        },
+        "685.d337d111d09a0c9cd280.js": {
+          "size": 36195,
+          "sha256": "f39a486fe8981b68f37497f52cd7acc432f142ffcaf6413685caa08f26e5b804",
+          "blob": "9f9cbb029b8175999c8b7948a07edcb19e8423e5"
+        },
+        "685.d337d111d09a0c9cd280.js.LICENSE.txt": {
+          "size": 542,
+          "sha256": "b3e5cbf197a6d7af349096bd87500fab1e07ee0b15b124bb16feb97538569308",
+          "blob": "5d84eebb19ca352cc00ecb456524fd2f22d6da04"
+        },
+        "7.c13bf82a4ff75795b93e.js": {
+          "size": 22089,
+          "sha256": "894abdb225d26f939a5f4afde98837f0b341ae85af5f075bb770c43fb2939cb5",
+          "blob": "ec2890ec7e7a09c36f1f4db1a552edd580fc58f8"
+        },
+        "774.c2a368aaa01ea58c326c.js": {
+          "size": 4905,
+          "sha256": "f17aa948590fac127a9517d51dbeba54c23a91ffd528463bc9cbd31aa3af5f41",
+          "blob": "c1ba5e1abc9a1717f331890c4ddead119711a4f9"
+        },
+        "957.d98459623487c420abb3.js": {
+          "size": 297285,
+          "sha256": "082c1c509606f4d729212bd8fa91aff8bb1d187af8efc71650848bc070179d70",
+          "blob": "66633f76d021666711b0a8c2bc484df357caff1c"
+        },
+        "LICENSE.txt": {
+          "size": 1068,
+          "sha256": "ab9478d91e76f13a998bce8e0f87806b36900692c4f4ae6578965a7114252e88",
+          "blob": "e09ff60ee0e322671ac58ff37e49183e2d4c3cd8"
+        },
+        "assets/App_Store_Badge.svg.png": {
+          "size": 19206,
+          "sha256": "2475b6cad5579290326ccf1052159718d0b6408cdd9962e505fa609837189813",
+          "blob": "83bcc859a181131ae517444ad361a66f86ddedce"
+        },
+        "assets/ChiKareGo2.ttf": {
+          "size": 21308,
+          "sha256": "7e31d4396bd058fd4c50d05b49d3a63666e84677e59d2b8a9a3b7f3ec3f0ae84",
+          "blob": "f959a62366c14d81fb616b6094695a9a067b796f"
+        },
+        "assets/PPMondwest-Regular.otf": {
+          "size": 144460,
+          "sha256": "130e4f16c87d7b050ca4f00ba995b1494a9e42b81929a4c77e7738900c70625f",
+          "blob": "22c3e819cb242cb32c4e0c3e67b978010504612c"
+        },
+        "assets/PPNeueBit-Bold.otf": {
+          "size": 128228,
+          "sha256": "b11154a1956304020175a20a140f4bd92b19c5100492b55bb1afabfb68351f1d",
+          "blob": "3be1139679f8d36831940c4e7f862bcf6924a361"
+        },
+        "assets/PPNeueBit-Regular.otf": {
+          "size": 80368,
+          "sha256": "202d8d9c5a3952fbe08edb365007baa8b941620b2bcbd74116bcdd65862a060b",
+          "blob": "94ec1bd68fdb09c10aba215bd3e3b281c29d8f38"
+        },
+        "assets/SSStudio ColorLined Big.svg": {
+          "size": 35370,
+          "sha256": "88379f04f2312674aa4ac558e74d7457357d579bcef23cafaf5aa7076c49e9df",
+          "blob": "5543419d60dbfe4ca138c60114b6ef801401f153"
+        },
+        "assets/ads.txt": {
+          "size": 58,
+          "sha256": "7b2fa629f020cd2385bda800ee3ab13de199034b72792bd834d6263f2e5422db",
+          "blob": "ba4481430cf3b4f1e3b4d58f94772b6e583246d4"
+        },
+        "assets/android-chrome-192x192.png": {
+          "size": 4762,
+          "sha256": "05be97fa61ffc575b07a6264be19dabf1834022f39d90b307bffa92aa90c085a",
+          "blob": "4e177f8cd974ce195a31a491ba235e4696b24ce7"
+        },
+        "assets/android-chrome-256x256.png": {
+          "size": 7649,
+          "sha256": "2b8af3f77623f37357dbe73781b95b0ac6f2876af5286bacae61e1b4bd44f7f9",
+          "blob": "61f4f0e398b7a372d8c16df3c0614cb16f01a3d3"
+        },
+        "assets/apple-touch-icon-120x120.png": {
+          "size": 1100,
+          "sha256": "0722bf2365f3ed70e657238ccf7295756771e700a633f34fd5e6ce46f0319020",
+          "blob": "a70294dac53e225c80d0cb78e10246296e7a136a"
+        },
+        "assets/apple-touch-icon-152x152.png": {
+          "size": 1497,
+          "sha256": "7313a2266c44094c3456400e6538784b00fb3d59fec072c55d57f402427287bb",
+          "blob": "67866e8667f13b5e43d57732c530e2fb6b6b5a26"
+        },
+        "assets/apple-touch-icon-180x180.png": {
+          "size": 1935,
+          "sha256": "70980a7731fdf99c7ecbbc4341af5e22b1fd501ce7a9aed1d6f65a8fc4b6d78a",
+          "blob": "83161c82d2609c127688810992b490e7fffb17aa"
+        },
+        "assets/apple-touch-icon-60x60.png": {
+          "size": 550,
+          "sha256": "14d9f4af34c3f65a8cac2f9b97ed09d567e3f9257b60a3f1b7b115fb510f01ce",
+          "blob": "c304801e7973b42c4c8153a08b26a6b22bb47af3"
+        },
+        "assets/apple-touch-icon-76x76.png": {
+          "size": 658,
+          "sha256": "04c071b8b9955c54edd1c90f9dda7d87ae67b07dc571c38504df7d1408ab1c26",
+          "blob": "b3b4636ae9ccd814ab01b24b16e921a9726b4ba4"
+        },
+        "assets/apple-touch-icon.png": {
+          "size": 1935,
+          "sha256": "70980a7731fdf99c7ecbbc4341af5e22b1fd501ce7a9aed1d6f65a8fc4b6d78a",
+          "blob": "83161c82d2609c127688810992b490e7fffb17aa"
+        },
+        "assets/arrow.png": {
+          "size": 284,
+          "sha256": "efa46bcab5b309ae8df823822b42fe96b1423375a784b5e3c8e29dac99d6dc1e",
+          "blob": "b7b561985ddd357039e71ede14a8738876d22f60"
+        },
+        "assets/browserconfig.xml": {
+          "size": 246,
+          "sha256": "c348b0d6df3d900efef7ae4b4dfc8b62b1737b04d09d4584fef243211c266866",
+          "blob": "b3930d0f047184047cb81d620436d91653438b8b"
+        },
+        "assets/favicon-16x16.png": {
+          "size": 344,
+          "sha256": "fe12bcc66ad84d2cf3d0b71cfdbbc8304ef0b6c1a6e6e1de9b12dbb69dbdccd6",
+          "blob": "42a06eb3e330b15e899b9fccf2794c6775855006"
+        },
+        "assets/favicon-32x32.png": {
+          "size": 466,
+          "sha256": "56a67239958b78c8521d91d5c651459e65449d08bd9d5545a1354d9d1ee9cc04",
+          "blob": "9c4bb7b1b8ab0e84fed300504994cbe3b8bd7750"
+        },
+        "assets/favicon.ico": {
+          "size": 15086,
+          "sha256": "54930c89b4ad5ba9db8e51c3d26addab6e580db283a021b45bb82c8ad659f6c8",
+          "blob": "f7262f707b68dd34463a415a87427f72bef398a9"
+        },
+        "assets/html_code.html": {
+          "size": 440,
+          "sha256": "e8352737e6ee03f5ab0fd35b9a8a6e0f0dec947b8d74470f1818fbd94ffe8e86",
+          "blob": "a35406ddda13e86ed6694ca8ebbfc4cb59b35627"
+        },
+        "assets/icon-128x128.png": {
+          "size": 30637,
+          "sha256": "9b82dc9e99c191b22c09c4f7521bbc88ca8dc467ad252050de48c57fcff6e14f",
+          "blob": "c5c7e9769246130e5699d245f36797d230ec38d2"
+        },
+        "assets/icon-144x144.png": {
+          "size": 36101,
+          "sha256": "109f07331bc4eba760df7b7b300a35eead1326869eff1bbd923c68fd4fb77ae9",
+          "blob": "6e84460cbf3200bfc58138b55eb352b699bf5fde"
+        },
+        "assets/icon-152x152.png": {
+          "size": 39303,
+          "sha256": "bb300f7e725c3dc6fad9acb4df7010c5b9ba20977db4bbb7363629fbb51f750f",
+          "blob": "4ea4ac37c3b63f71683f93ddd17c688abc58f29a"
+        },
+        "assets/icon-192x192.png": {
+          "size": 57001,
+          "sha256": "7580b6db2552d921dfdd9f1f968516b490d153859f6f4a258a7eb333fb97514c",
+          "blob": "6ed1f38ed7ef1b37fb4013f1ad3c8d52ad3dc156"
+        },
+        "assets/icon-384x384.png": {
+          "size": 158629,
+          "sha256": "6f5f4b9483e0adfc6122fb91d899837f313d42c6ae5c5840fd26711bbe38cd54",
+          "blob": "215faf0ea8f0ad1af1a2e2e6f057e7147babc73e"
+        },
+        "assets/icon-512x512.png": {
+          "size": 250166,
+          "sha256": "4d3364e3a34f96f61fb2f2df1d978ece118c5b6cc7834641bb430038fc0f5fad",
+          "blob": "609e97a18dba91223fab334c64da2fcaec809294"
+        },
+        "assets/icon-72x72.png": {
+          "size": 11260,
+          "sha256": "1e4a5bde0487ad506fdc16b638bba618911015517ae4970bfe272d19bdf82c9c",
+          "blob": "708f9e00edccb251894a29d7dcf9d9f0137c2ea9"
+        },
+        "assets/icon-96x96.png": {
+          "size": 19550,
+          "sha256": "9d65a754c8db4b67b90dffed31c1ca39e148240c05191fbcbedc3aa54beb826d",
+          "blob": "d8a0712f273b61737dbe52452125ca7cab665e20"
+        },
+        "assets/mstile-150x150.png": {
+          "size": 1525,
+          "sha256": "d0c857ff4583674b962731534ed7d99750ebce2fbe5e7fdd5f4ed8ca0e480903",
+          "blob": "6f0c8380b409cf34d86177d21338f43a9ce38eac"
+        },
+        "assets/price.png": {
+          "size": 379,
+          "sha256": "924ae613d3bfe772b1712e56b1b330510a902f843a525d1fd51568c52394bf10",
+          "blob": "595ee1a29a4b3e694aace3be203c452fc411feec"
+        },
+        "assets/safari-pinned-tab.svg": {
+          "size": 11146,
+          "sha256": "62015a8e28e5742f423a6508d7b408a1f7b78639366861c854ea9bbc83495919",
+          "blob": "1ac8454cf211f6254b9cdde0e71eeb9f7908f460"
+        },
+        "assets/site.webmanifest": {
+          "size": 542,
+          "sha256": "4645ded6da0ea2a8443c3f50300e60f4e8fa43bc2fd3df8d95fad0b53264adb4",
+          "blob": "2de97371f063023ac2e001ece93026c59fc530a4"
+        },
+        "build-commit.txt": {
+          "size": 41,
+          "sha256": "6b6c5326ac8cd60c9ed4c3ec2c032a804b0db9479f74da37d18787b79b8688ce",
+          "blob": "336270496c6d6510ba92cff6bba9f70194e9e557"
+        },
+        "index.html": {
+          "size": 2429,
+          "sha256": "267c33323622944345f649b70c68d2a716919395d6333c24a5a5f40b64392f51",
+          "blob": "2b312a6a5caeddac3c430882ad1d3179010da1ff"
+        },
+        "main.ff23e024d7a661ed2d75.js": {
+          "size": 11469,
+          "sha256": "0246edc76a9c2d2e96e47cf488e9115001fd5afda909b08e0cb7f4b39fb8f6a1",
+          "blob": "01fcc168b54129a2d4797308ac776f0aa15cd313"
+        },
+        "main.ff23e024d7a661ed2d75.js.LICENSE.txt": {
+          "size": 163,
+          "sha256": "8c9946dfc859a2bfb26cc541125631cd96e7110fa20a702eb19275c9d1658805",
+          "blob": "775d3936b1b415c402be44c796335eb28946a14b"
+        },
+        "manifest.json": {
+          "size": 1096,
+          "sha256": "6e5c46d4f3dcf49b20611c32a37db18890382839d71a6d2ff44c13c2b69d1755",
+          "blob": "7f41ea83cd411784f8ae53ce5c3ec21a6801736d"
+        },
+        "service-worker.js": {
+          "size": 169,
+          "sha256": "7d130be5dd2f71035e6eecc18ea5c05566c8800fb2932d34f6a57396ec2213bc",
+          "blob": "2bace9bc1a167c3cbd94fc721415db3170819c95"
+        },
+        "styles.120cfa3db2155ab6.css": {
+          "size": 27079,
+          "sha256": "120cfa3db2155ab6e952ad138da1c40fcf68b118d557157b6e4e408608ad70f0",
+          "blob": "1bdd78f798210ee0a1c66505212149ef52362913"
+        },
+        "styles.css": {
+          "size": 27079,
+          "sha256": "120cfa3db2155ab6e952ad138da1c40fcf68b118d557157b6e4e408608ad70f0",
+          "blob": "1bdd78f798210ee0a1c66505212149ef52362913"
+        },
+        "workbox-4ba40bb3.js": {
+          "size": 21536,
+          "sha256": "878635af3dc8943608a2b74af4c84e9697c831e6c023f9426ec07f057cf9c507",
+          "blob": "9dbd704d6e637df4bcb2e8f29b1b1f4e102ea2f2"
+        }
+      }
+    },
+    "candidate": {
+      "source": "56aeb022fa5da105c931e26a57c9e166e10f088a",
+      "inventory": "e0ef29af134b4a6bd8da38d513e53401c968d7cd64187a05c2c561e8b7c2191e",
+      "archiveId": "r103-content:e0ef29af134b4a6bd8da38d513e53401c968d7cd64187a05c2c561e8b7c2191e",
+      "folder": "sparse-fauna-probe",
+      "marker": "R103-HARDWARE-PREVIEW-NOT-RELEASE 56aeb022fa5da105c931e26a57c9e166e10f088a",
+      "files": {
+        "338.d9f44f3cd1d5e81ae0fa.js": {
+          "size": 6900,
+          "sha256": "8245f526df9b9d744219c1c18832abe776fe28fb3cfcfa096ec4477161329252"
+        },
+        "35.966221734372b0c050b4.js": {
+          "size": 237027,
+          "sha256": "b89b1c9e3770328ecac21d0debdcbd2eaafbb03ec3abf496ca3cc027aa8cf870"
+        },
+        "35.966221734372b0c050b4.js.LICENSE.txt": {
+          "size": 494,
+          "sha256": "0fefda67984522a0aac7fd3aa8f1a9b4ff1b8cb82ba08e4895ecc387313c6123"
+        },
+        "381.b770b62ee590e9ae6038.js": {
+          "size": 40122,
+          "sha256": "8ad2631fccd8a4f3fbc66ec6f05ad4b10ab2179636cbc98069268bba88cca637"
+        },
+        "453.9d4a2f9070a8b913b5eb.js": {
+          "size": 696975,
+          "sha256": "f03f0b39233769d0847a650f4be22924f15f5426eb23f93f786796a4d2b3e5c6"
+        },
+        "453.9d4a2f9070a8b913b5eb.js.LICENSE.txt": {
+          "size": 5403,
+          "sha256": "9a09b4ad26777ab1f1c4a76009f2d0e39afe40dc671cf9702205a54cc2d49af9"
+        },
+        "685.d337d111d09a0c9cd280.js": {
+          "size": 36195,
+          "sha256": "f39a486fe8981b68f37497f52cd7acc432f142ffcaf6413685caa08f26e5b804"
+        },
+        "685.d337d111d09a0c9cd280.js.LICENSE.txt": {
+          "size": 542,
+          "sha256": "b3e5cbf197a6d7af349096bd87500fab1e07ee0b15b124bb16feb97538569308"
+        },
+        "6db1ed068319640bcd80.module.wasm": {
+          "size": 220314,
+          "sha256": "f2853cd9780eb490bbdd24457672b66db4979b6a188a8948068a88c7fede9c48"
+        },
+        "7.c13bf82a4ff75795b93e.js": {
+          "size": 22089,
+          "sha256": "894abdb225d26f939a5f4afde98837f0b341ae85af5f075bb770c43fb2939cb5"
+        },
+        "774.c2a368aaa01ea58c326c.js": {
+          "size": 4905,
+          "sha256": "f17aa948590fac127a9517d51dbeba54c23a91ffd528463bc9cbd31aa3af5f41"
+        },
+        "957.421fbe8ca558ab346f67.js": {
+          "size": 297285,
+          "sha256": "fa207c94c5117b7da263ede79cedda7b997bd15b7479c8812d064edecedc8f77"
+        },
+        "LICENSE.txt": {
+          "size": 1068,
+          "sha256": "ab9478d91e76f13a998bce8e0f87806b36900692c4f4ae6578965a7114252e88"
+        },
+        "assets/App_Store_Badge.svg.png": {
+          "size": 19206,
+          "sha256": "2475b6cad5579290326ccf1052159718d0b6408cdd9962e505fa609837189813"
+        },
+        "assets/ChiKareGo2.ttf": {
+          "size": 21308,
+          "sha256": "7e31d4396bd058fd4c50d05b49d3a63666e84677e59d2b8a9a3b7f3ec3f0ae84"
+        },
+        "assets/PPMondwest-Regular.otf": {
+          "size": 144460,
+          "sha256": "130e4f16c87d7b050ca4f00ba995b1494a9e42b81929a4c77e7738900c70625f"
+        },
+        "assets/PPNeueBit-Bold.otf": {
+          "size": 128228,
+          "sha256": "b11154a1956304020175a20a140f4bd92b19c5100492b55bb1afabfb68351f1d"
+        },
+        "assets/PPNeueBit-Regular.otf": {
+          "size": 80368,
+          "sha256": "202d8d9c5a3952fbe08edb365007baa8b941620b2bcbd74116bcdd65862a060b"
+        },
+        "assets/SSStudio ColorLined Big.svg": {
+          "size": 35370,
+          "sha256": "88379f04f2312674aa4ac558e74d7457357d579bcef23cafaf5aa7076c49e9df"
+        },
+        "assets/ads.txt": {
+          "size": 58,
+          "sha256": "7b2fa629f020cd2385bda800ee3ab13de199034b72792bd834d6263f2e5422db"
+        },
+        "assets/android-chrome-192x192.png": {
+          "size": 4762,
+          "sha256": "05be97fa61ffc575b07a6264be19dabf1834022f39d90b307bffa92aa90c085a"
+        },
+        "assets/android-chrome-256x256.png": {
+          "size": 7649,
+          "sha256": "2b8af3f77623f37357dbe73781b95b0ac6f2876af5286bacae61e1b4bd44f7f9"
+        },
+        "assets/apple-touch-icon-120x120.png": {
+          "size": 1100,
+          "sha256": "0722bf2365f3ed70e657238ccf7295756771e700a633f34fd5e6ce46f0319020"
+        },
+        "assets/apple-touch-icon-152x152.png": {
+          "size": 1497,
+          "sha256": "7313a2266c44094c3456400e6538784b00fb3d59fec072c55d57f402427287bb"
+        },
+        "assets/apple-touch-icon-180x180.png": {
+          "size": 1935,
+          "sha256": "70980a7731fdf99c7ecbbc4341af5e22b1fd501ce7a9aed1d6f65a8fc4b6d78a"
+        },
+        "assets/apple-touch-icon-60x60.png": {
+          "size": 550,
+          "sha256": "14d9f4af34c3f65a8cac2f9b97ed09d567e3f9257b60a3f1b7b115fb510f01ce"
+        },
+        "assets/apple-touch-icon-76x76.png": {
+          "size": 658,
+          "sha256": "04c071b8b9955c54edd1c90f9dda7d87ae67b07dc571c38504df7d1408ab1c26"
+        },
+        "assets/apple-touch-icon.png": {
+          "size": 1935,
+          "sha256": "70980a7731fdf99c7ecbbc4341af5e22b1fd501ce7a9aed1d6f65a8fc4b6d78a"
+        },
+        "assets/arrow.png": {
+          "size": 284,
+          "sha256": "efa46bcab5b309ae8df823822b42fe96b1423375a784b5e3c8e29dac99d6dc1e"
+        },
+        "assets/browserconfig.xml": {
+          "size": 246,
+          "sha256": "c348b0d6df3d900efef7ae4b4dfc8b62b1737b04d09d4584fef243211c266866"
+        },
+        "assets/favicon-16x16.png": {
+          "size": 344,
+          "sha256": "fe12bcc66ad84d2cf3d0b71cfdbbc8304ef0b6c1a6e6e1de9b12dbb69dbdccd6"
+        },
+        "assets/favicon-32x32.png": {
+          "size": 466,
+          "sha256": "56a67239958b78c8521d91d5c651459e65449d08bd9d5545a1354d9d1ee9cc04"
+        },
+        "assets/favicon.ico": {
+          "size": 15086,
+          "sha256": "54930c89b4ad5ba9db8e51c3d26addab6e580db283a021b45bb82c8ad659f6c8"
+        },
+        "assets/html_code.html": {
+          "size": 440,
+          "sha256": "e8352737e6ee03f5ab0fd35b9a8a6e0f0dec947b8d74470f1818fbd94ffe8e86"
+        },
+        "assets/icon-128x128.png": {
+          "size": 30637,
+          "sha256": "9b82dc9e99c191b22c09c4f7521bbc88ca8dc467ad252050de48c57fcff6e14f"
+        },
+        "assets/icon-144x144.png": {
+          "size": 36101,
+          "sha256": "109f07331bc4eba760df7b7b300a35eead1326869eff1bbd923c68fd4fb77ae9"
+        },
+        "assets/icon-152x152.png": {
+          "size": 39303,
+          "sha256": "bb300f7e725c3dc6fad9acb4df7010c5b9ba20977db4bbb7363629fbb51f750f"
+        },
+        "assets/icon-192x192.png": {
+          "size": 57001,
+          "sha256": "7580b6db2552d921dfdd9f1f968516b490d153859f6f4a258a7eb333fb97514c"
+        },
+        "assets/icon-384x384.png": {
+          "size": 158629,
+          "sha256": "6f5f4b9483e0adfc6122fb91d899837f313d42c6ae5c5840fd26711bbe38cd54"
+        },
+        "assets/icon-512x512.png": {
+          "size": 250166,
+          "sha256": "4d3364e3a34f96f61fb2f2df1d978ece118c5b6cc7834641bb430038fc0f5fad"
+        },
+        "assets/icon-72x72.png": {
+          "size": 11260,
+          "sha256": "1e4a5bde0487ad506fdc16b638bba618911015517ae4970bfe272d19bdf82c9c"
+        },
+        "assets/icon-96x96.png": {
+          "size": 19550,
+          "sha256": "9d65a754c8db4b67b90dffed31c1ca39e148240c05191fbcbedc3aa54beb826d"
+        },
+        "assets/mstile-150x150.png": {
+          "size": 1525,
+          "sha256": "d0c857ff4583674b962731534ed7d99750ebce2fbe5e7fdd5f4ed8ca0e480903"
+        },
+        "assets/price.png": {
+          "size": 379,
+          "sha256": "924ae613d3bfe772b1712e56b1b330510a902f843a525d1fd51568c52394bf10"
+        },
+        "assets/safari-pinned-tab.svg": {
+          "size": 11146,
+          "sha256": "62015a8e28e5742f423a6508d7b408a1f7b78639366861c854ea9bbc83495919"
+        },
+        "assets/site.webmanifest": {
+          "size": 542,
+          "sha256": "4645ded6da0ea2a8443c3f50300e60f4e8fa43bc2fd3df8d95fad0b53264adb4"
+        },
+        "build-commit.txt": {
+          "size": 75,
+          "sha256": "fa32bbe0a03c35e0733180bbb52423f2cbf3bb874045f5598ac03e1a47145beb"
+        },
+        "index.html": {
+          "size": 2427,
+          "sha256": "2ee44481e1858bb822e51e5ea727eb1b36ad50de88410248869b7b96ff372046"
+        },
+        "main.d0ad4f6042365926770d.js": {
+          "size": 11469,
+          "sha256": "c86e18f23034361ecc72de70e22b54cdac9d9e90621c35b44bcdcb0f3f7ec551"
+        },
+        "main.d0ad4f6042365926770d.js.LICENSE.txt": {
+          "size": 163,
+          "sha256": "8c9946dfc859a2bfb26cc541125631cd96e7110fa20a702eb19275c9d1658805"
+        },
+        "manifest.json": {
+          "size": 1096,
+          "sha256": "6e5c46d4f3dcf49b20611c32a37db18890382839d71a6d2ff44c13c2b69d1755"
+        },
+        "service-worker.js": {
+          "size": 169,
+          "sha256": "7d130be5dd2f71035e6eecc18ea5c05566c8800fb2932d34f6a57396ec2213bc"
+        },
+        "styles.120cfa3db2155ab6.css": {
+          "size": 27079,
+          "sha256": "120cfa3db2155ab6e952ad138da1c40fcf68b118d557157b6e4e408608ad70f0"
+        },
+        "styles.css": {
+          "size": 27079,
+          "sha256": "120cfa3db2155ab6e952ad138da1c40fcf68b118d557157b6e4e408608ad70f0"
+        },
+        "workbox-4ba40bb3.js": {
+          "size": 21536,
+          "sha256": "878635af3dc8943608a2b74af4c84e9697c831e6c023f9426ec07f057cf9c507"
+        }
+      }
+    }
+  }
+}
