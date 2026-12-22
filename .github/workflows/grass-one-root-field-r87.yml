@@ -1,0 +1,115 @@
+name: R87 one real rooted successor at crowded ordinary seedbeds
+on:
+  push:
+    branches: [dot/test-grass-one-root-field-r87]
+permissions:
+  contents: read
+concurrency:
+  group: grass-one-root-field-r87
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-one-root-field-r87
+  PARENT: 0127a0eb063280737daaf1e87a01fd62d4c0063a
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Exact R78b and R84 controls and direct R86 material proof
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R78_NATIVE) \{' proof/native.log | grep -xFq 1
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r84_existing_physical_grain_only_preserves_live_lower_crown -- --nocapture --test-threads=1 2>&1 | tee proof/occupancy-guard.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/occupancy-guard.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R84_NATIVE) \{' proof/occupancy-guard.log | grep -xFq 1
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r86_one_paid_root_without_removing_other_native_grains -- --nocapture --test-threads=1 2>&1 | tee proof/crowd-guard.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/crowd-guard.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R86_NATIVE) \{' proof/crowd-guard.log | grep -xFq 1
+      - name: Seal actual physical evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r87-root-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  pair:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [f0-spring, f0-autumn, m300-grass, m450-wetland]
+        arm: [stock, crown, crowded]
+    env:
+      R87_CASE: ${{ matrix.case }}
+      R87_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Same actual starting state, full age and food-chain measurements
+        run: |
+          set -euo pipefail
+          export R87_LAYOUT="$RUNNER_TEMP/layout" R87_CROWDED="$PWD/proof/crowded-payments.json"
+          if [[ "$R87_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R87_CASE" "$R87_LAYOUT"
+            cp "$R87_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r87_whole_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R87_DAYS) \{' proof/native.log | grep -xFq 1
+      - name: Seal original independent native state and meals
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r87-root-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard, pair]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.guard.result == 'success' && needs.pair.result == 'success' }}
+        with: {pattern: 'r87-root-*',path: raw}
+      - name: Authenticate all archives before distinguishing field improvement from failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir report
+          if [[ "${{ needs.guard.result }}" != success || "${{ needs.pair.result }}" != success ]]; then
+            echo R87_INCOMPLETE_NATIVE_RECEIPTS > report/analysis.log
+            exit 1
+          fi
+          test "$(find raw -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 13
+          for d in raw/r87-root-*; do
+            (cd "$d" && sha256sum --strict -c evidence.sha256)
+            test "$(sed -n 1p "$d/source")" = "$GITHUB_SHA"
+            test "$(sed -n 2p "$d/source")" = "$(git rev-parse 'HEAD^{tree}')"
+            test "$(sed -n 3p "$d/source")" = "$PARENT"
+            diff <(tail -n+4 raw/r87-root-guard/source) <(tail -n+4 "$d/source")
+          done
+          for c in m300-grass m450-wetland; do
+            cmp "raw/r87-root-$c-stock/layout.json" "raw/r87-root-$c-crowded/layout.json"
+            cmp "raw/r87-root-$c-stock/layout.json" "raw/r87-root-$c-crown/layout.json"
+          done
+          python3 "$LAB/compare.py" raw report/summary.json | tee report/analysis.log
+          (cd report && sha256sum analysis.log summary.json > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r87-root-summary, path: report, if-no-files-found: error, retention-days: 14}
