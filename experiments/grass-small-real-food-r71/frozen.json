@@ -1,0 +1,38 @@
+{
+  "f0-0": {
+    "initial": "abea9757f05cfa0af6bc68714e9b0cd64173a50a9e07cb21ba00dc06b51d7bd7",
+    "material": [
+      7324,
+      7424
+    ],
+    "seeds35": 348,
+    "miteNew35": 150
+  },
+  "f0-120": {
+    "initial": "493b12a3247032b877a05c6b848585701503efa6e7e1943d3edc9dc7dbbccc3d",
+    "material": [
+      7354,
+      7516
+    ],
+    "seeds35": 385,
+    "miteNew35": 549
+  },
+  "m300-b68": {
+    "initial": "c608b2b721b155b2af14d397b76f93ddce92969ba5730b9b3f3dcca902b86ee5",
+    "material": [
+      37891,
+      52118
+    ],
+    "seeds35": 151,
+    "miteNew35": 269
+  },
+  "m450-b68": {
+    "initial": "c1faf21a50d6b8840df0fd2099aa734afc2e35615b08fbafad740e5f4a2b97bd",
+    "material": [
+      168205,
+      177676
+    ],
+    "seeds35": 193,
+    "miteNew35": 367
+  }
+}
