@@ -1,0 +1,148 @@
+name: Compare ordinary wet-bank seed siting without substrate or resource changes
+on:
+  push:
+    branches: [dot/test-wet-bank-seed-siting-0216]
+permissions:
+  contents: read
+concurrency:
+  group: wet-bank-seed-siting-0216
+  cancel-in-progress: false
+env:
+  LAB: experiments/wet-bank-seed-siting-0216
+  BASE: fce255c00ac90e64dcbb061712cdb69ae34463b8
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Exact unchanged v1 and generation of all actual opening fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-wet-bank-seed-siting-0216
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = 7e52cfdd18fb0df5cc671e3ff8b510b6348f2d48
+          printf '%s\n' .github/workflows/wet-bank-seed-siting-0216.yml "$LAB"/{PREREG.md,compare.py,historical-meadow.mjs,historical-resources.mjs,native.rs,observer.patch,prepare.mjs,replay-lock.json} | LC_ALL=C sort > proof/allow.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/parent.txt
+          node tests/map00-replay.mjs 2>&1 | tee proof/original-v1.log
+          node "$LAB/prepare.mjs" structure proof/openings.json 2>&1 | tee proof/selection.log
+      - name: Exact immutable opening geometry evidence
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wet-bank-seed-siting-structure
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [300-h1,450-h1,300-s1,300-s2,450-s1,450-s2]
+        arm: [v1, rich, seed-siting]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: wet-bank-seed-siting-structure
+          path: selection
+      - name: Actual unchanged stock meadow hydrology, lineages and food
+        shell: bash
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          (cd selection && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n 1p selection/parent.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p selection/parent.txt)" = "$BASE"
+          printf '%s\n' "$GITHUB_SHA" "$BASE" "$CASE" "$ARM" > proof/parent.txt
+          node "$LAB/prepare.mjs" materialize "$CASE" selection/openings.json "$RUNNER_TEMP/meadow-input" 2>&1 | tee proof/setup.log
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          git apply --check "$LAB/observer.patch"
+          git apply "$LAB/observer.patch"
+          cp "$LAB/native.rs" crate/src/lifetime/wet_bank_seed_siting_0216.rs
+          printf '%s\n' crate/src/{fauna.rs,lifetime.rs} | LC_ALL=C sort > proof/observed.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/observed.txt
+          export MEADOW_NATIVE_INPUT="$RUNNER_TEMP/meadow-input/$ARM"
+          (cd crate && cargo test --release --target x86_64-unknown-linux-gnu --lib wet_bank_seed_siting_0216_lineages -- --ignored --nocapture --test-threads=1) 2>&1 | tee proof/native-raw.log
+          # Keep the raw log; only strip the exact standard libtest name prefix.
+          sed -E 's/^test lifetime::wet_bank_seed_siting_0216::wet_bank_seed_siting_0216_lineages \.\.\. (WET_BANK_NATIVE_)/\1/' proof/native-raw.log > proof/native.log
+          test "$(grep -c '^WET_BANK_NATIVE_DAY ' proof/native.log)" -eq 43
+          test "$(grep -c '^WET_BANK_NATIVE_FIRST ' proof/native.log)" -eq 1
+          test "$(grep -c '^WET_BANK_NATIVE_CLOSED ' proof/native.log)" -eq 1
+      - name: Exact raw pair arm proof
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wet-bank-seed-siting-proof-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [geometry,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wet-bank-seed-siting-*
+          path: raw
+      - name: Verify exact matched world receipts and original preregistered gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "${{ needs.geometry.result }}" = success
+          test "${{ needs.witnesses.result }}" = success
+          python3 "$LAB/compare.py" raw proof 2>&1 | tee proof/analysis.txt
+      - name: Final evidence hashes
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -printf '%f\0' | LC_ALL=C sort -z | xargs -0 -r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wet-bank-seed-siting-decision
+          path: proof
+          if-no-files-found: warn
+          retention-days: 14
