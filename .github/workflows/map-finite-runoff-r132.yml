@@ -1,0 +1,104 @@
+name: R132 finite seasonal runoff and actual independent grass habitat
+on:
+  push:
+    branches: [dot/test-map-finite-runoff-r132c]
+permissions:
+  contents: read
+concurrency:
+  group: map-finite-runoff-r132
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-finite-runoff-r132
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Independent frozen geometry, v1 parity and exact real opening resources
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          node "$LAB/geometry.mjs" geometry proof/geometry.json
+      - name: Verify native signed actual Water movement and stationary negative before parallel lane builds
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R132_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r132_real_signed_water_flux_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+          test -s "$R132_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r132-geometry, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [r300-s, r300-u, r450-a, r450-u]
+        arm: ['stock', 'runoff']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r132-geometry, path: locked}
+      - name: Measure actual net moving water in real stock physics and normal-age ecological outcomes
+        env:
+          R132_CASE: ${{ matrix.case }}
+          R132_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd locked && sha256sum -c evidence.sha256)
+          test "$(head -n1 locked/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat locked/rustc.txt)"
+          cp locked/Cargo.lock crate/Cargo.lock
+          cp locked/Cargo.lock locked/rustc.txt proof/
+          export R132_OPEN="$RUNNER_TEMP/r132-opening" R132_RESULT="$PWD/proof/native.json"
+          node "$LAB/geometry.mjs" native "$R132_OPEN" "$R132_CASE" "$R132_ARM"
+          cp "$R132_OPEN/open.json" proof/open.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r132_native_finite_runoff -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R132_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r132-${{ matrix.case }}-${{ matrix.arm }}', path: proof, retention-days: 14, if-no-files-found: error}
+  compare:
+    needs: [geometry, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r132-*', path: evidence, merge-multiple: false}
+      - name: Frozen paired real flux, producer establishment and food-chain limits
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r132-summary, path: proof, retention-days: 14, if-no-files-found: error}
+
