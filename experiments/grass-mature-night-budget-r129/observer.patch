@@ -1,0 +1,42 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -374,9 +374,11 @@
+             // Dormant grass still consumes reserve and extreme heat kills it.
+             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
+                 &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
+-                else{maintenance};
+-            let mut e=c.ra.min(100).saturating_sub(maintenance);
+-            // Autumn leaf fall is cued by short days and mature tissue, not by
++                else{maintenance};
++            #[cfg(test)]
++            crate::lifetime::mature_night_r129::paid_window(u,i,&stage,suitable,light,maintenance,a);
++            let mut e=c.ra.min(100).saturating_sub(maintenance);
++            // Autumn leaf fall is cued by short days and mature tissue, not by
+             // a calendar colour filter. Dead tissue becomes litter and keeps
+             // its water and minerals for the decomposer loop.
+             if season==super::climate::Season::Autumn&&super::climate::daylight(u.simulation_ticks)<55&&
+@@ -406,7 +408,11 @@
+                     }
+                 }
+             }
+-            if e==0 {die(u,i,Outcome::Exhausted);return;}
++            if e==0 {
++                #[cfg(test)]
++                crate::lifetime::mature_night_r129::end_window(u,i,&stage,suitable,light,maintenance,a);
++                die(u,i,Outcome::Exhausted);return;
++            }
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -7,7 +7,8 @@
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
+ mod satiety;
+-mod fungus_cold_rest;
++mod fungus_cold_rest;
++pub(super) mod mature_night_r129;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
