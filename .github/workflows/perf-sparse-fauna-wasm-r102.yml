@@ -1,0 +1,84 @@
+name: R102 sparse fauna release-profile WASM and isolated Chromium comparison
+on:
+  push:
+    branches: [dot/test-perf-sparse-fauna-wasm-r102b]
+permissions:
+  contents: read
+concurrency:
+  group: perf-sparse-fauna-wasm-r102b
+  cancel-in-progress: false
+env:
+  LAB: experiments/perf-sparse-fauna-wasm-r102
+jobs:
+  validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 39
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '788618dc47eff10ae3ad34395cfde6d46741b5ac', path: stock-source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '0764cfaa4727a269f886bb5596ca53af269c63d0', path: stock-published, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: bash "$LAB/setup.sh"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install official WASM tool, paired single dependency install
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version 2>/dev/null | grep -Fxq 'wasm-pack 0.15.1'; then cargo install wasm-pack --version 0.15.1 --locked; fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          ln -s "$PWD/node_modules" stock-source/node_modules
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock stock-source/crate/Cargo.lock
+          (rustc --version; node --version; wasm-pack --version; sha256sum crate/Cargo.lock pnpm-lock.yaml) >proof/toolchain
+      - name: Previously approved physical 104 native reference cases
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib native_replay -- --show-output --test-threads=1 2>&1 | tee proof/native-reference.log
+          node tests/engine-replay.cjs --native proof/native-reference.log
+      - name: Exact release-profile webpack stock and candidate, prior public also pinned
+        run: |
+          set -euo pipefail
+          (cd stock-source && pnpm run build) >proof/build-baseline.log 2>&1 || { cat proof/build-baseline.log; exit 1; }
+          pnpm run build >proof/build-candidate.log 2>&1 || { cat proof/build-candidate.log; exit 1; }
+          shopt -s nullglob
+          a=(stock-source/dist/*.module.wasm); c=(dist/*.module.wasm); old=(stock-published/*.module.wasm)
+          test "${#a[@]},${#c[@]},${#old[@]}" = 1,1,1
+          test "${old[0]}" = stock-published/1946d0e88b23ca48ca88.module.wasm
+          test "$(git hash-object "${old[0]}")" = 4b6a8d7ed95f184d80842a34444aea6cae765cac
+          sha256sum "${a[0]}" "${c[0]}" "${old[0]}" >proof/wasm.sha256
+          for q in "${a[0]}" "${c[0]}" "${old[0]}"; do
+            node tests/engine-replay.cjs "$q" proof/native-reference.log
+            node tests/mineral-ledger.cjs "$q"
+            node tests/grass-stage-census.cjs "$q"
+          done 2>&1 | tee proof/early-wasm.log
+      - name: Real local application layouts and exact software Chromium WASM A/B triplet
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.58.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8091 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/server.log" 2>&1 &
+          svr=$!
+          trap 'kill "$svr" 2>/dev/null || true' EXIT
+          for t in {1..20}; do if curl -fsS http://127.0.0.1:8091/ >/dev/null; then break; fi; sleep 1; done
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node "$LAB/browser-proof.cjs" stock-source/dist/*.module.wasm dist/*.module.wasm stock-published/*.module.wasm proof/browser.json 8091 | tee proof/browser.log
+          python3 "$LAB/check.py" proof/browser.json proof/wasm.sha256 proof/summary.json
+      - name: Seal isolated official evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r102-sparse-fauna-wasm-browser, path: proof, if-no-files-found: error, retention-days: 14}
+
