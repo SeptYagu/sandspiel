@@ -6,7 +6,7 @@ import { decodeDraft, guardedDraftKey } from "./draft";
 import { validateCells as validate, validateBiology } from "./snapshot-validation";
 import { formatBackup, parseBackup, backupFilename, MAX_BACKUP_BYTES } from "./world-backup.mjs";
 import { generateFromRecipe, generateNewWorld as generateWorld, parseEvolutionSeed } from "./worldgen-recipe.mjs";
-import { terrainPreviewRgba } from "./terrain-preview.mjs";
+import { terrainPreviewRgba, terrainPreviewSites } from "./terrain-preview.mjs";
 import { parseMapRecipe } from "./map-recipe-transfer.mjs";
 import { validateRandomCheckpoint } from "./random-checkpoint.mjs";
 import { validateBirthObservation, validateGrassGerminations, validateGrassSeedBirths } from "./birth-observation.mjs";
@@ -643,7 +643,8 @@ export const worlds = {
     if(!opening)return null;
     // No database, active universe, simulation draw, save or sync.
     return {size,terrain:opening.terrain,ledger:opening.ledger,
-      pixels:terrainPreviewRgba(size,opening.cells,Species)};
+      pixels:terrainPreviewRgba(size,opening.cells,Species),
+      sites:terrainPreviewSites(size,opening.cells,opening.heat,Species)};
   },
   async create(name, size, options = null) {
     return exclusive(async () => {

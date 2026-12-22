@@ -9,6 +9,53 @@ module.exports = async function(browser,url) {
   const palette=new Map([[S.Empty,[27,41,56]],[S.Wall,[132,139,147]],[S.Water,[60,153,222]],
     [S.Stone,[70,77,87]],[S.Sand,[220,194,117]],[S.Seed,[229,244,101]],[S.Soil,[151,110,79]]]);
   const b64=bytes=>Buffer.from(bytes).toString("base64");
+  const {terrainPreviewSites}=await import("../js/terrain-preview.mjs");
+  // Synthetic structural negatives: diagonal corners and the linear array
+  // seam do not connect; wet Soil and a capping solid are not liquid cells.
+  const n=300, bounded=new Uint8Array(n*n*4), temps=new Int16Array(n*n).fill(18);
+  const at=(x,y)=>x*n+y;
+  const put=(x,y,s,a=0,b=0)=>bounded.set([s,a,b,0],4*at(x,y));
+  for(const [x,y] of [[0,299],[1,0],[3,3],[3,4],[4,4],[5,5]])put(x,y,S.Water);
+  for(let x=20;x<=25;x++){put(x,10,S.Seed);put(x,11,S.Soil,7,4);}
+  put(21,11,S.Soil,7,0);put(22,11,S.Soil,0,4);temps[at(23,11)]=0;
+  put(24,9,S.Stone);put(25,11,S.Stone);put(36,0,S.Seed);put(37,299,S.Seed);
+  const unchanged=[hash(bounded),hash(Buffer.from(temps.buffer))];
+  assert.deepEqual(terrainPreviewSites(n,bounded,temps,S),{waterBodies:4,largestWaterBody:3,sites:[at(20,10)]});
+  assert.deepEqual([hash(bounded),hash(Buffer.from(temps.buffer))],unchanged);
+  assert.deepEqual(terrainPreviewSites(n,new Uint8Array(bounded.length),temps,S),{waterBodies:0,largestWaterBody:0,sites:[]});
+  assert.throws(()=>terrainPreviewSites(n,bounded,new Int16Array(3),S),RangeError);
+  console.log("WORLD_OPENING_SITES_GUARD "+JSON.stringify({
+    diagonalDisconnected:true,arraySeamDisconnected:true,noWaterIsZero:true,
+    dryBarrenFrozenCappedWrongBedExcluded:true,noWrites:true}));
+
+  // Test oracle independent of the product's typed flood-fill queue.
+  function oracle(map,size){
+    const unseen=new Set(),sites=[];
+    const cell=(x,y,c=0)=>map.cells[(x*size+y)*4+c];
+    for(let x=0;x<size;x++)for(let y=0;y<size;y++){
+      const i=x*size+y;
+      if(cell(x,y)===S.Water)unseen.add(i);
+      if(y>0&&y<size-1&&cell(x,y)===S.Seed&&cell(x,y-1)===S.Empty&&
+         cell(x,y+1)===S.Soil&&cell(x,y+1,1)>0&&cell(x,y+1,2)>0&&map.heat[i+1]>0)sites.push(i);
+    }
+    let waterBodies=0,largestWaterBody=0,total=0;
+    while(unseen.size){
+      const start=unseen.values().next().value;
+      const component=[start];unseen.delete(start);waterBodies++;
+      let count=0;
+      while(component.length){
+        const i=component.pop(),x=Math.floor(i/size),y=i%size;
+        count++;
+        for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+          const j=a*size+b;
+          if(a>=0&&a<size&&b>=0&&b<size&&unseen.delete(j))component.push(j);
+        }
+      }
+      total+=count;largestWaterBody=Math.max(largestWaterBody,count);
+    }
+    assert.equal(total,map.ledger.liquid);
+    return {waterBodies,largestWaterBody,sites};
+  }
   for (const [size,language,width,height,env] of [
     [450,"en",1280,800,"wetland"], [300,"zh",320,568,"grassland"], [450,"zh",667,375,"mountain"],
   ]) {
@@ -86,11 +133,33 @@ module.exports = async function(browser,url) {
       const buttonPreview=page.locator("[data-preview-opening]");
       const seedEntry=page.locator(".world-terrain-seed");
       const image=page.locator("[data-opening-image]");
-      async function measure(actualSeed) {
+      const highlight=page.locator("[data-highlight-opening-seed-beds]");
+      const marks=preview.locator("[data-opening-seed-cell]");
+      const bareEntry=page.locator("[data-no-starting-seeds]");
+      async function measure(actualSeed,noSeeds=false) {
         await preview.waitFor({state:"visible"});
         const map=generateWorld(size,actualSeed,env,S);
-        for (const [k,v] of Object.entries(map.ledger)) {
+        if(noSeeds){
+          for(let k=0;k<map.cells.length;k+=4)if(map.cells[k]===S.Seed)map.cells.fill(0,k,k+4);
+          map.ledger.seeds=0;
+        }
+        const {waterBodies,largestWaterBody,sites}=oracle(map,size);
+        for (const [k,v] of Object.entries({...map.ledger,waterBodies,largestWaterBody,seedBeds:sites.length})) {
           assert.equal(await preview.locator(`[data-opening-resource="${k}"]`).textContent(),String(v),k);
+        }
+        await image.evaluate(img=>img.decode());
+        const isMarked=await highlight.isChecked();
+        const actualMarkers=await marks.evaluateAll(items=>items.map(v=>[
+          Number(v.getAttribute("data-opening-seed-cell")),Number(v.getAttribute("cx")),Number(v.getAttribute("cy"))]));
+        assert.deepEqual(actualMarkers,isMarked?sites.map(i=>[i,Math.floor(i/size)+.5,i%size+.5]):[]);
+        if(isMarked){
+          const report=await preview.locator("[data-opening-seed-sites]").evaluate(v=>{
+            const mesh=v.getBoundingClientRect();
+            const img=v.parentElement.querySelector("[data-opening-image]").getBoundingClientRect();
+            return [v.getAttribute("viewBox"),mesh.x===img.x&&mesh.y===img.y&&
+              Math.abs(mesh.width-img.width)<.1&&Math.abs(mesh.height-img.height)<.1];
+          });
+          assert.deepEqual(report,[`0 0 ${size} ${size}`,true]);
         }
         // Match real opening pixels of each material and soil moisture
         // from the generator; the raster must not show Stone as liquid.
@@ -112,7 +181,7 @@ module.exports = async function(browser,url) {
         },pix);
         assert.deepEqual(crop,[size,size,...pix.map(x=>x.expected)]);
         assert.ok(await page.locator(".world-menu").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-        return [map,await image.getAttribute("src")];
+        return [map,await image.getAttribute("src"),{waterBodies,largestWaterBody,sites}];
       }
       try{
         await seedEntry.fill("");
@@ -132,6 +201,19 @@ module.exports = async function(browser,url) {
         await seedEntry.fill(seed);
         await buttonPreview.press("Enter");
         [expected,openingPng]=await measure(seed);
+        assert.equal(await highlight.isChecked(),false);
+        await highlight.check();
+        const [_,painted,primary]=await measure(seed);
+        assert.equal(painted,openingPng,"optional marker does not change the original raster");
+        assert(primary.sites.length>0&&primary.waterBodies>=0&&primary.largestWaterBody>=0);
+        await bareEntry.check();await preview.waitFor({state:"detached"});
+        await buttonPreview.press("Enter");
+        const [,,bare]=await measure(seed,true);
+        assert.equal(bare.sites.length,0);
+        assert.equal(bare.largestWaterBody,primary.largestWaterBody);
+        await bareEntry.uncheck();await preview.waitFor({state:"detached"});
+        await buttonPreview.press("Enter");
+        await measure(seed);
         await seedEntry.fill(seed+" different");
         await preview.waitFor({state:"detached"});
         await seedEntry.fill(seed);
@@ -150,17 +232,31 @@ module.exports = async function(browser,url) {
         await another.press("Enter");await other.waitFor();
         alternateSeed=await seedEntry.inputValue();
         assert.ok(alternateSeed&&alternateSeed!==seed);
-        const [alternateMap,alternatePng]=await measure(alternateSeed);
+        const [alternateMap,alternatePng,alternateSites]=await measure(alternateSeed);
         alternateCellsSHA=hash(b64(alternateMap.cells));
         assert.notEqual(alternateCellsSHA,hash(b64(expected.cells)));
         assert.notEqual(alternatePng,openingPng);
         assert.equal(await preview.locator("[data-preview-other-seed]").textContent(),seed);
-        for(const [selected,compared,png] of [[seed,alternateSeed,openingPng],[alternateSeed,seed,alternatePng],[seed,alternateSeed,openingPng]]){
+        for(const [selected,compared,png,otherSites] of [
+          [seed,alternateSeed,openingPng,alternateSites],
+          [alternateSeed,seed,alternatePng,primary],
+          [seed,alternateSeed,openingPng,alternateSites]
+        ]){
           await other.press("Enter");
           assert.equal(await seedEntry.inputValue(),selected);
           assert.equal(await image.getAttribute("src"),png);
           assert.equal(await preview.locator("[data-preview-other-seed]").textContent(),compared);
+          assert.equal(await preview.locator("[data-preview-other-largest-water]").textContent(),String(otherSites.largestWaterBody));
+          assert.equal(await preview.locator("[data-preview-other-seed-beds]").textContent(),String(otherSites.sites.length));
+          await measure(selected);
         }
+        await highlight.uncheck();
+        assert.equal(await preview.locator("[data-opening-seed-sites]").count(),0);
+        assert.equal(await image.getAttribute("src"),openingPng);
+        console.log("WORLD_OPENING_SITES_BROWSER",JSON.stringify({size,language,environment:env,
+          waterBodies:primary.waterBodies,largestWaterBody:primary.largestWaterBody,seedBeds:primary.sites.length,
+          countedRealLiquidAndSites:true,preciseReadOnlyMarks:true,markerToggleKeptRaster:true,
+          twoRealPreviewsReversible:true,noStartingSeedsMeansZero:true}));
         assert.equal(id(),blank);
         assert.deepEqual(await marker(),beforeMarker);
         assert.deepEqual(await index(),beforePreview);
