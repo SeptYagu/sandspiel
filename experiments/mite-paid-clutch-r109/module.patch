@@ -1,0 +1,77 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -117,20 +117,32 @@
+     tick%period==offset
+ }
+ 
+-fn reproduce(u:&mut Universe,i:usize,j:usize) {
+-    let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
+-    let share=if w>=2{1}else{0};
+-    let parent_cost=if u.generous_ecology(){36}else{45};
+-    u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
++fn paid_child(u:&mut Universe,i:usize,j:usize,role:Species,energy:u8,share:u8) {
+     #[cfg(test)]
+     if let Some(trial) = &mut u.life_trial {
+-        trial.offspring(i, j, a.species, u.simulation_ticks);
++        trial.offspring(i, j, role, u.simulation_ticks);
+     }
+     u.marks.write(j);
+     lifecycle::born(u,j);
+-    u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
++    u.cells[j]=cell(role,energy,pack(share,0),u.generation.wrapping_add(1));
+     u.temperatures[j]=u.temperatures[i];
+-    u.birth_observation.record(u.simulation_ticks, a.species);
++    u.birth_observation.record(u.simulation_ticks, role);
++}
++fn reproduce(u:&mut Universe,i:usize,j:usize) {
++    let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
++    let share=if w>=2{1}else{0};
++    let parent_cost=if u.generous_ecology(){36}else{45};
++    u.cells[i].rb=pack(w-share,n-1);u.cells[i].ra-=parent_cost;
++    paid_child(u,i,j,a.species,35,share);
++}
++// Budget-neutral energy division at one already successful stock brood.
++fn reproduce_mite_clutch(u:&mut Universe,i:usize,j:usize,k:usize) {
++    let a=u.cells[i];let w=water(a.rb);let n=nutrient(a.rb);
++    debug_assert!(a.species==Species::Mite && w>=3 && n>=2 && a.ra>=72);
++    debug_assert!(i!=j && i!=k && j!=k && u.cells[j].species==Species::Empty && u.cells[k].species==Species::Empty);
++    u.cells[i].rb=pack(w-2,n-2);u.cells[i].ra-=36;
++    paid_child(u,i,j,Species::Mite,18,1);
++    paid_child(u,i,k,Species::Mite,17,1);
+ }
+ fn move_to(u:&mut Universe,i:usize,j:usize) {
+     let displace=u.cells[j].species==Species::Fungus ||
+@@ -451,8 +463,21 @@
+     let odds=if c.species==Species::Mite {2} else {3};
+     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
+         // Only an adult leaving a cell behind can displace living tissue.
+-        if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
+-            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
++        let brood_sites=||adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
++            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).filter(|&j|u.cells[j].species==Species::Empty);
++        let first=brood_sites().next();
++        if let Some(j)=first {
++            #[cfg(test)]
++            let clutch=super::lifetime::mite_paid_clutch_r109::enabled();
++            #[cfg(not(test))]
++            let clutch=true;
++            let second=if clutch && generous && c.species==Species::Mite && water(a.rb)>=3 && nutrient(a.rb)>=2 {
++                brood_sites().find(|&k|k!=j)
++            } else {None};
++            if let Some(k)=second {reproduce_mite_clutch(u,i,j,k);}
++            else {reproduce(u,i,j);}
++            return;
++        }
+     }
+     if safe(u,x,y+1)&&!support(u,x,y) {
+         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod mite_paid_clutch_r109;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
