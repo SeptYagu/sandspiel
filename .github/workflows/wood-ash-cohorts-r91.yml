@@ -1,0 +1,85 @@
+name: R91 E5 matched actual burn and succession
+on:
+  push:
+    branches: [dot/test-wood-ash-cohorts-r91]
+permissions:
+  contents: read
+concurrency:
+  group: wood-ash-cohorts-r91
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-ash-cohorts-r91
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Retained exact native burn and controlled paid root guard
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r90_ordinary_wood_expiry_returns_real_mineral_to_soil -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/check-guard.py" proof/native.log proof/summary.json
+      - name: Seal original receipt
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r91-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  field:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [m300-spring,m450-summer,m300-autumn,m450-winter]
+        arm: [unlit,stock,ash]
+    env:
+      R91_CASE: ${{ matrix.case }}
+      R91_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Record independent ordinary recovery trajectories
+        run: |
+          set -euo pipefail
+          export R91_LAYOUT="$RUNNER_TEMP/layout" R91_EVIDENCE="$PWD/proof/trajectory.json"
+          node "$LAB/layout.mjs" "$R91_CASE" "$R91_LAYOUT"
+          cp "$R91_LAYOUT/meta.json" proof/layout.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r91_actual_recovery_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R91_FIELD) \{' proof/native.log | grep -xFq 1
+      - name: Seal original receipt
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r91-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r91-*, path: witnesses}
+      - name: Apply preregistered benefit and no-harm gates
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r91-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}

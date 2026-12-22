@@ -1,0 +1,46 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -838,6 +838,8 @@
+             });
+         }
+     } else if rb == 1 {
++        #[cfg(test)]
++        super::lifetime::wood_burn_ash_r90::complete(&mut api, cell);
+         api.set(
+             0,
+             0,
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,8 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod wood_burn_ash_r90;
++pub(crate) mod wood_ash_field_r91;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -335,7 +335,10 @@
+                     u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
+                 }
+                 #[cfg(test)]
+-                super::lifetime::germinate(u,i,None);
++                {
++                    super::lifetime::wood_ash_field_r91::grew(u,i,j,dw,dn);
++                    super::lifetime::germinate(u,i,None);
++                }
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -68,6 +68,7 @@
+     let a=u.cells[i];let b=u.cells[j];
+     #[cfg(test)]
+     {
++        super::lifetime::wood_ash_field_r91::fed(a.species,b.species,j);
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
+     }
