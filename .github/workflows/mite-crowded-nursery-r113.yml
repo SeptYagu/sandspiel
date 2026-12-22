@@ -1,0 +1,87 @@
+name: R113 actual mite nursery placement paired food-web guard
+on:
+  push:
+    branches: [dot/test-mite-crowded-nursery-r113]
+permissions:
+  contents: read
+concurrency:
+  group: mite-crowded-nursery-r113
+  cancel-in-progress: false
+env:
+  LAB: experiments/mite-crowded-nursery-r113
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Original reference and actual same paid offspring identity and alternate room
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r113_real_paid_nursery_slot_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" guard proof/native.log proof/guard.json
+      - name: Seal genuine guard bytes
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r113-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  stock:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 31
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [f0-300-wet,f0-450-meadow,wild300-meadow,wild450-wet]
+        arm: [stock,nursery]
+    env:
+      R113_CASE: ${{ matrix.case }}
+      R113_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Normal founders and real grass lineages, mite F0 and typed meals
+        run: |
+          set -euo pipefail
+          export R113_LAYOUT="$RUNNER_TEMP/layout" R113_EVENTS="$PWD/proof/events.json"
+          node "$LAB/layout.mjs" "$R113_CASE" "$R113_LAYOUT"
+          cp "$R113_LAYOUT/meta.json" proof/layout.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r113_real_nursery_field_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R113_CASE) \{' proof/native.log | grep -xFq 1
+      - name: Seal native evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r113-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r113-*, path: witnesses}
+      - name: Exact paired nursery and true rooted edible survival and reproduction
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r113-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}
