@@ -1,0 +1,40 @@
+name: R119 exact zero-light climate suffix native and software screen
+on:
+  push:
+    branches: [dot/test-perf-climate-dark-r119]
+permissions:
+  contents: read
+concurrency:
+  group: perf-climate-dark-r119
+  cancel-in-progress: false
+env:
+  LAB: experiments/perf-climate-dark-r119
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Exact original native replay with candidate disabled
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+      - name: Exact native physical events, 7200 paired ticks and balanced CPU screen
+        run: |
+          set -euo pipefail
+          export R119_LAYOUT="$GITHUB_WORKSPACE/opening"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r119_exact_native_shadow -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" proof/native.log proof/summary.json
+      - name: Seal exact source and software evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r119-climate-dark-native, path: proof, if-no-files-found: error, retention-days: 14}
