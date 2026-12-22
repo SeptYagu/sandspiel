@@ -1,0 +1,97 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -87,7 +87,9 @@
+ }
+ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
+     if u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return;}
+-    let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
++    let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
++    #[cfg(test)]
++    let old_aw=aw;
+     let (mut bw,mut bn)=(water(u.cells[b].rb),nutrient(u.cells[b].rb));
+     // In vertical bonds, b is below a: favor upward delivery. Horizontal
+     // bonds equalize. Energy equalizes in either direction.
+@@ -95,7 +97,10 @@
+     else if !vertical&&aw>=bw+2&&bw<MAX_WATER {aw-=1;bw+=1;}
+     if bn>0 && an<MAX_RESERVE && (if vertical {bn>=an}else{bn>=an+2}) {bn-=1;an+=1;}
+     else if !vertical&&an>=bn+2&&bn<MAX_RESERVE {an-=1;bn+=1;}
+-    u.cells[a].rb=pack(aw,an);u.cells[b].rb=pack(bw,bn);
++    #[cfg(test)]
++    if aw>old_aw {crate::lifetime::root_water_r130::tissue_flow(u,b,a,aw-old_aw);}
++    else if old_aw>aw {crate::lifetime::root_water_r130::tissue_flow(u,a,b,old_aw-aw);}
++    u.cells[a].rb=pack(aw,an);u.cells[b].rb=pack(bw,bn);
+     let d=u.cells[a].ra as i16-u.cells[b].ra as i16;
+     let e=(d/4) as i16;
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+@@ -152,9 +157,15 @@
+         if y+1<h {move_reserves(u,i,i+1,true);}
+         if x+1<w {move_reserves(u,i,i+h,false);}
+         for j in near(x,y,w,h).iter().flatten().copied() {
+-            if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+-            let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+-            if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
++            if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
++            #[cfg(test)]
++            crate::lifetime::root_water_r130::contact(u,i,j);
++            let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
++            if a<MAX_WATER && u.cells[j].rb>0 {
++                u.cells[j].rb-=1;a+=1;
++                #[cfg(test)]
++                crate::lifetime::root_water_r130::paid(u,i,j,false);
++            }
+             else if a<=1&&u.cells[j].rb==0 {
+                 #[cfg(not(test))]
+                 let allow=true;
+@@ -167,7 +178,11 @@
+                     let available=near(j/h,j%h,w,h)[..3].iter().flatten().copied()
+                         .filter(|&src|u.cells[src].species==Species::Soil&&u.temperatures[src]>0&&u.cells[src].rb>0)
+                         .max_by_key(|&src|u.cells[src].rb);
+-                    if let Some(src)=available {u.cells[src].rb-=1;a+=1;}
++                    if let Some(src)=available {
++                        u.cells[src].rb-=1;a+=1;
++                        #[cfg(test)]
++                        crate::lifetime::root_water_r130::paid(u,i,src,true);
++                    }
+                 }
+             }
+             // Draw a small working reserve instead of stopping at two units, so
+@@ -393,9 +408,11 @@
+                             .or_else(||super::climate::outlet(u,i,y))
+                     } else {None};
+                     if let Some(j)=vent {
+-                        a-=1;e=(e+24).min(100);
+-                        u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+-                        u.temperatures[j]=t;
++                        a-=1;e=(e+24).min(100);
++                        u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
++                        u.temperatures[j]=t;
++                        #[cfg(test)]
++                        crate::lifetime::root_water_r130::steam(u,i,j);
+                     } else {
+                         // Closed stomata or no vent: no water is
+                         // spent and carbon gain is reduced rather than zero.
+@@ -406,7 +423,11 @@
+                     }
+                 }
+             }
+-            if e==0 {die(u,i,Outcome::Exhausted);return;}
++            if e==0 {
++                #[cfg(test)]
++                crate::lifetime::root_water_r130::end(u,i,matches!(stage,Stage::Mature),suitable,light,a);
++                die(u,i,Outcome::Exhausted);return;
++            }
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -7,7 +7,8 @@
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
+ mod satiety;
+-mod fungus_cold_rest;
++mod fungus_cold_rest;
++pub(super) mod root_water_r130;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
