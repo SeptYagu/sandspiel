@@ -1,0 +1,110 @@
+name: R73 same-body reduced collision, stage/expiry guards and paired ecology
+on:
+  push:
+    branches: [dot/test-grass-single-lane-ecology-r73]
+permissions:
+  contents: read
+concurrency:
+  group: grass-single-lane-ecology-r73
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-single-lane-ecology-r73
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact allowed source
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash "$LAB/setup.sh" 2>&1 | tee proof/setup.log
+      - name: Physical predecessor and real crowd age/stage priority guards
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r72_ -- --nocapture --test-threads=1 2>&1 | tee proof/physical.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r73_ -- --nocapture --test-threads=1 2>&1 | tee proof/life-order.log
+          python3 "$LAB/compare.py" --micro proof/life-order.log
+      - name: Seal mechanical witness
+        if: always()
+        run: |
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r73-lanes-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  pair:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [f0-0, f0-120, m300-b68, m450-b68]
+        arm: [stock, lanes]
+    env:
+      R73_CASE: ${{ matrix.case }}
+      R73_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact opening and scoped action
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash "$LAB/setup.sh" 2>&1 | tee proof/setup.log
+          if [[ "$R73_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R73_CASE" "$RUNNER_TEMP/layout" > proof/layout.log
+          fi
+      - name: Paired 44 actual native calendar days
+        shell: bash
+        run: |
+          set -euo pipefail
+          export R73_LAYOUT="$RUNNER_TEMP/layout"
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib r73_ordinary_world -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -q 'test result: ok\. 1 passed; 0 failed;' proof/native.log
+      - name: Seal original exact receipts
+        if: always()
+        run: |
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r73-lanes-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard, pair]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r73-lanes-*',path: proof}
+      - name: Distinguish real biological rejection from incomplete native work
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir report
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.pair.result }}" != success ]; then
+            printf 'R73_INCOMPLETE_NATIVE_RECEIPTS\n' > report/analysis.log
+            exit 1
+          fi
+          for p in proof/r73-lanes-*; do (cd "$p" && sha256sum --strict --check evidence.sha256); done
+          python3 "$LAB/compare.py" proof report/summary.json | tee report/analysis.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r73-lanes-summary,path: report,if-no-files-found: error,retention-days: 14}
