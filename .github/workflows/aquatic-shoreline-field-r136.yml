@@ -1,0 +1,105 @@
+name: R136 first real wetland ecology of an experimental paid aquatic producer
+on:
+  push:
+    branches: [dot/test-aquatic-shoreline-field-r136]
+permissions:
+  contents: read
+concurrency:
+  group: aquatic-shoreline-field-r136
+  cancel-in-progress: false
+env:
+  LAB: experiments/aquatic-shoreline-field-r136
+jobs:
+  physical-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Unchanged R135d actual native water and independent offspring guard
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R135_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r135_actual_shoreline_growth_lifecycle -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R135_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r136-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: physical-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [m300-s, m300-u, lake450-s, m450-u]
+        arm: [stock, normal, age-off]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r136-guard, path: guard}
+      - name: Real current-v1 wetland, normal terrestrial ages, separately tracked eight algae originals
+        env:
+          R136_CASE: ${{ matrix.case }}
+          R136_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat guard/rustc.txt)"
+          cp guard/Cargo.lock crate/Cargo.lock
+          cp guard/Cargo.lock guard/rustc.txt proof/
+          export R136_OPEN="$RUNNER_TEMP/r136-opening" R136_RESULT="$PWD/proof/native.json"
+          set +e
+          node "$LAB/open.mjs" "$R136_CASE" "$R136_OPEN" >proof/open.log 2>&1
+          code=$?
+          set -e
+          if test -f "$R136_OPEN/geometry-attempts.json"; then cp "$R136_OPEN/geometry-attempts.json" proof/; fi
+          test "$code" = 0 || { cat proof/open.log; exit "$code"; }
+          cp "$R136_OPEN/open.json" proof/
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r136_actual_normal_shoreline_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R136_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r136-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: [physical-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r136-*', path: evidence, merge-multiple: false}
+      - name: Compare original true field lifespan, offspring and existing biological regressions
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r136-summary, path: proof, retention-days: 14, if-no-files-found: error}
