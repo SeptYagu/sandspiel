@@ -1,0 +1,20 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        super::lifetime::wet_bank_upland_terraces_0221::record_actual_meal(u,i,b.species);
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod wet_bank_upland_terraces_0221;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
