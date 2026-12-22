@@ -1,0 +1,89 @@
+name: R112 actual winter shoulder physiological and field pairs
+on:
+  push:
+    branches: [dot/test-winter-shoulder-r112b]
+permissions:
+  contents: read
+concurrency:
+  group: winter-shoulder-r112b
+  cancel-in-progress: false
+env:
+  LAB: experiments/winter-shoulder-r112
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Original reference and actual autumn, frost, thaw and same-budget checks
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r112_winter_forcing_and_ice_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/compare.py" guard proof/native.log proof/guard.json
+      - name: Seal genuine guard bytes
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r112-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  stock:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 31
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [f0-autumn,f0-winter-edge,wild300-grass,wild300-wet,wild450-grass,wild450-wet]
+        arm: [stock,shoulder]
+    env:
+      R112_CASE: ${{ matrix.case }}
+      R112_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Normal founders and actual winter edge grass lineages and real meals
+        run: |
+          set -euo pipefail
+          export R112_LAYOUT="$RUNNER_TEMP/layout" R112_EVENTS="$PWD/proof/events.json"
+          if [[ "$R112_CASE" == wild* ]]; then
+            node "$LAB/layout.mjs" "$R112_CASE" "$R112_LAYOUT"
+            cp "$R112_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r112_winter_shoulder_field_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R112_CASE) \{' proof/native.log | grep -xFq 1
+      - name: Seal native evidence
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r112-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,stock]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r112-*, path: witnesses}
+      - name: Exact paired winter and true rooted edible survival and reproduction
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r112-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}

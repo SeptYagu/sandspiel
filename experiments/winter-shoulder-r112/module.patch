@@ -1,0 +1,43 @@
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -49,7 +49,18 @@
+     else {(((full+TWILIGHT_TICKS-d)*100/TWILIGHT_TICKS) as u8)}
+ }
+ pub fn ambient_at_time(y:usize,h:usize,ticks:u32)->i16 {
+-    ambient_at(y,h)+season_at(ticks).temperature_offset() - ((100-daylight(ticks)) as i16 * 6 / 100)
++    let season=season_at(ticks);
++    let offset=season.temperature_offset();
++    #[cfg(test)]
++    let offset=if season==Season::Winter && super::lifetime::winter_shoulder_r112::enabled() {
++        // Smooth the first/last two days; the six central days still have the complete winter forcing.
++        let day=u64::from(DAY_TICKS);
++        let len=day*u64::from(DAYS_PER_SEASON);
++        let phase=(u64::from(ticks)+day/2)%len;
++        let edge=phase.min(len-1-phase).min(2*day);
++        -4-(12*edge/(2*day)) as i16
++    }else{offset};
++    ambient_at(y,h)+offset - ((100-daylight(ticks)) as i16 * 6 / 100)
+ }
+ pub fn water_target(y:usize,h:usize,ticks:u32)->i16 {
+     match season_at(ticks) {
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -67,6 +67,8 @@
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+     #[cfg(test)]
++    super::lifetime::winter_shoulder_r112::meal(u,a.species,b.species);
++    #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod winter_shoulder_r112;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
