@@ -1,0 +1,38 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -870,6 +870,14 @@
+         let src=api.universe.get_index(api.x,api.y);
+         if super::shared_bed::try_park(api.universe,src){return;}
+     }
++    #[cfg(test)]
++    if cell.species == Species::Seed && matches!(below, Species::Steam | Species::Cloud | Species::Gas) {
++        if let Some(passage) = super::lifetime::seed_air_r131::encounter(&*api.universe, api.x, api.y) {
++            api.move_to(0, 1, cell, true);
++            super::lifetime::seed_air_r131::verify(&*api.universe, passage);
++            return;
++        }
++    }
+     // A seed can lodge on a compatible bed. A stone or wall under
+     // standing water must not pin a loose seed to the bottom.
+     // Keep the normal downward pass through air and porous fungus.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod seed_air_r131;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -66,6 +66,8 @@
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    crate::lifetime::seed_air_r131::meal(a.species,b.species);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
