@@ -1,0 +1,90 @@
+name: R107 fresh actual native producer recovery and food-web screen
+on:
+  push:
+    branches: [dot/test-grass-rooted-graze-field-r107b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-rooted-graze-field-r107
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-rooted-graze-field-r107
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Keep the same actual R106 native receipts with inert observers on guard
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r106_true_root_grazing_recovery_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/check.py" proof/native.log proof/guard.json
+          test "$(sha256sum proof/guard.json | cut -d' ' -f1)" = 6efc800366e3c87c6ea38c879170a45ad7b3db35a10adae26c16a4a1d879f0d7
+      - name: Seal actual native guard
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r107-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  field:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [f0-spring,f0-summer,f0-autumn,f0-winter,m300-grass-spring,m300-wetland-autumn,m450-grass-summer,m450-wetland-winter]
+        arm: [stock,crown]
+    env:
+      R107_CASE: ${{ matrix.case }}
+      R107_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual native normal life, ages, food chain and physically paid transactions
+        run: |
+          set -euo pipefail
+          export R107_LAYOUT="$RUNNER_TEMP/layout" R107_EVENTS="$PWD/proof/root-graze.json"
+          if [[ "$R107_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R107_CASE" "$R107_LAYOUT"
+            cp "$R107_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r107_full_paired_core_producer -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R107_DAYS) \{' proof/native.log | grep -xFq 1
+      - name: Seal actual native witnesses
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r107-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r107-*, path: witnesses}
+      - name: Frozen biological classification, not software execution status
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r107-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}

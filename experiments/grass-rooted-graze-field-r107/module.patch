@@ -1,0 +1,79 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -232,6 +232,23 @@
+     else {None}
+ }
+ 
++// An eaten upper leaf cannot preserve a root. Only a live grass basal cell
++// physically supported by literal warm Soil with currently accessible water
++// can take the ordinary finite foliage-bite path at lower reserve.
++pub(super) fn rooted_crown_can_keep_growing(u:&Universe,i:usize)->bool {
++    let (w,h)=(u.width as usize,u.height as usize);
++    let c=u.cells[i];
++    if c.species!=Species::Plant || u.birth[i]==0 || i%h+1>=h {return false;}
++    let j=i+1;
++    let d=u.cells[j];
++    let t=u.temperatures[i];
++    (TEMP_MIN..=TEMP_MAX).contains(&t) &&
++        d.species==Species::Soil && u.temperatures[j]>0 &&
++        (water(c.rb)>0 || d.rb>0) &&
++        matches!(lifecycle::stage_at(u,i),Stage::Young|Stage::Mature) &&
++        tissue_hazard(u,&near(i/h,i%h,w,h),t).is_none()
++}
++
+ #[repr(usize)]
+ #[derive(Clone,Copy,PartialEq,Eq)]
+ enum SeedSite { Ready=0, NoBed=1, Dry=2, NoMinerals=3, Temperature=4, Cover=5, Hazard=6, Expired=7 }
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -9,6 +9,8 @@
+ pub const SIGHT:i32=9;
+ pub const SEARCH_LIMIT:usize=48;
+ const PREY_ENERGY:u8=42;
++const FOLIAGE_BITE:u8=24;
++const MITE_MEAL_LIMIT:u8=79;
+ 
+ // Keep native experiments on exactly the same defaults as gameplay.
+ #[inline]
+@@ -75,12 +77,20 @@
+     let grazes=u.test_partial_leaf_grazing;
+     #[cfg(not(test))]
+     let grazes=true;
+-    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46 {
++    #[cfg(test)]
++    let keep_rooted_crown=super::lifetime::rooted_graze_r106::is_candidate();
++    #[cfg(not(test))]
++    let keep_rooted_crown=true;
++    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)
++        && (b.ra>=46 || (keep_rooted_crown && (36..46).contains(&b.ra)
++            && a.ra.saturating_add(FOLIAGE_BITE)>MITE_MEAL_LIMIT
++            && super::botany::rooted_crown_can_keep_growing(u,j))) {
++
+         // One tile is a patch of foliage. Take a finite bite from its
+         // real reserves, preserving its structural mineral and its age.
+         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
+         let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+-        let bite=24;
++        let bite=FOLIAGE_BITE;
+         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
+         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
+         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
+@@ -384,7 +394,7 @@
+     }
+     // A kill consumes a whole mite. Leave it alive until the predator
+     // can absorb the entire meal, while still allowing it to track prey.
+-    let meal_limit=if c.species==Species::Predator {100-PREY_ENERGY}else{79};
++    let meal_limit=if c.species==Species::Predator {100-PREY_ENERGY}else{MITE_MEAL_LIMIT};
+     #[cfg(test)]
+     let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
+     let hungry=u.cells[i].ra<=meal_limit;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod rooted_graze_r106;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
