@@ -1,0 +1,36 @@
+name: R88 native tiny germination on actual stable fertile litter
+on:
+  push:
+    branches: [dot/test-grass-stable-litter-r88]
+permissions:
+  contents: read
+concurrency:
+  group: grass-stable-litter-r88
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-stable-litter-r88
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Exact crown control and real existing stable organic resource path
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/predecessor.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r84_existing_physical_grain_only_preserves_live_lower_crown -- --nocapture --test-threads=1 2>&1 | tee proof/crown-guard.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r88_real_tiny_germ_only_on_supported_wet_fertile_organic -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          for k in predecessor crown-guard native; do grep -Fq 'test result: ok. 1 passed; 0 failed;' "proof/$k.log"; done
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R84_NATIVE) \{' proof/crown-guard.log | grep -xFq 1
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R88_NATIVE) \{' proof/native.log | grep -xFq 1
+      - name: Seal original physical proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r88-stable-litter-native, path: proof, if-no-files-found: error, retention-days: 14}
