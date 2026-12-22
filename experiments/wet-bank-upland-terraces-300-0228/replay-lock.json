@@ -1,0 +1,35 @@
+{
+  "archivedHead": "a0adc9f7bae1da1479e475d9ba1ec69732e466b8",
+  "archivedRun": 50944722072,
+  "inputs": {
+    "300-h1": {
+      "rich": {
+        "cells": "3b5edcba01bbc0a1697eef4a6848c0ce8aff1191f4be5e8d13fa134f7aa2bd45",
+        "nativePhysicalDaysSHA256": "3c56f710bab95b07af6ac67f79f9d40d9f35a0a414f5d0656c1c54bd65e138ab",
+        "rngSeed": 3685211696,
+        "temperature": "be91f1e2ef2bb65cb2642650d596a2ebe96effab3115af5acf5f85c692636d10"
+      },
+      "v1": {
+        "cells": "5f40fee9de7ff1d74cf64a072616a8970f9ef23e493d7640e52c1ed4360f2f96",
+        "nativePhysicalDaysSHA256": "e983a067f32f652cc7acff59282d04f88f9e4bc873f9d27774ed28f90e37884e",
+        "rngSeed": 3685211696,
+        "temperature": "3f4420e2b8e9d4463238ffc947c48d71847ceccafe095051dbc4f0489a910969"
+      }
+    },
+    "300-n1": {
+      "rich": {
+        "cells": "b6fc49afd1412b6ede0e382b7fe4ebf0b47ee97aaa39015f2444710903612e38",
+        "nativePhysicalDaysSHA256": "518c1381c1b8a538c1ec9a432e29dab19704fb71e2580ee0e3e5ca0d7456e617",
+        "rngSeed": 1223720495,
+        "temperature": "2b37bd779bf785f41c7e30b6f52fa5faa5c0fc215607e6a689acc8a936a61c81"
+      },
+      "v1": {
+        "cells": "e3d58a8538502c7fc0854a0c20af3ca8463e146553e28b6d4d9b6651a6856683",
+        "nativePhysicalDaysSHA256": "f21667ff77cc4d831f3df65da397a290e327abcb0074dbfd9a4ff8dd345a15e0",
+        "rngSeed": 1223720495,
+        "temperature": "2bacc04c88c142cf7cb012dd439083debdbb90fcb68831c6819c648171ee6d09"
+      }
+    }
+  },
+  "verifiedFinalSHA": "259fca73ea41e128e604fedac4bab9d65e4dbc7a1713eeffb8c9ded9a21f65c1"
+}
