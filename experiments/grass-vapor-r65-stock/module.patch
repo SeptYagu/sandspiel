@@ -1,0 +1,50 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -376,6 +376,8 @@
+                 &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
+                 else{maintenance};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
++            #[cfg(test)]
++            let mut own_upper_vapor=false;
+             // Autumn leaf fall is cued by short days and mature tissue, not by
+             // a calendar colour filter. Dead tissue becomes litter and keeps
+             // its water and minerals for the decomposer loop.
+@@ -393,6 +395,8 @@
+                             .or_else(||super::climate::outlet(u,i,y))
+                     } else {None};
+                     if let Some(j)=vent {
++                        #[cfg(test)]
++                        { own_upper_vapor=j.checked_add(1)==Some(i); }
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
+@@ -429,6 +433,8 @@
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                #[cfg(test)]
++                super::lifetime::grass_vapor_r65::stock_offer(u,i,target,&stage,e,a,n,light,own_upper_vapor);
+                 if let Some(j)=target {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(super) fn vapor_scout_claim(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod grass_vapor_r65;
+ mod satiety;
+ mod fungus_cold_rest;
+ 

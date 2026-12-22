@@ -1,0 +1,108 @@
+name: Stock grass growth under actual single-gas obstruction
+on:
+  push:
+    branches: [dot/audit-grass-vapor-r65-stock-0354b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-vapor-r65-stock-0354b
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-vapor-r65-stock
+  RUST_BACKTRACE: 1
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        world: [f0-0, f0-120, m300-n20, m450-n20]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Match exact stock parent, additive scope and native engine blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{off,on}
+          for arm in off on; do
+            printf '%s\n' "$GITHUB_SHA" 98451fc1bf50fd9da1fe1dd5ef3fd91b1cfa5d0f "$FATE_CASE" "$arm" > "proof/$arm/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/stock-fixture" | tee proof/off/layout.log
+            cp proof/off/layout.log proof/on/layout.log
+          fi
+      - name: Track exact actual stock missed growth with observer off and on
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/stock-fixture"
+          for arm in off on; do
+            export SCOUT_ARM="$arm" SCOUT_STATE_DIR="$RUNNER_TEMP/state-$arm"
+            timeout --signal=TERM 580 cargo test --locked --release --target x86_64-unknown-linux-gnu --manifest-path crate/Cargo.toml --lib grass_r65_stock_scout -- --ignored --nocapture --format terse 2>&1 | tee "proof/$arm/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$arm/run.log"
+            test "$(grep -c '^R65_STOCK_DAY ' "proof/$arm/run.log")" -eq 15
+            test "$(grep -c '^R65_STOCK_SCOUT ' "proof/$arm/run.log")" -eq 1
+            (cd "$SCOUT_STATE_DIR" && LC_ALL=C sha256sum day-*.raw) > "proof/$arm/state.sha256"
+            (cd "proof/$arm" && sha256sum *.log *.txt state.sha256 > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vapor-${{ matrix.world }}-off
+          path: proof/off
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vapor-${{ matrix.world }}-on
+          path: proof/on
+          if-no-files-found: error
+          retention-days: 14
+  audit:
+    if: always()
+    needs: witness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vapor-*
+          path: raw
+      - name: Accept only exact stock parity and classify prospective exposure
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.witness.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 8
+          for d in raw/vapor-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          set +e
+          python3 "$LAB/compare.py" raw summary.json 2>&1 | tee analysis.txt
+          code="${PIPESTATUS[0]}"
+          set -e
+          if [[ -s summary.json ]]; then sha256sum summary.json analysis.txt > evidence.sha256; fi
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vapor-r65-stock-audit
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
