@@ -1,0 +1,33 @@
+name: R78 native compact seed head clearance micro
+on:
+  push:
+    branches: [dot/test-grass-compact-head-r78]
+permissions:
+  contents: read
+concurrency:
+  group: grass-compact-head-r78-native
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-compact-head-r78
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Real native stock vs stacked R71 vs exact compact head
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R78_NATIVE) \{' proof/native.log | grep -xFq 1
+      - name: Seal actual native receipt
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r78-compact-head-native, path: proof, if-no-files-found: error, retention-days: 14}
