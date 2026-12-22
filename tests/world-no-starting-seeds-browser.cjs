@@ -82,8 +82,27 @@ module.exports=async function(browser,url) {
         assert.equal(await seedCount(),"0");
         for(const k of ["liquid","soilWater","minerals"])
           assert.equal(await preview.locator('[data-opening-resource="'+k+'"]').textContent(),String(base.ledger[k]));
+        const selectedImage=await preview.locator("[data-opening-image]").getAttribute("src");
+        const entryField=page.locator(".world-terrain-seed");
+        await preview.locator("[data-preview-another-opening]").press("Enter");
+        const other=preview.locator("[data-preview-other-opening]");
+        await other.waitFor();
+        const alternateSeed=await entryField.inputValue();
+        assert.ok(alternateSeed&&alternateSeed!==seed);
+        const alternate=generateWorld(size,alternateSeed,environment,S);
+        assert.equal(await seedCount(),"0");
+        for(const k of ["liquid","soilWater","minerals"])
+          assert.equal(await preview.locator('[data-opening-resource="'+k+'"]').textContent(),String(alternate.ledger[k]));
+        assert.equal(await preview.locator("[data-preview-evolution-seed]").textContent(),"0");
+        assert.equal(await page.locator("[data-opening-season]").inputValue(),season);
+        assert.equal(await flag.isChecked(),true);
+        await other.press("Enter");
+        assert.equal(await entryField.inputValue(),seed);
+        assert.equal(await preview.locator("[data-opening-image]").getAttribute("src"),selectedImage);
+        assert.equal(await preview.locator("[data-preview-other-seed]").textContent(),alternateSeed);
         assert.equal(id(),original);
         assert.deepEqual(await list(),before);
+        console.log("WORLD_PREVIEW_CHOICE_PRESERVES_DRAFT",JSON.stringify({size,lang,season,environment,evolution:0,noStartingSeeds:true,originalKept:true}));
       }finally{assert.equal(await page.evaluate(()=>window.finishBarePreviewCheck()),0);}
       assert.ok(await page.locator(".world-menu").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.locator(".world-create-button").click();await waitNew(original);await ready();await open();
