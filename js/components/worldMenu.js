@@ -16,7 +16,7 @@ function savedBackupLabel(w,language){
 
 
 export default class WorldMenu extends React.Component {
-  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", startSeason:"spring", evolutionSeed:"", noStartingSeeds:false, seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, previousTerrainPreview:null, starterPreset:"", presetTitle:"", savedBackupId:"" };
+  state = { name: "", size: 450, busy: false, error: "", cloud: false, environment: "", seed: "", startSeason:"spring", evolutionSeed:"", noStartingSeeds:false, seedCopy: "", recipeText: "", recipeName: "", recipeCopy: "", progressCopy: null, terrainPreview:null, previousTerrainPreview:null, highlightSeedBeds:false, starterPreset:"", presetTitle:"", savedBackupId:"" };
   cloudStop = null;
   cloudCancelled = false;
   cloudSlot = (node) => { this.slotNode = node; };
@@ -151,7 +151,7 @@ export default class WorldMenu extends React.Component {
       if(!image.startsWith("data:image/png;base64,"))throw cannotShow();
       // Only a successful preview can select a new seed. The earlier image
       // is a single-session comparison, never a save or a second world.
-      const next={...map.ledger,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment,
+      const next={...map.ledger,...map.sites,image,size:map.size,seed:map.terrain.seed,environment:map.terrain.environment,
         startSeason:map.terrain.startSeason??"spring",simulationSeed:map.terrain.simulationSeed,
         evolutionInput:evolutionSeed,noStartingSeeds:map.terrain.noStartingSeeds===true};
       const custom=another?{starterPreset:"",presetTitle:"",
@@ -335,22 +335,38 @@ export default class WorldMenu extends React.Component {
                       <code data-preview-other-seed style={{overflowWrap:"anywhere"}}>{previous.seed}</code>
                       {" · "}{t("Liquid water: ","地表水：")}{previous.liquid}
                       {" · "}{t("Soil minerals: ","土壤养分：")}{previous.minerals}
+                      {" · "}{t("Largest water body: ","最大水体：")}<span data-preview-other-largest-water>{previous.largestWaterBody}</span>
+                      {" · "}{t("Seeds on moist fertile soil: ","湿肥土上的草籽：")}<span data-preview-other-seed-beds>{previous.sites.length}</span>
                     </p>}
-                    <img alt={t("Opening terrain","开局地形")} data-opening-image src={p.image} width={p.size} height={p.size}
-                      style={{display:"block",width:"min(220px,100%)",height:"auto",imageRendering:"pixelated"}} />
-                    <p className="world-storage-note">{t("Blue is liquid water; darker soil is wetter.",
-                      "蓝色是地表水；土壤越深色，含水越多。")}</p>
+                    <div style={{position:"relative",width:"min(220px,100%)"}}>
+                      <img alt={t("Opening terrain","开局地形")} data-opening-image src={p.image} width={p.size} height={p.size}
+                        style={{display:"block",width:"100%",height:"auto",imageRendering:"pixelated"}} />
+                      {this.state.highlightSeedBeds&&<svg data-opening-seed-sites viewBox={`0 0 ${p.size} ${p.size}`} aria-hidden="true"
+                        style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}>
+                        {p.sites.map(i=><circle key={i} data-opening-seed-cell={i} cx={Math.floor(i/p.size)+.5} cy={i%p.size+.5}
+                          r="4" fill="none" stroke="#74ffe0" strokeWidth="2" />)}
+                      </svg>}
+                    </div>
+                    <label><input type="checkbox" data-highlight-opening-seed-beds checked={this.state.highlightSeedBeds}
+                      onChange={e=>this.setState({highlightSeedBeds:e.target.checked})}/>
+                      {t("Highlight seeds on moist fertile soil","标出湿肥土上的草籽")}</label>
+                    <p className="world-storage-note">{t(
+                      "Blue is liquid water; darker soil is wetter. Water bodies share an edge. Seed markers require open air above and unfrozen soil with water and minerals immediately below; they do not predict germination.",
+                      "蓝色是地表水，土越深色越湿。水体按相邻边连通。标记的草籽上方为空，下方紧贴未冻且有水有肥的土；不代表一定会发芽。")}</p>
                     <p className="world-storage-note">{t("Evolution seed: ","演化种子：")}
                       <span data-preview-evolution-seed>{p.simulationSeed}</span>
                     </p>
                     <dl aria-label={t("Actual opening resources","开局实际资源")} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:".15rem .5rem"}}>
                       {[
                         ["liquid",t("Liquid water","地表水")],
+                        ["waterBodies",t("Separate water bodies","连通水体数")],
+                        ["largestWaterBody",t("Largest water body (cells)","最大水体格数")],
                         ["soilWater",t("Water in soil","土壤含水")],
                         ["minerals",t("Soil minerals","土壤养分")],
                         ["seeds",t("Grass seeds","草籽")],
+                        ["seedBeds",t("Seeds on moist fertile soil","湿肥土上的草籽")],
                       ].map(([k,label])=><React.Fragment key={k}>
-                        <dt>{label}</dt><dd data-opening-resource={k} style={{margin:0,textAlign:"end"}}>{p[k]}</dd>
+                        <dt>{label}</dt><dd data-opening-resource={k} style={{margin:0,textAlign:"end"}}>{k==="seedBeds"?p.sites.length:p[k]}</dd>
                       </React.Fragment>)}
                     </dl>
                   </section>;
