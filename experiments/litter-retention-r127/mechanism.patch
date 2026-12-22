@@ -1,0 +1,31 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -74,7 +74,15 @@
+                     // litter cell advancing on the same tick.
+                     if (u.simulation_ticks/8 + x as u32) % 8 == 0 {
+                         let fungal = neighbours.iter().flatten().any(|&j| u.cells[j].species==Species::Fungus);
+-                        u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
++                        #[cfg(test)]
++                        let defer=crate::lifetime::litter_retention_r127::candidate()
++                            && !fungal && super::botany::nutrient(u.cells[i].ra)>0
++                            && (u.simulation_ticks/8+x as u32)%16!=0;
++                        #[cfg(not(test))]
++                        let defer=false;
++                        if !defer {
++                            u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
++                        }
+                     }
+                     if u.cells[i].rb >= DECAY_DONE {
+                         u.cells[i].species = Species::Soil;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -7,7 +7,8 @@
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
+ mod satiety;
+-mod fungus_cold_rest;
++mod fungus_cold_rest;
++pub(super) mod litter_retention_r127;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
