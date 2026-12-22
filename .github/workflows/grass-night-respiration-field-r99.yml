@@ -1,0 +1,109 @@
+name: R99 actual biological effect of intact warm-night respiration
+on:
+  push:
+    branches: [dot/test-grass-night-respiration-field-r99]
+permissions:
+  contents: read
+concurrency:
+  group: grass-night-respiration-field-r99
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-night-respiration-field-r99
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Existing composed crown controls plus real crowded soil and intact sibling grains
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/predecessor.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r84_existing_physical_grain_only_preserves_live_lower_crown -- --nocapture --test-threads=1 2>&1 | tee proof/crown-guard.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r86_one_paid_root_without_removing_other_native_grains -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          for k in predecessor crown-guard native; do grep -Fq 'test result: ok. 1 passed; 0 failed;' "proof/$k.log"; done
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R84_NATIVE) \{' proof/crown-guard.log | grep -xFq 1
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R86_NATIVE) \{' proof/native.log | grep -xFq 1
+      - name: Real rooted quarter and same-owner whole-square promotion
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r92_rooted_small_then_whole_real_owner -- --nocapture --test-threads=1 2>&1 | tee proof/rooted-quarter.log
+          python3 "$LAB/check.py" proof/rooted-quarter.log proof/r92-summary.json
+      - name: Actual wet dark control and fully physical matched physiological water timing
+        run: |
+          set -euo pipefail
+          test "$(sha256sum proof/r92-summary.json | cut -d' ' -f1)" = 94f914f000d6522e0ee1dc509abc5cd20f0dbeb888d03ce72f8e0a22c0379ac6
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r96_use_water_when_biology_actually_uses_it -- --nocapture --test-threads=1 2>&1 | tee proof/water-timing.log
+          python3 "$LAB/check-water.py" proof/water-timing.log proof/summary.json
+      - name: Actual warm global night to whole rooted dawn survivor
+        run: |
+          set -euo pipefail
+          test "$(sha256sum proof/summary.json | cut -d' ' -f1)" = e86d3c64cb0cb31b9b9e1a359ae59fc9d949f0e9c2a5706bf57b817683d5eae7
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r98_actual_night_only_until_true_dawn -- --nocapture --test-threads=1 2>&1 | tee proof/night.log
+          python3 "$LAB/check-night.py" proof/night.log proof/night-summary.json
+          test "$(sha256sum proof/night-summary.json | cut -d' ' -f1)" = 0bab5d28e38882cc1af8256f7116b77fc49bf08b8dbe1e4856ce0145e24cfc5b
+      - name: Seal original physical proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r99-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  field:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [f0-spring,f0-autumn,m300-grass,m450-wetland]
+        arm: [stock,crown,quarter,night]
+    env:
+      R99_CASE: ${{ matrix.case }}
+      R99_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual independent normal-age births and edible +7, closed water/mineral and field receipts
+        run: |
+          set -euo pipefail
+          export R99_LAYOUT="$RUNNER_TEMP/layout" R99_EVENTS="$PWD/proof/root-stages.json"
+          if [[ "$R99_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R99_CASE" "$R99_LAYOUT"
+            cp "$R99_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r99_whole_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R99_DAYS) \{' proof/native.log | grep -xFq 1
+      - name: Seal true native trajectory
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r99-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r99-*, path: witnesses}
+      - name: Frozen result, distinct from runner execution status
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r99-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}
