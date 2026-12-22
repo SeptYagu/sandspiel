@@ -1,0 +1,91 @@
+name: R93 rooted quarter biological field acceptance
+on:
+  push:
+    branches: [dot/test-grass-rooted-quarter-field-r93]
+permissions:
+  contents: read
+concurrency:
+  group: grass-rooted-quarter-field-r93
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-rooted-quarter-field-r93
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Exact controlled grass lineage, earlier crown and material parity
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r78_real_native_same_pass_compact_head -- --nocapture --test-threads=1 2>&1 | tee proof/predecessor.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r84_existing_physical_grain_only_preserves_live_lower_crown -- --nocapture --test-threads=1 2>&1 | tee proof/crown-guard.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r86_one_paid_root_without_removing_other_native_grains -- --nocapture --test-threads=1 2>&1 | tee proof/crowd-control.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r92_rooted_small_then_whole_real_owner -- --nocapture --test-threads=1 2>&1 | tee proof/rooted-quarter.log
+          for k in predecessor crown-guard crowd-control rooted-quarter; do grep -Fq 'test result: ok. 1 passed; 0 failed;' "proof/$k.log"; done
+          python3 "$LAB/check.py" proof/rooted-quarter.log proof/summary.json
+      - name: Seal exact controlled proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r93-guard, path: proof, if-no-files-found: error, retention-days: 14}
+  field:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [f0-spring,f0-autumn,m300-grass,m450-wetland]
+        arm: [stock,crown,quarter]
+    env:
+      R93_CASE: ${{ matrix.case }}
+      R93_ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Actual independent normal-age births and edible +7, closed water/mineral and field receipts
+        run: |
+          set -euo pipefail
+          export R93_LAYOUT="$RUNNER_TEMP/layout" R93_EVENTS="$PWD/proof/root-stages.json"
+          if [[ "$R93_CASE" == m* ]]; then
+            node "$LAB/layout.mjs" "$R93_CASE" "$R93_LAYOUT"
+            cp "$R93_LAYOUT/meta.json" proof/layout.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r93_whole_case -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/native.log
+          grep -Ec '^((test [a-zA-Z0-9_:]+ \.\.\. )?R93_DAYS) \{' proof/native.log | grep -xFq 1
+      - name: Seal true native trajectory
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r93-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 14}
+  compare:
+    if: always()
+    needs: [guard,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r93-*, path: witnesses}
+      - name: Frozen result, distinct from runner execution status
+        run: |
+          set -euo pipefail
+          python3 "$LAB/compare.py" witnesses summary.json | tee compare.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r93-summary, path: "summary.json\ncompare.log", if-no-files-found: error, retention-days: 14}
