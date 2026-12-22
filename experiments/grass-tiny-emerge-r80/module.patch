@@ -1,0 +1,124 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -291,6 +291,9 @@
+         if c.species==Species::Seed {visible_grass_seed_condition(u,i) as u8+1} else {0}
+     }).collect()
+ }
++
++// Existing stock initialization shared with the test-only small Seed bridge.
++pub(crate) const GRASS_EMERGENT_VIGOR:u8=55;
+ 
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+@@ -337,7 +340,7 @@
+                 #[cfg(test)]
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+-                u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                u.cells[i]=new_cell(Species::Plant,GRASS_EMERGENT_VIGOR,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+             }
+         },
+@@ -415,7 +418,15 @@
+                 matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
+                 // Stagger seed heads across the patch so some shoots
+                 // keep photosynthesizing while others ripen.
+-                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
++                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 &&
++                {
++                    #[cfg(test)]
++                    { !super::lifetime::seed_grains_r70::blocks_terminal_from_fresh_compact(u,i-1) }
++                    #[cfg(not(test))]
++                    { true }
++                } {
++                #[cfg(test)]
++                if super::lifetime::seed_grains_r70::offer(u,i,a,n,e) {return;}
+                 #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+@@ -428,7 +439,12 @@
+             }
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+-                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|{
++                    if u.cells[j].species!=Species::Empty {return false;}
++                    #[cfg(test)]
++                    if super::lifetime::seed_grains_r70::blocks_whole(u,j) {return false;}
++                    true
++                });
+                 if let Some(j)=target {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -66,6 +66,8 @@
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    crate::lifetime::small_real_food_r71::standard_meal(a.species,b.species);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+@@ -399,6 +401,14 @@
+                 if food(c.species,u.cells[j].species) {
+                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
+                     return;
++                }
++            }
++        }
++        #[cfg(test)]
++        if c.species==Species::Mite&&u.test_grains.enabled {
++            for (dx,dy) in adjacent() {
++                if let Some(j)=index(u,x+dx,y+dy) {
++                    if crate::lifetime::seed_grains_r70::autonomous_bite(u,i,j) {return;}
+                 }
+             }
+         }
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -147,6 +147,8 @@
+     shared_bed_keys: Vec<usize>,
+     #[cfg(test)]
+     test_shared_bed: bool,
++    #[cfg(test)]
++    test_grains: lifetime::seed_grains_r70::Kernel,
+     birth_observation: birth_observation::BirthObservation,
+     colony_arrivals: colonization::ArrivalObservation,
+     water_flow: water_flow_observation::Observation,
+@@ -1059,6 +1061,7 @@
+             shared_bed:Default::default(),
+             shared_bed_keys:Vec::new(),
+             #[cfg(test)] test_shared_bed:false,
++            #[cfg(test)] test_grains:Default::default(),
+             birth_observation: Default::default(),
+             grass_observation: Default::default(),
+             grass_seed_birth_observation: Default::default(),
+@@ -1211,6 +1214,7 @@
+                 climate::step(self);
+                 fauna::step(self);
+             }
++            #[cfg(test)] lifetime::seed_grains_r70::step(self);
+             shared_bed::step(self);
+             colonization::step(self);
+         }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod seed_grains_r70;
++pub(crate) mod small_real_food_r71;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+@@ -136,6 +138,7 @@
+             }
+         }
+         super::shared_bed::audit_life(u,&mut owned);
++        seed_grains_r70::audit(u,&mut owned);
+         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
+             assert_eq!(parts,record.parts,"identity {id}");
+             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
