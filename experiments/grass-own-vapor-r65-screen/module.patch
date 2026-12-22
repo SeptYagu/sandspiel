@@ -1,0 +1,115 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -290,6 +290,31 @@
+     u.cells.iter().enumerate().map(|(i,c)| {
+         if c.species==Species::Seed {visible_grass_seed_condition(u,i) as u8+1} else {0}
+     }).collect()
++}
++
++#[cfg(test)]
++fn r65_own_vapor_target_if_blocked(u:&mut Universe,i:usize,stage:&Stage,is_own_vapor:bool,stock:Option<usize>)->Option<usize>{
++    if stock.is_some(){None}else{r65_own_vapor_target(u,i,stage,is_own_vapor)}
++}
++#[cfg(test)]
++fn r65_own_vapor_target(u:&mut Universe,i:usize,stage:&Stage,is_own_vapor:bool)->Option<usize>{
++    if !is_own_vapor || !matches!(stage,Stage::Young) {return None;}
++    let h=u.height as usize;
++    let y=i%h;
++    if y<2 {return None;}
++    let head=i-1;
++    let outlet=i-2;
++    if u.cells[head].species!=Species::Steam || u.cells[outlet].species!=Species::Empty ||
++        [i,head,outlet].iter().any(|&j|u.shared_bed.vapor_scout_claim(j)) {return None;}
++    let parcel=u.cells[head];
++    let heat=u.temperatures[head];
++    super::lifetime::grass_own_vapor_r65::opportunity(u,i,head,outlet,parcel,heat);
++    if !super::lifetime::grass_own_vapor_r65::enabled() {return None;}
++    super::SandApi{x:(i/h) as i32,y:(y-1) as i32,universe:&mut *u}.move_to(0,-1,parcel,true);
++    debug_assert_eq!(u.cells[head].species,Species::Empty);
++    debug_assert_eq!((u.cells[outlet].species,u.cells[outlet].ra,u.cells[outlet].rb,u.temperatures[outlet]),
++                     (parcel.species,parcel.ra,parcel.rb,heat));
++    Some(head)
+ }
+ 
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+@@ -376,6 +401,8 @@
+                 &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
+                 else{maintenance};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
++            #[cfg(test)]
++            let mut own_upper_vapor=false;
+             // Autumn leaf fall is cued by short days and mature tissue, not by
+             // a calendar colour filter. Dead tissue becomes litter and keeps
+             // its water and minerals for the decomposer loop.
+@@ -393,6 +420,8 @@
+                             .or_else(||super::climate::outlet(u,i,y))
+                     } else {None};
+                     if let Some(j)=vent {
++                        #[cfg(test)]
++                        { own_upper_vapor=j.checked_add(1)==Some(i); }
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
+@@ -429,6 +458,10 @@
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                #[cfg(test)]
++                let raised=r65_own_vapor_target_if_blocked(u,i,&stage,own_upper_vapor,target);
++                #[cfg(test)]
++                let target=raised.or(target);
+                 if let Some(j)=target {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+@@ -449,6 +482,8 @@
+                     u.marks.write(j);
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    if raised.is_some(){super::lifetime::grass_own_vapor_r65::paid_shoot(u,i,j,w);}
+                     if species==Species::Seed {
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                         u.grass_seed_birth_observation.record(u.simulation_ticks,true);
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -243,6 +243,8 @@
+                         u.cells[i].species = if freezing {Species::Ice}else{Species::Water};
+                         u.cells[i].rb = 0;
+                         u.climate.precipitation += 1;
++                        #[cfg(test)]
++                        super::lifetime::grass_own_vapor_r65::rain(freezing);
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -70,6 +70,7 @@
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
++        if a.species==Species::Mite{super::lifetime::grass_own_vapor_r65::bite(b.species);}
+     }
+     #[cfg(test)]
+     let grazes=u.test_partial_leaf_grazing;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,8 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod grass_own_vapor_r65;
++mod grass_own_vapor_r65_screen;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -29,6 +29,8 @@
+     open.then_some(src+1)
+ }
+ impl Bank{
++    #[cfg(test)]
++    pub(super) fn vapor_scout_claim(&self,i:usize)->bool {self.slots.contains_key(&i)}
+     pub(super) fn count_parked_grass_seeds(&self)->u32{self.slots.values().filter(|q|q.cell.species==Seed).count() as u32}
+     fn enter(&mut self,u:&mut Universe,src:usize)->bool{
+         if self.slots.len()>=MAX_SLOTS{return false;}

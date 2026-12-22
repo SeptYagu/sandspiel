@@ -1,0 +1,147 @@
+name: Own-paid grass steam paired lineage and food ecology screen
+on:
+  push:
+    branches: [dot/test-grass-own-vapor-r65-screen]
+permissions:
+  contents: read
+concurrency:
+  group: grass-own-vapor-r65-screen
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-own-vapor-r65-screen
+  RUST_BACKTRACE: 1
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact parent, add-only files, fixed engine, ecology and codec hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash "$LAB/prepare.sh" 2>&1 | tee proof/setup.log
+      - name: Actual own steam move, rooted paid same-owner growth, and eleven matched negative classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$GITHUB_SHA" 98451fc1bf50fd9da1fe1dd5ef3fd91b1cfa5d0f > proof/meta.txt
+          (sha256sum crate/Cargo.lock; rustc --version; cargo --version) >> proof/meta.txt
+          timeout --signal=TERM 260 cargo test --locked --release --target x86_64-unknown-linux-gnu --manifest-path crate/Cargo.toml --lib r65_own_steam_native_guard -- --nocapture --format terse 2>&1 | tee proof/micro.log
+          grep -q '^test result: ok\. 1 passed; 0 failed;' proof/micro.log
+          python3 "$LAB/native-guard-check.py" proof/micro.log proof/guard.json
+          (cd proof && sha256sum micro.log meta.txt setup.log guard.json > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-vapor-native-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  witnesses:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        world: [f0-0, f0-120, f0-265, f0-266, m300-n20, m450-n20, m300-n65, m450-n65]
+    env:
+      FATE_CASE: ${{ matrix.world }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact stock engine, shared physical map and input receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$LAB/prepare.sh"
+          mkdir -p proof/{stock,side}
+          for mode in stock side; do
+            printf '%s\n' "$GITHUB_SHA" 98451fc1bf50fd9da1fe1dd5ef3fd91b1cfa5d0f "$FATE_CASE" "$mode" > "proof/$mode/meta.txt"
+            (sha256sum crate/Cargo.lock; rustc --version; cargo --version; node --version) >> "proof/$mode/meta.txt"
+          done
+          if [[ "$FATE_CASE" = m* ]]; then
+            node "$LAB/layout.mjs" "${FATE_CASE:1:3}" "${FATE_CASE:5}" "$RUNNER_TEMP/side-fixture" 2>&1 | tee proof/stock/setup.log
+            cp proof/stock/setup.log proof/side/setup.log
+            test "$(grep -c '^GRF_MAP_SETUP ' proof/stock/setup.log)" -eq 1
+          fi
+      - name: Actual paid attached shoots and full real normal-founder lineage and food
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FATE_FIXTURE="$RUNNER_TEMP/side-fixture"
+          for mode in stock side; do
+            export SIDE_ARM="$mode" FATE_STATE="$RUNNER_TEMP/side-$mode.state" FATE_PREFIX="$RUNNER_TEMP/prefix-$mode.state"
+            timeout --signal=TERM 1100 cargo test --locked --release --target x86_64-unknown-linux-gnu --manifest-path crate/Cargo.toml --lib grass_own_vapor_r65_ecology -- --ignored --nocapture --format terse 2>&1 | tee "proof/$mode/run.log"
+            grep -q '^test result: ok\. 1 passed; 0 failed;' "proof/$mode/run.log"
+            test "$(grep -c '^R65_FIELD_TOTAL ' "proof/$mode/run.log")" -eq 1
+            test "$(grep -c '^GRF_EXPECTED ' "proof/$mode/run.log")" -eq 1
+            test -s "$FATE_STATE" && test -s "$FATE_PREFIX"
+            sha256sum < "$FATE_STATE" > "proof/$mode/engine.state"
+            sha256sum < "$FATE_PREFIX" > "proof/$mode/prefix.state"
+            (cd "proof/$mode" && sha256sum *.log *.state meta.txt > evidence.sha256)
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-vapor-${{ matrix.world }}-stock
+          path: proof/stock
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-vapor-${{ matrix.world }}-side
+          path: proof/side
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    if: always()
+    needs: [guard,witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: own-vapor-*
+          path: raw
+      - name: Compare actual normal-cohort seeds, edible descendants, food web and conservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ needs.guard.result }}" != success ] || [ "${{ needs.witnesses.result }}" != success ]; then
+            printf 'RECEIPT_CLASS=INCOMPLETE_ACTIONS_LANES\n' > analysis.txt
+            exit 1
+          fi
+          test "$(find raw -name evidence.sha256 -type f | wc -l)" -eq 17
+          test "$(sed -n 1p raw/own-vapor-native-guard/meta.txt)" = "$GITHUB_SHA"
+          test "$(sed -n 2p raw/own-vapor-native-guard/meta.txt)" = 98451fc1bf50fd9da1fe1dd5ef3fd91b1cfa5d0f
+          for d in raw/own-vapor-*; do (cd "$d" && sha256sum --strict --check evidence.sha256); done
+          set +e
+          python3 "$LAB/compare.py" raw summary.json 2>&1 | tee analysis.txt
+          amount="${PIPESTATUS[0]}"
+          set -e
+          if [[ -s summary.json ]]; then sha256sum summary.json analysis.txt > evidence.sha256; fi
+          exit "$amount"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: own-vapor-summary
+          path: |
+            analysis.txt
+            summary.json
+            evidence.sha256
+          if-no-files-found: error
+          retention-days: 14
