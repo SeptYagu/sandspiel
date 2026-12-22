@@ -1,0 +1,26 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -1213,6 +1213,13 @@
+             }
+             shared_bed::step(self);
+             colonization::step(self);
++            #[cfg(test)]
++            {
++                lifetime::shoreline_producer_r135::after_native_ecology(self);
++                lifetime::shoreline_producer_r135::after_native_flea(self);
++                lifetime::shoreline_producer_r135::after_native_grazer_cohort(self);
++                lifetime::shoreline_producer_r135::after_native_sediment(self);
++            }
+         }
+     }
+ 
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod shoreline_producer_r135;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
