@@ -1,0 +1,21 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -67,6 +67,8 @@
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+     #[cfg(test)]
++    crate::lifetime::map_litter_r125::bite(a.species,b.species);
++    #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+         u.test_fauna_tally[metric]+=1;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod map_litter_r125;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
