@@ -7,7 +7,7 @@ import * as wasm from "../../crate/pkg/sandtable_bg.wasm";
 import { Species } from "../../crate/pkg/sandtable";
 const memory = wasm.memory;
 
-import { height, universe, width, reset, clearCanvas, undo, redo, syncEditHistory, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, simulationRate, getObservationRevision, getWaterEditEpoch } from "../index.js";
+import { height, universe, width, reset, clearCanvas, undo, redo, syncEditHistory, stepSimulation, getSimulationSpeed, setSimulationSpeed, resetPlaybackClock, startOneDay, cancelOneDay, simulationRate, getObservationRevision, getWaterEditEpoch } from "../index.js";
 import EcologyMenu from "./ecologyMenu";
 import { snapshot } from "../render.js";
 import { svgToImageData, rgbaToSpecies } from "../convertSVG";
@@ -103,6 +103,8 @@ class Index extends React.Component {
     this.state = {
       submissionMenuOpen: false,
       paused: !!window.paused,
+      oneDayTarget:null,
+      oneDayResult:null,
       simulationSpeed:getSimulationSpeed(),
       worldMenuOpen: false,
       ecologyMenuOpen: false,
@@ -295,12 +297,12 @@ class Index extends React.Component {
     if (this.state.paused) this.play(); else this.pause();
   }
   play() {
-    if (window.paused) resetPlaybackClock();
+    if (window.paused) resetPlaybackClock(true);
     window.paused = false;
     this.setState({ paused: false });
   }
   pause() {
-    resetPlaybackClock();
+    resetPlaybackClock(true);
     window.paused = true;
     this.setState({ paused: true });
   }
@@ -726,7 +728,7 @@ class Index extends React.Component {
         ? `#${currentSubmission.id}`
         : "";
     const inlineData = this.state.ecologyMenuOpen && !this.state.ecologyDocked;
-    const ecologyPanel = <EcologyMenu language={language} universe={universe} observationRevision={getObservationRevision} waterEditEpoch={getWaterEditEpoch} worldIdentity={worldStorage.current?.id || currentSubmission?.id || null} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={stepSimulation} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
+    const ecologyPanel = <EcologyMenu language={language} universe={universe} observationRevision={getObservationRevision} waterEditEpoch={getWaterEditEpoch} worldIdentity={worldStorage.current?.id || currentSubmission?.id || null} dataLayer={this.state.dataLayer} dataSummary={this.state.dataSummary} chooseLayer={id=>this.setState(s=>({dataLayer:id,dataSummary:id===s.dataLayer?s.dataSummary:null}))} paused={paused} speed={this.state.simulationSpeed} simulationRate={simulationRate} setSpeed={value=>this.setState({simulationSpeed:setSimulationSpeed(value)})} togglePause={()=>this.togglePause()} step={stepSimulation} oneDayTarget={this.state.oneDayTarget} oneDayResult={this.state.oneDayResult} startOneDay={startOneDay} cancelOneDay={cancelOneDay} docked={this.state.ecologyDocked} close={()=>this.setState({ecologyMenuOpen:false})}/>;
     return (
       <React.Fragment>
         {this.state.ecologyDocked && createPortal(ecologyPanel, document.getElementById("ecology-dock"))}

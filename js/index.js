@@ -3,7 +3,7 @@ import { boot } from "./boot";
 import { hasClassicDraft, installDraft } from "./draft";
 import { startCloudSync } from "./cloud-save";
 import { prepareWorld, attachWorld, markWorldChanged } from "./worlds";
-import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservationRows } from "./ecology";
+import { sampleEcology, rewindObservation, clearObservation, observationHistory, restoreObservationRows, DAY_TICKS, validTicks } from "./ecology";
 import { createDataOverlay } from "./dataOverlay";
 import { makeFrameStepper, makePlaybackBatch, makePresentationClock } from "./simulation-speed.mjs";
 
@@ -15,14 +15,48 @@ export function simulationRate(){return frameStepper.rate;}
 let cancelBatch=()=>{};
 let manualSteps=0;
 let profiler;
-export function resetPlaybackClock(){
+let oneDayTarget=null;
+
+function endOneDay(result){
+  if(oneDayTarget===null)return false;
+  const target=oneDayTarget;
+  const tick=universe.simulation_ticks();
+  oneDayTarget=null;
+  window.UI?.setState({oneDayTarget:null,oneDayResult:{result,tick,target}});
+  return true;
+}
+
+export function startOneDay(){
+  const ui=window.UI;
+  if(!ui || !universe || isBench || recovering || document.hidden || !window.paused ||
+      ui.state.worldMenuOpen || ui.state.submissionMenuOpen || oneDayTarget!==null)return false;
+  const tick=universe.simulation_ticks(), target=tick+DAY_TICKS;
+  if(!validTicks(tick)||!validTicks(target)){
+    ui.setState({oneDayResult:{result:"range"}});
+    return false;
+  }
+  oneDayTarget=target;
+  ui.setState({oneDayTarget:target,oneDayResult:null});
+  ui.play();
+  return true;
+}
+
+export function cancelOneDay(){
+  if(!endOneDay("cancelled"))return false;
+  window.UI?.pause();
+  return true;
+}
+
+export function resetPlaybackClock(preserveOneDay=false){
+  if(!preserveOneDay && !endOneDay("cancelled") && window.UI?.state.oneDayResult)
+    window.UI.setState({oneDayResult:null});
   profiler?.cancel();
   manualSteps=0;
   cancelBatch();
   frameStepper.reset();
   fps.reset();
 }
-document.addEventListener("visibilitychange",resetPlaybackClock);
+document.addEventListener("visibilitychange",()=>resetPlaybackClock(true));
 function setSimulationSpeed(value){
   profiler?.cancel();
   cancelBatch();
@@ -251,6 +285,14 @@ function advanceSimulation() {
   recordChange();
   fluid.update(true);
   if(!isBench)sampleEcology(universe);
+  if(oneDayTarget!==null){
+    const tick=universe.simulation_ticks();
+    if(tick>=oneDayTarget){
+      endOneDay(tick===oneDayTarget?"reached":"cancelled");
+      // Last simulation step and its ordinary wind update already happened.
+      window.UI?.pause();
+    }
+  }
 }
 
 function reset() {
