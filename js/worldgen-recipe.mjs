@@ -5,11 +5,13 @@ import {openingSeason, optionalOpeningSeason} from "./opening-season.mjs";
 export const DEFAULT_RECIPE_VERSION = 1;
 
 export function generateFromRecipe(size, recipe, species) {
-  if (![1,2].includes(recipe?.version)) throw new RangeError("Unsupported terrain recipe version");
+  if (![1,2,3].includes(recipe?.version)) throw new RangeError("Unsupported terrain recipe version");
   if (recipe.version===2&&!optionalOpeningSeason(recipe.startSeason))
     throw new RangeError("Unsupported terrain recipe version or opening season");
   if (recipe.version===1&&Object.hasOwn(recipe,"startSeason"))
     throw new RangeError("Version 1 has no opening season setting");
+  if (recipe.version===3 ? recipe.noStartingSeeds!==true || !openingSeason(recipe.startSeason)
+    : Object.hasOwn(recipe,"noStartingSeeds")) throw new RangeError("Invalid seed-free opening recipe");
   const world = generateV1(size, recipe.seed, recipe.environment, species);
   // simulationSeed controls later evolution, not the initial terrain.
   if (Object.hasOwn(recipe, "simulationSeed")) {
@@ -17,11 +19,26 @@ export function generateFromRecipe(size, recipe, species) {
       throw new RangeError("Invalid simulation seed");
     world.terrain.simulationSeed = recipe.simulationSeed;
   }
-  if (recipe.version===2) {
+  if (recipe.version===3) {
+    // V1 only initializes seed particles at the soil surface. They are
+    // omitted in this new recipe without changing the terrain kernel.
+    let omitted=0;
+    for (let x=0;x<size;x++) {
+      const i=(x*size+world.height[x]-1)*4;
+      if (world.cells[i]!==species.Seed) continue;
+      world.cells.fill(0,i,i+4);
+      world.cells[i]=species.Empty;
+      omitted++;
+    }
+    if(omitted!==world.ledger.seeds) throw new Error("Unexpected opening seed placement");
+    world.ledger.seeds=0;
+  }
+  if (recipe.version!==1) {
     const {tick,heatOffset}=openingSeason(recipe.startSeason);
     if(heatOffset!==0) for(let i=0;i<world.heat.length;i++)world.heat[i]+=heatOffset;
     world.openingTicks=tick;
-    world.terrain={...world.terrain,version:2,startSeason:recipe.startSeason};
+    world.terrain={...world.terrain,version:recipe.version,startSeason:recipe.startSeason,
+      ...(recipe.version===3?{noStartingSeeds:true}:{})};
   }
   return world;
 }
@@ -36,8 +53,11 @@ export function parseEvolutionSeed(value) {
   return Number(text);
 }
 
-export function generateNewWorld(size,seed,environment,species,startSeason="spring",simulationSeed) {
-  const recipe=startSeason==="spring"
+export function generateNewWorld(size,seed,environment,species,startSeason="spring",simulationSeed,noStartingSeeds=false) {
+  if(typeof noStartingSeeds!=="boolean") throw new RangeError("Invalid starting seed option");
+  const recipe=noStartingSeeds
+    ? {version:3,seed,environment,startSeason,noStartingSeeds:true}
+    : startSeason==="spring"
     ? {version:DEFAULT_RECIPE_VERSION,seed,environment}
     : {version:2,seed,environment,startSeason};
   if (simulationSeed!==undefined) recipe.simulationSeed=simulationSeed;

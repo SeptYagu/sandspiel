@@ -1,0 +1,126 @@
+name: Preview the optional natural opening without pre-sown grass seed
+on:
+  push:
+    branches: [dot/preview-world-no-starting-seeds-0030b]
+permissions:
+  contents: read
+concurrency:
+  group: world-no-starting-seeds-0030b
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact scope, legacy opening bytes and safe recipe/backup parsing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-world-no-starting-seeds-0030b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = fe101d3200550495d441ef311810e409ec3927b8
+          test "$(git rev-parse 'HEAD^^{tree}')" = 3ece3f4cee527e23454eaa4d51d2a161b36ab077
+          printf '%s\n' .github/workflows/world-no-starting-seeds-0030b.yml js/components/worldMenu.js js/map-recipe-transfer.mjs js/world-backup.mjs js/worldgen-recipe.mjs js/worlds.js tests/world-no-starting-seeds-browser.cjs tests/world-no-starting-seeds.mjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/terrain-preview.mjs js/worldgen.mjs js/world-presets.mjs js/cloud-save.js js/snapshot-validation.js tests/world-recipe-browser.cjs tests/world-opening-season-browser.cjs
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          node --check tests/world-no-starting-seeds-browser.cjs
+          mkdir -p "$RUNNER_TEMP/legacy-opening"
+          for m in worldgen worldgen-recipe opening-season map-recipe-transfer world-backup; do
+            git show "HEAD^:js/$m.mjs" > "$RUNNER_TEMP/legacy-opening/$m.mjs"
+          done
+          export SAND_PRIOR_RECIPE_MODULES="$RUNNER_TEMP/legacy-opening"
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/worldgen.mjs; node tests/world-backup.mjs; node tests/world-recipe-transfer.mjs; node tests/grass-seed-birth-observation.mjs; node tests/world-opening-season.mjs; node tests/world-evolution-seed.mjs; node tests/world-no-starting-seeds.mjs; } 2>&1 | tee proof/static.log
+      - name: Exact web build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real Chromium for bare openings, true resources, edited saves and exact rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/copy-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/copy-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/copy-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("WORLD_BARE_CHROMIUM "+browser.version());
+              await require("./tests/world-no-starting-seeds-browser.cjs")(browser,url);
+              await require("./tests/world-opening-season-browser.cjs")(browser,url);
+              await require("./tests/world-copy-live-browser.cjs")(browser,url);
+              await require("./tests/world-recipe-browser.cjs")(browser,url);
+              await require("./tests/world-preset-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser,url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser,url);
+              await require("./tests/world-dialog-shortcuts.cjs")(browser,url);
+              await require("./tests/world-safety.cjs")(browser,url);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^NO_STARTING_SEEDS_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_OPENING_SEASON_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_OPENING_PREVIEW_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_PRESET_BROWSER ' proof/browser.log)" -eq 5
+          test "$(grep -c '^WORLD_PRESET_BROWSER {"case":"lake"' proof/browser.log)" -eq 2
+          test "$(grep -c '^GRASS_SEED_CONDITIONS_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_COPY_LIVE_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^WORLD_RECIPE_BROWSER ' proof/browser.log)" -eq 3
+          test "$(grep -c '^GRASS_SEED_BIRTH_BROWSER ' proof/browser.log)" -eq 3
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-no-starting-seeds-proof-0030b
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: world-no-starting-seeds-dist-0030b
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
