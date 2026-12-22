@@ -1,0 +1,104 @@
+--- a/crate/src/ecology_work.rs
++++ b/crate/src/ecology_work.rs
+@@ -8,11 +8,18 @@
+     trees:Vec<usize>,
+     ground:std::ops::Range<usize>,
+     animals:std::ops::Range<usize>,
++    animals_at:Vec<usize>,
+ }
+ 
++// Measure the common sparse scene without shifting any per-animal logic.
++const SPARSE_LIMIT:usize=128;
++#[cfg(test)]
++mod sparse_acceptance;
++
+ impl Work {
+-    fn scan(&mut self,u:&Universe) {
++    fn scan(&mut self,u:&Universe,index_animals:bool) {
+         self.plants.clear();
++        self.animals_at.clear();
+         self.trees.clear();
+         let h=u.height as usize;
+         self.ground=h..h;
+@@ -26,7 +33,13 @@
+                         self.trees.push(x*h+y);continue;
+                     }
+                     Species::Soil|Species::Organic=>&mut self.ground,
+-                    Species::Mite|Species::Predator=>&mut self.animals,
++                    Species::Mite|Species::Predator=>{
++                        // One extra entry marks overflow; keep the original dense path.
++                        if index_animals && self.animals_at.len()<=SPARSE_LIMIT {
++                            self.animals_at.push(x*h+y);
++                        }
++                        &mut self.animals
++                    },
+                     _=>continue,
+                 };
+                 if span.start==h {span.end=y+1;}
+@@ -38,8 +51,17 @@
+ }
+ 
+ pub(super) fn step(u:&mut Universe) {
++    #[cfg(test)]
++    if sparse_acceptance::use_original_path() {
++        step_core(u,false);
++        return;
++    }
++    step_core(u,true);
++}
++
++fn step_core(u:&mut Universe,index_animals:bool) {
+     let mut work=std::mem::take(&mut u.ecology_work);
+-    work.scan(u);
++    work.scan(u,index_animals);
+     #[cfg(test)] super::bench::mark("index");
+     // Soil only moves water or converts litter in place. Transport can
+     // detach tissue, never create a new stem/leaf/grass ahead of its pass.
+@@ -60,7 +82,18 @@
+     // No earlier ecology pass creates animals. Newborns and moved animals
+     // are stamped for the next pass, including moves beyond the old span.
+     if !work.animals.is_empty() {
+-        fauna::step_rows(u,work.animals.start as i32..work.animals.end as i32);
++        let visits=work.animals.len()*u.width as usize;
++        let count=work.animals_at.len();
++        // Avoid sorting for stacked or dense cases. Ever denser maps
++        // still follow the original in-place scan and marking rules.
++        let use_index=index_animals && count>0 && count<=SPARSE_LIMIT && visits>=8*count;
++        #[cfg(test)]
++        sparse_acceptance::note_path(visits,if use_index {count}else{visits},use_index,count>SPARSE_LIMIT);
++        if use_index {
++            fauna::step_at(u,&mut work.animals_at);
++        }else{
++            fauna::step_rows(u,work.animals.start as i32..work.animals.end as i32);
++        }
+         #[cfg(test)] super::bench::mark("animals");
+     }
+     u.ecology_work=work;
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -522,6 +522,25 @@
+     }}
+     u.marks.clear();
+ }
++
++// Existing animal pass ordering, with only positions at the start of the
++// ecology phase. Earlier ecology stages do not create animals. During
++// this pass move/reproduce write the same mark as on the row scan, so
++// a fresh occupant can never act by being added to the path again.
++pub(super) fn step_at(u:&mut Universe,positions:&mut [usize]) {
++    let (w,h)=(u.width as usize,u.height as usize);
++    let forward=(u.thermal_tick/8)%2==0;
++    positions.sort_unstable_by_key(|&i| {
++        let x=i/h;
++        (std::cmp::Reverse(i%h),if forward{x}else{w-1-x})
++    });
++    u.marks.clear();
++    for &i in positions.iter() {
++        update(u,(i/h) as i32,(i%h) as i32);
++    }
++    u.marks.clear();
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
