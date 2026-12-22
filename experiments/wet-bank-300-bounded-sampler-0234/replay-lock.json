@@ -1,0 +1,15 @@
+{
+  "archivedHead": "a0adc9f7bae1da1479e475d9ba1ec69732e466b8",
+  "archivedRun": 50944722072,
+  "inputs": {
+    "300-h1": {
+      "v1": {
+        "cells": "5f40fee9de7ff1d74cf64a072616a8970f9ef23e493d7640e52c1ed4360f2f96",
+        "nativePhysicalDaysSHA256": "e983a067f32f652cc7acff59282d04f88f9e4bc873f9d27774ed28f90e37884e",
+        "rngSeed": 3685211696,
+        "temperature": "3f4420e2b8e9d4463238ffc947c48d71847ceccafe095051dbc4f0489a910969"
+      }
+    }
+  },
+  "verifiedFinalSHA": "259fca73ea41e128e604fedac4bab9d65e4dbc7a1713eeffb8c9ded9a21f65c1"
+}
