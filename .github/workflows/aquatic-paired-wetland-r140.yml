@@ -1,0 +1,118 @@
+name: R140 held-out ordinary wetland paid aquatic producer and grazer
+on:
+  push:
+    branches: [dot/test-aquatic-paired-wetland-r140]
+permissions:
+  contents: read
+concurrency:
+  group: aquatic-paired-wetland-r140
+  cancel-in-progress: false
+env:
+  LAB: experiments/aquatic-paired-wetland-r140
+jobs:
+  physical-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Replay unchanged actual R135d, R137b, R138 and R139 native material guards
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R135_RESULT="$PWD/proof/native.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r135_actual_shoreline_growth_lifecycle -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/reference.log
+          test -s "$R135_RESULT"
+          export R137_RESULT="$PWD/proof/food-edge.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r137_native_real_aquatic_food_edge -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R137_RESULT"
+          export R138_RESULT="$PWD/proof/generation.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r138_one_real_aquatic_generation -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/generation.log
+          test -s "$R138_RESULT"
+          export R139_RESULT="$PWD/proof/sediment.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r139_actual_terminal_sediment_return -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/sediment.log
+          test -s "$R139_RESULT"
+          printf "%s  %s\n" ab68f69afca77acb0bf3642786673c44fd89b9a6ae11c1c3454f7c6ee5133a72 proof/native.json | sha256sum -c -
+          printf "%s  %s\n" 0316274dca0a9ff3350b8ad46e40619002d85484c6ae83b6c70d5d4b1da0b492 proof/food-edge.json | sha256sum -c -
+          printf "%s  %s\n" cc62d349e5a91316fe0c8f898a3783373d2bfe454ea909fc314771d5ad406ac2 proof/generation.json | sha256sum -c -
+          printf "%s  %s\n" 6beb37c99adfe64d8be1305387633f869c37eb624a8e4e859509c1fb3a167f66 proof/sediment.json | sha256sum -c -
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r140-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: physical-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [m300-a, m300-b, m450-a, m450-b]
+        arm: [stock, algae, normal, age-off]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r140-guard, path: guard}
+      - name: Real exact v1 paired wetland, actual aquatic originals and existing food-web checks
+        env:
+          R140_CASE: ${{ matrix.case }}
+          R140_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat guard/rustc.txt)"
+          cp guard/Cargo.lock crate/Cargo.lock
+          cp guard/Cargo.lock guard/rustc.txt proof/
+          export R140_OPEN="$RUNNER_TEMP/r140-opening" R140_RESULT="$PWD/proof/field.json"
+          set +e
+          node "$LAB/open.mjs" "$R140_CASE" "$R140_OPEN" >proof/open.log 2>&1
+          code=$?
+          set -e
+          if test -f "$R140_OPEN/geometry-attempts.json"; then cp "$R140_OPEN/geometry-attempts.json" proof/; fi
+          test "$code" = 0 || { cat proof/open.log; exit "$code"; }
+          cp "$R140_OPEN/open.json" proof/
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r140_actual_paid_water_column_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R140_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r140-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: [physical-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r140-*', path: evidence, merge-multiple: false}
+      - name: Compare complete original lifespan, paid natural aquatic offspring and existing regression controls
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r140-summary, path: proof, retention-days: 14, if-no-files-found: error}
