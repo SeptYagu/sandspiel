@@ -1,0 +1,109 @@
+name: R68 capillary-solute architecture screen, native paired and read-only
+on:
+  push:
+    branches: [dot/test-grass-capillary-solute-r68]
+permissions:
+  contents: read
+concurrency:
+  group: grass-capillary-solute-r68
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Native real-water and actual paid soil uptake guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash experiments/grass-capillary-solute-r68/setup.sh 2>&1 | tee proof/setup.log
+          cargo test --manifest-path crate/Cargo.toml --release r68_capillary_native_guard -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+      - name: Seal raw guard proof
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then (cd proof && sha256sum *.log > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r68-capillary-guard
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  pair:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        cohort: [f0-0,f0-120,m300-b68,m450-b68]
+        arm: [stock,capillary]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Ordinary fixed stock or conservative capillary cohort
+        shell: bash
+        env:
+          R68_CASE: ${{ matrix.cohort }}
+          R68_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          mkdir proof
+          bash experiments/grass-capillary-solute-r68/setup.sh 2>&1 | tee proof/setup.log
+          export R68_LAYOUT="$RUNNER_TEMP/r68-layout"
+          if [[ "$R68_CASE" == m* ]]; then
+            node experiments/grass-capillary-solute-r68/layout.mjs "$R68_CASE" "$R68_LAYOUT" | tee proof/layout.log
+          fi
+          cargo test --manifest-path crate/Cargo.toml --release r68_capillary_world -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+      - name: Seal raw pair proof
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then (cd proof && sha256sum *.log > evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r68-capillary-${{ matrix.cohort }}-${{ matrix.arm }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: [guard,pair]
+    if: always() && needs.guard.result == 'success' && needs.pair.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r68-capillary-*
+          path: raw
+          merge-multiple: false
+      - name: Conservative independent paired ecology comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir compare normalized
+          for c in guard f0-0-stock f0-0-capillary f0-120-stock f0-120-capillary m300-b68-stock m300-b68-capillary m450-b68-stock m450-b68-capillary; do
+            (cd "raw/r68-capillary-$c" && sha256sum -c evidence.sha256)
+            ln -s "$PWD/raw/r68-capillary-$c" "normalized/$c"
+          done
+          python3 experiments/grass-capillary-solute-r68/compare.py normalized compare/summary.json | tee compare/analysis.log
+          (cd compare && sha256sum summary.json analysis.log > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r68-capillary-summary
+          path: compare
+          if-no-files-found: error
+          retention-days: 14
