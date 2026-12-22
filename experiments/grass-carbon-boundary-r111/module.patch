@@ -1,0 +1,42 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -100,6 +100,11 @@
+     let e=(d/4) as i16;
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
++    #[cfg(test)]
++    if !vertical && e!=0 && super::lifetime::grass_carbon_r111::on() {
++        let (from,to)=if e>0 {(a,b)}else{(b,a)};
++        super::lifetime::grass_carbon_r111::transfer(u,from,to,e.unsigned_abs() as u8);
++    }
+ }
+ pub fn transport(u:&mut Universe) {
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+@@ -146,6 +151,8 @@
+     u.rooted_plants=rooted;
+     u.root_queue=queue;
+     if !has_roots {return;}
++    #[cfg(test)]
++    if super::lifetime::grass_carbon_r111::on(){super::lifetime::grass_carbon_r111::begin(u,plants);}
+     for &i in plants {
+         let (x,y)=(i/h,i%h);
+         if u.cells[i].species!=Species::Plant {continue;}
+@@ -179,6 +186,8 @@
+             u.cells[i].rb=pack(a,b);
+         }
+     }
++    #[cfg(test)]
++    if super::lifetime::grass_carbon_r111::on(){super::lifetime::grass_carbon_r111::finish(u);}
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+     let c=u.cells[j];
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod grass_carbon_r111;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
