@@ -1,0 +1,53 @@
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -61,8 +61,10 @@
+             let right = if x+1<w { Some(i+h) } else { None };
+             let neighbours = [above, left, right, below];
+ 
+-            if u.cells[i].species == Species::Organic {
+-                let t = u.temperatures[i];
++            if u.cells[i].species == Species::Organic {
++                #[cfg(test)]
++                let age_before=u.cells[i].rb;
++                let t = u.temperatures[i];
+                 if t >= 5 && t <= 45 && (super::botany::water(u.cells[i].ra)>0 || neighbours.iter().flatten().any(|&j|
+                     (u.cells[j].species == Species::Soil && u.cells[j].rb > 0) ||
+                     u.cells[j].species == Species::Water)) {
+@@ -80,12 +82,16 @@
+                             && (u.simulation_ticks/8+x as u32)%16!=0;
+                         #[cfg(not(test))]
+                         let defer=false;
+-                        if !defer {
+-                            u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
+-                        }
+-                    }
+-                    if u.cells[i].rb >= DECAY_DONE {
+-                        u.cells[i].species = Species::Soil;
++                        #[cfg(test)]
++                        if defer&&age_before<DECAY_DONE {crate::lifetime::litter_retention_r127::field_defer(u,i);}
++                        if !defer {
++                            u.cells[i].rb = u.cells[i].rb.saturating_add(if fungal {3} else {1});
++                        }
++                    }
++                    if u.cells[i].rb >= DECAY_DONE {
++                        #[cfg(test)]
++                        crate::lifetime::litter_retention_r127::field_terminal(u,i,age_before);
++                        u.cells[i].species = Species::Soil;
+                         let reserves=u.cells[i].ra;
+                         u.cells[i].ra = super::botany::nutrient(reserves).min(MAX_FERTILITY);
+                         u.cells[i].rb = super::botany::water(reserves).min(CAPACITY);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -64,8 +64,10 @@
+     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+ }
+ // Food is converted into reserves; overflow remains as litter.
+-pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+-    let a=u.cells[i];let b=u.cells[j];
++pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
++    let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    crate::lifetime::litter_retention_r127::field_meal(a.species,b.species);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
