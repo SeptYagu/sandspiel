@@ -1,0 +1,118 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -319,2 +319,4 @@
+             if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
++            #[cfg(test)]
++            if super::lifetime::split_canopy_r133::occupied(u,i) {return;}
+             // Seeds are dormant rather than consuming reserves in dry ground.
+@@ -412,15 +414,21 @@
+             // meadows from ever renewing. Leave the stalk rooted below.
+-            if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
+-                u.cells[i+1].species==Species::Plant &&
+-                matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
+-                // Stagger seed heads across the patch so some shoots
+-                // keep photosynthesizing while others ripen.
+-                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+-                #[cfg(test)]
+-                super::lifetime::seed_head(u,i);
+-                lifecycle::born(u,i);
+-                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+-                u.grass_seed_birth_observation.record(u.simulation_ticks,false);
+-                return;
+-            }
++            #[cfg(test)]
++            let crown_free=y>0&&!super::lifetime::split_canopy_r133::occupied(u,i-1);
++            #[cfg(not(test))]
++            let crown_free=true;
++            if crown_free && suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
++                u.cells[i+1].species==Species::Plant &&
++                matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
++                // Stagger seed heads across the patch so some shoots
++                // keep photosynthesizing while others ripen.
++                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
++                #[cfg(test)]
++                if super::lifetime::split_canopy_r133::offer(u,i,a,n,e) {return;}
++                #[cfg(test)]
++                super::lifetime::seed_head(u,i);
++                lifecycle::born(u,i);
++                u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
++                u.grass_seed_birth_observation.record(u.simulation_ticks,false);
++                return;
++            }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+@@ -430,3 +438,7 @@
+                 // Grow upward first, then branch into an unoccupied side.
+-                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j| {
++                    #[cfg(test)]
++                    if super::lifetime::split_canopy_r133::occupied(u,j) {return false;}
++                    u.cells[j].species==Species::Empty
++                });
+                 if let Some(j)=target {
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -143,6 +143,8 @@
+     cells: Vec<Cell>,
+     temperatures: Vec<i16>,
+     birth: Vec<u16>,
++    #[cfg(test)]
++    test_split_canopy: lifetime::split_canopy_r133::Kernel,
+     shared_bed: shared_bed::Bank,
+     shared_bed_keys: Vec<usize>,
+     #[cfg(test)]
+@@ -267,6 +269,9 @@
+         if nx < 0 || ny < 0 || nx >= self.universe.width || ny >= self.universe.height || (dx == 0 && dy == 0) { return; }
+         let src = self.universe.get_index(self.x, self.y);
+         let dst = self.universe.get_index(nx, ny);
++        #[cfg(test)]
++        if !matches!(cell.species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas)
++            && lifetime::split_canopy_r133::occupied(&*self.universe,dst) {return;}
+         let mut old = self.universe.cells[dst];
+         let mut cell=cell;
+         porosity::clear_wait(&mut cell);
+@@ -1056,6 +1061,7 @@
+             cells,
+             temperatures: vec![thermal::AMBIENT; (width * height) as usize],
+             birth:vec![0;(width*height) as usize],
++            #[cfg(test)] test_split_canopy:Default::default(),
+             shared_bed:Default::default(),
+             shared_bed_keys:Vec::new(),
+             #[cfg(test)] test_shared_bed:false,
+@@ -1211,6 +1217,7 @@
+                 climate::step(self);
+                 fauna::step(self);
+             }
++            #[cfg(test)] lifetime::split_canopy_r133::step(self);
+             shared_bed::step(self);
+             colonization::step(self);
+         }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod split_canopy_r133;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
+@@ -136,6 +137,7 @@
+             }
+         }
+         super::shared_bed::audit_life(u,&mut owned);
++        split_canopy_r133::audit(u,&mut owned);
+         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
+             assert_eq!(parts,record.parts,"identity {id}");
+             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
+--- a/crate/src/sprout.rs
++++ b/crate/src/sprout.rs
+@@ -19,6 +19,8 @@
+ pub fn extend(u:&mut Universe,i:usize,y:usize,a:&mut u8,n:&mut u8,e:&mut u8)->bool {
+     if y==0 || *e<12 || !cover(u.cells[i-1].species) || cover_blocker(u,i,y)!=0 {return false;}
+     let j=i-1;
++    #[cfg(test)]
++    if super::lifetime::split_canopy_r133::occupied(u,j) {return false;}
+     let c=u.cells[j];
+     // Push aside intact grains when the parent can build the shoot.
+     // Inside a compact bed a grid cell represents mixed tissue and bed,
+

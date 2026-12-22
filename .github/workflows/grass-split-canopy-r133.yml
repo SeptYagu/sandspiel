@@ -1,0 +1,53 @@
+name: R133 true retained half canopy, paid smaller independent seeds
+on:
+  push:
+    branches: [dot/test-grass-split-canopy-r133]
+permissions:
+  contents: read
+concurrency:
+  group: grass-split-canopy-r133
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact original age, water and quarter-mineral conservation and two real independent seeds
+        run: |
+          set -euo pipefail
+          lab=experiments/grass-split-canopy-r133
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-split-canopy-r133
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0127a0eb063280737daaf1e87a01fd62d4c0063a
+          test "$(git rev-parse 'HEAD^^{tree}')" = 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/lib.rs)" = 28eb8e2a7c4b2f9fff2b55ad94d6393591e25407
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/sprout.rs)" = faba9e5155f6ae8cb6dfc97328bee69979ff3399
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' .github/workflows/grass-split-canopy-r133.yml "$lab"/{PREREG.md,experiment.patch,model.rs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          git apply --check "$lab/experiment.patch"
+          git apply "$lab/experiment.patch"
+          test ! -e crate/src/lifetime/split_canopy_r133.rs
+          cp "$lab/model.rs" crate/src/lifetime/split_canopy_r133.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R133_RESULT="$PWD/proof/native.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r133_real_split_canopy_and_rooted_children -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R133_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r133-real-split-canopy-guard, path: proof, retention-days: 14, if-no-files-found: error}
