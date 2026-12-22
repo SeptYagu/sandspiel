@@ -1,0 +1,107 @@
+name: Exact one-day playback preview without deployment
+on:
+  push:
+    branches: [dot/preview-exact-day-playback-0423]
+permissions:
+  contents: read
+concurrency:
+  group: exact-day-playback-0423
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact UI/scheduler scope with unchanged physics, fluid, saves and deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-exact-day-playback-0423
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 98451fc1bf50fd9da1fe1dd5ef3fd91b1cfa5d0f
+          test "$(git rev-parse 'HEAD^^{tree}')" = a8f059363d9e551de88c72ea687df8a8b8704c8b
+          printf '%s\n' .github/workflows/exact-day-playback-0423.yml js/index.js js/components/ui.js js/components/ecologyMenu.js tests/exact-day-playback.cjs tests/fast-forward.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/fluid.js js/simulation-speed.mjs js/terrain-preview.mjs js/worldgen.mjs js/world-presets.mjs js/cloud-save.js js/snapshot-validation.js js/worlds.js js/worldgen-recipe.mjs js/map-recipe-transfer.mjs js/world-backup.mjs tests/world-opening-season-browser.cjs
+          git diff --exit-code HEAD^ HEAD -- .github/workflows/uz801-release.yml
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          node --check tests/exact-day-playback.cjs
+          node --check tests/fast-forward.cjs
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          cat "$RUNNER_TEMP/scope.txt" > proof/changed-paths.txt
+          { node -v; rustc --version; node tests/simulation-speed.mjs; node tests/world-backup.mjs; node tests/grass-seed-birth-observation.mjs; } 2>&1 | tee proof/static.log
+      - name: Exact web build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Real Chromium exact physical replay, pause, undo and wind ordering (not throughput)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/copy-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/copy-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://127.0.0.1:8080/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/copy-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const url="http://127.0.0.1:8080/";
+              console.log("EXACT_DAY_CHROMIUM "+browser.version());
+              await require("./tests/exact-day-playback.cjs")(browser,url);
+              await require("./tests/world-dialog-shortcuts.cjs")(browser,url);
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^EXACT_ONE_DAY_BROWSER ' proof/browser.log)" -eq 1
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-day-playback-proof-0423
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: exact-day-playback-dist-0423
+          path: dist
+          retention-days: 14
+          if-no-files-found: error

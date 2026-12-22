@@ -515,7 +515,7 @@ export default class EcologyMenu extends React.Component {
   componentDidMount(){this.refresh();this.timer=setInterval(this.refresh,750);}
   componentWillUnmount(){clearInterval(this.timer);}
   render(){
-    const {language,paused,speed,setSpeed,togglePause,step,close,universe,dataLayer,dataSummary,chooseLayer,docked}=this.props;
+    const {language,paused,speed,setSpeed,togglePause,step,oneDayTarget,oneDayResult,startOneDay,cancelOneDay,close,universe,dataLayer,dataSummary,chooseLayer,docked}=this.props;
     const t=(en,zh)=>language==="zh"?zh:en;
     const {data:c,rows}=this.state;
     const m=metricById(dataLayer),s=dataSummary;
@@ -555,6 +555,24 @@ export default class EcologyMenu extends React.Component {
             <span>{t("Precip.","降水")} <b data-weather-rain={c.weather.rain}>{c.weather.rain}%</b>{c.weather.snow>0&&<> · {t("Snow share","雪占比")} {c.weather.snow}%</>}</span>
           </div>
           <div className="ecology-controls"><button onClick={()=>{togglePause();this.refresh();}}>{paused?t("Play","播放"):t("Pause","暂停")}</button><button className="ecology-step" disabled={!paused} onClick={()=>{step();this.refresh();}}>{t("Step","单步")}</button><button onClick={()=>{if(window.confirm(t("Clear observation history only?","仅清除观测记录？"))){clearObservation(universe);markWorldChanged();this.refresh();}}}>{t("Clear graph","清除曲线")}</button></div>
+          <div className="ecology-controls ecology-day-controls">
+            {oneDayTarget===null ?
+              <button type="button" className="ecology-run-day" disabled={!paused} onClick={()=>{startOneDay();this.refresh();}}>
+                {t("Run one simulation day","运行一个模拟日")}
+              </button> :
+              <button type="button" className="ecology-cancel-day" onClick={()=>{cancelOneDay();this.refresh();}}>
+                {t("Cancel and pause","取消并暂停")}
+              </button>}
+            {oneDayTarget!==null && <span role="status" data-one-day-target={oneDayTarget}>
+              {paused?t("Paused; still set to stop at step ","已暂停；继续后将在步数 "):t("Pauses automatically at step ","将在步数 ")}
+              {oneDayTarget}{language==="zh"?" 自动暂停。":"."}
+            </span>}
+            {oneDayTarget===null && oneDayResult && <span role="status" data-one-day-result={oneDayResult.result}>
+              {oneDayResult.result==="reached"?t("Completed one simulation day at step ","已运行一个模拟日，暂停于步数 ")+oneDayResult.tick:
+                oneDayResult.result==="range"?t("Not enough steps remain in this clock.","当前时钟剩余步数不足。"):
+                t("One-day run cancelled.","已取消单日运行。")}
+            </span>}
+          </div>
           <label className="ecology-speed-row">{t("Speed","模拟速度")}
             {rate!=null && <span className="ecology-rate" data-slow={rate<speed*BASE_TPS*0.95}
               title={t("Completed steps per second","实际每秒完成步数")}>

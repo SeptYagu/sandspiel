@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const {instrumentWorker,summarize}=require("./wind-timing.cjs");
 
 module.exports = async (browser,url)=>{
+  await require("./exact-day-playback.cjs")(browser,url);
   for (const threaded of [false,true]) for (const size of [300,450]) {
     const page=await browser.newPage({viewport:{width:1280,height:800},locale:"en-US"});
     try {
