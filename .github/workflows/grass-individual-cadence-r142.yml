@@ -1,0 +1,43 @@
+name: R142 paid grass-parent individual physiological cadence
+on:
+  push:
+    branches: [dot/test-grass-individual-cadence-r142]
+permissions:
+  contents: read
+concurrency:
+  group: grass-individual-cadence-r142
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-individual-cadence-r142
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Existing unchanged ordinary full-square promotion reference
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r92_rooted_small_then_whole_real_owner -- --nocapture --test-threads=1 2>&1 | tee proof/previous-r92.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/previous-r92.log
+      - name: Native rooted quarter coexistence and uncompromised water/solid rejection
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r124_occupied_quarter_requires_fit_and_sustains_true_light_gas -- --nocapture --test-threads=1 2>&1 | tee proof/occupancy.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/occupancy.log
+      - name: Actual normal-age mature grass parents pay independent children and retain viable roots
+        run: |
+          set -euo pipefail
+          export R142_OUT="$PWD/proof/raw.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r142_paid_cadence_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/check.py" "$R142_OUT" proof/summary.json
+      - name: Seal exact original proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r142-paid-grass-parent-cadence, path: proof, if-no-files-found: error, retention-days: 14}
