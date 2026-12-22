@@ -1,0 +1,64 @@
+name: R70 physical reduced-collision grass seed guard (native only)
+on:
+  push:
+    branches: [dot/test-grass-subcells-r70-native-c]
+permissions:
+  contents: read
+concurrency:
+  group: grass-subcells-r70-guard-c
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact stock parent and isolated physical test overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-subcells-r70-native-c
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0127a0eb063280737daaf1e87a01fd62d4c0063a
+          test "$(git rev-parse 'HEAD^^{tree}')" = 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+          printf '%s\n' .github/workflows/grass-subcells-r70.yml experiments/grass-subcells-r70/{PREREG.md,grains.rs,guards.rs,module.patch,compare.py} | LC_ALL=C sort > "$RUNNER_TEMP/allowed"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowed"
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          git apply --check experiments/grass-subcells-r70/module.patch
+          git apply experiments/grass-subcells-r70/module.patch
+          printf '%s\n' crate/src/botany.rs crate/src/lib.rs crate/src/lifetime.rs | diff - <(git diff --name-only | LC_ALL=C sort)
+          test ! -e crate/src/lifetime/seed_grains_r70
+          mkdir crate/src/lifetime/seed_grains_r70
+          cp experiments/grass-subcells-r70/grains.rs crate/src/lifetime/seed_grains_r70/mod.rs
+          cp experiments/grass-subcells-r70/guards.rs crate/src/lifetime/seed_grains_r70/guards.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+      - name: Authentic terminal births, distinct half-cell collisions, root, feeding transfer and returned husks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib r70_ -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -q 'test result: ok\. 4 passed; 0 failed;' proof/native.log
+          python3 experiments/grass-subcells-r70/compare.py proof/native.log proof/native.json | tee proof/analysis.txt
+      - name: Seal all actual receipts
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grass-subcells-r70-native-c-proof
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
