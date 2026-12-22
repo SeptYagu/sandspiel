@@ -1,0 +1,135 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -291,8 +291,13 @@
+         if c.species==Species::Seed {visible_grass_seed_condition(u,i) as u8+1} else {0}
+     }).collect()
+ }
+ 
++fn whole_space_available(_u:&Universe,_i:usize)->bool {
++    #[cfg(test)]
++    if super::lifetime::seed_lanes_r72::occupancy(_u,_i) {return false;}
++    true
++}
+ pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
+     step_cell_impl(u,x,y,light,true);
+ }
+ pub(super) fn step_parked_seed(u:&mut Universe,x:usize,y:usize) {
+@@ -412,8 +417,9 @@
+             // meadows from ever renewing. Leave the stalk rooted below.
+             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
+                 u.cells[i+1].species==Species::Plant &&
+                 matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
++                whole_space_available(u,i-1) &&
+                 // Stagger seed heads across the patch so some shoots
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
+@@ -427,9 +433,9 @@
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+-                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
++                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty&&whole_space_available(u,j));
+                 if let Some(j)=target {
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+                     let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -399,8 +399,10 @@
+                 if food(c.species,u.cells[j].species) {
+                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
+                     return;
+                 }
++                #[cfg(test)]
++                if c.species==Species::Mite&&super::lifetime::seed_lanes_r72::regular_food(u,i,j) {return;}
+             }
+         }
+     }
+     if water(u.cells[i].rb)<2 {
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -146,8 +146,10 @@
+     shared_bed: shared_bed::Bank,
+     shared_bed_keys: Vec<usize>,
+     #[cfg(test)]
+     test_shared_bed: bool,
++    #[cfg(test)]
++    test_lanes:lifetime::seed_lanes_r72::Bank,
+     birth_observation: birth_observation::BirthObservation,
+     colony_arrivals: colonization::ArrivalObservation,
+     water_flow: water_flow_observation::Observation,
+     grass_mineral_flow: grass_mineral_flow::Observation,
+@@ -1058,8 +1060,9 @@
+             birth:vec![0;(width*height) as usize],
+             shared_bed:Default::default(),
+             shared_bed_keys:Vec::new(),
+             #[cfg(test)] test_shared_bed:false,
++            #[cfg(test)] test_lanes:Default::default(),
+             birth_observation: Default::default(),
+             grass_observation: Default::default(),
+             grass_seed_birth_observation: Default::default(),
+             colony_arrivals: Default::default(),
+@@ -1188,8 +1191,9 @@
+             };
+ 
+             self.particles::<SKIP, FAST, SPAN>(scanx);
+         }
++        #[cfg(test)] lifetime::seed_lanes_r72::phys(self);
+ 
+         self.generation = self.generation.wrapping_add(1);
+         self.marks.clear();
+         self.thermal_tick = self.thermal_tick.wrapping_add(1);
+@@ -1210,8 +1214,9 @@
+                 woodland::transport(self);
+                 climate::step(self);
+                 fauna::step(self);
+             }
++            #[cfg(test)] lifetime::seed_lanes_r72::evaluate(self);
+             shared_bed::step(self);
+             colonization::step(self);
+         }
+     }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,8 +5,9 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod seed_lanes_r72;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+ fn organism(role:Species)->Species {
+@@ -135,8 +136,9 @@
+                 for (n,delta) in owned[id].iter_mut().zip(counts(cell.species)){*n+=delta;}
+             }
+         }
+         super::shared_bed::audit_life(u,&mut owned);
++        seed_lanes_r72::audit(u,&mut owned);
+         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
+             assert_eq!(parts,record.parts,"identity {id}");
+             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
+                 assert!(parts[0]<=1,"duplicate single-cell ID");
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -879,9 +879,17 @@
+         (below==Species::Organic && cell.species==Species::TreeSeed);
+     if loose && api.get(0,-1).species==Species::Water {
+         api.move_to(0,-1,cell,true);
+     } else if matches!(below,Species::Empty|Species::Fungus) {
++        #[cfg(test)]
++        let released=if cell.species==Species::Seed&&below==Species::Empty&&api.y+1<api.universe.height {
++            let src=api.universe.get_index(api.x,api.y);Some((src,src+1))
++        }else{None};
+         api.move_to(0,1,cell,true);
++        #[cfg(test)]
++        if let Some((src,dst))=released {
++            super::lifetime::seed_lanes_r72::after_ordinary_fall(api.universe,src,dst);
++        }
+     }
+ }
+ 
+ pub fn update_fungus(cell: Cell, mut api: SandApi) {

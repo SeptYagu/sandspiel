@@ -1,0 +1,58 @@
+name: R72 single-body collision-width guard (isolated native)
+on:
+  push:
+    branches: [dot/test-grass-single-lane-r72]
+permissions:
+  contents: read
+concurrency:
+  group: grass-single-lane-r72
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Exact old route and isolated native patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-single-lane-r72
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 0127a0eb063280737daaf1e87a01fd62d4c0063a
+          test "$(git rev-parse 'HEAD^^{tree}')" = 0ab3fc646f529953adfab9073f2acf53f3e4e3f9
+          printf '%s\n' .github/workflows/grass-single-lane-r72.yml experiments/grass-single-lane-r72/{PREREG.md,lanes.rs,guards.rs,module.patch,compare.py} | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          git apply --check experiments/grass-single-lane-r72/module.patch
+          git apply experiments/grass-single-lane-r72/module.patch
+          printf '%s\n' crate/src/botany.rs crate/src/fauna.rs crate/src/lib.rs crate/src/lifetime.rs crate/src/species.rs | diff - <(git diff --name-only | LC_ALL=C sort)
+          test ! -e crate/src/lifetime/seed_lanes_r72
+          mkdir crate/src/lifetime/seed_lanes_r72
+          cp experiments/grass-single-lane-r72/lanes.rs crate/src/lifetime/seed_lanes_r72/mod.rs
+          cp experiments/grass-single-lane-r72/guards.rs crate/src/lifetime/seed_lanes_r72/guards.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          sha256sum crate/Cargo.lock >> proof/meta.txt
+      - name: Actual same-body old fall, quarter collision, identical ordinary germination and meal
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --release --manifest-path crate/Cargo.toml --lib r72_ -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          grep -q 'test result: ok\. 4 passed; 0 failed;' proof/native.log
+          python3 experiments/grass-single-lane-r72/compare.py proof/native.log proof/native.json | tee proof/analysis.log
+      - name: Seal actual receipt
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: grass-single-lane-r72-proof,path: proof,retention-days: 14,if-no-files-found: error}
