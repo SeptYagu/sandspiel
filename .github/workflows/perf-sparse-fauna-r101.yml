@@ -1,0 +1,37 @@
+name: R101 exact ordered sparse fauna native and software-cost screen
+on:
+  push:
+    branches: [dot/test-perf-sparse-fauna-r101]
+permissions:
+  contents: read
+concurrency:
+  group: perf-sparse-fauna-r101
+  cancel-in-progress: false
+env:
+  LAB: experiments/perf-sparse-fauna-r101
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Original deterministic engine positions and checkpoint, ecology macros
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+      - name: Exact real state of all 4800 ticks, sparse dispatch and paired software timing
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r101_sparse_actual_dispatch_is_identical_and_measured -- --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          python3 "$LAB/check.py" proof/native.log proof/summary.json
+      - name: Seal original CPU and state proof
+        if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r101-sparse-fauna-native, path: proof, if-no-files-found: error, retention-days: 14}
