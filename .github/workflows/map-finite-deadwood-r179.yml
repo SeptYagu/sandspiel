@@ -1,0 +1,111 @@
+name: R179 native finite deadwood pockets on authentic ordinary maps
+on:
+  push:
+    branches: [dot/test-map-finite-deadwood-r179b]
+permissions:
+  contents: read
+concurrency:
+  group: map-finite-deadwood-r179
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-finite-deadwood-r179
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Real fixed deadwood and native wood-to-litter digestion and closed ledger
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R179_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r179_real_finite_deadwood_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R179_RESULT"
+          python3 - <<'PYGUARD'
+          import json
+          from pathlib import Path
+          g=json.loads(Path('proof/guard.json').read_bytes())
+          assert g['fieldOnly'] and g['equalBudget'] and g['realWoodDigestions']>=2
+          assert g['handFixture'] and not g['manufacturedMeal']
+          PYGUARD
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r179-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-a, g450-u, w450-w]
+        arm: [stock, wood]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Matched ordinary finite wood habitats and true producer lineages, complete budgets, genuine seeds and meals
+        env:
+          R179_CASE: ${{ matrix.case }}
+          R179_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R179_OPEN="$RUNNER_TEMP/r179-opening" R179_RESULT="$PWD/proof/native.json"
+          if [[ "$R179_CASE" != f0-* ]]; then
+             node "$LAB/open.mjs" "$R179_CASE" "$R179_OPEN" "$R179_ARM"
+             cp "$R179_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r179_real_finite_deadwood_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R179_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r179-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r179-world-*, path: evidence, merge-multiple: false}
+      - name: Apply frozen true progeny, +7 rooted-edible and whole food-web regression gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r179-summary, path: proof, retention-days: 14, if-no-files-found: error}

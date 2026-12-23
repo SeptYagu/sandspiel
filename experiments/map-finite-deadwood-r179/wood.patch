@@ -1,0 +1,16 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -513,9 +513,13 @@
+                         // The unit of water the colony spent ends up in the
+                         // fresh litter, so the water budget stays closed and
+                         // the next generation finds a damp substrate.
++                        #[cfg(test)]
++                        let paid_wood_before=u.cells[j];
+                         let lw=if wt>0 {wt-=1;1}else{0};
+                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;e=(e+26).min(100);
++                        #[cfg(test)]
++                        super::lifetime::finite_deadwood_r179::r179_wood_paid(u,i,j,paid_wood_before);
+                     }
+                 }
+                 // Colonising litter inherits its water and minerals, so the
