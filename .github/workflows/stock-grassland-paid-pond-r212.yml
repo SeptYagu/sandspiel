@@ -1,0 +1,70 @@
+name: R212 finite paid grassland pond pore proof
+on:
+  push:
+    branches: [dot/test-stock-grassland-paid-pond-r212]
+permissions:
+  contents: read
+concurrency:
+  group: stock-grassland-paid-pond-r212
+  cancel-in-progress: false
+env:
+  LAB: experiments/stock-grassland-paid-pond-r212
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [grass-a, grass-b, grass-c, grass-d]
+        arm: [stock, paid]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify a same-water paid opening in the untouched real native engine
+        env:
+          R212_CASE: ${{ matrix.case }}
+          R212_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R212_OPEN="$RUNNER_TEMP/r212-opener" R212_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R212_CASE" "$R212_ARM" "$R212_OPEN"
+          cp "$R212_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r212_paid_pond_first_week -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R212_RESULT"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib water_flow_observation_counts_only_actual_commits -- --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+          grep -q "test result: ok. 1 passed; 0 failed" proof/guard.log
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r212-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r212-world-*, path: evidence, merge-multiple: false}
+      - name: Verify causal first-week water and no material early ecology downside
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r212-summary, path: proof, retention-days: 14, if-no-files-found: error}
