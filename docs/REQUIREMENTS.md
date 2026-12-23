@@ -1411,6 +1411,8 @@ OBS-02 在现有 11 个图层上增量完善，含水量程、适用掩码和木
 
 ### STATE-02 世界数据校验及恢复一致性（P0 数据安全）
 
+**v0.1.298 已上线并验收：修复一类旧 SVG 导入时远端图形被裁掉。** 未自带 viewBox、但明确给出正数像素宽高的 SVG，现在按原尺寸坐标等比例放入画布；自行声明的裁剪框、相对尺寸及上一版红色修复不变。此前已导入的本机世界不会被修改，若原图元素被裁掉，请重新粘贴原 SVG。[正式构建](https://github.com/SeptYagu/sandspiel/actions/runs/51240834322)／[公网验收](https://github.com/SeptYagu/sandspiel/actions/runs/51245073452)；[验收范围](upgrade/ENGINE.md#旧-svg-像素尺寸匹配)。
+
 **v0.1.297 已上线并验收：修复旧 SVG 导入漏掉红色。** 粘贴 SVG 文本到沙盒画面，原先因色相绕回而被误当作空白的红色像素，现在按原调色板导成火、熔岩或火箭。确认后仍只创建独立本机世界；取消或损坏 SVG 不写入，不覆盖已有世界。已经导丢的颜色需用原 SVG 重新导入。白色、透明及其他颜色的处理不变。[正式构建](https://github.com/SeptYagu/sandspiel/actions/runs/51231194835)／[公网验收](https://github.com/SeptYagu/sandspiel/actions/runs/51236391561)；[范围与实测](upgrade/ENGINE.md#旧-svg-导入红色色相环绕)。不是生态、性能或实体输入验收。
 
 **v0.1.292：有共床草籽的本机世界也能另存云端版本。** 在「世界管理 → 云存档」用「另存副本」可创建独立本机世界。本机原档中的共床草籽、物理状态和观测仍保留。仍不允许上传含共床草籽的原档或让同 ID 云版本覆盖它；没有升级云端格式。[正式构建](https://github.com/SeptYagu/Sandspiel/actions/runs/50928101721)／[公网验收](https://github.com/SeptYagu/Sandspiel/actions/runs/50934232242)；[精确适用范围](upgrade/ENGINE.md#共床草籽原档与独立云副本)。
