@@ -1,0 +1,69 @@
+name: R183 native genuinely paid young woody source to real leaf
+on:
+  push:
+    branches: [dot/test-wood-capillary-r183]
+permissions:
+  contents: read
+concurrency:
+  group: wood-capillary-r183
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual seed, intact root and leaf, and one equal-budget physical payment
+        run: |
+          set -euo pipefail
+          lab=experiments/wood-capillary-r183
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-wood-capillary-r183
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 61683be02216b2d00d6deaad335c28002828450e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 47c038b7266b3138aa0d4e698d39c6ee6ceb4144
+          test "$(git hash-object crate/src/woodland.rs)" = 6a1d96019be32303edd528b894a3a676b4ef28e0
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' .github/workflows/wood-capillary-r183.yml "$lab"/{PREREG.md,module.patch,woodland.patch,native.rs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          git apply --check "$lab/module.patch" "$lab/woodland.patch"
+          git apply "$lab/module.patch" "$lab/woodland.patch"
+          test ! -e crate/src/lifetime/wood_capillary_r183.rs
+          cp "$lab/native.rs" crate/src/lifetime/wood_capillary_r183.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R183_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r183_paid_young_wood_capillary_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R183_RESULT"
+          python3 - <<'PYGUARD'
+          import json,os
+          from pathlib import Path
+          v=json.loads(Path(os.environ['R183_RESULT']).read_bytes())
+          assert all(v[k] is True for k in ('trueNativeGuardOnly','verifiedNormalAge','noNewTissuesOrSeedsDuringPayment','donorAndLeafFullWaterNAccount'))
+          assert len(v['cases'])==10
+          assert {r['case'] for r in v['cases'] if r['candidatePositive']}=={'fell-through-bottom','lateral-face-and-two-donors'}
+          for r in v['cases']:
+              a,b=r['stock'],r['candidate']
+              assert a['opening']==b['opening'] and a['budget']==b['budget']
+              if r['candidatePositive']:
+                  assert not a['actualPaidTransfers'] and len(b['actualPaidTransfers'])==1
+                  p,q=(x['actualTransportToLeafStockSteam'] for x in (a,b))
+                  assert p['sameTreeOwner']==q['sameTreeOwner']==b['actualPaidTransfers'][0]['owner']
+                  assert p['actualSteamAtOutlet'] is False and q['actualSteamAtOutlet'] is True
+                  assert p['actualWaterAtLeafBeforePhoto']==0 and q['actualWaterAtLeafBeforePhoto']==1
+              else: assert a==b
+          PYGUARD
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r183-guard, path: proof, retention-days: 14, if-no-files-found: error}

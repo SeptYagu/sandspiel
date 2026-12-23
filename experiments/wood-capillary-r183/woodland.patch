@@ -1,0 +1,37 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -102,12 +102,34 @@
+         if let Some(j)=d[3] {transport_pair(u,i,j,true);}
+         if let Some(j)=d[2] {transport_pair(u,i,j,false);}
+         if u.cells[i].species!=Species::TreeRoot{continue;}
++        #[cfg(test)]
++        let shallow=super::lifetime::wood_capillary_r183::enabled()&&
++            matches!(lifecycle::stage_at(u,i),Stage::Young)&&
++            d[3].map_or(false,|j|u.cells[j].species==Species::TreeStem&&u.birth[j]==u.birth[i])&&
++            !d.iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.temperatures[j]>0&&u.cells[j].rb>0);
++        #[cfg(test)]
++        let mut already_bridged=false;
+         for j in d.iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0{continue;}
+             let mut w=water(u.cells[i].rb);let mut n=nutrient(u.cells[i].rb);
++            #[cfg(test)]
++            let mut transfer=None;
+             if w<MAX_WATER&&u.cells[j].rb>0 {u.cells[j].rb-=1;w+=1;}
++            #[cfg(test)]
++            if shallow&&!already_bridged&&w<=1&&u.cells[j].rb==0&&j%h+1<h {
++                let k=j+1;
++                let source=u.cells[k];
++                if k!=i&&source.species==Species::Soil&&u.temperatures[k]>0&&source.rb>=2 {
++                    let own=u.cells[i];
++                    u.cells[k].rb-=1;w+=1;already_bridged=true;transfer=Some((k,source,own));
++                }
++            }
+             if w>0&&n<MAX_RESERVE&&u.cells[j].ra>0 {u.cells[j].ra-=1;n+=1;}
+             u.cells[i].rb=pack(w,n);
++            #[cfg(test)]
++            if let Some((k,source,own))=transfer{
++                super::lifetime::wood_capillary_r183::actual(u,i,j,k,source,own);
++            }
+         }
+     }
+     u.root_queue=queue;
