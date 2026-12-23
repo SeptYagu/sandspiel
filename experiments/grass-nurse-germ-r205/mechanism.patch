@@ -1,0 +1,52 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -321,14 +321,26 @@
+             // A moist, nutrient-bearing substrate is required directly below:
+             // bare soil or the humid litter layer. Germination is staggered so
+             // a small watering only sprouts part of the seed bank.
+-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
++            let site=grass_seed_site(u,i,y,suitable);
++            #[cfg(test)]
++            let nursing=if observe_direct && site==SeedSite::NoBed {
++                crate::lifetime::grass_nurse_germ_r205::probe(u,i)
++            } else {None};
++            #[cfg(test)]
++            let host=nursing.as_ref().filter(|q|q.pay).map(|q|q.host);
++            #[cfg(not(test))]
++            let host:Option<usize>=None;
++            if (site==SeedSite::Ready||host.is_some())&&
+                 u.rng.gen_range(0..if generous{2}else{4})==0 {
+                 let j=i+1;
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
+-                if u.cells[j].species==Species::Soil {
++                if let Some(k)=host {
++                    let p=u.cells[k].rb;
++                    u.cells[k].rb=pack(water(p)-dw,nutrient(p)-dn);
++                } else if u.cells[j].species==Species::Soil {
+                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+                 } else {
+                     let p=u.cells[j].ra;
+@@ -339,6 +351,10 @@
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
++                #[cfg(test)]
++                if let Some(q)=nursing.filter(|p|p.pay) {
++                    crate::lifetime::grass_nurse_germ_r205::paid(u,i,q,dw,dn);
++                }
+             }
+         },
+         Species::Plant=>{
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_nurse_germ_r205;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
