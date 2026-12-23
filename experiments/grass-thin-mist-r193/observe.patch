@@ -1,0 +1,105 @@
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -175,6 +175,19 @@
+     run::<{!cfg!(feature="scalar-depth")}>(u);
+ }
+ 
++// Test observer for the physical post-update thin-MIST class only.
++#[cfg(test)]
++fn r193_sparse_mist(u:&Universe,x:usize,y:usize,w:usize,h:usize)->bool {
++    let i=x*h+y;let c=u.cells[i];
++    if c.species!=Species::Cloud||c.rb&MIST==0||u.temperatures[i]<=0{return false;}
++    let mut packed=0;
++    for (dx,dy) in [(-1i32,0i32),(1,0),(0,-1),(0,1)] {
++        let (nx,ny)=(x as i32+dx,y as i32+dy);
++        if nx>=0&&ny>=0&&(nx as usize)<w&&(ny as usize)<h&&u.cells[nx as usize*h+ny as usize].species==Species::Cloud{packed+=1;}
++    }
++    packed<2
++}
++
+ fn run<const DEPTH:bool>(u:&mut Universe) {
+     u.marks.clear();
+     let w = u.width as usize;
+@@ -183,6 +196,8 @@
+     let season=season_at(u.simulation_ticks);
+     for x in 0..w {
+         let mut column=Sunlight::new(sun);
++        #[cfg(test)]
++        let mut r193=super::lifetime::grass_thin_mist_r193::on().then(||(Sunlight::new(sun),0usize,None::<usize>));
+         for y in 0..h {
+             let light=column.percent();
+             let i = x*h+y;
+@@ -300,7 +315,15 @@
+                     }
+                 },
+                 Species::Plant | Species::Seed | Species::Fungus => {
++                    #[cfg(test)]
++                    if u.cells[i].species==Species::Plant {
++                        if let Some((beam,count,last))=r193 {
++                            super::lifetime::grass_thin_mist_r193::enter(i,light,beam.percent(),count,last);
++                        }
++                    }
+                     super::botany::step_cell(u,x,y,light);
++                    #[cfg(test)]
++                    if r193.is_some(){super::lifetime::grass_thin_mist_r193::exit();}
+                 },
+                 Species::TreeSeed | Species::TreeRoot | Species::TreeStem | Species::TreeLeaf => {
+                     super::woodland::step(u,x,y,light);
+@@ -336,6 +359,16 @@
+             // Use the post-update material, including litter and changing
+             // cloud droplets, just like the light field and spot probe.
+             column.shade(u.cells[i].species,u);
++            #[cfg(test)]
++            if let Some((beam,count,last))=&mut r193 {
++                if r193_sparse_mist(u,x,y,w,h){
++                    beam.0=beam.0.saturating_sub(9u32<<16);
++                    *count+=1;*last=Some(i);
++                    super::lifetime::grass_thin_mist_r193::physical_cloud(u,i,species);
++                }else{
++                    beam.shade(u.cells[i].species,u);
++                }
++            }
+         }
+     }
+     u.marks.clear();
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -383,6 +383,17 @@
+                 e>=70&&phase%240==0&&u.rng.gen_range(0..16)==0 {
+                 die(u,i,Outcome::LeafFall);return;
+             }
++            #[cfg(test)]
++            if super::lifetime::grass_thin_mist_r193::marginal(i,light)&&suitable&&a>0 {
++                let bright_e=c.ra.min(100).saturating_sub(1+u8::from(matches!(stage,Stage::Old)));
++                if (1..=76).contains(&bright_e)&&transpiration_window(i,phase){
++                    if let Some(j)=around(x,y,w,h).iter().flatten().copied()
++                        .find(|&j|u.cells[j].species==Species::Empty)
++                        .or_else(||super::climate::outlet(u,i,y)) {
++                        super::lifetime::grass_thin_mist_r193::opportunity(u,i,j,bright_e,e);
++                    }
++                }
++            }
+             // Photosynthesis draws on sunlight and real absorbed water.
+             // Transpiration creates exactly one cool-vapor particle per unit.
+             if suitable&&light>=LIGHT_MIN&&e<=76 {
+@@ -396,6 +407,10 @@
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
++                        #[cfg(test)]
++                        if super::lifetime::grass_thin_mist_r193::on(){
++                            super::lifetime::grass_thin_mist_r193::paid(u,i,j,c,e,a);
++                        }
+                     } else {
+                         // Closed stomata or no vent: no water is
+                         // spent and carbon gain is reduced rather than zero.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_thin_mist_r193;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
