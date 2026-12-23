@@ -1,0 +1,117 @@
+name: R176 native cool vapour aperture for live grass
+on:
+  push:
+    branches: [dot/test-grass-humid-pore-r176]
+permissions:
+  contents: read
+concurrency:
+  group: grass-humid-pore-r176
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-humid-pore-r176
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Native paid grass transpiration without overwriting existing real vapour
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R176_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r176_real_humid_pore_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R176_RESULT"
+          python3 - <<'PYGUARD'
+          import json
+          from pathlib import Path
+          g=json.loads(Path('proof/guard.json').read_bytes())
+          assert g['fieldOnly'] and len(g['guard'])==10
+          p={a['fixture']:a['pair'] for a in g['guard']}
+          a,b=p['exact-pore']
+          assert a['foliage']==[2,47] and b['foliage']==[1,63]
+          assert a['existingVapor']==b['existingVapor'] and b['paid']==1 and not a['paid']
+          for k in p.keys()-{'exact-pore'}:
+              a,b=p[k]
+              assert a['physical']==b['physical'] and not a['paid'] and not b['paid']
+          PYGUARD
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r176-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-a, g450-u, w450-w, f0-g-s, f0-g-a]
+        arm: [stock, pore]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Matched ordinary humid-pore test, complete budgets, genuine seeds and meals
+        env:
+          R176_CASE: ${{ matrix.case }}
+          R176_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R176_OPEN="$RUNNER_TEMP/r176-opening" R176_RESULT="$PWD/proof/native.json"
+          if [[ "$R176_CASE" != f0-* ]]; then
+             node "$LAB/open.mjs" "$R176_CASE" "$R176_OPEN"
+             cp "$R176_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r176_real_humid_pore_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R176_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r176-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r176-world-*, path: evidence, merge-multiple: false}
+      - name: Apply frozen true progeny, +7 rooted-edible and whole food-web regression gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r176-summary, path: proof, retention-days: 14, if-no-files-found: error}

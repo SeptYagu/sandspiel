@@ -1,0 +1,22 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -392,10 +392,19 @@
+                             .find(|&j|u.cells[j].species==Species::Empty)
+                             .or_else(||super::climate::outlet(u,i,y))
+                     } else {None};
++                    #[cfg(test)]
++                    let (vent,through_steam)=if vent.is_none() && a>=2 && transpiration_window(i,phase) {
++                        let extra=super::lifetime::humid_pore_r176::r176_choose(u,i,y,t,a,e);
++                        (extra,extra.is_some())
++                    } else {(vent,false)};
+                     if let Some(j)=vent {
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
++                        #[cfg(test)]
++                        if through_steam {
++                            super::lifetime::humid_pore_r176::r176_paid(u,i,j,a,e);
++                        }
+                     } else {
+                         // Closed stomata or no vent: no water is
+                         // spent and carbon gain is reduced rather than zero.
