@@ -1,0 +1,90 @@
+name: R187 actual existing boundary dew into soil then stock plant support
+on:
+  push:
+    branches: [dot/test-grass-surface-dew-r187b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-surface-dew-r187b
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-surface-dew-r187
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Genuine already-paid grass vapor becomes one real soil water and reaches the other original plant
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R187_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r187_real_native_surface_dew_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R187_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r187-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-s, w450-w, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Five new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R187_CASE: ${{ matrix.case }}
+          R187_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R187_OPEN="$RUNNER_TEMP/r187-opener" R187_RESULT="$PWD/proof/native.json"
+          if [[ "$R187_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R187_CASE" "$R187_OPEN"
+            cp "$R187_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r187_actual_dew_grass_and_normal_ecosystem -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R187_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r187-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r187-world-*, path: evidence, merge-multiple: false}
+      - name: Unchanged ordinary upper rain and strong closed material / real grass offspring and food acceptance
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r187-summary, path: proof, retention-days: 14, if-no-files-found: error}
