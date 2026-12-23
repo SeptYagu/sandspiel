@@ -1,0 +1,43 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -407,6 +407,9 @@
+                 }
+             }
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
++            #[cfg(test)]
++            crate::lifetime::late_parent_r152::at_decision(u,i,x,y,h,suitable,lit,matches!(stage,Stage::Mature),
++                matches!(stage,Stage::Mature|Stage::Old),e,n,phase,generous,ns);
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+@@ -421,6 +424,8 @@
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 u.grass_seed_birth_observation.record(u.simulation_ticks,false);
++                #[cfg(test)]
++                crate::lifetime::late_parent_r152::birth(u,i,0);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+@@ -452,7 +457,11 @@
+                     if species==Species::Seed {
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                         u.grass_seed_birth_observation.record(u.simulation_ticks,true);
++                        #[cfg(test)]
++                        crate::lifetime::late_parent_r152::birth(u,j,1);
+                     } else {
++                        #[cfg(test)]
++                        crate::lifetime::late_parent_r152::paid_leaf(u,j);
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToTissue);
+                     }
+                 }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod late_parent_r152;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
