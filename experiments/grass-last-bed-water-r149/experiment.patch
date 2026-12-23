@@ -1,0 +1,27 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -154,7 +154,13 @@
+         for j in near(x,y,w,h).iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+-            if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
++            if a<MAX_WATER && u.cells[j].rb>0 {
++                #[cfg(test)]
++                let keep=crate::lifetime::last_bed_water_r149::hold_last(u,i,j,a);
++                #[cfg(not(test))]
++                let keep=false;
++                if !keep {u.cells[j].rb-=1;a+=1;}
++            }
+             else if a<=1&&u.cells[j].rb==0 {
+                 #[cfg(not(test))]
+                 let allow=true;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod last_bed_water_r149;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
