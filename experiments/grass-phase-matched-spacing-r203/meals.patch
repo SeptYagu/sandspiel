@@ -1,0 +1,24 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -85,6 +85,10 @@
+         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
+         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
+         u.cells[j].ra=b.ra-bite;
++        #[cfg(test)]
++        if super::lifetime::grass_phase_matched_spacing_r203::tracking(){
++            super::lifetime::grass_phase_matched_spacing_r203::meal(u,i,j,a,b,true);
++        }
+         return;
+     }
+     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
+@@ -105,6 +109,10 @@
+     lifecycle::clear(u,j);
+     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
+     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
++    #[cfg(test)]
++    if super::lifetime::grass_phase_matched_spacing_r203::tracking(){
++        super::lifetime::grass_phase_matched_spacing_r203::meal(u,i,j,a,b,false);
++    }
+ }
+ // Reproduction is costly. Give each adult cohort one opportunity per
+ // interval instead of rolling again on every eight-tick movement update.
