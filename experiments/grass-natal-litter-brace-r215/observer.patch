@@ -1,0 +1,70 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -268,6 +268,13 @@
+         let src = self.universe.get_index(self.x, self.y);
+         let dst = self.universe.get_index(nx, ny);
+         let mut old = self.universe.cells[dst];
++        #[cfg(test)]
++        let stock_anchor_probe=if matches!(cell.species,Species::Soil|Species::Organic)
++          && crate::lifetime::new_root_anchor_r162::is_active() {
++            Some((self.universe.cells[src],old,self.universe.temperatures[src],
++              (src%(self.universe.height as usize)+1<self.universe.height as usize)
++                 .then(||self.universe.cells[src+1].species)))
++        }else{None};
+         let mut cell=cell;
+         porosity::clear_wait(&mut cell);
+         porosity::clear_wait(&mut old);
+@@ -295,6 +302,10 @@
+         self.universe.temperatures[dst] = a;
+         if swap&&lifecycle::tracks_life(old.species){self.universe.birth[src]=birth_dst;}
+         if lifecycle::tracks_life(cell.species){self.universe.birth[dst]=birth_src;}
++        #[cfg(test)]
++        if let Some((from,was,heat,below))=stock_anchor_probe {
++           crate::lifetime::new_root_anchor_r162::moved(self.universe,src,dst,dx,dy,swap,from,was,heat,below);
++        }
+     }
+     pub fn get_fluid(&mut self) -> Wind {
+         let idx = self.universe.get_index(self.x, self.y);
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -134,6 +134,10 @@
+             }
+         }
+     }
++    #[cfg(test)]
++    if crate::lifetime::new_root_anchor_r162::is_active() {
++        crate::lifetime::new_root_anchor_r162::root_phase(u,plants,&rooted);
++    }
+     if queue.len()!=plants.len() {
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+@@ -326,6 +330,8 @@
+                 let j=i+1;
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
++                #[cfg(test)]
++                let substrate_before=u.cells[j];
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
+                 if u.cells[j].species==Species::Soil {
+@@ -338,6 +344,10 @@
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                if crate::lifetime::new_root_anchor_r162::is_active() {
++                    crate::lifetime::new_root_anchor_r162::germinated(u,i,j,substrate_before,dw,dn,observe_direct);
++                }
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+             }
+         },
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod new_root_anchor_r162;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

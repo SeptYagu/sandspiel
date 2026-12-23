@@ -1,0 +1,48 @@
+name: R215 exact stock observations of supported natal Organic at actual early detachment
+on:
+  push:
+    branches: [dot/audit-grass-natal-litter-brace-r215]
+permissions:
+  contents: read
+concurrency:
+  group: grass-natal-litter-brace-r215
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-natal-litter-brace-r215
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Original local executable, two actual guards, eight matched stock processes
+        run: bash "$LAB/run.sh"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r215-native, path: proof, retention-days: 14, if-no-files-found: error}
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r215-native, path: evidence}
+      - name: Check exact stock ON and OFF with true paid bed movement instead of a proxy
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r215-summary, path: proof, retention-days: 14, if-no-files-found: error}
