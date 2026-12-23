@@ -1,0 +1,21 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -370,6 +370,8 @@
+             #[cfg(test)]
+             let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
+ 
++            #[cfg(test)]
++            let maintenance=crate::lifetime::young_cold_r146::cold_young_cost(u,i,c,t,&stage,phase,maintenance);
+             // Young/adult shoots can wait for rain without growing for free.
+             // Dormant grass still consumes reserve and extreme heat kills it.
+             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod young_cold_r146;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;

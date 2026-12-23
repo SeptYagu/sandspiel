@@ -1,0 +1,11 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -66,6 +66,8 @@
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    crate::lifetime::young_cold_r146::field_meal(a.species,b.species);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
