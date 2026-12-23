@@ -1,0 +1,104 @@
+name: R147 real young cold rest across normal founder cohorts and public maps
+on:
+  push:
+    branches: [dot/test-grass-young-cold-field-r147]
+permissions:
+  contents: read
+concurrency:
+  group: grass-young-cold-field-r147
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-young-cold-field-r147
+jobs:
+  exact-prior-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Rerun exact R146 real cold recovery and four negative contexts
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R146_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r146_true_young_cold_dormancy_and_recovery -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test "$(sha256sum proof/guard.json | cut -d' ' -f1)" = 4669607ba8737760f7a4b44e9f38d644d62dba385d8ee0fc1af566a0c0f671b6
+          python3 "$LAB/check.py" proof/guard.json proof/guard-summary.json
+          test "$(sha256sum proof/guard-summary.json | cut -d' ' -f1)" = 111bbc34fdfda4e7a83a6488eec2c7466dcbaed46865c631823bdc2bb1460f25
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r147-prior-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: exact-prior-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 58
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-w-u, f0-g-a, f0-w-w]
+        arm: [stock, cold-rest]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r147-prior-guard, path: pinned-guard}
+      - name: Actual normal-age native ecology through 49 days and all original endpoints
+        env:
+          R147_CASE: ${{ matrix.case }}
+          R147_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd pinned-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 pinned-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat pinned-guard/rustc.txt)"
+          cp pinned-guard/Cargo.lock crate/Cargo.lock
+          cp pinned-guard/Cargo.lock pinned-guard/rustc.txt proof/
+          export R147_OPEN="$RUNNER_TEMP/r147-opening" R147_RESULT="$PWD/proof/field.json"
+          if [[ "$R147_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R147_CASE" "$R147_OPEN"
+            cp "$R147_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r147_normal_native_young_cold_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R147_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r147-case-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  comparison:
+    needs: [exact-prior-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r147-*', path: evidence, merge-multiple: false}
+      - name: Exact inputs; verified actual ancestry, landscape, food and lifespans
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r147-summary, path: proof, retention-days: 14, if-no-files-found: error}
