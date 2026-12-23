@@ -1,0 +1,27 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -133,7 +133,13 @@
+         api.move_to(0, 1, cell, true);
+     } else if cell.rb == 0 {
+         let dx = api.rand_dir_2();
+-        if api.get(dx, 1).species == Species::Empty { api.move_to(dx, 1, cell, false); }
++        if api.get(dx, 1).species==Species::Empty {
++            #[cfg(test)]
++            let carry=crate::lifetime::grass_dry_soil_carry_r200::before(&*api.universe,api.x,api.y,dx,cell);
++            api.move_to(dx,1,cell,false);
++            #[cfg(test)]
++            crate::lifetime::grass_dry_soil_carry_r200::after(&mut *api.universe,carry);
++        }
+     }
+ }
+ 
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_dry_soil_carry_r200;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
