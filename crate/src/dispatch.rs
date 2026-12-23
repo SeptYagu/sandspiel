@@ -157,11 +157,12 @@ impl Universe {
                     y = end;
                     continue;
                 }
-                // Two boundaries are common at a thin layer. After three
-                // misses in a row, finish this column in one scalar loop.
-                // Reassess at every column, including on the next tick.
+                // After three misses in a row, keep evaluating the next four
+                // spans cell by cell. Recheck the live classifier only after
+                // this bounded interval: a mixed layer can cover settled soil
+                // or another stable region lower in the same column.
                 misses += 1;
-                if misses == 3 { end = h; }
+                if misses >= 3 { end = (y + 4 * N).min(h); }
             }
             // Mixed groups, moving edges and the final short group use
             // the same per-particle dispatch as the ungrouped reference.
