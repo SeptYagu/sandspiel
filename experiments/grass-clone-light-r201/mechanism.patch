@@ -1,0 +1,34 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -436,6 +436,12 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    #[cfg(test)]
++                    let shade=crate::lifetime::grass_clone_light_r201::inspect(u,i,j,species,light,a,n,e);
++                    #[cfg(test)]
++                    if shade.as_ref().is_some_and(|x|x.defer) {
++                        u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
++                    }
+                     n-=1;e-=30;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+@@ -449,6 +455,8 @@
+                     u.marks.write(j);
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    crate::lifetime::grass_clone_light_r201::commit(u,i,j,a,n,e,shade);
+                     if species==Species::Seed {
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                         u.grass_seed_birth_observation.record(u.simulation_ticks,true);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_clone_light_r201;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

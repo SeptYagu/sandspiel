@@ -1,0 +1,90 @@
+name: R201 defer existing committed clones at unlit sites
+on:
+  push:
+    branches: [dot/test-grass-clone-light-r201]
+permissions:
+  contents: read
+concurrency:
+  group: grass-clone-light-r201
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-clone-light-r201
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Prove baseline physically pays an actual dark clone; keep true seed and bright clone paths
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R201_GUARD="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r201_native_actual_shaded_clone -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R201_GUARD"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r201-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-s, g300-a, w450-u, m450-a, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R201_CASE: ${{ matrix.case }}
+          R201_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R201_OPEN="$RUNNER_TEMP/r201-opener" R201_RESULT="$PWD/proof/native.json"
+          if [[ "$R201_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R201_CASE" "$R201_OPEN"
+            cp "$R201_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r201_field_clonal_light -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R201_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r201-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r201-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r201-summary, path: proof, retention-days: 14, if-no-files-found: error}
