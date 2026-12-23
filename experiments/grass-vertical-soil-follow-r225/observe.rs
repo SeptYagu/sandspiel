@@ -85,13 +85,13 @@ fn r225_one(mode:u8,on:bool)->(Scenario,Vec<Value>,usize,u32){
  match mode{
   0|2|3|4=>q.set(x,y+2,Empty),
   1=>q.set(x,y+2,Water),
-  5=>{q.set_with(x,y+2,Fungus,55,botany::pack(1,1));lifecycle::born(&mut q.u,dest);},
+  5=>{lifecycle::on_change(&mut q.u,dest,Fungus);q.set_with(x,y+2,Fungus,55,botany::pack(1,1));},
   6=>{},
   _=>panic!("guard"),
  }
  q.u.temperatures[dest]=24;
  if mode==2 {q.set_with(x-1,y,Soil,5,3);}
- if mode==3 {q.set_with(x+1,y,Plant,50,botany::pack(1,1));let j=q.idx(x+1,y);lifecycle::born(&mut q.u,j);}
+ if mode==3 {let j=q.idx(x+1,y);lifecycle::on_change(&mut q.u,j,Plant);q.set_with(x+1,y,Plant,50,botany::pack(1,1));}
  if mode==4 {q.set_with(x+1,y,Organic,botany::pack(1,2),0);}
  let budget=q.u.ecology_stats()[25..=26].to_vec();
  r225_mode(on);

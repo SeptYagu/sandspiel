@@ -5,9 +5,10 @@ root=Path.cwd();crate=root/'crate/src';p=root/'experiments/grass-vertical-soil-f
 def git(*a,cwd=root):return sp.check_output(['git',*a],cwd=cwd,text=True).strip()
 assert os.environ['GITHUB_REPOSITORY']=='SeptYagu/sandspiel' and os.environ['GITHUB_REF']=='refs/heads/dot/test-grass-vertical-soil-follow-r225'
 assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
-assert git('rev-parse','HEAD^')=='61683be02216b2d00d6deaad335c28002828450e'
-assert git('rev-parse','HEAD^^{tree}')=='47c038b7266b3138aa0d4e698d39c6ee6ceb4144'
-assert git('diff','--name-status','HEAD^','HEAD').splitlines()==['A\t'+s for s in sorted([".github/workflows/grass-vertical-soil-follow-r225.yml","experiments/grass-vertical-soil-follow-r225/PREREG.md","experiments/grass-vertical-soil-follow-r225/prepare.py","experiments/grass-vertical-soil-follow-r225/observe.rs","experiments/grass-vertical-soil-follow-r225/compare.py","experiments/grass-vertical-soil-follow-r225/run.sh"])]
+assert git('rev-parse','HEAD^')=='8b724202df792b110286f81db627a7819475a683'
+assert git('rev-parse','HEAD~2')=='61683be02216b2d00d6deaad335c28002828450e'
+assert git('rev-parse','HEAD~2^{tree}')=='47c038b7266b3138aa0d4e698d39c6ee6ceb4144'
+assert git('diff','--name-status','HEAD~2','HEAD').splitlines()==['A\t'+s for s in sorted([".github/workflows/grass-vertical-soil-follow-r225.yml","experiments/grass-vertical-soil-follow-r225/PREREG.md","experiments/grass-vertical-soil-follow-r225/prepare.py","experiments/grass-vertical-soil-follow-r225/observe.rs","experiments/grass-vertical-soil-follow-r225/compare.py","experiments/grass-vertical-soil-follow-r225/run.sh"])]
 assert git('rev-parse','HEAD',cwd=root/'.prior210')=='682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97'
 for f,h in {'native.rs':'c1f5d6fa382d6b1b19d597e76004a73e4bea8e16','open.mjs':'20d722a774b0d443bbb1b8099c1c0aff80984230','observe.patch':'b58db4b583477a0cbc2d7c73707fd21125eae8f7'}.items():
  assert git('hash-object',str(src/f))==h
@@ -46,4 +47,4 @@ edit(native,'        let actual_animal=|k:Species|','''        for (i,r) in t.re
 edit(native,'"normalAge":true,"untreated":true,','"normalAge":true,"untreated":!r225_enabled(),"r225Events":r225_take(),"r225FounderAge7":owner_age7,')
 native.write_text(native.read_text()+'\n'+(p/'observe.rs').read_text())
 Path('proof').mkdir()
-Path('proof/source').write_text('\n'.join((os.environ['GITHUB_SHA'],git('rev-parse','HEAD^{tree}'),git('rev-parse','HEAD^'),git('rev-parse','HEAD',cwd=root/'.prior210')))+'\n')
+Path('proof/source').write_text('\n'.join((os.environ['GITHUB_SHA'],git('rev-parse','HEAD^{tree}'),git('rev-parse','HEAD~2'),git('rev-parse','HEAD',cwd=root/'.prior210')))+'\n')
