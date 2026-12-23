@@ -1,0 +1,90 @@
+name: R192 severed grass while its actual owner is still rooted, stock-only audit
+on:
+  push:
+    branches: [dot/audit-grass-severed-live-parent-r192]
+permissions:
+  contents: read
+concurrency:
+  group: grass-severed-live-parent-r192
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-severed-live-parent-r192
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Real native paid growth and litter conversion, controlled same owner and negative routes
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R192_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r192_native_confirmed_detachment_observer -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R192_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r192-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; whole stock state and real detachment parity
+        env:
+          R192_CASE: ${{ matrix.case }}
+          R192_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R192_OPEN="$RUNNER_TEMP/r192-opener" R192_RESULT="$PWD/proof/native.json"
+          if [[ "$R192_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R192_CASE" "$R192_OPEN"
+            cp "$R192_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r192_ordinary_stock_real_detachments -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R192_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r192-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r192-*, path: evidence, merge-multiple: false}
+      - name: Unchanged stock simulation and independent actual severed tissue exposure classification
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r192-summary, path: proof, retention-days: 14, if-no-files-found: error}

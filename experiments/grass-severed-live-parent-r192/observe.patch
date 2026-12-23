@@ -1,0 +1,26 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -138,9 +138,13 @@
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+         // New litter cannot support a different fragment in the same step.
++        #[cfg(test)]
++        super::lifetime::grass_severed_live_parent_r192::before(u,plants,&rooted);
+         for &i in plants {
+             if !rooted[i] {die(u,i,Outcome::Detached);}
+         }
++        #[cfg(test)]
++        super::lifetime::grass_severed_live_parent_r192::after(u);
+     }
+     let has_roots=!queue.is_empty();
+     u.rooted_plants=rooted;
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_severed_live_parent_r192;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
