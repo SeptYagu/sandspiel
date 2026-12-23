@@ -1,0 +1,23 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -492,6 +492,10 @@
+                 else if (phase+i)%(if generous{48}else{24})==0 {1} else {0};
+             let maintenance=cost+if active&&matches!(stage,Stage::Old){1}else{0};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
++            #[cfg(test)]
++            if active && suitable && matches!(stage,Stage::Mature) {
++                crate::lifetime::fungal_exchange_r154::exchange(u,i,t,&ns,wt,&mut nt,&mut e);
++            }
+             if active {
+                 // Slow transpiration: mycelium loses moisture to the air, so a
+                 // colony only keeps working where the ground can replace it.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod fungal_exchange_r154;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
