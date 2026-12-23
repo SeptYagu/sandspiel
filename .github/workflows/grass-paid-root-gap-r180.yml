@@ -1,0 +1,68 @@
+name: R180 native actual paid seedling root across one ground gap
+on:
+  push:
+    branches: [dot/test-grass-paid-root-gap-r180b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-paid-root-gap-r180
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual germination, unchanged litter motion, paid same plant root and seven native days
+        run: |
+          set -euo pipefail
+          lab=experiments/grass-paid-root-gap-r180
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-paid-root-gap-r180b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 61683be02216b2d00d6deaad335c28002828450e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 47c038b7266b3138aa0d4e698d39c6ee6ceb4144
+          test "$(git hash-object crate/src/lifecycle.rs)" = 192be81c1f22f7c60f4af4c7b94239cbb7b20a9d
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' .github/workflows/grass-paid-root-gap-r180.yml "$lab"/{PREREG.md,module.patch,root.patch,native.rs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          git apply --check "$lab/module.patch" "$lab/root.patch"
+          git apply "$lab/module.patch" "$lab/root.patch"
+          test ! -e crate/src/lifetime/paid_root_gap_r180.rs
+          cp "$lab/native.rs" crate/src/lifetime/paid_root_gap_r180.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R180_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r180_real_paid_root_gap_native_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R180_RESULT"
+          python3 - <<'PYGUARD'
+          import json, os
+          from pathlib import Path
+          g=json.loads(Path(os.environ['R180_RESULT']).read_bytes())
+          assert all(g[k] is True for k in ('guardOnly','normalAge','noManufacturedSeedOrFood','stockMaterialMovesUntouched'))
+          a=g['results'];assert len(a)==9
+          assert {v['case'] for v in a if v['testExpectedTreatment']}=={'paid-depleted-a','paid-warm-b'}
+          for v in a:
+              p,q=v['stock'],v['treatment']
+              assert p['budget']==q['budget'] and p['pre']==q['pre']
+              if v['testExpectedTreatment']:
+                  assert len(q['paid'])==1 and not p['paid'] and q['actualSameRooted']>0 and q['actualSameEdible']>0
+                  assert p['endBeforeFollow'][1]=='Detached' and p['actualSameRooted']==p['actualSameEdible']==0
+                  assert q['sample']-q['born']==7*9600 and q['owner']==p['owner']==q['paid'][0]['owner']
+              else:assert p==q and not q['paid']
+          PYGUARD
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r180-guard, path: proof, retention-days: 14, if-no-files-found: error}

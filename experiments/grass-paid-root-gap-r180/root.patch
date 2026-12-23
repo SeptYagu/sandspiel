@@ -1,0 +1,41 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -132,6 +132,38 @@
+                 rooted[j]=true;
+                 queue.push(j);
+             }
++        }
++    }
++    #[cfg(test)]
++    if super::lifetime::paid_root_gap_r180::enabled() && queue.len()!=plants.len() {
++        for &i in plants {
++            let (x,y)=(i/h,i%h);
++            let c=u.cells[i];
++            if rooted[i] || c.species!=Species::Plant || y+3>=h || u.birth[i]==0 ||
++                lifecycle::age(u.simulation_ticks,u.birth[i])!=0 || c.ra<40 || water(c.rb)==0 || nutrient(c.rb)==0 {
++                continue;
++            }
++            let j=i+1;let k=i+2;
++            if u.cells[j].species!=Species::Empty || u.cells[k].species!=Species::Organic ||
++                !matches!(u.cells[i+3].species,Species::Soil|Species::Stone|Species::Wall)
++                || !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[k]) {continue;}
++            let here=near(x,y,w,h);let tip=near(x,y+1,w,h);
++            if here.iter().flatten().any(|&a|u.cells[a].species==Species::Plant)
++                || tissue_hazard(u,&here,u.temperatures[i]).is_some()
++                || tissue_hazard(u,&tip,u.temperatures[j]).is_some()
++                || !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[i])
++                || !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[j]) {continue;}
++            let e=12;
++            u.cells[i].ra=c.ra-e;
++            u.cells[i].rb=pack(water(c.rb)-1,nutrient(c.rb)-1);
++            super::lifetime::grow(u,i,j,Species::Plant,false);
++            u.birth[j]=u.birth[i];
++            u.marks.write(j);
++            u.cells[j]=new_cell(Species::Plant,e,pack(1,0),u.generation.wrapping_add(1));
++            super::lifetime::paid_root_gap_r180::record(u,i,j,k,c);
++            // Existing upper cells retain their native transport turn. The real tip
++            // enters the enumerated living-neighbor frontier on the next native turn.
++            rooted[i]=true;rooted[j]=true;queue.push(i);
+         }
+     }
+     if queue.len()!=plants.len() {
