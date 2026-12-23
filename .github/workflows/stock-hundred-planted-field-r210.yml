@@ -1,0 +1,68 @@
+name: R210 actual stock hundred planted grass families
+on:
+  push:
+    branches: [dot/test-stock-hundred-planted-field-r210]
+permissions:
+  contents: read
+concurrency:
+  group: stock-hundred-planted-field-r210
+  cancel-in-progress: false
+env:
+  LAB: experiments/stock-hundred-planted-field-r210
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [lake-s, grass-u]
+        arm: [default, holdout]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Replay actual publicly constructible age-normal planting, no rule edits
+        env:
+          R210_CASE: ${{ matrix.case }}
+          R210_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R210_OPEN="$RUNNER_TEMP/r210-opener" R210_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R210_CASE" "$R210_ARM" "$R210_OPEN"
+          cp "$R210_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r210_stock_hundred_painted_seeds -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R210_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r210-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r210-world-*, path: evidence, merge-multiple: false}
+      - name: Check 100 real overlapping completed normal-age parents and >=1000 direct true seeds
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r210-summary, path: proof, retention-days: 14, if-no-files-found: error}
