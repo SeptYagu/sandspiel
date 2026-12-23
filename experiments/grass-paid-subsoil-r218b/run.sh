@@ -12,7 +12,15 @@ local_target="$(mktemp -d "$RUNNER_TEMP/r219-XXXXXXXX")"
 export CARGO_TARGET_DIR="$local_target/target"
 test ! -e "$CARGO_TARGET_DIR"
 test "$(nproc)" -ge 4
-cargo test --release --locked --manifest-path crate/Cargo.toml --lib --no-run --message-format=json >"$local_target/messages.json" 2>proof/build.log
+cargo test --release --locked --manifest-path crate/Cargo.toml --lib --no-run --message-format=json >"$local_target/messages.json" 2>proof/build.log || {
+  python3 - "$local_target/messages.json" <<'PYDIAG' | tee proof/compile-diagnostics.txt
+import json,sys
+for line in open(sys.argv[1]):
+    r=json.loads(line)
+    if r.get("reason")=="compiler-message" and r["message"]["level"]=="error":print(r["message"].get("rendered") or r["message"]["message"])
+PYDIAG
+  cat proof/build.log; exit 101
+}
 bin="$(python3 - "$local_target/messages.json" "$CARGO_TARGET_DIR" <<'PYBIN'
 from pathlib import Path
 import json,sys

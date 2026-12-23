@@ -18,7 +18,7 @@ jobs:
         site: [spring-a,spring-b,spring-c]
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
+        with: {fetch-depth: 3, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '9f52f40f22ddd4de4f810f03835d624a745bdc7d', path: '.prior219', persist-credentials: false}
       - uses: actions/checkout@v4
