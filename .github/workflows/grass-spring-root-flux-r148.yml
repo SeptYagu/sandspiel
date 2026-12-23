@@ -1,0 +1,98 @@
+name: R148 actual physical spring root resources and inventory lenses
+on:
+  push:
+    branches: [dot/audit-grass-spring-root-flux-r148b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-spring-root-flux-r148
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-spring-root-flux-r148
+jobs:
+  native-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact R146 recovery guard and actual direct-root, contiguous and steam witness
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R146_RESULT="$PWD/proof/guard.json" R148_MICRO="$PWD/proof/micro.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r146_true_young_cold_dormancy_and_recovery -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native-guard.log
+          test "$(sha256sum proof/guard.json | cut -d' ' -f1)" = 4669607ba8737760f7a4b44e9f38d644d62dba385d8ee0fc1af566a0c0f671b6
+          python3 "$LAB/check.py" proof/guard.json proof/guard-summary.json
+          test "$(sha256sum proof/guard-summary.json | cut -d' ' -f1)" = 111bbc34fdfda4e7a83a6488eec2c7466dcbaed46865c631823bdc2bb1460f25
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r148_real_flux_observer_micro -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native-micro.log
+          test -s "$R148_MICRO"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r148-prior-and-flux-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  witnesses:
+    needs: native-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [winter-a, winter-b]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r148-prior-and-flux-guard, path: pinned-guard}
+      - name: Same native winter cohort, physical observer off and on in each cold-rest mode
+        env:
+          R148_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd pinned-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 pinned-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat pinned-guard/rustc.txt)"
+          cp pinned-guard/Cargo.lock crate/Cargo.lock
+          cp pinned-guard/Cargo.lock pinned-guard/rustc.txt proof/
+          export R148_REPORT="$PWD/proof/flux.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r148_actual_spring_root_flux_and_horizons -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R148_REPORT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r148-case-${{ matrix.case }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  observation-analysis:
+    needs: [native-guard, witnesses]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r148-*', path: evidence, merge-multiple: false}
+      - name: Authenticate actual committed transitions and both fixed and dynamic inventory observations
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r148-summary, path: proof, retention-days: 14, if-no-files-found: error}
