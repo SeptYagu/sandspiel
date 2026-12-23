@@ -1,0 +1,90 @@
+name: R202 one actual existing seed draws finite Water from the contiguous layer
+on:
+  push:
+    branches: [dot/test-grass-two-layer-seed-r202]
+permissions:
+  contents: read
+concurrency:
+  group: grass-two-layer-seed-r202
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-two-layer-seed-r202
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Prove a true committed native germination uses separate original W and N at one fixed site; retain controls
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R202_GUARD="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r202_native_split_water -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R202_GUARD"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r202-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-s, g300-a, w450-u, m450-a, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R202_CASE: ${{ matrix.case }}
+          R202_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R202_OPEN="$RUNNER_TEMP/r202-opener" R202_RESULT="$PWD/proof/native.json"
+          if [[ "$R202_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R202_CASE" "$R202_OPEN"
+            cp "$R202_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r202_field_split_water -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R202_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r202-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r202-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r202-summary, path: proof, retention-days: 14, if-no-files-found: error}
