@@ -1,0 +1,71 @@
+name: R164 exact litter-follow field ecology and true normal F0
+on:
+  push:
+    branches: [dot/test-grass-litter-follow-field-r164]
+permissions:
+  contents: read
+concurrency:
+  group: grass-litter-follow-field-r164
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-litter-follow-field-r164
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-g-a]
+        arm: [control, follow]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Exact R163 mechanism, stock field control and real time-matched native ecology
+        env:
+          R164_CASE: ${{ matrix.case }}
+          R164_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R164_OPEN="$RUNNER_TEMP/r164-opening" R164_RESULT="$PWD/proof/native.json"
+          if [[ "$R164_CASE" != f0-* ]]; then
+             node "$LAB/open.mjs" "$R164_CASE" "$R164_OPEN"
+             cp "$R164_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r164_real_follow_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R164_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r164-world-${{ matrix.case }}-${{ matrix.arm }}, path: proof, retention-days: 14, if-no-files-found: error}
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r164-world-*, path: evidence, merge-multiple: false}
+      - name: Apply frozen true progeny, +7 rooted-edible and whole food-web regression gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r164-summary, path: proof, retention-days: 14, if-no-files-found: error}
