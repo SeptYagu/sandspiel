@@ -1411,6 +1411,8 @@ OBS-02 在现有 11 个图层上增量完善，含水量程、适用掩码和木
 
 ### STATE-02 世界数据校验及恢复一致性（P0 数据安全）
 
+**v0.1.297 已上线并验收：修复旧 SVG 导入漏掉红色。** 粘贴 SVG 文本到沙盒画面，原先因色相绕回而被误当作空白的红色像素，现在按原调色板导成火、熔岩或火箭。确认后仍只创建独立本机世界；取消或损坏 SVG 不写入，不覆盖已有世界。已经导丢的颜色需用原 SVG 重新导入。白色、透明及其他颜色的处理不变。[正式构建](https://github.com/SeptYagu/sandspiel/actions/runs/51231194835)／[公网验收](https://github.com/SeptYagu/sandspiel/actions/runs/51236391561)；[范围与实测](upgrade/ENGINE.md#旧-svg-导入红色色相环绕)。不是生态、性能或实体输入验收。
+
 **v0.1.292：有共床草籽的本机世界也能另存云端版本。** 在「世界管理 → 云存档」用「另存副本」可创建独立本机世界。本机原档中的共床草籽、物理状态和观测仍保留。仍不允许上传含共床草籽的原档或让同 ID 云版本覆盖它；没有升级云端格式。[正式构建](https://github.com/SeptYagu/Sandspiel/actions/runs/50928101721)／[公网验收](https://github.com/SeptYagu/Sandspiel/actions/runs/50934232242)；[精确适用范围](upgrade/ENGINE.md#共床草籽原档与独立云副本)。
 
 **v0.1.291：打开云端版本时保住本机生态观测。** 如果一个原可云同步的世界已有草本发芽、动物出生或死因记录，云端版本不能覆盖这些本机记录；可以「另存副本」打开云端版本。已完整观测的零事件日也会保留，旧档没有记录或只有空的首个部分日时可照常恢复。草本结籽的旧保护、共床草籽的原云端限制、云端格式和生态规则不变。[正式构建](https://github.com/SeptYagu/Sandspiel/actions/runs/50919794473)／[公网验收](https://github.com/SeptYagu/Sandspiel/actions/runs/50926422538)；[数据边界和实际对照](upgrade/ENGINE.md#云端覆盖保留本机生态记录)。
