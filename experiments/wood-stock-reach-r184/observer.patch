@@ -1,0 +1,39 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -102,12 +102,22 @@
+         if let Some(j)=d[3] {transport_pair(u,i,j,true);}
+         if let Some(j)=d[2] {transport_pair(u,i,j,false);}
+         if u.cells[i].species!=Species::TreeRoot{continue;}
++        #[cfg(test)]
++        if super::lifetime::wood_stock_reach_r184::enabled() {
++            super::lifetime::wood_stock_reach_r184::before_root(u,i,d);
++        }
+         for j in d.iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0{continue;}
+             let mut w=water(u.cells[i].rb);let mut n=nutrient(u.cells[i].rb);
++            #[cfg(test)]
++            let before=(w,u.cells[j].rb);
+             if w<MAX_WATER&&u.cells[j].rb>0 {u.cells[j].rb-=1;w+=1;}
+             if w>0&&n<MAX_RESERVE&&u.cells[j].ra>0 {u.cells[j].ra-=1;n+=1;}
+             u.cells[i].rb=pack(w,n);
++            #[cfg(test)]
++            if before.0<w&&super::lifetime::wood_stock_reach_r184::enabled() {
++                super::lifetime::wood_stock_reach_r184::stock_water_paid(u,i,j,before);
++            }
+         }
+     }
+     u.root_queue=queue;
+@@ -173,6 +183,13 @@
+             }
+         }
+     } else if c.species==Species::TreeLeaf {
++        #[cfg(test)]
++        if (4..=44).contains(&t)&&light>=33&&a==0&&e<=80&&
++            super::lifetime::wood_stock_reach_r184::enabled() {
++            if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty) {
++                super::lifetime::wood_stock_reach_r184::dry_open_leaf(u,i,j,light,e,a);
++            }
++        }
+         if t>=4&&t<=44&&light>=33&&a>0&&e<=80 {
+             if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
+                 .or_else(||super::climate::outlet(u,i,y)) {
