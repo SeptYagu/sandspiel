@@ -1,0 +1,54 @@
+name: R219 held-out fixed stock spring seedless wetland, 42 actual days
+on:
+  push:
+    branches: [dot/test-map-fixed-seedless-spring-r219]
+permissions:
+  contents: read
+concurrency:
+  group: map-fixed-seedless-spring-r219
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-fixed-seedless-spring-r219
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [spring-a,spring-b,spring-c]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Actual unchanged stock native; bare, same-paid Soil and physically paid litter on one fixed held-out profile
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: bash "$LAB/run.sh" "$SCENE"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r219-real-${{ matrix.scene }}', path: proof, retention-days: 14, if-no-files-found: error}
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r219-real-*', path: evidence, merge-multiple: false}
+      - name: Verify exact real lineage, 42-day ecology, and all physically matched control archives
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r219-summary, path: proof, retention-days: 14, if-no-files-found: error}
