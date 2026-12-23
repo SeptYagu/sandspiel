@@ -1,0 +1,54 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -256,6 +256,13 @@
+     else {SeedSite::Ready}
+ }
+ 
++#[cfg(test)]
++pub(crate) fn lateral_litter_seed_is_dry_only(u:&Universe,i:usize)->bool {
++    let h=u.height as usize;
++    i%h+1<h && u.cells[i].species==Species::Seed &&
++        u.cells[i+1].species==Species::Organic && nutrient(u.cells[i+1].ra)>0 &&
++        visible_grass_seed_condition(u,i)==SeedSite::Dry
++}
+ /// The current visible seed's gate. Match the plant pass: hard danger,
+ /// existing age expiry, and the ordinary direct seed bed gate, in that order.
+ /// Read-only and deliberately makes no random germination draw.
+@@ -316,6 +323,12 @@
+     match c.species {
+         Species::Seed=>{
+             lifecycle::ensure(u,i);
++            #[cfg(test)]
++            if observe_direct&&super::lifetime::litter_side_water_r170::active()
++                &&grass_seed_site(u,i,y,suitable)==SeedSite::Ready
++                &&!matches!(lifecycle::stage_at(u,i),Stage::Expired){
++                super::lifetime::litter_side_water_r170::actual_stock_ready(u,i);
++            }
+             if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
+             // Seeds are dormant rather than consuming reserves in dry ground.
+             // A moist, nutrient-bearing substrate is required directly below:
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -144,7 +144,11 @@
+     let phase=(u.simulation_ticks/8) as usize;
+     for i in (phase%VISIT..u.cells.len()).step_by(VISIT) {
+         if !matches!(u.cells[i].species,Organic|Soil|Plant|TreeStem|TreeLeaf) {continue;}
+-        if u.cells[i].species==Organic {wick(u,i);}
++        if u.cells[i].species==Organic {
++            #[cfg(test)]
++            super::lifetime::litter_side_water_r170::actual_visit(u,i);
++            wick(u,i);
++        }
+         let r=draw(u.rng.position,u.simulation_ticks,i);
+         // Each route has a 1/64 chance per visit before habitat checks.
+         if r&15==0 {establish(u,i,r>>4);}
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod litter_side_water_r170;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
