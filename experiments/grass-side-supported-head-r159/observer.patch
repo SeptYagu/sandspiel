@@ -1,0 +1,22 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -407,6 +407,9 @@
+                 }
+             }
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
++            #[cfg(test)]
++            crate::lifetime::side_head_r159::visit(u,i,x,y,h,
++                matches!(stage,Stage::Mature),suitable,lit,e,n,phase,generous);
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod side_head_r159;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
