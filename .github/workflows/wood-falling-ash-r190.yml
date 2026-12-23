@@ -1,0 +1,31 @@
+name: R190 E5 verify actual simulated post-fire falling residue and producer recovery
+on:
+  push:
+    branches: [dot/test-wood-falling-ash-r190c]
+permissions:
+  contents: read
+concurrency:
+  group: wood-falling-ash-r190c
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-falling-ash-r190
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual game ignition, gravity-and-soil recovery, mineral and crop identity hard gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          export R190_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r190_actual_falling_wood_ash_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R190_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r190-guard, path: proof, retention-days: 14, if-no-files-found: error}
