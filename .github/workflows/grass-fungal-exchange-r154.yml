@@ -1,0 +1,37 @@
+name: R154 controlled physical fungal reserve exchange for actual grass seed
+on:
+  push:
+    branches: [dot/test-grass-fungal-exchange-r154]
+permissions:
+  contents: read
+concurrency:
+  group: grass-fungal-exchange-r154
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-fungal-exchange-r154
+jobs:
+  native-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Locked old native whole-world checkpoint regression with experiment off
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior.log
+      - name: Actual conserved exchange, downstream true direct seed and physical negatives
+        run: |
+          set -euo pipefail
+          export R154_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r154_native_reciprocal_root_food -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R154_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r154-physical-guard, path: proof, if-no-files-found: error, retention-days: 14}
