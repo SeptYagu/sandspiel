@@ -1,0 +1,102 @@
+name: R199 stock causes of whole tracked grass detachment
+on:
+  push:
+    branches: [dot/audit-grass-whole-detach-r199b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-whole-detach-r199
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-whole-detach-r199
+jobs:
+  physical-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Native conservation and original whole-body root-loss causes
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R199_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r199_native_detach_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R199_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r199-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: physical-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-g-a]
+        arm: ['on', 'off']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r199-guard, path: locked-guard}
+      - name: Actual normal-age whole-body fate and exact observer parity
+        env:
+          R199_CASE: ${{ matrix.case }}
+          R199_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd locked-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 locked-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat locked-guard/rustc.txt)"
+          cp locked-guard/Cargo.lock crate/Cargo.lock
+          cp locked-guard/Cargo.lock locked-guard/rustc.txt proof/
+          export R199_OPEN="$RUNNER_TEMP/r199-opening" R199_RESULT="$PWD/proof/native.json"
+          if [[ $R199_CASE != f0-* ]]; then
+            node "$LAB/open.mjs" "$R199_CASE" "$R199_OPEN"
+            cp "$R199_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r199_field_whole_fate -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R199_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r199-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: [physical-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r199-*', path: evidence, merge-multiple: false}
+      - name: Attribute recorded transitions to actual whole native detachment without treating unknown as a cause
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r199-summary, path: proof, retention-days: 14, if-no-files-found: error}
