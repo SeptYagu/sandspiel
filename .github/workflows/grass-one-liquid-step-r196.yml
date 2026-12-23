@@ -1,0 +1,31 @@
+name: R196 actual full-size existing Grass Seed and a single native liquid interface, isolated native proof
+on:
+  push:
+    branches: [dot/test-grass-one-liquid-step-r196]
+permissions:
+  contents: read
+concurrency:
+  group: grass-one-liquid-step-r196
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-one-liquid-step-r196
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Real native Grass seed birth, actual Seed/Water swap, paid old germination and negative physics
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          export R196_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r196_same_paid_true_grain_and_single_liquid_interface -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R196_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r196-guard, path: proof, retention-days: 14, if-no-files-found: error}
