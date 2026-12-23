@@ -1,0 +1,25 @@
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -286,11 +286,17 @@
+                                 pool_interval(u,i,h-y,temp,interval)
+                             };
+                             if u.rng.gen_range(0..interval)==0 {
+-                                u.cells[i].species=Species::Steam;
+-                                u.cells[i].rb=HUMID_VAPOR;
+-                                u.temperatures[i]-=2;
+-                                use super::water_flow_observation::Event;
+-                                u.water_flow.record(if falling {Event::FallingVapor} else {Event::SurfaceVapor});
++                                #[cfg(test)]
++                                let keep=falling && super::lifetime::grass_falling_liquid_r189::observe_actual_roll(u,i);
++                                #[cfg(not(test))]
++                                let keep=false;
++                                if !keep {
++                                    u.cells[i].species=Species::Steam;
++                                    u.cells[i].rb=HUMID_VAPOR;
++                                    u.temperatures[i]-=2;
++                                    use super::water_flow_observation::Event;
++                                    u.water_flow.record(if falling {Event::FallingVapor} else {Event::SurfaceVapor});
++                                }
+                             }
+                         }
+                     }

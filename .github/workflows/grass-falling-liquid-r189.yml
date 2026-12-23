@@ -1,0 +1,90 @@
+name: R189 true falling liquid near live dry grass, stock water and food web
+on:
+  push:
+    branches: [dot/test-grass-falling-liquid-r189]
+permissions:
+  contents: read
+concurrency:
+  group: grass-falling-liquid-r189
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-falling-liquid-r189
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual paid stock evaporation versus preserved finite physical falling liquid, actual soil and same live Grass uptake
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R189_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r189_real_native_falling_liquid_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R189_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r189-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R189_CASE: ${{ matrix.case }}
+          R189_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R189_OPEN="$RUNNER_TEMP/r189-opener" R189_RESULT="$PWD/proof/native.json"
+          if [[ "$R189_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R189_CASE" "$R189_OPEN"
+            cp "$R189_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r189_falling_liquid_normal_ecosystem -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R189_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r189-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r189-world-*, path: evidence, merge-multiple: false}
+      - name: Unchanged ordinary upper rain and strong closed material / real grass offspring and food acceptance
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r189-summary, path: proof, retention-days: 14, if-no-files-found: error}
