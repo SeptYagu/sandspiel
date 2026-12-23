@@ -1,0 +1,70 @@
+name: R213 exact pond cohort contrasts and real mite survival
+on:
+  push:
+    branches: [dot/test-stock-pond-mite-survival-r213]
+permissions:
+  contents: read
+concurrency:
+  group: stock-pond-mite-survival-r213
+  cancel-in-progress: false
+env:
+  LAB: experiments/stock-pond-mite-survival-r213
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [grass-a, grass-b, grass-c]
+        arm: [stock, paid]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Verify native real mite meal and terminal cohort registers with unchanged pond physics
+        env:
+          R213_CASE: ${{ matrix.case }}
+          R213_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R213_OPEN="$RUNNER_TEMP/r213-opener" R213_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R213_CASE" "$R213_ARM" "$R213_OPEN"
+          cp "$R213_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r213_pond_individual_mite_survival -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R213_RESULT"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib water_flow_observation_counts_only_actual_commits -- --nocapture --test-threads=1 2>&1 | tee proof/guard.log
+          grep -q "test result: ok. 1 passed; 0 failed" proof/guard.log
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r213-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r213-world-*, path: evidence, merge-multiple: false}
+      - name: Compare actual early mite survival and native real meals before any different mechanism
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r213-summary, path: proof, retention-days: 14, if-no-files-found: error}
