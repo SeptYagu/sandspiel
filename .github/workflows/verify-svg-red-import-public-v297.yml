@@ -1,0 +1,147 @@
+name: Verify legacy SVG import from exact public static bytes
+on:
+  push:
+    branches: [dot/verify-svg-red-import-public-v297]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: verify-svg-red-import-public-v297
+  cancel-in-progress: false
+env:
+  SOURCE: 25235a896476ded2b2464f4fcd23822f2c4fba1c
+  SOURCE_TREE: cd5adf2029abb4b72b03f0ad8d5b1e38c0d235de
+  OLD_DIST: 0764cfaa4727a269f886bb5596ca53af269c63d0
+  FORMAL_RUN: '51231194835'
+  VERSION: v0.1.297
+  DIST_EXACT: 3f0da5028367089ec67672a0894858b2387e3c6b
+  DIST_TREE_EXACT: 03bf7f63229e2b9aed515c392f57adaef684475d
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify unchanged source and exact formal GitHub release tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/verify-svg-red-import-public-v297
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$SOURCE_TREE"
+          printf '%s\n' .github/workflows/verify-svg-red-import-public-v297.yml experiments/svg-red-import-public-v297/check.py | LC_ALL=C sort > "$RUNNER_TEMP/allowlist"
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/allowlist"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN" > proof/formal-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FORMAL_RUN/jobs?per_page=100" > proof/formal-jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/uz801-dist" > proof/rolling-dist-ref.json
+          dist="$(jq -er '.object.sha' proof/rolling-dist-ref.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/$dist" > proof/dist-commit.json
+          tree="$(jq -er '.tree.sha' proof/dist-commit.json)"
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$tree?recursive=1" > proof/dist-tree.json
+          python3 - <<'PY'
+          import json,os
+          def rd(n):return json.load(open(f'proof/{n}.json'))
+          f=rd('formal-run');j=rd('formal-jobs');d=rd('dist-commit');t=rd('dist-tree');ref=rd('rolling-dist-ref')
+          src=os.environ['SOURCE'];run=int(os.environ['FORMAL_RUN'])
+          assert (f['id'],f['head_sha'],f['head_branch'],f['event'],f['status'],f['conclusion'],f['run_number'],f['name'],f['path'])==(run,src,'master','push','completed','success',int(os.environ['VERSION'].rsplit('.',1)[-1]),'UZ801 static release','.github/workflows/uz801-release.yml')
+          assert j['total_count']==len(j['jobs'])==1 and j['jobs'][0]['conclusion']=='success'
+          son=[s for s in j['jobs'][0]['steps'] if s['name']=='Publish static build branch']
+          assert len(son)==1 and son[0]['conclusion']=='success'
+          assert ref['ref']=='refs/heads/uz801-dist' and ref['object']['sha']==d['sha']
+          assert d['message']=='Build '+src and [p['sha'] for p in d['parents']]==[os.environ['OLD_DIST']]
+          assert d['tree']['sha']==t['sha'] and not t['truncated'] and sum(x['type']=='blob' for x in t['tree'])==55
+          open('proof/formal.json','w').write(json.dumps(dict(source=src,version=os.environ['VERSION'],dist=d['sha'],tree=t),sort_keys=True)+'\n')
+          assert d['sha']==os.environ['DIST_EXACT'] and t['sha']==os.environ['DIST_TREE_EXACT']
+          print('FORMAL_GATE',src,f['id'],d['sha'],t['sha'])
+          PY
+          printf '%s\n' "$GITHUB_SHA" "$SOURCE" "$FORMAL_RUN" > proof/meta.txt
+      - name: Match public delivery bytes and replay exact user flows in isolated Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/svg-red-import-public-v297/check.py proof/formal.json "$RUNNER_TEMP/public-bytes" 2>&1 | tee proof/public.log
+          npm install --prefix "$RUNNER_TEMP/svg-public-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/svg-public-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PUBLIC_ASSETS="$RUNNER_TEMP/public-bytes" NODE_PATH="$RUNNER_TEMP/svg-public-browser/node_modules" node <<'JS' 2>&1 | tee -a proof/public.log
+          const assert=require("node:assert/strict");
+          const {chromium}=require("playwright");
+          const fs=require("node:fs/promises"), path=require("node:path");
+          (async()=>{
+            const browser=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader",
+              "--enable-unsafe-swiftshader","--disable-background-networking","--no-first-run"]});
+            const origin="https://sandspiel-verified.test";
+            const published=JSON.parse(await fs.readFile("proof/public-asset-sha256.json","utf8"));
+            const members=new Set(Object.keys(published));
+            assert.equal(members.size,55);
+            const mime={".html":"text/html",".css":"text/css",".js":"text/javascript",".wasm":"application/wasm",
+              ".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".ico":"image/x-icon",
+              ".woff2":"font/woff2",".txt":"text/plain"};
+            let contexts=0,served=0,blocked=0,socketBlocked=0;
+            // All actual GETs already happened in the Python step above.
+            // This Chromium instance is offline; only byte-for-byte release
+            // assets can be fulfilled. No actual cloud endpoint is enabled.
+            // A test continue only passes to the earlier allowlist.
+            const isolated={
+              newContext:async options=>{
+                const c=await browser.newContext({...options,offline:true,serviceWorkers:"block"});
+                contexts++;
+                await c.routeWebSocket("**/*", ws=>{socketBlocked++;ws.close();});
+                await c.route("**/*",async route=>{
+                  const req=route.request(),url=new URL(req.url());
+                  const name=decodeURIComponent(url.pathname.slice(1))||"index.html";
+                  if(req.method()!=="GET"||url.origin!==origin||!members.has(name)){blocked++;return route.abort();}
+                  const body=await fs.readFile(path.join(process.env.PUBLIC_ASSETS,name));
+                  served++;
+                  return route.fulfill({status:200,body,contentType:mime[path.extname(name)]||"application/octet-stream"});
+                });
+                return {
+                  addInitScript:c.addInitScript.bind(c),close:c.close.bind(c),newPage:c.newPage.bind(c),
+                  route:(pattern,handler)=>c.route(pattern,raw=>handler({
+                    request:raw.request.bind(raw),continue:raw.fallback.bind(raw),abort:raw.abort.bind(raw),
+                  })),
+                };
+              }
+            };
+            try {
+              await require("./tests/svg-red-import-browser.cjs")(isolated,origin+"/");
+              assert.equal(contexts,2);assert(served>=2*8);
+              console.log("SVG_RED_PUBLIC_OFFLINE "+JSON.stringify({browser:browser.version(),contexts,served,blocked,socketBlocked,origin,offline:true,realCloudRequests:0}));
+            } finally { await browser.close(); }
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
+          test "$(grep -c '^SVG_RED_PUBLIC_STATIC ' proof/public.log)" -eq 1
+          test "$(grep -c '^SVG_RED_PUBLIC_OFFLINE ' proof/public.log)" -eq 1
+          test "$(grep -c '^SVG_RED_IMPORT_BROWSER ' proof/public.log)" -eq 2
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          lines=Path('proof/public.log').read_text().splitlines()
+          def rows(label):return [json.loads(l[len(label)+1:]) for l in lines if l.startswith(label+' ')]
+          asset,=rows('SVG_RED_PUBLIC_STATIC')
+          replay,=rows('SVG_RED_PUBLIC_OFFLINE')
+          assert asset['files']==55 and asset['entry_checks']==4
+          assert replay['offline'] is True and replay['origin']=='https://sandspiel-verified.test'
+          assert replay['contexts']==2 and replay['served']>=16 and replay['realCloudRequests']==0
+          rgb=rows('SVG_RED_IMPORT_BROWSER')
+          assert [(x['size'],x['language']) for x in rgb]==[(300,'en'),(450,'zh')]
+          for x in rgb:
+              assert x['actualMaterialIds']==[6,6,8,8,17,17,8,15,3,1,2,0,0,0]
+              assert x['materialAreas']=={'0':x['size']**2-2464,'1':224,'2':224,'3':224,'6':448,'8':672,'15':224,'17':448}
+              assert all(x[k] is True for k in ('untouchedOriginal','cancelAndMalformedWroteNothing','openedInNative'))
+          Path('proof/svg-red-public-acceptance.json').write_text(json.dumps(dict(static=asset,offline=replay,art=rgb),indent=2,sort_keys=True)+'\n')
+          PYTHON
+          (cd proof && sha256sum *.json *.log *.txt > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: svg-red-import-public-v297-receipt
+          path: proof
+          if-no-files-found: error
+          retention-days: 14
