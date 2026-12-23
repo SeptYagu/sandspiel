@@ -1,0 +1,44 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -139,7 +139,15 @@
+         // tissue becomes litter together, retaining its water and minerals.
+         // New litter cannot support a different fragment in the same step.
+         for &i in plants {
+-            if !rooted[i] {die(u,i,Outcome::Detached);}
++            if !rooted[i] {
++                #[cfg(test)]
++                let receipt = crate::lifetime::head_articulation_r198::before_detach(u,i,&rooted);
++                #[cfg(test)]
++                let prior = u.cells[i];
++                die(u,i,Outcome::Detached);
++                #[cfg(test)]
++                crate::lifetime::head_articulation_r198::after_detach(u,i,prior,receipt);
++            }
+         }
+     }
+     let has_roots=!queue.is_empty();
+@@ -417,10 +425,14 @@
+                 // keep photosynthesizing while others ripen.
+                 (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                 #[cfg(test)]
++                let receipt = crate::lifetime::head_articulation_r198::before_head(u,i);
++                #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 u.grass_seed_birth_observation.record(u.simulation_ticks,false);
++                #[cfg(test)]
++                crate::lifetime::head_articulation_r198::after_head(u,i,receipt);
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod head_articulation_r198;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
