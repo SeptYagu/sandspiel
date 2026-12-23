@@ -1,0 +1,100 @@
+name: R156 paired finite same-matter dispersed opening producers
+on:
+  push:
+    branches: [dot/test-map-dispersed-paid-stock-r156]
+permissions:
+  contents: read
+concurrency:
+  group: map-dispersed-paid-stock-r156
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-dispersed-paid-stock-r156
+jobs:
+  physical-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Stock layout parity and equivalent real added seed/soil ledger on 48 actual new maps
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          node "$LAB/open.mjs" geometry "$PWD/proof/geometry.json"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r156-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: physical-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-s]
+        arm: ['stock', 'paid-start']
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r156-guard, path: locked-guard}
+      - name: Actual matched normal age in stock and exactly paid new openings
+        env:
+          R156_CASE: ${{ matrix.case }}
+          R156_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd locked-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 locked-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat locked-guard/rustc.txt)"
+          cp locked-guard/Cargo.lock crate/Cargo.lock
+          cp locked-guard/Cargo.lock locked-guard/rustc.txt proof/
+          export R156_OPEN="$RUNNER_TEMP/r156-opening" R156_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R156_CASE" "$R156_OPEN" "$R156_ARM"
+          cp "$R156_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r156_paid_start_actual_normal_ecology -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R156_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r156-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: [physical-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r156-*', path: evidence, merge-multiple: false}
+      - name: Compare true sustained ecological outcomes and original versus paid opening seeds
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r156-summary, path: proof, retention-days: 14, if-no-files-found: error}
