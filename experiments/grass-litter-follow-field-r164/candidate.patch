@@ -1,0 +1,24 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -140,7 +140,11 @@
+ pub fn update_organic(cell: Cell, mut api: SandApi) {
+     // Litter can settle through loose mycelium to the soil below.
+     if matches!(api.get(0,1).species,Species::Empty|Species::Fungus) {
++        #[cfg(test)]
++        let newborn=super::lifetime::litter_follow_r163::prepare(api.universe,api.x,api.y,cell);
+         api.move_to(0,1,cell,true);
++        #[cfg(test)]
++        if let Some(newborn)=newborn {super::lifetime::litter_follow_r163::commit(api.universe,newborn);}
+     }
+ }
+ 
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod litter_follow_r163;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
