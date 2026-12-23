@@ -1,0 +1,113 @@
+name: R174 three exact finite opening root mineral profiles
+on:
+  push:
+    branches: [dot/test-grass-opening-root-reserve-r174]
+permissions:
+  contents: read
+concurrency:
+  group: grass-opening-root-reserve-r174
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-opening-root-reserve-r174
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Finite exposed soil profile and real unchanged water, seeds and terrain
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R174_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r174_true_finite_opening_profile_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R174_RESULT"
+          python3 - <<'PYGUARD'
+          import json
+          from pathlib import Path
+          g=json.loads(Path('proof/guard.json').read_bytes())
+          assert g['scope']=='opening only'
+          assert g['stockSurface']==[4,4,4,4] and g['redistributedSurface']==g['enrichedSurface']==[12,12,12,10]
+          assert g['stock']['after']==g['redistributed']['after']
+          assert g['enriched']['after'][1]-g['stock']['after'][1]==30
+          PYGUARD
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r174-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, m300-a, g450-u, w450-w, f0-g-s, f0-g-a]
+        arm: [stock, redistributed, enriched]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Three real opening mineral profile arms; stock native physics and true normal parents
+        env:
+          R174_CASE: ${{ matrix.case }}
+          R174_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R174_OPEN="$RUNNER_TEMP/r174-opening" R174_RESULT="$PWD/proof/native.json"
+          if [[ "$R174_CASE" != f0-* ]]; then
+             node "$LAB/open.mjs" "$R174_CASE" "$R174_OPEN"
+             cp "$R174_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r174_three_opening_root_profiles -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R174_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r174-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r174-world-*, path: evidence, merge-multiple: false}
+      - name: Apply frozen true progeny, +7 rooted-edible and whole food-web regression gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r174-summary, path: proof, retention-days: 14, if-no-files-found: error}
