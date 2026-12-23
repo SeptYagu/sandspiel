@@ -1,0 +1,92 @@
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -108,6 +108,10 @@
+             if matches!(u.cells[u.get_index(x+dx,b as i32)].species,Fire|Lava|Acid) {return;}
+         }
+     }
++    #[cfg(test)]
++    let r216_window=if s==Fungus&&crate::lifetime::fungus_arrival_perimeter_r216::on(){
++        Some(r216_here_before_pay(u,i))
++    }else{None};
+     if !pay(u,i,s) && !(base==Plant && y+1<h && matches!(u.cells[i+1].species,Soil|Organic)
+         && pay(u,i+1,s)) {return;}
+     let (energy,reserve)=match s {
+@@ -120,6 +124,44 @@
+     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
+     lifecycle::born(u,site);
+     u.colony_arrivals.record(s);
++    #[cfg(test)]
++    if let Some(v)=r216_window{
++        crate::lifetime::fungus_arrival_perimeter_r216::arrived(u,i,site,v);
++    }
++}
++
++#[cfg(test)]
++fn r216_here_before_pay(u:&Universe,i:usize)->crate::lifetime::fungus_arrival_perimeter_r216::Window {
++    use crate::lifetime::fungus_arrival_perimeter_r216::{Window,food_faces};
++    let h=u.height as usize;let y=i%h;
++    let present=food_faces(u,i-1);
++    let mut alternate=Vec::new();
++    if present.is_empty() {
++        let candidates=[i.checked_sub(h),i.checked_add(h).filter(|&q|q<u.cells.len())];
++        for j in candidates.iter().flatten().copied() {
++            let target=j-1;
++            if u.cells[target].species!=Empty||!(5..=37).contains(&u.temperatures[target])||u.temperatures[j]<=0{continue;}
++            let c=u.cells[j];
++            let finite=match c.species{
++                Soil=>c.rb>0&&c.ra>0,Organic=>water(c.ra)>0&&nutrient(c.ra)>0,_=>false,
++            };
++            if !finite{continue;}
++            let x=(j/h) as i32;
++            let a=patch(u,x,y as i32);
++            if a.litter<3||a.fungi>=2{continue;}
++            let hazard=(-1i32..=1).any(|dx|x+dx>=0&&x+dx<u.width&&
++                (y.saturating_sub(2)..=y).any(|dy|matches!(u.cells[u.get_index(x+dx,dy as i32)].species,Fire|Lava|Acid)));
++            if hazard{continue;}
++            let food=food_faces(u,target).into_iter().filter(|&v|v!=i&&v!=j).collect::<Vec<_>>();
++            if !food.is_empty(){alternate.push((j,food));}
++        }
++    }
++    Window{originalFood:present,alt:alternate,before:u.cells[i]}
++}
++
++#[cfg(test)]
++pub(crate) fn r216_test_original_establish(u:&mut Universe,i:usize) {
++    establish(u,i,1);
+ }
+ 
+ // Cool, damp litter redistributes real moisture from below. Leave at
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -516,6 +516,10 @@
+                         let lw=if wt>0 {wt-=1;1}else{0};
+                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;e=(e+26).min(100);
++                        #[cfg(test)]
++                        if crate::lifetime::fungus_arrival_perimeter_r216::on(){
++                            crate::lifetime::fungus_arrival_perimeter_r216::paid(u,i,j,0);
++                        }
+                     }
+                 }
+                 // Colonising litter inherits its water and minerals, so the
+@@ -548,6 +552,10 @@
+                         // moisture, so this does not drain the ground.
+                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
+                         e=(e+8).min(100);
++                        #[cfg(test)]
++                        if crate::lifetime::fungus_arrival_perimeter_r216::on(){
++                            crate::lifetime::fungus_arrival_perimeter_r216::paid(u,i,j,1);
++                        }
+                     }
+                 }
+                 // Hyphae can also extend onto nearby open ground. Only
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod fungus_arrival_perimeter_r216;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
