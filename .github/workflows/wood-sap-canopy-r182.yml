@@ -1,0 +1,88 @@
+name: R182 native untouched-stock whole woody root and canopy budget
+on:
+  push:
+    branches: [dot/audit-wood-sap-canopy-r182b]
+permissions:
+  contents: read
+concurrency:
+  group: wood-sap-canopy-r182
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-sap-canopy-r182
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Native planted tree and seven matched resource-constraint observations
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R182_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r182_wood_sap_canopy_stock_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R182_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r182-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-a, w450-u, g450-w]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four fresh stock worlds with exact planted tree IDs and whole woody resource events
+        env:
+          R182_CASE: ${{ matrix.case }}
+          R182_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R182_OPEN="$RUNNER_TEMP/r182-opener" R182_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R182_CASE" "$R182_OPEN"
+          cp "$R182_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r182_wood_sap_canopy_stock_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R182_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r182-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r182-world-*, path: evidence, merge-multiple: false}
+      - name: Require exact parity and distinguish actual root and leaf constraints from paid activity
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r182-summary, path: proof, retention-days: 14, if-no-files-found: error}
