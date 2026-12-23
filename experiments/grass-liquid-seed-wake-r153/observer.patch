@@ -1,0 +1,36 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -256,7 +256,11 @@
+         return;
+     } else if dx0.species == Species::Empty && dxd.species == Species::Empty {
+         // scoot double
++        #[cfg(test)]
++        let seed_wake=crate::lifetime::liquid_seed_r153::at_liquid_origin(&api,2 * dx);
+         api.move_to(2 * dx, 0, Cell { rb: 6, ..cell }, true);
++        #[cfg(test)]
++        crate::lifetime::liquid_seed_r153::after_liquid_move(&api,seed_wake);
+         let (dx, dy) = api.rand_vec_8();
+         let nbr = api.get(dx, dy);
+ 
+@@ -275,7 +279,11 @@
+             }
+         }
+     } else if matches!(dx0.species, Species::Empty | Species::Oil | Species::Steam | Species::Cloud) {
++        #[cfg(test)]
++        let seed_wake=crate::lifetime::liquid_seed_r153::at_liquid_origin(&api,dx);
+         api.move_to(dx, 0, Cell { rb: 3, ..cell }, true);
++        #[cfg(test)]
++        crate::lifetime::liquid_seed_r153::after_liquid_move(&api,seed_wake);
+         let (dx, dy) = api.rand_vec_8();
+         let nbr = api.get(dx, dy);
+         if nbr.species == Species::Water {
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod liquid_seed_r153;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
