@@ -1,0 +1,38 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -278,6 +278,8 @@
+             trial.transfer(src, dst, swap);
+             trial.moving=true;
+         }
++        #[cfg(test)]
++        lifetime::basal_root_r145::movement(self.universe,src,dst);
+         let birth_src=self.universe.birth[src];
+         let birth_dst=self.universe.birth[dst];
+         let replacement=if swap { old } else { EMPTY_CELL };
+@@ -1211,6 +1213,8 @@
+                 climate::step(self);
+                 fauna::step(self);
+             }
++            #[cfg(test)]
++            lifetime::basal_root_r145::phase(self);
+             shared_bed::step(self);
+             colonization::step(self);
+         }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,7 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod basal_root_r145;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
+@@ -136,6 +137,7 @@
+             }
+         }
+         super::shared_bed::audit_life(u,&mut owned);
++        basal_root_r145::audit(u,&mut owned);
+         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
+             assert_eq!(parts,record.parts,"identity {id}");
+             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
