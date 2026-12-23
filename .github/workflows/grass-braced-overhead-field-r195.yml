@@ -1,0 +1,91 @@
+name: R195 same exact braced upper Soil causal rule, authentic ordinary grass life and food
+on:
+  push:
+    branches: [dot/test-grass-braced-overhead-field-r195]
+permissions:
+  contents: read
+concurrency:
+  group: grass-braced-overhead-field-r195
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-braced-overhead-field-r195
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Reproduce unchanged stock actual soil and genuine original seedling brace guard
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R194_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r194_actual_braced_old_soil_and_seedling -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R194_RESULT"
+          test "$(sha256sum "$R194_RESULT" | cut -d ' ' -f1)" = 6a20d5cf70de105d6f0696fa3085213011c0a106dd3e4a977cad4209f87120a6
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r195-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [m300-s, w300-u, m450-a, g450-w, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R195_CASE: ${{ matrix.case }}
+          R195_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R195_OPEN="$RUNNER_TEMP/r195-opener" R195_RESULT="$PWD/proof/native.json"
+          if [[ "$R195_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R195_CASE" "$R195_OPEN"
+            cp "$R195_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r195_field_actual_braced_young_grass -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R195_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r195-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r195-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r195-summary, path: proof, retention-days: 14, if-no-files-found: error}

@@ -1,0 +1,39 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -134,6 +134,10 @@
+             }
+         }
+     }
++    #[cfg(test)]
++    if super::lifetime::grass_braced_overhead_r194::r195_field::tracking(){
++        super::lifetime::grass_braced_overhead_r194::r195_field::survey(u,plants,&rooted);
++    }
+     if queue.len()!=plants.len() {
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+@@ -156,7 +160,13 @@
+     let has_roots=!queue.is_empty();
+     u.rooted_plants=rooted;
+     u.root_queue=queue;
+-    if !has_roots {return;}
++    if !has_roots {
++        #[cfg(test)]
++        if super::lifetime::grass_braced_overhead_r194::r195_field::tracking(){
++            super::lifetime::grass_braced_overhead_r194::r195_field::settle(u);
++        }
++        return;
++    }
+     for &i in plants {
+         let (x,y)=(i/h,i%h);
+         if u.cells[i].species!=Species::Plant {continue;}
+@@ -189,6 +199,10 @@
+             }
+             u.cells[i].rb=pack(a,b);
+         }
++    }
++    #[cfg(test)]
++    if super::lifetime::grass_braced_overhead_r194::r195_field::tracking(){
++        super::lifetime::grass_braced_overhead_r194::r195_field::settle(u);
+     }
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {

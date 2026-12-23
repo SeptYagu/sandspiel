@@ -1,0 +1,30 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -138,6 +138,17 @@
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+         // New litter cannot support a different fragment in the same step.
++        #[cfg(test)]
++        if super::lifetime::grass_braced_overhead_r194::enabled(){
++            // Only actual solitary youthful cells excluded by the complete
++            // old rooted flood can see this independent hard-earth bracket.
++            for &i in plants {
++                if !rooted[i]&&super::lifetime::grass_braced_overhead_r194::anchor(u,i){
++                    rooted[i]=true;
++                    queue.push(i);
++                }
++            }
++        }
+         for &i in plants {
+             if !rooted[i] {die(u,i,Outcome::Detached);}
+         }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_braced_overhead_r194;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
