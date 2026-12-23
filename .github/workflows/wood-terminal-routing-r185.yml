@@ -1,0 +1,88 @@
+name: R185 true native whole-tree terminal organ and paid internal carbohydrate
+on:
+  push:
+    branches: [dot/audit-wood-terminal-routing-r185]
+permissions:
+  contents: read
+concurrency:
+  group: wood-terminal-routing-r185
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-terminal-routing-r185
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Native true root and stem end, actual zero- or positive-quantum payment, original cohort parity
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R185_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r185_actual_last_organ_budget_stock_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R185_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r185-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, g450-w, w300-h, g450-h]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four fresh stock maps tracking the actual last root or stem and pre-loss original same-owner reserves
+        env:
+          R185_CASE: ${{ matrix.case }}
+          R185_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R185_OPEN="$RUNNER_TEMP/r185-opener" R185_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R185_CASE" "$R185_OPEN"
+          cp "$R185_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r185_actual_last_organ_budget_stock_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R185_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r185-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r185-world-*, path: evidence, merge-multiple: false}
+      - name: Require exact whole-state parity and determine repeated locally gated or connected wet-energy terminal conditions
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r185-summary, path: proof, retention-days: 14, if-no-files-found: error}

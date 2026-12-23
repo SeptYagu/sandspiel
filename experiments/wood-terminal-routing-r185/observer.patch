@@ -1,0 +1,38 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -19,7 +19,12 @@
+ }
+ fn dead(u:&mut Universe,i:usize,_cause:Outcome) {
+     #[cfg(test)]
+-    super::lifetime::lost(u,i,_cause);
++    {
++        if super::lifetime::wood_terminal_r185::enabled(){
++            super::lifetime::wood_terminal_r185::about_to_lose(u,i,_cause);
++        }
++        super::lifetime::lost(u,i,_cause);
++    }
+     let c=u.cells[i];
+     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
+     lifecycle::clear(u,i);
+@@ -62,6 +67,10 @@
+     let transfer=(a.ra as i16-b.ra as i16)/5;
+     u.cells[source].ra=(a.ra as i16-transfer) as u8;
+     u.cells[dest].ra=(b.ra as i16+transfer) as u8;
++    #[cfg(test)]
++    if a.ra.min(b.ra)==1 && a.ra.max(b.ra)>=4 && super::lifetime::wood_terminal_r185::enabled() {
++        super::lifetime::wood_terminal_r185::edge(u,source,dest,a,b,transfer);
++    }
+ }
+ 
+ /// Caller already runs this at an ecology step. Connectivity storage is
+@@ -179,6 +188,10 @@
+                 a-=1;e=(e+22).min(100);
+                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                 lifecycle::clear(u,j);
++                #[cfg(test)]
++                if super::lifetime::wood_terminal_r185::enabled(){
++                    super::lifetime::wood_terminal_r185::photo_paid(u,i,j,light,a,e);
++                }
+             }
+         }
+         if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {
