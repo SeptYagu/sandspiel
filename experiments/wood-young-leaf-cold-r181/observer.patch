@@ -1,0 +1,55 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -173,12 +173,26 @@
+             }
+         }
+     } else if c.species==Species::TreeLeaf {
++        #[cfg(test)]
++        if (2..=3).contains(&t)&&matches!(stage,Stage::Young)&&light>=33&&a>0&&e<=80&&
++            super::lifetime::young_leaf_cold_r181::enabled() {
++            if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
++                .or_else(||super::climate::outlet(u,i,y)) {
++                super::lifetime::young_leaf_cold_r181::cold(u,i,j,light,e,a);
++            }
++        }
+         if t>=4&&t<=44&&light>=33&&a>0&&e<=80 {
+             if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
+                 .or_else(||super::climate::outlet(u,i,y)) {
++                #[cfg(test)]
++                let evidence_before=(a,e);
+                 a-=1;e=(e+22).min(100);
+                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                 lifecycle::clear(u,j);
++                #[cfg(test)]
++                if super::lifetime::young_leaf_cold_r181::enabled() {
++                    super::lifetime::young_leaf_cold_r181::paid_photo(u,i,j,light,evidence_before,(a,e));
++                }
+             }
+         }
+         if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {
+@@ -209,6 +223,10 @@
+                 u.cells[i].ra=e-share;
+                 u.cells[i].rb=pack(a-1,n-1);
+                 create_tissue(u,i,j,Species::TreeLeaf,share,pack(1,0));
++                #[cfg(test)]
++                if super::lifetime::young_leaf_cold_r181::enabled() {
++                    super::lifetime::young_leaf_cold_r181::paid_leaf(u,i,j,[a,n,e],[a-1,n-1,e-share]);
++                }
+                 return;
+             }
+         }
+@@ -229,8 +247,14 @@
+             [(d[3],Species::TreeStem),(d[1],Species::TreeLeaf),(d[2],Species::TreeLeaf)]
+         };
+         if let Some((j,s))=options.iter().filter_map(|&(j,s)|j.map(|j|(j,s))).find(|&(j,_)|u.cells[j].species==Species::Empty) {
++            #[cfg(test)]
++            let evidence_before=[a,n,e];
+             a-=1;n-=1;e-=cost;
+             create_tissue(u,i,j,s,if have_leaf{48}else{36},pack(1,0));
++            #[cfg(test)]
++            if s==Species::TreeLeaf&&super::lifetime::young_leaf_cold_r181::enabled() {
++                super::lifetime::young_leaf_cold_r181::paid_leaf(u,i,j,evidence_before,[a,n,e]);
++            }
+         }
+     }
+     u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
