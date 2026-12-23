@@ -1,0 +1,126 @@
+name: Preview explicit pixel-space legacy SVG fit
+on:
+  push:
+    branches: [dot/preview-svg-intrinsic-fit-0337b]
+permissions:
+  contents: read
+concurrency:
+  group: svg-intrinsic-fit-preview-0337b
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: 3f0da5028367089ec67672a0894858b2387e3c6b
+          path: verification-stock
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Verify exact scope, former production bytes, and existing release gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/preview-svg-intrinsic-fit-0337b
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 6ecb4098a9a18c15465985f30cac6bae299625ff
+          test "$(git rev-parse 'HEAD^^{tree}')" = ae7a790a7e22ee6a48fde2b86606a541af22c695
+          test "$(git -C verification-stock rev-parse HEAD)" = 3f0da5028367089ec67672a0894858b2387e3c6b
+          test "$(git -C verification-stock rev-parse 'HEAD^{tree}')" = 03bf7f63229e2b9aed515c392f57adaef684475d
+          test "$(cat verification-stock/build-commit.txt)" = 25235a896476ded2b2464f4fcd23822f2c4fba1c
+          test -z "$(git -C verification-stock status --porcelain)"
+          printf '%s\n' .github/workflows/svg-intrinsic-fit-preview-0337.yml js/convertSVG.js tests/svg-fit-import-browser.cjs tests/world-safety.cjs | LC_ALL=C sort > "$RUNNER_TEMP/scope.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - "$RUNNER_TEMP/scope.txt"
+          git diff --exit-code HEAD^ HEAD -- crate deploy js/worlds.js js/world-backup.mjs js/snapshot-validation.js js/components/ui.js js/index.js tests/svg-red-import-browser.cjs .github/workflows/uz801-release.yml
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          grep -F "require('./tests/world-safety.cjs')(browser, url);" .github/workflows/uz801-release.yml
+          node --check tests/world-safety.cjs
+          node --check tests/svg-fit-import-browser.cjs
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" "$(git rev-parse 'HEAD^{tree}')" > proof/meta.txt
+          printf '%s\n' "$(git -C verification-stock rev-parse HEAD)" "$(git -C verification-stock rev-parse 'HEAD^{tree}')" "$(cat verification-stock/build-commit.txt)" >proof/stock.txt
+          cp "$RUNNER_TEMP/scope.txt" proof/changed-paths.txt
+          git diff HEAD^ HEAD -- js/convertSVG.js > proof/viewport-diff.txt
+      - name: Exact isolated candidate WASM build without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'; then
+            cargo install wasm-pack --version 0.15.1 --locked
+          fi
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+          pnpm run build 2>&1 | tee proof/build.log
+          test -s dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > proof/dist-sha256.txt
+      - name: Actual original lost area and candidate persistence/reopening in isolated Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/svg-fit-browser" --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/svg-fit-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory verification-stock > "$RUNNER_TEMP/stock-http.log" 2>&1 &
+          old=$!
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/candidate-http.log" 2>&1 &
+          candidate=$!
+          trap 'kill "$old" "$candidate" 2>/dev/null || true' EXIT
+          for port in 8080 8081; do
+            for i in $(seq 1 40); do
+              if curl -fsS "http://127.0.0.1:$port/" >/dev/null; then break; fi
+              sleep 0.25
+            done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+          NODE_PATH="$RUNNER_TEMP/svg-fit-browser/node_modules" node <<'JS' 2>&1 | tee proof/browser.log
+          const {chromium}=require("playwright");
+          (async()=>{
+            const b=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"]});
+            try{
+              const test=require("./tests/svg-fit-import-browser.cjs");
+              console.log("SVG_FIT_CHROMIUM "+b.version());
+              await test(b,"http://127.0.0.1:8080/",{stock:true});
+              await require("./tests/world-safety.cjs")(b,"http://127.0.0.1:8081/");
+            }finally{await b.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          test "$(grep -c '^SVG_INTRINSIC_FIT_BROWSER ' proof/browser.log)" -eq 4
+          test "$(grep -c '^SVG_RED_IMPORT_BROWSER ' proof/browser.log)" -eq 2
+          test "$(grep -c '^Draft recovery, invalid reserves, pause, dock edits, in-flight save and isolated SVG import passed' proof/browser.log)" -eq 1
+          test "$(grep -c '^Cloud revision, durable import and failed post-import refresh passed' proof/browser.log)" -eq 1
+      - name: Seal complete or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          if [ -d proof ]; then
+            (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum > evidence.sha256)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: svg-intrinsic-fit-preview-0337b-proof
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: svg-intrinsic-fit-preview-0337b-dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
