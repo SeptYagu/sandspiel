@@ -1,0 +1,40 @@
+name: R151 exact ground run native ecology index and software screen
+on:
+  push:
+    branches: [dot/test-perf-ground-groups-r151]
+permissions:
+  contents: read
+concurrency:
+  group: perf-ground-groups-r151
+  cancel-in-progress: false
+env:
+  LAB: experiments/perf-ground-groups-r151
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: bash "$LAB/setup.sh"
+      - name: Exact original native replay with optimization disabled
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib replay::native_replay -- --nocapture --test-threads=1 2>&1 | tee proof/prior-replay.log
+          grep -Fq 'test result: ok. 1 passed; 0 failed;' proof/prior-replay.log
+      - name: Real index, whole physics parity and paired software CPU
+        run: |
+          set -euo pipefail
+          export R151_LAYOUT="$GITHUB_WORKSPACE/opening" R151_PARITY="$PWD/proof/parity.json" R151_TIMING="$PWD/proof/timing.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r151_actual_dense_ground_index_contract -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/parity.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r151_actual_paired_ground_speed -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/timing.log
+          python3 "$LAB/compare.py" proof/parity.json proof/timing.json proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r151-ground-groups-native, path: proof, if-no-files-found: error, retention-days: 14}
