@@ -1,0 +1,43 @@
+name: R224 bounded mixed-column reentry and full native workload
+on:
+  push:
+    branches: [dot/test-perf-mixed-column-reentry-r224]
+permissions:
+  contents: read
+concurrency:
+  group: perf-mixed-column-reentry-r224
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [grass300,wet450,active300,active450,mixedcap300,mixedcap450,interrupted450,empty300,dense450]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '381b65f946bf250fb9669994cb40eafad7f9a161', path: '.prior151', persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Actual native same-state workloads and balanced CPU timing
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/perf-mixed-column-reentry-r224/run.sh "$CASE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r224-${{ matrix.case }}', path: proof, retention-days: 30, if-no-files-found: error}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r224-*', path: evidence, merge-multiple: false}
+      - run: python3 experiments/perf-mixed-column-reentry-r224/compare.py evidence summary.json
+      - uses: actions/upload-artifact@v4
+        with: {name: r224-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
