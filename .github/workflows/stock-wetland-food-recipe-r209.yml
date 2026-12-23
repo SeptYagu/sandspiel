@@ -1,0 +1,68 @@
+name: R209 actual stock wetland ready-to-use recipes
+on:
+  push:
+    branches: [dot/test-stock-wetland-food-recipe-r209]
+permissions:
+  contents: read
+concurrency:
+  group: stock-wetland-food-recipe-r209
+  cancel-in-progress: false
+env:
+  LAB: experiments/stock-wetland-food-recipe-r209
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-a, w450-u]
+        arm: [default, holdout1, holdout2, holdout3]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Compare authentic stock physical maps with independent new evolution seeds
+        env:
+          R209_CASE: ${{ matrix.case }}
+          R209_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R209_OPEN="$RUNNER_TEMP/r209-opener" R209_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R209_CASE" "$R209_ARM" "$R209_OPEN"
+          cp "$R209_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r209_untreated_wetland_actual_replay -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R209_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r209-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r209-world-*, path: evidence, merge-multiple: false}
+      - name: Validate exact stock recipe reproducibility and late actual food under frozen criteria
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r209-summary, path: proof, retention-days: 14, if-no-files-found: error}
