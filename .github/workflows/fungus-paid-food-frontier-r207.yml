@@ -1,0 +1,31 @@
+name: R207 native test-only true paid fungal food frontier
+on:
+  push:
+    branches: [dot/test-fungus-paid-food-frontier-r207]
+permissions:
+  contents: read
+concurrency:
+  group: fungus-paid-food-frontier-r207
+  cancel-in-progress: false
+env:
+  LAB: experiments/fungus-paid-food-frontier-r207
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Verify a real paid clonal tip and native digestion on the other side
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R207_GUARD="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r207_native_paid_frontier -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R207_GUARD"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r207-guard, path: proof, retention-days: 14, if-no-files-found: error}
