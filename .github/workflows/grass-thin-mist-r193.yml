@@ -1,0 +1,88 @@
+name: R193b actual thin warm mist and otherwise already watered living grass, stock-only audit
+on:
+  push:
+    branches: [dot/audit-grass-thin-mist-r193b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-thin-mist-r193
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-thin-mist-r193
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Real native paid germination and thin mist, old shade versus native paid bright control
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R193_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r193_stock_real_mist_and_old_grass_optics_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R193_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r193-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [g300-s, w300-a, w450-u, g450-w]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps in normal ages, exact unchanged root, weather, and paid water evidence
+        env:
+          R193_CASE: ${{ matrix.case }}
+          R193_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R193_OPEN="$RUNNER_TEMP/r193-opener" R193_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R193_CASE" "$R193_OPEN"
+          cp "$R193_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r193_stock_ordinary_mist_and_rooted_grass_optics -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R193_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r193-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r193-*, path: evidence, merge-multiple: false}
+      - name: Unchanged physical state and actual stock plant exposure classification
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r193-summary, path: proof, retention-days: 14, if-no-files-found: error}
