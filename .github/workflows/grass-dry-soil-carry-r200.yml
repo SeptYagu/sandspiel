@@ -1,0 +1,90 @@
+name: R200 dry soil real native young-crop support
+on:
+  push:
+    branches: [dot/test-grass-dry-soil-carry-r200]
+permissions:
+  contents: read
+concurrency:
+  group: grass-dry-soil-carry-r200
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-dry-soil-carry-r200
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Prove matching physically paid young grass and original dry-Soil diagonal motion
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R200_GUARD="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r200_native_real_dry_soil_carry -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R200_GUARD"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r200-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-s, g300-a, w450-u, m450-a, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R200_CASE: ${{ matrix.case }}
+          R200_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R200_OPEN="$RUNNER_TEMP/r200-opener" R200_RESULT="$PWD/proof/native.json"
+          if [[ "$R200_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R200_CASE" "$R200_OPEN"
+            cp "$R200_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r200_field_dry_soil_carry -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R200_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r200-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r200-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r200-summary, path: proof, retention-days: 14, if-no-files-found: error}
