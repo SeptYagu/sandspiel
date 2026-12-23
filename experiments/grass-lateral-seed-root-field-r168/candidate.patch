@@ -1,0 +1,47 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -321,13 +321,22 @@
+             // A moist, nutrient-bearing substrate is required directly below:
+             // bare soil or the humid litter layer. Germination is staggered so
+             // a small watering only sprouts part of the seed bank.
+-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+-                u.rng.gen_range(0..if generous{2}else{4})==0 {
+-                let j=i+1;
++            let site=grass_seed_site(u,i,y,suitable);
++            #[cfg(test)]
++            let lateral=if observe_direct&&site==SeedSite::NoBed {
++                super::lifetime::lateral_seed_root_r167::select(u,i,y,&ns)
++            } else {None};
++            #[cfg(test)]
++            let donor=if site==SeedSite::Ready {Some(i+1)}else{lateral};
++            #[cfg(not(test))]
++            let donor=if site==SeedSite::Ready {Some(i+1)}else{None};
++            if let Some(j)=donor.filter(|_|u.rng.gen_range(0..if generous{2}else{4})==0) {
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
++                #[cfg(test)]
++                let payment=if j!=i+1 {Some(super::lifetime::lateral_seed_root_r167::before(u,i,j,dw,dn))}else{None};
+                 if u.cells[j].species==Species::Soil {
+                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+                 } else {
+@@ -338,6 +347,8 @@
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                if let Some(p)=payment {super::lifetime::lateral_seed_root_r167::after(u,i,j,p);}
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+             }
+         },
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod lateral_seed_root_r167;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
