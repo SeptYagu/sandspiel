@@ -1,0 +1,33 @@
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -206,6 +206,8 @@
+                     let trapped = y > 0 && matches!(u.cells[i-1].species,
+                         Species::Wall | Species::Stone | Species::Soil |
+                         Species::Sand | Species::Ice);
++                    #[cfg(test)]
++                    let cooled_for_r188 = *t;
+                     if *t <= dew && (y < h/3 || trapped) {
+                         // Only delay warm condensate with more than one
+                         // weather interval of open descent. Check once at
+@@ -216,6 +218,10 @@
+                                 Species::Empty|Species::Gas|Species::Steam|Species::Cloud));
+                         u.cells[i].species = Species::Cloud;
+                         u.cells[i].rb = if high {MIST} else {0};
++                    }
++                    #[cfg(test)]
++                    if super::lifetime::grass_air_rain_r188::on() {
++                        super::lifetime::grass_air_rain_r188::cooled_tagged(u,i,cooled_for_r188,dew,trapped);
+                     }
+                 },
+                 Species::Steam => {},
+@@ -246,6 +252,10 @@
+                         if freezing {u.climate.snow += 1;}
+                         // The air this drop falls through is saturated.
+                         u.climate.soak(x, y, 95);
++                        #[cfg(test)]
++                        if !freezing && super::lifetime::grass_air_rain_r188::on() {
++                            super::lifetime::grass_air_rain_r188::actual_rain(u,i);
++                        }
+                     }
+                 },
+                 Species::Water => {
