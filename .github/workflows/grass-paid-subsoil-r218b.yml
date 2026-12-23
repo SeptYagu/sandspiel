@@ -1,0 +1,51 @@
+name: R218b isolated paid subsoil, physical guard and three paired fields
+on:
+  push:
+    branches: [dot/test-grass-paid-subsoil-r218b]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-paid-subsoil-r218b
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [spring-a,spring-b,spring-c]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '9f52f40f22ddd4de4f810f03835d624a745bdc7d', path: '.prior219', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '69b62ea412e8b8dd4a33f9554ee98bf589cc31f4', path: '.prior218', persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r219-real-${{ matrix.site }}
+          path: .prior-proof
+          run-id: 51417432230
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Measure exact native budgets, original owners and real delayed exchange
+        env:
+          SITE: ${{ matrix.site }}
+        run: bash experiments/grass-paid-subsoil-r218b/run.sh "$SITE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r218b-${{ matrix.site }}', path: proof, retention-days: 30, if-no-files-found: error}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r218b-spring-*', path: evidence, merge-multiple: false}
+      - run: python3 experiments/grass-paid-subsoil-r218b/compare.py summary evidence .
+      - uses: actions/upload-artifact@v4
+        with: {name: r218b-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
