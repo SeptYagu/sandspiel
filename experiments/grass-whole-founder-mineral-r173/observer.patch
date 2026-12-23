@@ -1,0 +1,76 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -89,6 +89,8 @@
+     if u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return;}
+     let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
+     let (mut bw,mut bn)=(water(u.cells[b].rb),nutrient(u.cells[b].rb));
++    #[cfg(test)]
++    let original_n=(an,bn);
+     // In vertical bonds, b is below a: favor upward delivery. Horizontal
+     // bonds equalize. Energy equalizes in either direction.
+     if bw>0 && aw<MAX_WATER && (if vertical {bw>=aw}else{bw>=aw+2}) {bw-=1;aw+=1;}
+@@ -96,6 +98,8 @@
+     if bn>0 && an<MAX_RESERVE && (if vertical {bn>=an}else{bn>=an+2}) {bn-=1;an+=1;}
+     else if !vertical&&an>=bn+2&&bn<MAX_RESERVE {an-=1;bn+=1;}
+     u.cells[a].rb=pack(aw,an);u.cells[b].rb=pack(bw,bn);
++    #[cfg(test)]
++    super::lifetime::whole_founder_mineral_r173::stock_bond(u,a,b,vertical,original_n,(an,bn));
+     let d=u.cells[a].ra as i16-u.cells[b].ra as i16;
+     let e=(d/4) as i16;
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+@@ -170,6 +174,8 @@
+                     if let Some(src)=available {u.cells[src].rb-=1;a+=1;}
+                 }
+             }
++            #[cfg(test)]
++            let original_n=(u.cells[j].ra,b);
+             // Draw a small working reserve instead of stopping at two units, so
+             // a shoot can build more than one tissue between root contacts.
+             if b<MAX_RESERVE && u.cells[j].ra>0 && b<4 && a>0 {
+@@ -177,8 +183,12 @@
+                 u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+             }
+             u.cells[i].rb=pack(a,b);
+-        }
+-    }
++            #[cfg(test)]
++            super::lifetime::whole_founder_mineral_r173::stock_contact(u,i,j,a,original_n,b);
++        }
++    }
++    #[cfg(test)]
++    super::lifetime::whole_founder_mineral_r173::after_transport(u,plants);
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+     let c=u.cells[j];
+@@ -426,6 +436,12 @@
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
++            #[cfg(test)]
++            if matches!(stage,Stage::Mature|Stage::Old) && suitable && lit && e>=(if generous{77}else{85})
++                && super::lifetime::whole_founder_mineral_r173::active() &&
++                    [ns[3],ns[1],ns[2]].iter().flatten().any(|&j|u.cells[j].species==Species::Empty) {
++                super::lifetime::whole_founder_mineral_r173::stock_decision(u,i,e,a,n);
++            }
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+@@ -449,6 +465,8 @@
+                     u.marks.write(j);
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    super::lifetime::whole_founder_mineral_r173::stock_paid_branch(u,i,j,species);
+                     if species==Species::Seed {
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                         u.grass_seed_birth_observation.record(u.simulation_ticks,true);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod whole_founder_mineral_r173;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
