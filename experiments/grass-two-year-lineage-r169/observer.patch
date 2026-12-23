@@ -1,0 +1,28 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -316,7 +316,14 @@
+     match c.species {
+         Species::Seed=>{
+             lifecycle::ensure(u,i);
+-            if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
++            if matches!(lifecycle::stage_at(u,i),Stage::Expired) {
++                #[cfg(test)]
++                if observe_direct&&super::lifetime::two_year_lineage_r169::active() {
++                    let ready=grass_seed_site(u,i,y,suitable)==SeedSite::Ready;
++                    super::lifetime::two_year_lineage_r169::expiry(u,i,ready);
++                }
++                die(u,i,Outcome::Expired);return;
++            }
+             // Seeds are dormant rather than consuming reserves in dry ground.
+             // A moist, nutrient-bearing substrate is required directly below:
+             // bare soil or the humid litter layer. Germination is staggered so
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod two_year_lineage_r169;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

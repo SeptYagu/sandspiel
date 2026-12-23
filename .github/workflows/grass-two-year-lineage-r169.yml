@@ -1,0 +1,104 @@
+name: R169 exact stock two-winter lineage and no-preseed contrast
+on:
+  push:
+    branches: [dot/audit-grass-two-year-lineage-r169]
+permissions:
+  contents: read
+concurrency:
+  group: grass-two-year-lineage-r169
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-two-year-lineage-r169
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Actual ordinary ageing and germination, harmless read-only observations
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R169_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r169_native_read_only_expiry_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R169_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r169-guard
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w450-w]
+        opening: [seeded, bare]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Observe exactly two real winters and ordinary origins from exact stock v298
+        env:
+          R169_CASE: ${{ matrix.case }}
+          R169_OPENING: ${{ matrix.opening }}
+          R169_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R169_OPEN="$RUNNER_TEMP/r169-opening" R169_RESULT="$PWD/proof/native.json"
+          node "$LAB/open.mjs" "$R169_CASE" "$R169_OPENING" "$R169_OPEN"
+          cp "$R169_OPEN/open.json" proof/opening.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r169_two_year_lineage -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R169_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r169-${{ matrix.case }}-${{ matrix.opening }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r169-*-*-*, path: evidence, merge-multiple: false}
+      - name: Verify identical observers and material closure, classify ancestry and actual spring recovery
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r169-summary, path: proof, retention-days: 14, if-no-files-found: error}
