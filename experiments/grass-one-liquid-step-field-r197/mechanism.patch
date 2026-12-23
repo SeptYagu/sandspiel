@@ -1,0 +1,28 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -870,6 +870,15 @@
+         let src=api.universe.get_index(api.x,api.y);
+         if super::shared_bed::try_park(api.universe,src){return;}
+     }
++    #[cfg(test)]
++    if cell.species==Species::Seed&&below==Species::Water&&super::lifetime::grass_one_liquid_step_r196::enabled(){
++        let i=api.universe.get_index(api.x,api.y);
++        if super::lifetime::grass_one_liquid_step_r196::gate(api.universe,i){
++            // Exact old fluid exchange, not water destruction or new seed.
++            api.move_to(0,1,cell,true);
++            return;
++        }
++    }
+     // A seed can lodge on a compatible bed. A stone or wall under
+     // standing water must not pin a loose seed to the bottom.
+     // Keep the normal downward pass through air and porous fungus.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_one_liquid_step_r196;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}

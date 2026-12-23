@@ -1,0 +1,91 @@
+name: R197 one layer of liquid and true ordinary seed-derived grass establishment and food
+on:
+  push:
+    branches: [dot/test-grass-one-liquid-step-field-r197]
+permissions:
+  contents: read
+concurrency:
+  group: grass-one-liquid-step-field-r197
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-one-liquid-step-field-r197
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Reproduce original distinctly heated real Seed/Water exchange and paid stock germination guard
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R196_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r196_same_paid_true_grain_and_single_liquid_interface -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R196_RESULT"
+          test "$(sha256sum "$R196_RESULT" | cut -d ' ' -f1)" = 1f1e2073207dd21bae0796927fa9e6e6b39cd1e77f111193a67654003c172491
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r197-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-s, g300-a, w450-u, m450-a, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R197_CASE: ${{ matrix.case }}
+          R197_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R197_OPEN="$RUNNER_TEMP/r197-opener" R197_RESULT="$PWD/proof/native.json"
+          if [[ "$R197_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R197_CASE" "$R197_OPEN"
+            cp "$R197_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r197_ordinary_live_direct_seed_single_liquid -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R197_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r197-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r197-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r197-summary, path: proof, retention-days: 14, if-no-files-found: error}

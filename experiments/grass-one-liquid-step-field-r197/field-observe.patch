@@ -1,0 +1,23 @@
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -871,11 +871,20 @@
+         if super::shared_bed::try_park(api.universe,src){return;}
+     }
+     #[cfg(test)]
++    if cell.species==Species::Seed&&below==Species::Water&&super::lifetime::grass_one_liquid_step_r196::r197_field::tracking(){
++        let i=api.universe.get_index(api.x,api.y);
++        super::lifetime::grass_one_liquid_step_r196::r197_field::before(api.universe,i);
++    }
++    #[cfg(test)]
+     if cell.species==Species::Seed&&below==Species::Water&&super::lifetime::grass_one_liquid_step_r196::enabled(){
+         let i=api.universe.get_index(api.x,api.y);
+         if super::lifetime::grass_one_liquid_step_r196::gate(api.universe,i){
+             // Exact old fluid exchange, not water destruction or new seed.
+             api.move_to(0,1,cell,true);
++            #[cfg(test)]
++            if super::lifetime::grass_one_liquid_step_r196::r197_field::tracking(){
++                super::lifetime::grass_one_liquid_step_r196::r197_field::after(api.universe,i);
++            }
+             return;
+         }
+     }
