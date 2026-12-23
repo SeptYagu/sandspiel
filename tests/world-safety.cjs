@@ -257,4 +257,5 @@ module.exports = async function checkWorldSafety(browser, url) {
   } finally { await page.close(); }
   await require("./recovery-peer.cjs")(browser,url);
   await require("./shared-bed-save.cjs")(browser,url);
+  await require("./svg-red-import-browser.cjs")(browser,url);
 };
