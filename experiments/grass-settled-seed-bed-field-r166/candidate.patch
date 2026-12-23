@@ -1,0 +1,21 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -324,6 +324,8 @@
+             if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+                 u.rng.gen_range(0..if generous{2}else{4})==0 {
+                 let j=i+1;
++                #[cfg(test)]
++                if observe_direct && crate::lifetime::settled_seed_bed_r165::defer_approved(u,i,j) {return;}
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 let dw=u8::from(water(c.rb)<MAX_WATER);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod settled_seed_bed_r165;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
