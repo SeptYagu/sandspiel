@@ -60,7 +60,8 @@ export function rgbaToSpecies(r, g, b, a) {
   }
 
   // Color options
-  let hueIndex = Math.floor((h + 25.7) / 360 * 7);
+  // The red band wraps through 360° back to palette slot zero.
+  const hueIndex = Math.floor((h + 25.7) / 360 * 7) % 7;
   let lightnessIndex = Math.floor(l * 4 - 0.25);
 
   const colorsToSpecies = [
