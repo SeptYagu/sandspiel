@@ -1,0 +1,40 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -87,6 +87,8 @@
+ }
+ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
+     if u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return;}
++    #[cfg(test)]
++    let contact_observation=crate::lifetime::grass_contact_r158::before(u,a,b);
+     let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
+     let (mut bw,mut bn)=(water(u.cells[b].rb),nutrient(u.cells[b].rb));
+     // In vertical bonds, b is below a: favor upward delivery. Horizontal
+@@ -100,6 +102,8 @@
+     let e=(d/4) as i16;
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
++    #[cfg(test)]
++    crate::lifetime::grass_contact_r158::after(u,a,b,vertical,contact_observation);
+ }
+ pub fn transport(u:&mut Universe) {
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+@@ -407,6 +411,9 @@
+                 }
+             }
+             if e==0 {die(u,i,Outcome::Exhausted);return;}
++            #[cfg(test)]
++            crate::lifetime::grass_contact_r158::at_decision(u,i,x,y,h,suitable,lit,
++                matches!(stage,Stage::Mature),matches!(stage,Stage::Mature|Stage::Old),e,n,phase,generous,ns);
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(super) mod grass_contact_r158;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
