@@ -1,0 +1,34 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -164,6 +164,20 @@
+         lifecycle::dormant_cost(&stage,phase)
+     } else {ordinary_cost};
+     let mut e=c.ra.min(100).saturating_sub(cost);
++    #[cfg(test)]
++    if e==0&&cost==1&&c.ra==1&&c.species==Species::TreeRoot&&matches!(stage,Stage::Young)&&
++       (2..=44).contains(&t)&&super::lifetime::wood_root_lifeline_r186::tracking()&&
++       u.rooted_plants.get(i)==Some(&true)&&
++       d.iter().flatten().any(|&j|matches!(u.cells[j].species,Species::Soil|Species::Organic)) {
++        if let Some(j)=d[3] {
++            let stem=u.cells[j];
++            if stem.species==Species::TreeStem&&u.birth[j]==u.birth[i]&&(4..=5).contains(&stem.ra)&&
++               super::lifetime::wood_root_lifeline_r186::admit(u,i,j,cost){
++                u.cells[j].ra-=1;e+=1;
++                super::lifetime::wood_root_lifeline_r186::paid(u,i,j,c,stem,e,cost);
++            }
++        }
++    }
+     if e==0{dead(u,i,Outcome::Exhausted);return;}
+     if dormant {u.cells[i].ra=e;return;}
+     if c.species==Species::TreeRoot {
+@@ -179,6 +193,10 @@
+                 a-=1;e=(e+22).min(100);
+                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                 lifecycle::clear(u,j);
++                #[cfg(test)]
++                if super::lifetime::wood_root_lifeline_r186::tracking(){
++                    super::lifetime::wood_root_lifeline_r186::photo(u,i,j,a);
++                }
+             }
+         }
+         if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {
