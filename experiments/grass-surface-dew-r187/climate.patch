@@ -1,0 +1,38 @@
+--- a/crate/src/climate.rs
++++ b/crate/src/climate.rs
+@@ -206,6 +206,8 @@
+                     let trapped = y > 0 && matches!(u.cells[i-1].species,
+                         Species::Wall | Species::Stone | Species::Soil |
+                         Species::Sand | Species::Ice);
++                    #[cfg(test)]
++                    let cooled_for_dew=*t;
+                     if *t <= dew && (y < h/3 || trapped) {
+                         // Only delay warm condensate with more than one
+                         // weather interval of open descent. Check once at
+@@ -216,6 +218,26 @@
+                                 Species::Empty|Species::Gas|Species::Steam|Species::Cloud));
+                         u.cells[i].species = Species::Cloud;
+                         u.cells[i].rb = if high {MIST} else {0};
++                    }
++                    #[cfg(test)]
++                    if !trapped&&y>=h/3&&y+1<h&&
++                       super::lifetime::grass_surface_dew_r187::tracking() {
++                        let ground=i+1;
++                        let air=cooled_for_dew;
++                        let soil=u.cells[ground];
++                        let raw=u.cells[i];
++                        let soil_t=u.temperatures[ground];
++                        let humidity=u.climate.humidity_at(x,y);
++                        let gates=[sun<=32,air>0,air<=dew,soil_t>0,soil_t<=dew,humidity>=55];
++                        if soil.species==Species::Soil&&soil.rb<=1 {
++                            super::lifetime::grass_surface_dew_r187::surface_contact(gates);
++                        }
++                        if soil.species==Species::Soil&&soil.rb<=1&&gates.iter().all(|&b|b)&&
++                           super::lifetime::grass_surface_dew_r187::admit(u,i,ground,air,dew,sun) {
++                            u.cells[i]=super::Cell{species:Species::Water,ra:110,rb:0,clock:u.generation};
++                            super::soil::absorb(u,ground,i);
++                            super::lifetime::grass_surface_dew_r187::paid(u,i,ground,raw,soil,air,dew,sun);
++                        }
+                     }
+                 },
+                 Species::Steam => {},
