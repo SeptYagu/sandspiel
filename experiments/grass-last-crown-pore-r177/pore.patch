@@ -1,0 +1,24 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -396,6 +396,8 @@
+                         a-=1;e=(e+24).min(100);
+                         u.cells[j]=new_cell(Species::Steam,110,super::climate::HUMID_VAPOR,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;
++                        #[cfg(test)]
++                        super::lifetime::last_crown_pore_r177::r177_real_vent(u,i,j,a,e);
+                     } else {
+                         // Closed stomata or no vent: no water is
+                         // spent and carbon gain is reduced rather than zero.
+@@ -436,6 +438,12 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    #[cfg(test)]
++                    if species==Species::Plant && super::lifetime::last_crown_pore_r177::r177_keep(
++                        u,i,j,a,n,e) {
++                        // Save the actual existing metabolism; no clonal purchase was made.
++                        u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
++                    }
+                     n-=1;e-=30;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
