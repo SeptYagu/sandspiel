@@ -1,0 +1,51 @@
+name: R171 paid ordinary young clone side-footing guard
+on:
+  push:
+    branches: [dot/test-grass-grounded-branch-r171]
+permissions:
+  contents: read
+concurrency:
+  group: grass-grounded-branch-r171-native
+  cancel-in-progress: false
+jobs:
+  physical-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Real native payment and actual same-owner clonal redirection, plus negative parity
+        run: |
+          set -euo pipefail
+          p=experiments/grass-grounded-branch-r171
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-grounded-branch-r171
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 61683be02216b2d00d6deaad335c28002828450e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 47c038b7266b3138aa0d4e698d39c6ee6ceb4144
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' .github/workflows/grass-grounded-branch-r171.yml "$p"/{PREREG.md,candidate.patch,native.rs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          git apply --check "$p/candidate.patch"
+          git apply "$p/candidate.patch"
+          test ! -e crate/src/lifetime/grounded_branch_r171.rs
+          cp "$p/native.rs" crate/src/lifetime/grounded_branch_r171.rs
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R171_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r171_grounded_branch_keeps_exact_native_payment -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R171_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r171-grounded-native-guard, path: proof, retention-days: 14, if-no-files-found: error}
