@@ -1,0 +1,45 @@
+--- a/crate/src/woodland.rs
++++ b/crate/src/woodland.rs
+@@ -167,18 +167,41 @@
+     if e==0{dead(u,i,Outcome::Exhausted);return;}
+     if dormant {u.cells[i].ra=e;return;}
+     if c.species==Species::TreeRoot {
++        #[cfg(test)]
++        if a>0&&(36..(if generous{56}else{66})).contains(&e)&&super::lifetime::wood_sap_canopy_r182::enabled() {
++            if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0) {
++                super::lifetime::wood_sap_canopy_r182::witness(u,i,Some(j),0,light,e,a);
++            }
++        }
+         if a>0&&e>=(if generous{56}else{66})&&u.rng.gen_range(0..if generous{12}else{32})==0 {
+             if let Some(j)=d[..3].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra>0&&u.cells[j].rb>0&&u.temperatures[j]>0){
+-                if make_root(u,i,j){e-=18;}
++                if make_root(u,i,j){
++                     e-=18;
++                     #[cfg(test)]
++                     if super::lifetime::wood_sap_canopy_r182::enabled(){
++                         super::lifetime::wood_sap_canopy_r182::witness(u,i,Some(j),4,light,e,a);
++                     }
++                 }
+             }
+         }
+     } else if c.species==Species::TreeLeaf {
++        #[cfg(test)]
++        if (4..=44).contains(&t)&&light>=33&&e<=80&&super::lifetime::wood_sap_canopy_r182::enabled() {
++            let route=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
++                .or_else(||super::climate::outlet(u,i,y));
++            if a>0&&route.is_none(){super::lifetime::wood_sap_canopy_r182::witness(u,i,None,1,light,e,a);}
++            if a==0&&route.is_some(){super::lifetime::wood_sap_canopy_r182::witness(u,i,route,2,light,e,a);}
++        }
+         if t>=4&&t<=44&&light>=33&&a>0&&e<=80 {
+             if let Some(j)=d.iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty)
+                 .or_else(||super::climate::outlet(u,i,y)) {
+                 a-=1;e=(e+22).min(100);
+                 create_tissue(u,i,j,Species::Steam,110,super::climate::HUMID_VAPOR);
+                 lifecycle::clear(u,j);
++                #[cfg(test)]
++                if super::lifetime::wood_sap_canopy_r182::enabled() {
++                    super::lifetime::wood_sap_canopy_r182::witness(u,i,Some(j),3,light,e,a);
++                }
+             }
+         }
+         if matches!(stage,Stage::Mature)&&a>=2&&n>=2&&e>=(if generous{72}else{84})&&u.rng.gen_range(0..if generous{40}else{128})==0 {
