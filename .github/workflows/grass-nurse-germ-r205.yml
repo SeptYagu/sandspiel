@@ -1,0 +1,90 @@
+name: R205 actual rooted living nursery pays existing W and N without seed relocation
+on:
+  push:
+    branches: [dot/test-grass-nurse-germ-r205b]
+permissions:
+  contents: read
+concurrency:
+  group: grass-nurse-germ-r205
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-nurse-germ-r205
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Confirm actual true head seed retains its position and a real rooted host pays, strict old site controls
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R205_GUARD="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r205_native_paid_nursing -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R205_GUARD"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r205-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [w300-s, g300-a, w450-u, m450-a, f0-g-s, f0-g-a]
+        arm: [off, on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Four new ordinary maps and two actual 100-original-grass cohorts under normal life; full physical ledger and food
+        env:
+          R205_CASE: ${{ matrix.case }}
+          R205_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R205_OPEN="$RUNNER_TEMP/r205-opener" R205_RESULT="$PWD/proof/native.json"
+          if [[ "$R205_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R205_CASE" "$R205_OPEN"
+            cp "$R205_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r205_field_live_nursing -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R205_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r205-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r205-world-*, path: evidence, merge-multiple: false}
+      - name: Frozen exact material, true original food, and physical age-seven field ecology gates
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r205-summary, path: proof, retention-days: 14, if-no-files-found: error}
