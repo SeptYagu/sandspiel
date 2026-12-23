@@ -1,0 +1,87 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -516,6 +516,8 @@
+                         let lw=if wt>0 {wt-=1;1}else{0};
+                         u.cells[j]=new_cell(Species::Organic,pack(lw,4),0,u.generation.wrapping_add(1));
+                         u.temperatures[j]=t;e=(e+26).min(100);
++                        #[cfg(test)]
++                        crate::lifetime::fungus_food_frontier_r208::digest(u,i,j,true,0);
+                     }
+                 }
+                 // Colonising litter inherits its water and minerals, so the
+@@ -546,13 +548,18 @@
+                         // it is and slowly turns to soil, while the colony gains
+                         // a steady trickle of energy. Digestion recycles its own
+                         // moisture, so this does not drain the ground.
++                        #[cfg(test)]
++                        let before=u.cells[j].rb;
+                         u.cells[j].rb=(u.cells[j].rb+4).min(super::soil::DECAY_DONE);
++                        #[cfg(test)]
++                        crate::lifetime::fungus_food_frontier_r208::digest(u,i,j,false,before);
+                         e=(e+8).min(100);
+                     }
+                 }
+                 #[cfg(test)]
+                 if generous&&nt>0&&wt>=2&&(40..68).contains(&e) {
+                     if let Some(site)=crate::lifetime::fungus_paid_food_frontier_r207::site(u,i) {
++                        crate::lifetime::fungus_food_frontier_r208::offered(u,i,site.target);
+                         if u.rng.gen_range(0..u.brood_interval(6))==0 {
+                             wt-=1;nt-=1;e-=20;
+                             crate::lifetime::grow(u,i,site.target,Species::Fungus,false);
+@@ -560,6 +567,7 @@
+                             u.cells[site.target]=new_cell(Species::Fungus,20,pack(1,0),u.generation.wrapping_add(1));
+                             u.temperatures[site.target]=t;
+                             crate::lifetime::fungus_paid_food_frontier_r207::grown(u,i,site,wt,nt,e);
++                            crate::lifetime::fungus_food_frontier_r208::born(u,i);
+                         }
+                     }
+                 }
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -9,6 +9,7 @@
+ mod satiety;
+ mod fungus_cold_rest;
+ pub(crate) mod fungus_paid_food_frontier_r207;
++pub(crate) mod fungus_food_frontier_r208;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+@@ -107,6 +108,7 @@
+     fn remove(&mut self,i:usize,cell:Cell,temp:i16,tick:u32,outcome:Outcome) {
+         let role=cell.species;
+         let id=self.positions[i].take().expect("tissue removal without identity");
++        if role==Fungus {fungus_food_frontier_r208::lost(i,id,tick,outcome);}
+         let record=&mut self.records[id];
+         assert_eq!(record.species,organism(role));
+         for (value,delta) in record.parts.iter_mut().zip(counts(role)) {
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -267,6 +267,8 @@
+         if nx < 0 || ny < 0 || nx >= self.universe.width || ny >= self.universe.height || (dx == 0 && dy == 0) { return; }
+         let src = self.universe.get_index(self.x, self.y);
+         let dst = self.universe.get_index(nx, ny);
++        #[cfg(test)]
++        crate::lifetime::fungus_food_frontier_r208::movement(self.universe,src,dst);
+         let mut old = self.universe.cells[dst];
+         let mut cell=cell;
+         porosity::clear_wait(&mut cell);
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -85,6 +85,8 @@
+         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
+         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
+         u.cells[j].ra=b.ra-bite;
++        #[cfg(test)]
++        crate::lifetime::fungus_food_frontier_r208::meal(a.species,b.species);
+         return;
+     }
+     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
+@@ -105,6 +107,8 @@
+     lifecycle::clear(u,j);
+     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
+     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
++    #[cfg(test)]
++    crate::lifetime::fungus_food_frontier_r208::meal(a.species,b.species);
+ }
+ // Reproduction is costly. Give each adult cohort one opportunity per
+ // interval instead of rolling again on every eight-tick movement update.

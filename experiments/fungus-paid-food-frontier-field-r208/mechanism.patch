@@ -1,0 +1,32 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -550,6 +550,19 @@
+                         e=(e+8).min(100);
+                     }
+                 }
++                #[cfg(test)]
++                if generous&&nt>0&&wt>=2&&(40..68).contains(&e) {
++                    if let Some(site)=crate::lifetime::fungus_paid_food_frontier_r207::site(u,i) {
++                        if u.rng.gen_range(0..u.brood_interval(6))==0 {
++                            wt-=1;nt-=1;e-=20;
++                            crate::lifetime::grow(u,i,site.target,Species::Fungus,false);
++                            u.birth[site.target]=u.birth[i];u.marks.write(site.target);
++                            u.cells[site.target]=new_cell(Species::Fungus,20,pack(1,0),u.generation.wrapping_add(1));
++                            u.temperatures[site.target]=t;
++                            crate::lifetime::fungus_paid_food_frontier_r207::grown(u,i,site,wt,nt,e);
++                        }
++                    }
++                }
+                 // Hyphae can also extend onto nearby open ground. Only
+                 // mature tissue establishes an independent cohort there;
+                 // young/old vegetative growth inherits the colony's age.
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod fungus_paid_food_frontier_r207;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
