@@ -91,9 +91,19 @@ export async function svgToImageData (svgString, width = 300, height = 300) {
       return;
     } 
     
-    // We want to fit any pasted SVG to the default Sandspiel universe size.
-    doc.documentElement.setAttribute("width", width + "px");
-    doc.documentElement.setAttribute("height", height + "px");
+    // Changing only the viewport clips older artwork drawn in its original
+    // pixel dimensions. Supply the missing coordinate system for that case.
+    const svg = doc.documentElement;
+    if (!svg.hasAttribute("viewBox")) {
+      const positivePixels = /^\s*(\d+(?:\.\d+)?|\.\d+)(?:px)?\s*$/i;
+      const w = Number(svg.getAttribute("width")?.match(positivePixels)?.[1]);
+      const h = Number(svg.getAttribute("height")?.match(positivePixels)?.[1]);
+      if (w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h)) {
+        svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+      }
+    }
+    svg.setAttribute("width", width + "px");
+    svg.setAttribute("height", height + "px");
   
     const serializer = new XMLSerializer();
     const svgStringSized = serializer.serializeToString(doc);
