@@ -1,0 +1,44 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -321,13 +321,27 @@
+             // A moist, nutrient-bearing substrate is required directly below:
+             // bare soil or the humid litter layer. Germination is staggered so
+             // a small watering only sprouts part of the seed bank.
+-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+-                u.rng.gen_range(0..if generous{2}else{4})==0 {
++            let bed_site=grass_seed_site(u,i,y,suitable);
++            #[cfg(test)]
++            let internal=observe_direct && super::lifetime::seed_endogenous_water_r175::r175_ready(
++                u, i, bed_site==SeedSite::Ready,
++                bed_site==SeedSite::Dry && y>0
++                    && matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas)
++                    && u.cells[i+1].species==Species::Soil && u.cells[i+1].ra>0
++                    && water(c.rb)>0 && nutrient(c.rb)<MAX_RESERVE);
++            #[cfg(not(test))]
++            let internal=false;
++            if (bed_site==SeedSite::Ready||internal)&&u.rng.gen_range(0..if generous{2}else{4})==0 {
+                 let j=i+1;
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+-                let dw=u8::from(water(c.rb)<MAX_WATER);
++                let dw=u8::from(!internal&&water(c.rb)<MAX_WATER);
+                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
++                #[cfg(test)]
++                let paid=if internal {
++                    let seed=u.life_trial.as_ref().unwrap().positions[i].expect("actual Seed before payment");
++                    Some((seed,u.cells[j]))
++                } else {None};
+                 if u.cells[j].species==Species::Soil {
+                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
+                 } else {
+@@ -338,6 +352,10 @@
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                #[cfg(test)]
++                if let Some((seed,old_bed))=paid {
++                    super::lifetime::seed_endogenous_water_r175::r175_paid(u,seed,i,c,old_bed);
++                }
+                 if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+             }
+         },
