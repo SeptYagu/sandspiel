@@ -1,0 +1,39 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -426,10 +426,14 @@
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+                 u.cells[i].ra=e;u.cells[i].rb=pack(a,n);return;
+             }
++            #[cfg(test)]
++            let mut ordinary_committed=false;
+             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
+                 // Grow upward first, then branch into an unoccupied side.
+                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+                 if let Some(j)=target {
++                    #[cfg(test)]
++                    {ordinary_committed=true;}
+                     // Some mature shoots disperse seeds instead of a branch.
+                     // Short autumn days favour seed production over new shoots.
+                     let seed_chance=(if generous {if season==super::climate::Season::Autumn{1}else{2}}else if season==super::climate::Season::Autumn{2}else{4})
+@@ -456,6 +460,11 @@
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToTissue);
+                     }
+                 }
++            }
++            #[cfg(test)]
++            if !ordinary_committed && suitable && lit && matches!(stage,Stage::Young|Stage::Mature) &&
++               super::lifetime::grass_paid_subsoil_root_r218::enabled() {
++                super::lifetime::grass_paid_subsoil_root_r218::place(u,i,&mut n,&mut e);
+             }
+             u.cells[i].ra=e;u.cells[i].rb=pack(a,n);
+         },
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++pub(crate) mod grass_paid_subsoil_root_r218;
+ mod satiety;
+ mod fungus_cold_rest;
+ 

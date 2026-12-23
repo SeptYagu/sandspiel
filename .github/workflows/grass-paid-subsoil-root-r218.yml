@@ -1,0 +1,57 @@
+name: R218 actual paid subsoil root guard with exact stock Plant identity
+on:
+  push:
+    branches: [dot/test-grass-paid-subsoil-root-r218-native]
+permissions:
+  contents: read
+concurrency:
+  group: grass-paid-subsoil-root-r218-native
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-paid-subsoil-root-r218
+jobs:
+  physical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Exact parent, test-only source and genuine native soil transactions
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-grass-paid-subsoil-root-r218-native
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 61683be02216b2d00d6deaad335c28002828450e
+          test "$(git rev-parse 'HEAD^^{tree}')" = 47c038b7266b3138aa0d4e698d39c6ee6ceb4144
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/climate.rs)" = c4ab6779efefaeff14f5dde7bb0521cbdb14a6e1
+          test "$(git hash-object crate/src/species.rs)" = e2b9e105d1fc0e4801ba9c43b71336e6cfeb5309
+          test "$(git hash-object crate/src/soil.rs)" = a696b5b4fed72cf0a3914321f3e878316d02c4b6
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = c3fb1cb5bda6cf15c7593aecfd1b1c51cc7ac390
+          mkdir -p proof
+          printf '%s\n' .github/workflows/grass-paid-subsoil-root-r218.yml "$LAB"/{PREREG.md,mechanism.patch,native.rs} | LC_ALL=C sort >proof/allow
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof/source
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          git apply --check "$LAB/mechanism.patch"
+          git apply "$LAB/mechanism.patch"
+          test ! -e crate/src/lifetime/grass_paid_subsoil_root_r218.rs
+          cp "$LAB/native.rs" crate/src/lifetime/grass_paid_subsoil_root_r218.rs
+          test "$(git diff --name-only)" = "$(printf '%s\n' crate/src/botany.rs crate/src/lifetime.rs)"
+          export R218_RESULT="$PWD/proof/native.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r218_real_subsoil_tip_existing_shoot -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R218_RESULT"
+          grep -q 'test result: ok. 1 passed; 0 failed' proof/native.log
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r218-paid-root-guard, path: proof, retention-days: 14, if-no-files-found: error}
