@@ -1,0 +1,57 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -376,6 +376,8 @@
+                 &&!matches!(stage,Stage::Old) {if (phase+i)%DRY_MAINTENANCE_STRIDE==0{1}else{0}}
+                 else{maintenance};
+             let mut e=c.ra.min(100).saturating_sub(maintenance);
++            #[cfg(test)]
++            let mut last_water=None;
+             // Autumn leaf fall is cued by short days and mature tissue, not by
+             // a calendar colour filter. Dead tissue becomes litter and keeps
+             // its water and minerals for the decomposer loop.
+@@ -402,6 +404,15 @@
+                         // This keeps a crowded clump from dying of an
+                         // algorithmic lack of adjacent air.
+                         let ceiling=if a==1 {DRY_CEILING}else{100};
++                        #[cfg(test)]
++                        {if generous&&a==1&&n>0&&matches!(stage,Stage::Mature|Stage::Old) {
++                            let stock=if e<ceiling {(e+8).min(ceiling)}else{e};
++                            if (e+8).min(77)>stock {
++                                last_water=crate::lifetime::grass_last_water_carbon_r206::probe(u,i,light,n,e,stock);
++                            }
++                        }}
++                        #[cfg(test)]
++                        let ceiling=if last_water.as_ref().is_some_and(|q|q.use_cap){77}else{ceiling};
+                         if e<ceiling { e=(e+8).min(ceiling); }
+                     }
+                 }
+@@ -436,6 +447,8 @@
+                         * if matches!(stage,Stage::Old){2}else{1};
+                     let mature=matches!(stage,Stage::Mature|Stage::Old);
+                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
++                    #[cfg(test)]
++                    let pre_growth_energy=e;
+                     n-=1;e-=30;
+                     // The new shoot carries one unit of the parent's water so
+                     // it does not start out already desiccated.
+@@ -449,6 +462,10 @@
+                     u.marks.write(j);
+                     u.cells[j]=new_cell(species,30,pack(w,0),u.generation.wrapping_add(1));
+                     u.temperatures[j]=t;
++                    #[cfg(test)]
++                    if let Some(q)=last_water.filter(|q|q.use_cap) {
++                        crate::lifetime::grass_last_water_carbon_r206::grown(u,i,j,q,pre_growth_energy,a,n,e);
++                    }
+                     if species==Species::Seed {
+                         u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                         u.grass_seed_birth_observation.record(u.simulation_ticks,true);
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++pub(crate) mod grass_last_water_carbon_r206;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
