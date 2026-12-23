@@ -5,9 +5,12 @@ root=Path.cwd();crate=root/'crate/src';p=root/'experiments/grass-mature-seed-chu
 def git(*a,cwd=root):return sp.check_output(['git',*a],cwd=cwd,text=True).strip()
 assert os.environ['GITHUB_REPOSITORY']=='SeptYagu/sandspiel' and os.environ['GITHUB_REF']=='refs/heads/dot/test-grass-mature-seed-chute-r235'
 assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
-assert git('rev-parse','HEAD^')=='61683be02216b2d00d6deaad335c28002828450e'
-assert git('rev-parse','HEAD^^{tree}')=='47c038b7266b3138aa0d4e698d39c6ee6ceb4144'
-assert git('diff','--name-status','HEAD^','HEAD').splitlines()==['A\t'+s for s in sorted([".github/workflows/grass-mature-seed-chute-r235.yml","experiments/grass-mature-seed-chute-r235/PREREG.md","experiments/grass-mature-seed-chute-r235/prepare.py","experiments/grass-mature-seed-chute-r235/observe.rs","experiments/grass-mature-seed-chute-r235/compare.py","experiments/grass-mature-seed-chute-r235/run.sh"])]
+assert git('rev-parse','HEAD^')=='9a0c72c414a38eff56cfc3ea4ff6c3d39fa5d6c0'
+assert git('rev-parse','HEAD^'+'^{tree}')=='dd5b3c75e23613a096ff651f81cceeeae7d8a00f'
+assert git('diff','--name-status','HEAD^','HEAD').splitlines()==['M\t'+s for s in sorted(['.github/workflows/grass-mature-seed-chute-r235.yml','experiments/grass-mature-seed-chute-r235/prepare.py'])]
+assert git('rev-parse','HEAD~2')=='61683be02216b2d00d6deaad335c28002828450e'
+assert git('rev-parse','HEAD~2^{tree}')=='47c038b7266b3138aa0d4e698d39c6ee6ceb4144'
+assert git('diff','--name-status','HEAD~2','HEAD').splitlines()==['A\t'+s for s in sorted([".github/workflows/grass-mature-seed-chute-r235.yml","experiments/grass-mature-seed-chute-r235/PREREG.md","experiments/grass-mature-seed-chute-r235/prepare.py","experiments/grass-mature-seed-chute-r235/observe.rs","experiments/grass-mature-seed-chute-r235/compare.py","experiments/grass-mature-seed-chute-r235/run.sh"])]
 assert git('rev-parse','HEAD',cwd=root/'.prior210')=='682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97'
 for f,h in {'native.rs':'c1f5d6fa382d6b1b19d597e76004a73e4bea8e16','open.mjs':'20d722a774b0d443bbb1b8099c1c0aff80984230','observe.patch':'b58db4b583477a0cbc2d7c73707fd21125eae8f7'}.items():
  assert git('hash-object',str(src/f))==h
@@ -47,4 +50,4 @@ edit(native,'        let actual_animal=|k:Species|','''        for (i,r) in t.re
 edit(native,'"normalAge":true,"untreated":true,','"normalAge":true,"untreated":!r235_enabled(),"r235Chutes":r235_finished(&s.u),"r235FounderAge7":owner_age7,')
 native.write_text(native.read_text()+'\n'+(p/'observe.rs').read_text())
 Path('proof').mkdir()
-Path('proof/source').write_text('\n'.join((os.environ['GITHUB_SHA'],git('rev-parse','HEAD^{tree}'),git('rev-parse','HEAD^'),git('rev-parse','HEAD',cwd=root/'.prior210')))+'\n')
+Path('proof/source').write_text('\n'.join((os.environ['GITHUB_SHA'],git('rev-parse','HEAD^{tree}'),git('rev-parse','HEAD^'),git('rev-parse','HEAD',cwd=root/'.prior210'),git('rev-parse','HEAD~2')))+'\n')

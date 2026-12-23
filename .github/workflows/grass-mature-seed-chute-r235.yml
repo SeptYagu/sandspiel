@@ -1,4 +1,4 @@
-name: R235 natural old seed release onto real open chutes: four normal founder pairs
+name: R235 natural old seed release onto real open chutes in four normal founder pairs
 on:
   push:
     branches: [dot/test-grass-mature-seed-chute-r235]
@@ -20,7 +20,7 @@ jobs:
         arm: [default,holdout]
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
+        with: {fetch-depth: 3, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97', path: '.prior210', persist-credentials: false}
       - uses: actions/download-artifact@v4
