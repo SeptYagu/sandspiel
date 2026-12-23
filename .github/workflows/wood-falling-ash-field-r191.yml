@@ -1,0 +1,88 @@
+name: R191 prospective four ordinary-game post-disturbance recovery witnesses
+on:
+  push:
+    branches: [dot/test-wood-falling-ash-field-r191]
+permissions:
+  contents: read
+concurrency:
+  group: wood-falling-ash-field-r191
+  cancel-in-progress: false
+env:
+  LAB: experiments/wood-falling-ash-field-r191
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Byte-identical validated R190d real singular ash/Soil/Grass and native quench guard
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R190_RESULT="$PWD/proof/guard.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r190_actual_falling_wood_ash_guard -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test "$(sha256sum "$R190_RESULT" | cut -d' ' -f1)" = 20f499ea01ca833cc28b6cc445e6c251bc9569520da161fddcd02a565b59ad93
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r191-guard, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [m300-spring, m450-summer, m300-autumn, m450-winter]
+        arm: [unlit, stock, ash]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Fresh ordinary native disturbance recovery with original food and lineage
+        env:
+          R191_CASE: ${{ matrix.case }}
+          R191_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          export R191_LAYOUT="$RUNNER_TEMP/r191-layout" R191_EVIDENCE="$PWD/proof/trajectory.json"
+          node "$LAB/layout.mjs" "$R191_CASE" "$R191_LAYOUT"
+          cp "$R191_LAYOUT/meta.json" proof/layout.json
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r191_actual_recovery_field -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R191_EVIDENCE"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r191-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  compare:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r191-*, path: evidence, merge-multiple: false}
+      - name: True native material, food and independent offspring under frozen criteria
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r191-summary, path: proof, retention-days: 14, if-no-files-found: error}
