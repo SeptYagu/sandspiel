@@ -1,0 +1,59 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -154,7 +154,15 @@
+         for j in near(x,y,w,h).iter().flatten().copied() {
+             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
+-            if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
++            if a<MAX_WATER && u.cells[j].rb>0 {
++                #[cfg(test)]
++                let keep=crate::lifetime::last_bed_water_r149::hold_last(u,i,j,a);
++                #[cfg(not(test))]
++                let keep=false;
++                #[cfg(test)]
++                if keep {crate::lifetime::last_bed_water_r149::field_kept(u,j);}
++                if !keep {u.cells[j].rb-=1;a+=1;}
++            }
+             else if a<=1&&u.cells[j].rb==0 {
+                 #[cfg(not(test))]
+                 let allow=true;
+@@ -335,6 +343,8 @@
+                     u.cells[j].ra=pack(water(p)-dw,nutrient(p)-dn);
+                 }
+                 #[cfg(test)]
++                super::lifetime::last_bed_water_r149::field_real_seed_debit(u,i,j,dw,dn);
++                #[cfg(test)]
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
+@@ -370,6 +380,8 @@
+             #[cfg(test)]
+             let maintenance=if lit&&suitable&&phase%u.test_plant_day_cost_stride.max(1)!=0 {0}else{maintenance};
+ 
++            #[cfg(test)]
++            let maintenance=crate::lifetime::young_cold_r146::cold_young_cost(u,i,c,t,&stage,phase,maintenance);
+             // Young/adult shoots can wait for rain without growing for free.
+             // Dormant grass still consumes reserve and extreme heat kills it.
+             let maintenance=if generous&&lit&&suitable&&a==0&&c.ra<=36
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -5,6 +5,8 @@
+ 
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
++pub(crate) mod young_cold_r146;
++pub(crate) mod last_bed_water_r149;
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -66,6 +66,8 @@
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    crate::lifetime::last_bed_water_r149::field_meal(a.species,b.species);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};

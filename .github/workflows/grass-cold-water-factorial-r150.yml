@@ -1,0 +1,108 @@
+name: R150 actual scarce soil water and cold-rest independent factorial
+on:
+  push:
+    branches: [dot/test-grass-cold-water-factorial-r150]
+permissions:
+  contents: read
+concurrency:
+  group: grass-cold-water-factorial-r150
+  cancel-in-progress: false
+env:
+  LAB: experiments/grass-cold-water-factorial-r150
+jobs:
+  exact-prior-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - name: Rerun both exact controlled physical native guards before any factorial arm
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          rustc --version >proof/rustc.txt
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          export R146_RESULT="$PWD/proof/cold.json" R149_GUARD="$PWD/proof/water.json"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r146_true_young_cold_dormancy_and_recovery -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test "$(sha256sum proof/cold.json | cut -d' ' -f1)" = 4669607ba8737760f7a4b44e9f38d644d62dba385d8ee0fc1af566a0c0f671b6
+          python3 "$LAB/cold-check.py" proof/cold.json proof/cold-summary.json
+          test "$(sha256sum proof/cold-summary.json | cut -d' ' -f1)" = 111bbc34fdfda4e7a83a6488eec2c7466dcbaed46865c631823bdc2bb1460f25
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r149_real_last_bed_water_and_paid_seed -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native-water.log
+          test "$(sha256sum proof/water.json | cut -d' ' -f1)" = 8113bc140d03779dbaffb0ea5f6f96e574043ab5b0dc51a89e4d9169bc74b49a
+          python3 "$LAB/water-check.py" proof/water.json proof/water-summary.json
+          test "$(sha256sum proof/water-summary.json | cut -d' ' -f1)" = 601337806ddd58994851b40f62e75975f700c986e554f1c59235226273bf06d8
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r150-prior-guards, path: proof, retention-days: 14, if-no-files-found: error}
+  native:
+    needs: exact-prior-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 58
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        case: [g300-s, w300-u, g450-a, w450-w, f0-g-s, f0-w-u, f0-g-a, f0-w-w, f0-v-w]
+        arm: [stock, water-only, cold-only, both]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r150-prior-guards, path: pinned-guard}
+      - name: Actual normal-age native ecology through 49 days and all original endpoints
+        env:
+          R150_CASE: ${{ matrix.case }}
+          R150_ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh" native
+          (cd pinned-guard && sha256sum -c evidence.sha256)
+          test "$(head -n1 pinned-guard/source)" = "$GITHUB_SHA"
+          test "$(rustc --version)" = "$(cat pinned-guard/rustc.txt)"
+          cp pinned-guard/Cargo.lock crate/Cargo.lock
+          cp pinned-guard/Cargo.lock pinned-guard/rustc.txt proof/
+          export R150_OPEN="$RUNNER_TEMP/r150-opening" R150_RESULT="$PWD/proof/field.json"
+          if [[ "$R150_CASE" != f0-* ]]; then
+            node "$LAB/open.mjs" "$R150_CASE" "$R150_OPEN"
+            cp "$R150_OPEN/open.json" proof/opening.json
+          fi
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r150_real_four_arm_natural_ecology -- --ignored --nocapture --test-threads=1 2>&1 | tee proof/native.log
+          test -s "$R150_RESULT"
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r150-case-${{ matrix.case }}-${{ matrix.arm }}
+          path: proof
+          retention-days: 14
+          if-no-files-found: error
+  comparison:
+    needs: [exact-prior-guard, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r150-*', path: evidence, merge-multiple: false}
+      - name: Exact inputs; verified actual ancestry, landscape, food and lifespans
+        run: |
+          set -euo pipefail
+          bash "$LAB/setup.sh"
+          python3 "$LAB/compare.py" evidence proof/summary.json
+      - if: always()
+        run: |
+          if test -d proof; then (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -r0 sha256sum >evidence.sha256); fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r150-summary, path: proof, retention-days: 14, if-no-files-found: error}
