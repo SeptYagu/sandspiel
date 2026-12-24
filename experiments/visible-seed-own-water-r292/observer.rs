@@ -18,7 +18,7 @@ pub(crate) fn r292_visit(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)
     }
     let h=u.height as usize;let root=botany::grass_root_water_near(u,i/h,y,u.width as usize,h);
     if row[5]==1&&root<=0 {
-        let mut extended=[0u64;10];extended[..9].copy_from_slice(&row);extended[9]=u64::try_from(root).expect("own dry warm soil itself is contact");
+        let mut extended=[0u64;10];extended[..9].copy_from_slice(&row);extended[9]={assert_eq!(root,0);root as u64};
         R292.with(|v|{let mut v=v.borrow_mut();let c=v.as_mut().unwrap();c.unsupported_visits+=1;c.unsupported_first.entry(id).or_insert(extended);});return None;
     }
     R292.with(|v|{v.borrow_mut().as_mut().unwrap().first.entry(id).or_insert(row);});Some((row,root))

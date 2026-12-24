@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/visible-seed-own-water-r292
-parent=62dfd0d03f6485b2f28d6be1262c28be04b23d43
-parent_tree=c5b25bbc989eeaffe898de48eac0ad3bad0b480c
+parent=7cf664c8b1a1be7fcc5d6ba27d2179459d2a1031
+parent_tree=b577beb8120e740d15fc4028a691dfaa54b27f94
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
 test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent";test "$(git rev-parse 'HEAD^^{tree}')" = "$parent_tree"
 # Checkout uses fetch-depth 2; the previous commit's raw parent header is still exact.
-test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = 59266f4e89bc3b5eee23c982adc638ab0dba74bd
-printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml crate/src/botany.rs "$lab"/{PREREG.md,observer.rs,instrument.py,audit.py,compare.py,build.sh,field.sh,historical-lock.json} "$lab"/optional/{Cargo.toml,botany.rs,source-check.sh,wasm-fixture.cjs,compare.py} | LC_ALL=C sort >proof/allowed.txt
+test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = 62dfd0d03f6485b2f28d6be1262c28be04b23d43
+printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml "$lab"/{PREREG.md,observer.rs,build.sh,field.sh} | LC_ALL=C sort >proof/allowed.txt
 git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source
 # Future freeze must update the candidate hash only if source actually rebased.

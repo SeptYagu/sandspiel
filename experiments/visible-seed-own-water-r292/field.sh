@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/visible-seed-own-water-r292
-parent=62dfd0d03f6485b2f28d6be1262c28be04b23d43
+parent=7cf664c8b1a1be7fcc5d6ba27d2179459d2a1031
 mkdir -p proof
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent"
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source
