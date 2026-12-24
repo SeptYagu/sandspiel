@@ -1,0 +1,153 @@
+name: R280 naturally balanced dual basins at equal finite water
+on:
+  push:
+    branches: [dot/test-map-balanced-two-basins-r280]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-balanced-two-basins-r280
+  cancel-in-progress: false
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r275-structure
+          path: old-structure
+          run-id: 51585879955
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r279-structure
+          path: old-rim
+          run-id: 51602884011
+          github-token: ${{ github.token }}
+      - name: Verify all 48 exact old topology openings and unchanged original geometries, two fresh processes
+        run: |
+          set -euo pipefail
+          mkdir -p proof "$RUNNER_TEMP/repeat"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 823754cd5ba6b3e8a19c540dee8305d1aacd6559
+          test "$(git -C .prior275 rev-parse HEAD)" = 530599c5f1f8c5e317934fd921fcbd3fbe411a9e
+          test "$(git hash-object .prior275/experiments/map-two-basins-r275/pool.mjs)" = ac596d375cb0d546abc7db07d434369e6372469b
+          test "$(git hash-object .prior275/experiments/map-two-basins-r275/topology.mjs)" = 3c5b1ba9da8632d1aca9a28684f0982be121dba3
+          (cd old-structure && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' old-structure/source)" = 530599c5f1f8c5e317934fd921fcbd3fbe411a9e
+          test "$(sed -n '2p' old-structure/source)" = a2f1013b222618cce3249e27efb6b7dc5371b93b
+          (cd old-rim && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' old-rim/source)" = 99f134ffe219d497dbefa4c72d085c162ec378ec
+          test "$(sed -n '2p' old-rim/source)" = 823754cd5ba6b3e8a19c540dee8305d1aacd6559
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^)" >proof/source
+          node tests/map00-replay.mjs | tee proof/old-v1.log
+          node experiments/map-balanced-two-basins-r280/geometry.mjs structure old-structure old-rim proof | tee proof/geometry.log
+          node experiments/map-balanced-two-basins-r280/geometry.mjs structure old-structure old-rim "$RUNNER_TEMP/repeat" >"$RUNNER_TEMP/geometry.log"
+          cmp proof/structural.json "$RUNNER_TEMP/repeat/structural.json"
+          cmp proof/openings.json "$RUNNER_TEMP/repeat/openings.json"
+      - name: Exact geometry output seal
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r280-structure, path: proof, if-no-files-found: error, retention-days: 30}
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1, path: .origin, persist-credentials: false}
+      - name: One exact old native engine and existing soil physical regression
+        run: bash experiments/map-balanced-two-basins-r280/build.sh
+      - name: Complete compiler diagnostics and original binary hash
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r280-build, path: proof, if-no-files-found: error, retention-days: 30}
+  native:
+    needs: [geometry,build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-s1,300-s2,450-s1,450-s2,300-t1,300-t2,450-t2]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r280-build, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: r280-structure, path: selection}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r275-structure
+          path: old-structure
+          run-id: 51585879955
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r279-structure
+          path: old-rim
+          run-id: 51602884011
+          github-token: ${{ github.token }}
+      - name: True new balanced two-pool geometry with same finite W and one previous actual remote calibration
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/map-balanced-two-basins-r280/field.sh
+      - name: Complete original actual native output seal
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r280-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [geometry,build,native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r280-*, path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r275-*
+          path: old
+          merge-multiple: false
+          run-id: 51585879955
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r279-*
+          path: prior279
+          merge-multiple: false
+          run-id: 51602884011
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 experiments/map-balanced-two-basins-r280/compare.py raw result old prior279
+      - uses: actions/upload-artifact@v4
+        with: {name: r280-summary, path: result/summary.json, retention-days: 30}
