@@ -1,0 +1,62 @@
+name: R276c one native compile and real support guard, full diagnostics retained
+on:
+  push:
+    branches: [dot/test-ordinary-root-provenance-r276c]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ordinary-root-provenance-r276c
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 85c92bba3a6373ce297ad3c9f929e67a9bceb1c3, path: .prior274, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1, path: .origin, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r274-structure
+          path: old-structure
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - name: One native compile, actual guard, then eight original first twelve-day provenance worlds
+        shell: bash
+        run: bash experiments/ordinary-root-provenance-r276c/run.sh
+      - name: Exact raw evidence and compiler diagnostics on any outcome
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r276c-all, path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r276c-all, path: raw}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r274-*
+          path: old
+          merge-multiple: false
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 experiments/ordinary-root-provenance-r276c/compare.py raw result old
+      - uses: actions/upload-artifact@v4
+        with: {name: r276c-summary, path: result/summary.json, retention-days: 30}
