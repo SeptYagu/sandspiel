@@ -1632,7 +1632,11 @@ mod grass_seed_conditions_test {
             match k {
                 1=>s.set(x,y+1,Wall),
                 2 if slot==0=>s.set_with(x,y+1,Organic,botany::pack(0,4),0),
-                2=>s.set_with(x,y+1,Soil,4,0),
+                2=>{
+                    s.set_with(x,y+1,Soil,4,0);
+                    // A dry bed blocks a seed that also has no carried water.
+                    s.u.cells[i].rb=botany::pack(0,1);
+                },
                 3 if slot==0=>s.set_with(x,y+1,Organic,botany::pack(4,0),0),
                 3=>s.set_with(x,y+1,Soil,0,4),
                 _=>s.set_with(x,y+1,Soil,4,4),

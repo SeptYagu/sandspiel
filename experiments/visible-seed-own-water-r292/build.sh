@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/visible-seed-own-water-r292
-parent=e691d9b8286973b7db7fabbdb0cdee76afe473a6
-parent_tree=b99919368ef6c76b32862a53a4a6de8b0a165594
+parent=4f24cbec46af9ea18c52b8e720d1f0852f692b21
+parent_tree=b8bf7da746ba3b9a8210f4cacea7372ed4002ffe
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
 test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent";test "$(git rev-parse 'HEAD^^{tree}')" = "$parent_tree"
-printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml crate/src/botany.rs "$lab"/{PREREG.md,observer.rs,instrument.py,audit.py,compare.py,build.sh,field.sh,Cargo.lock,historical-lock.json} | LC_ALL=C sort >proof/allowed.txt
+# Checkout uses fetch-depth 2; the previous commit's raw parent header is still exact.
+test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = e691d9b8286973b7db7fabbdb0cdee76afe473a6
+printf '%s\n' crate/src/botany.rs crate/src/lib.rs "$lab"/{PREREG.md,build.sh,field.sh} | LC_ALL=C sort >proof/allowed.txt
 git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source
 # Future freeze must update the candidate hash only if source actually rebased.
-test "$(git hash-object crate/src/botany.rs)" = a3f048e1892a224641b9d25ff67ab1a404c819d8
+test "$(git hash-object crate/src/botany.rs)" = 33beb79c79eb8d06b7e5606c239769bf20a72780
 test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
 test "$(git hash-object crate/src/lifetime.rs)" = 361297253d4f84ad3a357f67e83bb9c2f5370219
 test "$(git hash-object crate/Cargo.toml)" = 4bfda35c274d3db48be9f62e002091c1bea04746
+test "$(git hash-object crate/src/lib.rs)" = 01c922cfc81a47ec2620bff0bd09421e67e6e55f
+cp crate/src/lib.rs proof/exact-product-lib.rs
 cp crate/src/botany.rs proof/exact-product-botany.rs
 orig=.prior210/experiments/stock-hundred-planted-field-r210
 test "$(git -C .prior210 rev-parse HEAD)" = 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97

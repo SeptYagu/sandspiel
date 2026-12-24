@@ -1109,6 +1109,14 @@ mod visible_own_water_tests{
             Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();s.u.restore_simulation_ticks(9600);
             let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
             assert_eq!(visible_grass_seed_condition(&s.u,i) as u8,expected as u8);
+            let statuses=s.u.grass_seed_conditions();
+            assert_eq!(statuses[expected as usize],1);
+            assert_eq!(statuses[..8].iter().sum::<u32>(),1);
+            assert_eq!(statuses[8],0);
+            assert_eq!(s.u.grass_seed_condition_map()[i],expected as u8+1);
+            let code=[0,5,1,2,4,7,8,9][expected as usize];
+            let report=s.u.spot_report(3,2);
+            assert_eq!((report[0],report[8]),(Species::Seed as i32,code));
             let observed=s.u.grass_germination_observation();
             for _ in 0..128{
                 if kind==6{step_parked_seed(&mut s.u,3,2);}else{step_cell(&mut s.u,3,2,100);}
