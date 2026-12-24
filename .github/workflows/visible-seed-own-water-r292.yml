@@ -1,4 +1,4 @@
-name: R292 ordinary visible seed uses its actual carried water on dry fertile soil
+name: R292c ordinary visible carried water at actual last dry-bed mineral
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -55,7 +55,13 @@ jobs:
           path: old
           run-id: 51480977245
           github-token: ${{ github.token }}
-      - name: Full actual ordinary seeded world with active narrow source and one exact disabled old calibration
+      - uses: actions/download-artifact@v4
+        with:
+          name: r292-${{ matrix.case }}-${{ matrix.arm }}
+          path: broad
+          run-id: 51671451277
+          github-token: ${{ github.token }}
+      - name: Full actual current last-mineral ordinary world and independent archive comparisons
         env:
           CASE: ${{ matrix.case }}
           ARM: ${{ matrix.arm }}

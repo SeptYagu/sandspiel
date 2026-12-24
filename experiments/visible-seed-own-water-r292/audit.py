@@ -26,6 +26,12 @@ def audit(v,mode='historical',prior=None):
     first={q[1]:q for q in facts.get('firstActualEligible',[])};paid={q[1]:q for q in facts.get('paid',[])}
     assert len(first)==len(facts.get('firstActualEligible',[])) and len(paid)==len(facts.get('paid',[])) and set(paid)<=set(first)
     if mode!='active':assert not paid
+    rejected={q[1]:q for q in facts.get('firstActualRejectedBroadEligible',[])}
+    rejected_visits=facts.get('realBroadReadyButLastMineralRejectedVisits',0)
+    assert len(rejected)==len(facts.get('firstActualRejectedBroadEligible',[])) and rejected_visits>=len(rejected)
+    if 'realBroadReadyButLastMineralRejectedVisits' in facts:
+        assert all(q[7]>1 and q[8]==0 and q[5]>0 and q[4]==q[3]+1 for q in rejected.values())
+        assert all(q[7]==1 for q in first.values()) and all(q[7]==1 for q in paid.values())
     for sid,q in first.items():
         t,s,m,i,j,w,n,bn,bw=q;assert s==sid and j==i+1 and w>0 and bn>0 and bw==0
     for sid,q in paid.items():
@@ -38,7 +44,10 @@ def audit(v,mode='historical',prior=None):
     for lo,hi in ((1,7),(8,14),(15,28),(29,42),(43,56),(15,56),(1,56)):
         a,b=day[lo-1],day[hi];meal=[p-q for p,q in zip(b['typedMeals'],a['typedMeals'])];assert min(meal)>=0
         windows[f'{lo}-{hi}']={'actualMealEventsByType':meal,'miteBirths':b['miteBirths']-a['miteBirths'],'predatorBirths':b['predatorBirths']-a['predatorBirths'],'foliageDaySum':sum(x['foliage']for x in day[lo:hi+1]),'mitesDaySum':sum(x['mites']for x in day[lo:hi+1])}
-    return {'parents':len(M),'fullyObserved':sum(x[3]is not None for x in M.values()),'actualDirectSeeds':len(S),'actualLifetimeTicks':sum((x[3][0]if x[3]else day[-1]['tick'])-x[2]for x in M.values()),'allG1':count(set(G)),'actualEligibleDrySeeds':len(first),'actualOwnWaterDryPayments':len(paid),'paidDirectG1':count(set(paid)&G.keys()),'windows':windows}
+    res={'parents':len(M),'fullyObserved':sum(x[3]is not None for x in M.values()),'actualDirectSeeds':len(S),'actualLifetimeTicks':sum((x[3][0]if x[3]else day[-1]['tick'])-x[2]for x in M.values()),'allG1':count(set(G)),'actualEligibleDrySeeds':len(first),'actualOwnWaterDryPayments':len(paid),'paidDirectG1':count(set(paid)&G.keys()),'windows':windows}
+    if 'realBroadReadyButLastMineralRejectedVisits' in facts:
+        res.update(actualRejectedBroadEligibleVisits=rejected_visits,actualRejectedBroadEligibleSeeds=len(rejected))
+    return res
 
 if __name__=='__main__':
     if len(sys.argv)>1:

@@ -254,8 +254,13 @@ fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)->Seed
     };
     // A visible real seed can use its own carried water on nutrient-bearing
     // dry soil if it has the same actual open overhead as the proven
-    // independent grain path. No water is manufactured or taken from dry soil.
-    let carried=stored==0&&visible&&bed.species==Species::Soil&&water(u.cells[i].rb)>0&&y>0&&
+    // independent grain path. Constrain this extra route to the actual last
+    // available dry-bed mineral, where existing physical survival is proven.
+    // Zero still reaches the separate NoMinerals diagnosis below; never
+    // makes a germination possible. No water is manufactured from dry soil.
+    // Other stock wet
+    // germination and its true payment remain identical.
+    let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&water(u.cells[i].rb)>0&&y>0&&
         matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
     if u.temperatures[j]<=0 {SeedSite::Temperature}
     else if stored==0&&!carried {SeedSite::Dry}
@@ -1099,15 +1104,16 @@ mod visible_own_water_tests{
     fn actual_visible_own_water_seed_pays_real_dry_soil_mineral_only(){
         // Ordinary visible dry soil; cold, dry ownless, no minerals, dry
         // Organic, covered seed and parked seed negative controls;
-        // ordinary actual wet payment remains exactly the original.
-        for kind in 0..=7{
+        // ordinary actual wet payment remains exactly the original. A dry
+        // multi-mineral bed now keeps its original blocked path.
+        for kind in 0..=8{
             let mut s=Scenario::new(7,7);let i=s.idx(3,2);let j=i+1;
             s.set_with(3,2,Species::Seed,30,pack(u8::from(kind!=1),0));
-            if kind==4{s.set_with(3,3,Species::Organic,pack(0,1),27);}else{s.set_with(3,3,Species::Soil,u8::from(kind!=3),u8::from(kind==7));}
+            if kind==4{s.set_with(3,3,Species::Organic,pack(0,1),27);}else{s.set_with(3,3,Species::Soil,if kind==8{2}else{u8::from(kind!=3)},u8::from(kind==7));}
             if kind==5{s.set_with(3,1,Species::Organic,pack(0,1),27);}
             s.u.temperatures.fill(18);if kind==2{s.u.temperatures[j]=0;}
             Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();s.u.restore_simulation_ticks(9600);
-            let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
+            let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5|8=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
             assert_eq!(visible_grass_seed_condition(&s.u,i) as u8,expected as u8);
             let statuses=s.u.grass_seed_conditions();
             assert_eq!(statuses[expected as usize],1);
