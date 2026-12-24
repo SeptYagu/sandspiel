@@ -1,0 +1,103 @@
+name: R278b funded hydrated young physical root after ordinary growth
+on:
+  push:
+    branches: [dot/test-grass-funded-young-root-r278b]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-funded-young-root-r278b
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 85c92bba3a6373ce297ad3c9f929e67a9bceb1c3, path: .prior274, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1, path: .origin, persist-credentials: false}
+      - name: Compile one exact native binary and actual paid root controls
+        run: bash experiments/grass-funded-young-root-r278b/build.sh
+      - name: Preserve machine and human build diagnostics and exact binary on any outcome
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r278b-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: 300-r1, arm: nearwet}
+          - {case: 300-r2, arm: nearwet}
+          - {case: 450-r1, arm: nearwet}
+          - {case: 450-r2, arm: nearwet}
+          - {case: 300-s2, arm: nearwet}
+          - {case: 450-s2, arm: nearwet}
+          - {case: 300-s1, arm: near}
+          - {case: 450-s1, arm: near}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 85c92bba3a6373ce297ad3c9f929e67a9bceb1c3, path: .prior274, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r278b-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r274-structure
+          path: old-structure
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - name: Same guarded binary, complete actual selected ordinary map and one calibration
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-funded-young-root-r278b/field.sh
+      - name: Preserve complete native outputs on any outcome
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r278b-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r278b-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r274-*
+          path: old
+          merge-multiple: false
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r277-*
+          path: prior277
+          merge-multiple: false
+          run-id: 51595107694
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 experiments/grass-funded-young-root-r278b/compare.py raw result old prior277
+      - uses: actions/upload-artifact@v4
+        with: {name: r278b-summary, path: result/summary.json, retention-days: 30}
