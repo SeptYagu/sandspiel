@@ -1,0 +1,66 @@
+name: R248 native natal bed loss pairs, no ecological changes
+on:
+  push:
+    branches: [dot/test-grass-native-natal-bed-loss-r248]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-native-natal-bed-loss-r248
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [lake-s,grass-u]
+        arm: [default,holdout]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97', path: '.prior210', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'a62f7bfcad9c9d8728bb6f0b67302100f7f07fec', path: '.prior95', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '7967a4609604d0c0a9b698bb1341eff3a0eb774c', path: '.prior239', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'fc7f1f81f6743153884ed83627075e79e8abab9e', path: '.prior243', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '358f5a8d2426dcfc61c10130bbddaff9187cf023', path: '.prior107', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '1955e237eadda659f600d84eb7cc9f3aea4092d8', path: '.prior244', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '4919c0627305f0908ea1df207c99853c5a833c9f', path: '.prior246', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'b0f06d76f878d4a3ef13bc533be33b64fe5a3660', path: '.prior247', persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r247-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof247
+          run-id: 51505123358
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Reproduce two complete R247 fields and trace genuine support motion
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-native-natal-bed-loss-r248/run.sh "$CASE" "$ARM"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r248-${{ matrix.case }}-${{ matrix.arm }}', path: proof, retention-days: 30, if-no-files-found: error}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r248-*', path: evidence, merge-multiple: false}
+      - run: python3 experiments/grass-native-natal-bed-loss-r248/compare.py summary evidence .
+      - uses: actions/upload-artifact@v4
+        with: {name: r248-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
