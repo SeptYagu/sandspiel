@@ -1,0 +1,71 @@
+{
+  "cases": {
+    "300-s1": {
+      "daysDigest": "46c37421bec16551757998100e155331f891353b625ee0826cc35f0a7792baa1",
+      "endDigest": "5e8a14dd096c6e299d39af2420c44a4d3461f81309d7eb49009fffb6e40e373d",
+      "fatesDigest": "1deea252b93cca8a4e0573c451e1af0bf8d967ffbe74fa22079e426b830fe741",
+      "fileSha": "05eeccacdb265ace50db9cc1679ba103a4b8e0a21e0be479dd7a79adaf1f5446",
+      "initial": "3bc548db20b2d5dd216df3ffe77377c7a2ed04e2f3a84ee25973c82cb7b8a40d",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "300-s2": {
+      "daysDigest": "d8e9be01fcfa5ad3e36a66199b805cb2eb84638f7ba675521025cb4c943bb1ed",
+      "endDigest": "96e2df60af3e7dc698928897a695deb5d3bfce10e71f2a976c476b5cff9007ec",
+      "fatesDigest": "ce556d72a17a9df642da4624f62f5bb94f73a8c8684463928d1e0175ac3338bd",
+      "fileSha": "d19097a1cfc7c57e5473c5643ae8772da0e2c1a0673267df04d53044f07f0ed8",
+      "initial": "2e3c12d85f14beea32ebbee7fa1fdccb4e17e2c426e8911b59559ba02bd52b60",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "300-t1": {
+      "daysDigest": "e6b0078558ca0e33e4a3c6e63c1a408830525f85634286af2ad23a325e1a9509",
+      "endDigest": "856b42a451ab1c76559a70b85293bad4cc46998a37a16a9a5852ab360e2ba4fe",
+      "fatesDigest": "77882fdf23c976673f12a32ea3539b7d343e9552f1f751fbde7f27196ca12369",
+      "fileSha": "9923793ba40d7e505b15747dc3853ce70ea0cbe5f3bd11c7cb76977fdcb35cd9",
+      "initial": "2fee798779f53a88c84519d865f00a1f2028d7ef1b16e73d0977b5aff7d55579",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "300-t2": {
+      "daysDigest": "7be52fee510757910f3a7191254fa3350fbf7a548a57628789f7966488bef7e6",
+      "endDigest": "30242438a7731c8e491bb2d4bea5f9482bfe2c9af5bd61f10cc7f03d2395f151",
+      "fatesDigest": "7f27d4c775817e04f514c9d010233d3abd33045611b6f0476a11a00b6ea6d34a",
+      "fileSha": "967c2c018fa5974f9313617990461b716ec84cbc7f1533e7f1d16927a195d473",
+      "initial": "70ce53e6b9f47b76f8beb20f86b45c368a5ad0eb30dac7a410c07981e6368826",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "450-s1": {
+      "daysDigest": "574a60c664baa24871df718d67e0b07c30210ee0aae9e305f32546a90caf4402",
+      "endDigest": "91be30a6c7df4c591c3afcf98036d18658c37d8ce3b13d7ccf3c405a2b50b3eb",
+      "fatesDigest": "3558656ed111e8bc98efe580cd77dc9f2d3f78139a61913cc072506768dcf2b0",
+      "fileSha": "cc6c8d76e7d5f64cce2c20b31f18233f653b24f2c89c6c25aedd9c4b65dbb941",
+      "initial": "6c77285dbc87bee72ede1889e32220314ab2684e76a8555d25672c36cfb02ba4",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "450-s2": {
+      "daysDigest": "282854005c7beea20bb06778083992fca90eb6c3c26b318918bcb28e966a3985",
+      "endDigest": "d10a81dd0b85ba795ca7160c2e111450859a369f44b0af470a9c031a7db04b60",
+      "fatesDigest": "c7b59d229cb3f252de194fa4312b56e5bc08f981b45d620878d7f1e9223cee99",
+      "fileSha": "e0a44e1ac47edc6d063d4d70c4a1ecfbdb3b02fb0ec726807c4160b4e2557208",
+      "initial": "3d2f6c74860b28bc303ad4c1d0ac9d810edef206595ad3a6bbee591b0ffc7b0e",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "450-t1": {
+      "daysDigest": "f7ea980bb9d05497806f78869890881432632e5a1b6e941b2bd97175bb4c6201",
+      "endDigest": "58462275c7ff63bde5280df80695b2fbe3271390423b480a0b34801316dd1a65",
+      "fatesDigest": "0ef780f5271bcc45f1f094065b1ab2e755c46ab599256a29b8a3af403821834a",
+      "fileSha": "7a8627090dae37327a3f96f71a745d80cd41968c83772d55af95d126ef58c6db",
+      "initial": "56082c53a7c3a7b61e7fd8f1eb77a8d7176bbf5fca195ce22210c01383b8c9bb",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "450-t2": {
+      "daysDigest": "5f51e3def7c270fe8e26035a3b4b752fcb5ce570a193e0e23d5d9e560cc6217c",
+      "endDigest": "d9baa065ffbc1d537f47f825dd49881dabf8a298afee38b393e97ab725a60fa8",
+      "fatesDigest": "8e6c9a40fb2aee13d3f00302879efec72506d16c06321260541bceb90a5cc4bb",
+      "fileSha": "7f1226daf688a8cd7a2600fc8fe864b53ec22054ea75da0a17b77807d4731877",
+      "initial": "79130c688932a54caf087699988ad2e7c34e8acfe917b02cb6a7a1c6fbbd547d",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "oldOpeningsSha": "f92927743bb84ac09d11198ca5915a6aed7e437efab1f179d559572628e7a092",
+  "oldStructuralSha": "8e1f42469dc03fc9bc88426e5857eba24e31f7f822cb6edd443c8d9d72542509",
+  "oldSummarySha": "acaab7688d6f220359cb185ec502431680490183b390dfbc4b08f955699df8e8"
+}
