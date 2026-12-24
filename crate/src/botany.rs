@@ -1081,3 +1081,6 @@ mod tests {    use super::*;
         assert_eq!(totals(&u),before);
     }
 }
+
+#[allow(dead_code)]
+mod seed_packet_payment;
