@@ -1,0 +1,90 @@
+name: Verify finite basin source plans without publication
+on:
+  push:
+    branches: [dot/integrate-finite-basin-plans-r281]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Restore cloud WASM packaging tool
+        id: wasm-pack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install wasm-pack
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Verify wasm-pack
+        run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+      - name: Install web dependencies
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+      - name: Exact archived 280 source plans and unchanged original recipe and saves
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/proof"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/proof/commit.txt"
+          git diff --exit-code 823754cd5ba6b3e8a19c540dee8305d1aacd6559 HEAD -- crate js/worldgen.mjs js/index.js
+          node tests/worldgen.mjs | tee "$RUNNER_TEMP/proof/worldgen.txt"
+          node tests/world-opening-season.mjs | tee "$RUNNER_TEMP/proof/opening-season.txt"
+          node tests/world-backup.mjs | tee "$RUNNER_TEMP/proof/world-backup.txt"
+          node tests/world-evolution-seed.mjs | tee "$RUNNER_TEMP/proof/evolution-seed.txt"
+      - name: Build actual current web application
+        run: |
+          set -euo pipefail
+          pnpm run build 2>&1 | tee "$RUNNER_TEMP/proof/build.txt"
+          test -s dist/index.html
+          test -s dist/styles.css
+          css=$(grep -oE '/styles\.[0-9a-f]{16}\.css' dist/index.html | head -1)
+          test -n "$css" && test -s "dist$css"
+          cmp dist/styles.css "dist$css"
+          grep -q world-stage dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          find dist -type f -name '*.wasm' -print0 | xargs -0 sha256sum | tee "$RUNNER_TEMP/proof/wasm.txt"
+      - name: Existing real Chromium checks for map recipes and saves
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/proof/http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS' | tee "$RUNNER_TEMP/proof/browser.txt"
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+            try {
+              const url='http://127.0.0.1:8080/';
+              await require('./tests/map00-backup-browser.cjs')(browser,url);
+              await require('./tests/world-recipe-browser.cjs')(browser,url);
+              await require('./tests/world-opening-season-browser.cjs')(browser,url);
+              await require('./tests/world-evolution-seed-browser.cjs')(browser,url);
+              await require('./tests/world-saved-backup-browser.cjs')(browser,url);
+              console.log('Actual Chromium V1 recipe, old save, seasonal and portable backup controls passed.');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finite-basin-source-proof-${{ github.sha }}
+          path: ${{ runner.temp }}/proof
+          if-no-files-found: error
+          retention-days: 14
