@@ -1,0 +1,82 @@
+{
+  "300-q1": {
+    "bed": {
+      "cells": "d1add486a8d85614a652be8eb9097f8b7b2d3dbb4a02425b7fa5b6751d0533a1",
+      "dayHashesDigest": "a417e10cc49e1dfe20138c8aa4b8419814a9bbdb75b39ce4f3755cc237dd45a9",
+      "fileSha": "ba6a717df29e47e37eba53669ac9a3bad5f48c004c1e14fe65ae06229582348a",
+      "initial": "e2bec2c720ad07bfe45193d74c5190a4cdfa98a5dc81f90a50301e5e74b48e47",
+      "rngSeed": 2804126307,
+      "start": 0,
+      "temperature": "b42e3bf658448b37b2b3afbbb4cf340e43fcb24a2d8e930c47041e15a4c1cc08"
+    },
+    "v1": {
+      "cells": "f3fc9a49e051e5d3d8218af4bc2c5635d84a5321bc30337f8e153666ce2d2361",
+      "dayHashesDigest": "c962b758d4955518a2adc9fe263b3077cfd0f19e07be56bcd28aaf1ce29c7aaf",
+      "fileSha": "cf6b807693a367ba4d484f9f1910947c04aa1108e275e0e40a36b3372be554ff",
+      "initial": "b3d83949a41e683db4b6a1610725b0dc582c2f028f89d018b42571732bfa4ed2",
+      "rngSeed": 2804126307,
+      "start": 0,
+      "temperature": "b42e3bf658448b37b2b3afbbb4cf340e43fcb24a2d8e930c47041e15a4c1cc08"
+    }
+  },
+  "300-q2": {
+    "bed": {
+      "cells": "8d2da6f1f8ffbe3bc5f31136a13a6eacf41943ea7938c56329c552d33a927dd2",
+      "dayHashesDigest": "240c3da50aeefda1d35b5ad60c31dddbdaad31354cae6688544d292d5f19c9a0",
+      "fileSha": "a147432eb99c1e2645b8c63d91a5419b3684c07a180926a47e07b8e0e854f92b",
+      "initial": "b8d0b162f87f2015b883394f3975b872b25316943b139d104310bece080ea8a9",
+      "rngSeed": 4096900956,
+      "start": 96000,
+      "temperature": "73f7f65b33c2a94e90e1c1a6dbb3535bc4a0ce1a5789ccb257fb4b06a7715c36"
+    },
+    "v1": {
+      "cells": "86866f8e9ec89a8d4a072be8fd73769e2fdb630d5f627e8d65e7502587fa8d06",
+      "dayHashesDigest": "2890fe436c3b76287974746ef003fb83f3502360e72238cab02999b20fbae065",
+      "fileSha": "883e7c0d5eb26bb5f2b598a169941980f602a5b9fd629ba8a36ab345a5cd4dda",
+      "initial": "40e430a84d6520e0a904aae63d7a60d61c7bd5c659872b94963320c4933b840b",
+      "rngSeed": 4096900956,
+      "start": 96000,
+      "temperature": "73f7f65b33c2a94e90e1c1a6dbb3535bc4a0ce1a5789ccb257fb4b06a7715c36"
+    }
+  },
+  "450-q1": {
+    "bed": {
+      "cells": "769c11867d0fa82ee7e5e1e50c3faf2f5479f2a7ee6c1425051459f883ec8c45",
+      "dayHashesDigest": "48690bfa02ae55b9fd5c124a710416b90e5d2eb7617da8fbd2e0963e2915dc7f",
+      "fileSha": "eeeaa118901087213eacb8a45358e5f1dc63c3529f3eeb297568db0cffcee719",
+      "initial": "fe743ed7716704752649939f378647ef28e86642bc96b5913d0434759ae93e7b",
+      "rngSeed": 676464967,
+      "start": 0,
+      "temperature": "6dbd4e28f6eeccc4a8f100533903ce8fd93bcb9277fe4b96c1be9e1903a83e0b"
+    },
+    "v1": {
+      "cells": "801f385423b3129c4fad3d0fc51a6c80fd8254e118d925a71fe3c65e80467e87",
+      "dayHashesDigest": "b566f7e7159d5f5f37b4d98a57180776122bb02153a687e8ece0084d045e33b1",
+      "fileSha": "c45b37762d3e47d2e7d71b3aee88d7acbc338afdda331473b3f551429765984b",
+      "initial": "be7ca94ef07d3358942e436ea9aa23edc9f4ba136507814dcdef2f06aab4f5b2",
+      "rngSeed": 676464967,
+      "start": 0,
+      "temperature": "6dbd4e28f6eeccc4a8f100533903ce8fd93bcb9277fe4b96c1be9e1903a83e0b"
+    }
+  },
+  "450-q2": {
+    "bed": {
+      "cells": "d7428489c6b13643bb6d408d430ebfea34f9155fc3d3cf7f91a7b8efc49d5d1c",
+      "dayHashesDigest": "81cc51dbad9136ba923d9e2cef7d69842b706adb4e1bae55748fd2fa653ed7e2",
+      "fileSha": "266253a0638a4f2c4c739c3d3b9b62b166d4d2540395c06d0c20a7f0a52a6075",
+      "initial": "f4b89f1b8732428fd8c0918da2933ad0102503909d3e1805411c6322444918a2",
+      "rngSeed": 2774184403,
+      "start": 192000,
+      "temperature": "7dbcb32d539eb385d17c89d2f85a3a72f16cc4696aeee1f564ff3cd847900e6a"
+    },
+    "v1": {
+      "cells": "6a33521d6970ef0e2ddeee46e2ecb57f5168c4f836772029b326755b984da38d",
+      "dayHashesDigest": "dca46d936e7ff78ff2cdc517a0e1a3350ef2df82c779380096b48290a5cc1f7b",
+      "fileSha": "92ab0cb3ee95153e26499291ca01eee75c844123ff7c72691801fe8145da925d",
+      "initial": "279a7d9eaf9f0d4c77d3567c76f53a7fc843e2cac13ee36a12cde256a778a633",
+      "rngSeed": 2774184403,
+      "start": 192000,
+      "temperature": "7dbcb32d539eb385d17c89d2f85a3a72f16cc4696aeee1f564ff3cd847900e6a"
+    }
+  }
+}
