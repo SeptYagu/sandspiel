@@ -38,8 +38,8 @@ pub(super) fn grow_paid_wet_primary_root(u:&mut Universe,i:usize,y:usize)->bool 
     true
 }
 
-fn bounded_downward_share(ordinary:i16,lower_energy:u8)->i16{
-    if ordinary>0{ordinary.min((i16::from(ROOT_ENERGY)-i16::from(lower_energy)).max(0))}else{ordinary}
+pub(super) fn bounded_downward_share(ordinary:i16,lower_energy:u8,ceiling:u8)->i16{
+    if ordinary>0{ordinary.min((i16::from(ceiling)-i16::from(lower_energy)).max(0))}else{ordinary}
 }
 
 /// Returns the exact alternative energy transfer for physically sheltered,
@@ -47,14 +47,17 @@ fn bounded_downward_share(ordinary:i16,lower_energy:u8)->i16{
 /// from/to the original cells, and controls whether to adopt the policy.
 /// It does not alter any water/mineral transfers or normal outward/upward
 /// branches and does not imply that a same-age tissue is a new paid root.
-pub(super) fn sheltered_energy_share(u:&Universe,a:usize,b:usize,vertical:bool,ordinary:i16)->i16 {
+pub(super) fn sheltered_bond(u:&Universe,a:usize,b:usize,vertical:bool,ordinary:i16)->bool {
     if !vertical||ordinary<=0||a>=u.cells.len()||b>=u.cells.len()||
-       u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return ordinary;}
+       u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return false;}
     let h=u.height as usize;let w=u.width as usize;let x=b/h;let y=b%h;
-    if b!=a+1||x==0||x+1>=w||y+1>=h||u.birth[a]==0||u.birth[a]!=u.birth[b]||
-       u.cells[b+1].species!=Species::Soil||
-       ![b-h,b+h].iter().all(|&j|matches!(u.cells[j].species,Species::Soil|Species::Stone)){return ordinary;}
-    bounded_downward_share(ordinary,u.cells[b].ra)
+    b==a+1&&x>0&&x+1<w&&y+1<h&&u.birth[a]!=0&&u.birth[a]==u.birth[b]&&
+       u.cells[b+1].species==Species::Soil&&
+       [b-h,b+h].iter().all(|&j|matches!(u.cells[j].species,Species::Soil|Species::Stone))
+}
+
+pub(super) fn sheltered_energy_share(u:&Universe,a:usize,b:usize,vertical:bool,ordinary:i16,ceiling:u8)->i16 {
+    if sheltered_bond(u,a,b,vertical,ordinary){bounded_downward_share(ordinary,u.cells[b].ra,ceiling)}else{ordinary}
 }
 
 #[cfg(test)]
@@ -79,14 +82,17 @@ mod tests{
         }
         for r in &archive.r277_dry {assert!(paid_cells(r.source_before,r.bed_before,r.root_after.clock).is_none());}
         for r in archive.energy{
-            assert_eq!(bounded_downward_share(r.ordinary,r.before[1]),r.actual);
+            assert_eq!(bounded_downward_share(r.ordinary,r.before[1],ROOT_ENERGY),r.actual);
             assert_eq!(i16::from(r.before[0])-r.actual,i16::from(r.after[0]));
             assert_eq!(i16::from(r.before[1])+r.actual,i16::from(r.after[1]));
         }
         for a in 0u8..=100{for b in 0u8..=100{
-            let ordinary=(a as i16-b as i16)/4;let e=bounded_downward_share(ordinary,b);
+            let ordinary=(a as i16-b as i16)/4;let e=bounded_downward_share(ordinary,b,ROOT_ENERGY);
             assert!(ordinary<=0&&e==ordinary||ordinary>0&&(0..=ordinary).contains(&e));
             let (rear,lower)=(a as i16-e,b as i16+e);assert!((0..=100).contains(&rear)&&(0..=100).contains(&lower));assert_eq!(rear+lower,a as i16+b as i16);
+            let gentler=bounded_downward_share(ordinary,b,46);
+            assert!(ordinary<=0&&gentler==ordinary||ordinary>0&&(e..=ordinary).contains(&gentler));
+            assert_eq!((a as i16-gentler)+(b as i16+gentler),a as i16+b as i16);
         }}
     }
     fn fixture(kind:usize)->Scenario{
@@ -112,11 +118,12 @@ mod tests{
                 assert_eq!(a.u.cells[j].species,Species::Plant);assert_eq!((a.u.cells[i].ra,a.u.cells[j].ra),(37,18));
                 assert_eq!(a.u.life_trial.as_ref().unwrap().positions[i],a.u.life_trial.as_ref().unwrap().positions[j]);
                 assert_eq!(a.u.birth[i],a.u.birth[j]);
-                assert_eq!(sheltered_energy_share(&a.u,i,j,true,4),0);
-                assert_eq!(sheltered_energy_share(&a.u,i,j,true,-4),-4);
-                assert_eq!(sheltered_energy_share(&a.u,i,j,false,4),4);
+                assert_eq!(sheltered_energy_share(&a.u,i,j,true,4,ROOT_ENERGY),0);
+                assert_eq!(sheltered_energy_share(&a.u,i,j,true,4,46),4);
+                assert_eq!(sheltered_energy_share(&a.u,i,j,true,-4,ROOT_ENERGY),-4);
+                assert_eq!(sheltered_energy_share(&a.u,i,j,false,4,ROOT_ENERGY),4);
                 a.set(2,3,Species::Empty);
-                assert_eq!(sheltered_energy_share(&a.u,i,j,true,4),4);
+                assert_eq!(sheltered_energy_share(&a.u,i,j,true,4,ROOT_ENERGY),4);
                 // Actual original disabled transport remains the same exposed case.
                 botany::transport(&mut a.u);assert_eq!((a.u.cells[i].ra,a.u.cells[j].ra),(33,22));
             }else{assert_eq!(a.u.cells[j].species,Species::Soil);assert_eq!(a.u.cells[i].ra,55);}
