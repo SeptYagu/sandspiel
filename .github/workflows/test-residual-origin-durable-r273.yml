@@ -1,0 +1,152 @@
+name: R273 final test-only source native and actual production WASM equivalence (no publication)
+on:
+  push:
+    branches: [dot/test-residual-origin-durable-r273]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: residual-origin-durable-r273
+  cancel-in-progress: false
+env:
+  BASE: b8aa15a7b5a40d67770dd7a12ae2c9c56e985974
+  BASETREE: bd47e35f3022c34c733b76c4cd570d06863a1d9e
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: b8aa15a7b5a40d67770dd7a12ae2c9c56e985974, path: .before, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - name: Exact minimal actual test-only source, no temporary observer injection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$BASE" >proof/source
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-residual-origin-durable-r273
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$BASETREE"
+          test "$(git -C .before rev-parse HEAD)" = "$BASE"
+          printf '%s\n' .github/workflows/test-residual-origin-durable-r273.yml crate/src/lifetime.rs tests/life_report.py | LC_ALL=C sort >proof/allow.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          test "$(git hash-object crate/src/lifetime.rs)" = 361297253d4f84ad3a357f67e83bb9c2f5370219
+          test "$(git hash-object .before/crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object .before/tests/life_report.py)" = 516b0e64c52e1a3330f87320839b4f9936375dce
+          test "$(git hash-object tests/life_report.py)" = 294754d1641370d6a72b1b8f5d57adc1ccc6d26e
+          test "$(git hash-object crate/src/lib.rs)" = 28eb8e2a7c4b2f9fff2b55ad94d6393591e25407
+          cmp crate/src/lib.rs .before/crate/src/lib.rs
+          grep -B1 -Fx 'mod lifetime;' crate/src/lib.rs |grep -Fx '#[cfg(test)]'
+          git diff HEAD^ HEAD -- crate/src/lifetime.rs tests/life_report.py >proof/test-only.diff
+          rustc --version >proof/rustc.txt
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cargo generate-lockfile --manifest-path .before/crate/Cargo.toml
+          cmp crate/Cargo.lock .before/crate/Cargo.lock
+          cp crate/Cargo.lock proof/Cargo.lock
+          test "$(sha256sum proof/Cargo.lock|cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+      - uses: actions/download-artifact@v4
+        with:
+          name: r272-residual-remote
+          path: prior-origin
+          run-id: 51576662444
+          github-token: ${{ github.token }}
+      - name: Existing formal report classifier on actual R272 original records and strict negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd prior-origin && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' prior-origin/source)" = 6e131a865707c00506fd366723d95619251ac47d
+          python3 - <<'PY' | tee proof/actual-origin-reader.log
+          from pathlib import Path
+          import json,runpy,copy
+          raw=json.loads(Path('prior-origin/result.json').read_bytes());assert raw['source']=='6e131a865707c00506fd366723d95619251ac47d' and raw['wholeActualDays']==42
+          records=raw['trueResidualOrigins'];assert [x['id']for x in records]==[322,324]
+          classify=runpy.run_path('tests/life_report.py')['classify_cohort']
+          for a in records:
+              i=a['id'];p=a['origin']['owner'];world={i:a['seedRecord'],p:a['wholeParentAtEnd']}
+              assert classify(world,i,96000,90000)==('residual-tree-origin',a['origin'])
+              for bad in ('normal','arrival','source'):
+                  q=copy.deepcopy(world)
+                  if bad=='normal':q[i].pop('residual_tree_origin');q[i]['parent']=p
+                  if bad=='arrival':q[i]['arrival']=True
+                  if bad=='source':q[i]['residual_tree_origin']['source_cell']['species']='Plant'
+                  try:classify(q,i,96000,90000)
+                  except AssertionError:pass
+                  else:raise AssertionError(bad)
+              for t,b,f in a['children']:
+                  world[t]={'parent':i,'arrival':False,'species':'TreeStem','birth':b,'finish':f}
+                  assert classify(world,t,96000,90000)==('offspring',None)
+          print('Actual 2 residual seeds and 2 genuine germinations classified; 6 invalid report inputs rejected; no new simulation.')
+          PY
+      - name: Existing formal native state, strict ecology unit suite, reference checkpoint validation
+        shell: bash
+        env:
+          LIFE_DIR: ${{ runner.temp }}/life-r273
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r273-native-target"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture 2>&1 | tee proof/native-release-replay.log
+          cargo test --locked --manifest-path crate/Cargo.toml --lib -- --show-output 2>&1 | tee proof/native-ecology.log
+          node tests/engine-replay.cjs --native proof/native-ecology.log | tee proof/formal-native-parity.log
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib r272_actual_residual_leaf_seed_preserves_physics_and_strict_parent_identity -- --nocapture 2>&1 | tee proof/exact-residual-guard.log
+          for segment in 0 1 2 3 4 5 6;do
+            LIFE_SEGMENT="$segment" cargo test --release --locked --manifest-path crate/Cargo.toml --lib lifetime_checkpoint_worker -- --ignored --nocapture 2>&1 | tee "proof/life-segment-$segment.log"
+          done
+          python3 tests/life_report.py | tee proof/life-report.log
+          if ! grep -q 'residual-tree-origin' "$LIFE_DIR/individuals.csv";then
+            mkdir -p "$RUNNER_TEMP/r273-candidate-report"
+            cp "$LIFE_DIR"/{individuals,timeline,cohorts}.csv "$RUNNER_TEMP/r273-candidate-report/"
+            python3 .before/tests/life_report.py | tee proof/old-life-report-on-same-actual-checkpoints.log
+            for f in individuals timeline cohorts;do cmp "$LIFE_DIR/$f.csv" "$RUNNER_TEMP/r273-candidate-report/$f.csv";done
+            printf '%s\n' 'All 3 old no-residual CSV outputs exactly identical on actual checkpoints' >proof/report-equivalence.txt
+          else
+            printf '%s\n' 'Actual reference includes residual-origin events; new explicit cohort valid, old no-residual CSV equivalence not applicable to those data.' >proof/report-equivalence.txt
+          fi
+          cp -a "$LIFE_DIR" proof/reference-life
+      - name: Restore official cloud WASM packaging tool
+        id: wasm-pack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install official wasm-pack
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Actual release WASM in separate clean base and candidate build directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          wasm-pack --version | tee proof/wasm-pack.txt | grep -Fx 'wasm-pack 0.15.1'
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r273-before-wasm-target"
+          wasm-pack build .before/crate --target bundler --release --out-dir "$RUNNER_TEMP/r273-before-wasm" -- --locked 2>&1 | tee proof/before-wasm.log
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r273-after-wasm-target"
+          wasm-pack build crate --target bundler --release --out-dir "$RUNNER_TEMP/r273-after-wasm" -- --locked 2>&1 | tee proof/after-wasm.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,hashlib,json,shutil
+          root=Path(os.environ['RUNNER_TEMP']);before,=list((root/'r273-before-wasm').glob('*_bg.wasm'));after,=list((root/'r273-after-wasm').glob('*_bg.wasm'))
+          paths=(before,after);b,c=(p.read_bytes()for p in paths)
+          proof=Path('proof');shutil.copyfile(before,proof/'before-production.wasm');shutil.copyfile(after,proof/'after-production.wasm')
+          receipt={'source':os.environ['GITHUB_SHA'],'baseline':os.environ['BASE'],'before':{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()},'after':{'bytes':len(c),'sha256':hashlib.sha256(c).hexdigest()},'identicalProductionWasm':b==c,'noProductionPublication':True}
+          (proof/'wasm-equivalence.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          assert b==c,'actual production wasm bytes differ; do not publish'
+          print(json.dumps(receipt))
+          PY
+      - name: Preserve exact native logs and actual production WASM artifacts
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r273-durable-test-only, path: proof, if-no-files-found: error, retention-days: 30}

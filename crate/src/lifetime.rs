@@ -13,6 +13,15 @@ fn organism(role:Species)->Species {
     if woodland::tissue(role) {TreeStem} else {role}
 }
 
+// A real residual woody organ can physically emit a seed after its
+// own whole tree's last viable root/stem is gone. Keep its source separate
+// from normal whole-parent offspring, founders, and natural arrivals.
+#[derive(Clone,Debug,PartialEq,Eq,Serialize,Deserialize)]
+struct ResidualTreeOrigin {
+    owner:usize,source:usize,destination:usize,source_cell:Cell,
+    source_temperature:i16,source_birth_stamp:u16,whole_finish:(u32,Outcome),
+    source_owner_parts:[usize;3],
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[derive(Serialize,Deserialize)]
 pub(super) struct Individual {
@@ -20,6 +29,8 @@ pub(super) struct Individual {
     pub(super) species: Species,
     pub(super) parent: Option<usize>,
     arrival: bool,
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    residual_tree_origin:Option<ResidualTreeOrigin>,
     birth: u32,
     pub(super) finish: Option<(u32,Outcome)>,
     last_brood:Option<u32>,
@@ -31,8 +42,9 @@ pub(super) struct Individual {
 
 impl Individual {
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
-        Self {endpoint:None,species:organism(species),parent,arrival:false,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
+        Self {endpoint:None,species:organism(species),parent,arrival:false,residual_tree_origin:None,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
+    fn ordinary_founder(&self)->bool { !self.arrival&&self.parent.is_none()&&self.residual_tree_origin.is_none() }
     fn living(&self)->bool {
         self.parts[0]>0 && (self.species!=TreeStem || (self.parts[1]>0 && self.parts[2]>0))
     }
@@ -55,7 +67,7 @@ pub struct Trial {
 
 impl Trial {
     pub(super) fn surviving_founders(&self,s:Species)->usize {
-        self.records.iter().filter(|a|!a.arrival && a.parent.is_none() && a.species==s && a.finish.is_none()).count()
+        self.records.iter().filter(|a|a.ordinary_founder() && a.species==s && a.finish.is_none()).count()
     }
     pub(super) fn start(u: &mut Universe, no_expiry: bool) {
         assert!(u.life_trial.is_none());
@@ -148,6 +160,18 @@ impl Trial {
                 assert!((record.birth..=u.simulation_ticks).contains(&tick));
                 assert!(!self.no_expiry || cause!=Outcome::Expired);
             }
+            if let Some(origin)=&record.residual_tree_origin {
+                assert_eq!(record.species,TreeSeed);
+                assert!(record.parent.is_none()&&!record.arrival&&!record.ordinary_founder());
+                assert!(origin.owner<id&&origin.source<u.cells.len()&&origin.destination<u.cells.len());
+                assert_eq!(origin.source_cell.species,Species::TreeLeaf);
+                assert!(origin.source_owner_parts[0]>0&&(origin.source_owner_parts[1]==0||origin.source_owner_parts[2]==0));
+                assert!(botany::water(origin.source_cell.rb)>=2&&botany::nutrient(origin.source_cell.rb)>=2);
+                let whole=&self.records[origin.owner];
+                assert_eq!(whole.species,TreeStem);
+                assert_eq!(whole.finish,Some(origin.whole_finish));
+                assert!(whole.birth<=record.birth&&origin.whole_finish.0<record.birth);
+            }
             if let Some(parent)=record.parent {
                 assert!(parent<id);
                 let p=&self.records[parent];
@@ -165,7 +189,29 @@ pub(super) fn lost(u:&mut Universe,i:usize,outcome:Outcome) {
 
 pub(super) fn grow(u:&mut Universe,i:usize,j:usize,role:Species,independent:bool) {
     if let Some(t)=&mut u.life_trial {
-        if independent {t.offspring(i,j,role,u.simulation_ticks);}
+        if independent {
+            let owner=t.positions[i].expect("missing tissue parent");
+            let whole=&t.records[owner];let now=u.simulation_ticks;
+            // Only the actual woody-leaf seed emission from a previously
+            // ended whole tree gets this explicitly non-founder origin.
+            // Ordinary parent links still face the exact old strict audit.
+            let residual=if role==TreeSeed&&u.cells[i].species==Species::TreeLeaf&&whole.species==TreeStem {
+                match whole.finish {
+                    Some(finish) if finish.0<now=>Some(ResidualTreeOrigin{
+                        owner,source:i,destination:j,source_cell:u.cells[i],source_temperature:u.temperatures[i],
+                        source_birth_stamp:u.birth[i],whole_finish:finish,source_owner_parts:whole.parts,
+                    }),
+                    _=>None,
+                }
+            }else{None};
+            if let Some(origin)=residual {
+                assert!(origin.source_owner_parts[0]>0&&(origin.source_owner_parts[1]==0||origin.source_owner_parts[2]==0));
+                assert_eq!(u.cells[j].species,Species::Empty);
+                assert!(botany::water(origin.source_cell.rb)>=2&&botany::nutrient(origin.source_cell.rb)>=2);
+                t.register(j,role,now,None);
+                t.records.last_mut().unwrap().residual_tree_origin=Some(origin);
+            }else{t.offspring(i,j,role,now);}
+        }
         else {t.attach(t.positions[i].expect("missing tissue parent"),j,role);}
     }
 }
@@ -886,5 +932,65 @@ fn predator_dormancy_target_enriched_worlds() {
                 "beforeFauna":at,"afterFauna":bt
             }));
         }
+    }
+}
+#[test]
+fn r272_actual_residual_leaf_seed_preserves_physics_and_strict_parent_identity(){
+    use rand::Rng;
+    for ended in [false,true] {
+        let mut s=Scenario::new(7,7);
+        s.soil(0,4,7,7,5,6);
+        s.set(3,3,TreeSeed);
+        Trial::start(&mut s.u,false);
+        let stem=s.idx(3,3);let root=s.idx(3,4);let leaf=s.idx(3,2);let destination=s.idx(2,2);
+        for _ in 0..128 {
+            s.run(8);
+            if s.u.cells[stem].species!=TreeSeed{break;}
+        }
+        assert_eq!(s.u.cells[stem].species,TreeStem);assert_eq!(s.u.cells[root].species,Species::TreeRoot);
+        let owner=s.u.life_trial.as_ref().unwrap().positions[stem].unwrap();
+        assert_eq!(s.u.life_trial.as_ref().unwrap().positions[root],Some(owner));
+        assert_eq!(s.u.cells[leaf].species,Species::Empty);assert_eq!(s.u.cells[destination].species,Species::Empty);
+        // Fixed controlled physical mature foliage fixture; subsequent
+        // seed emission, root loss and resource payments are native rules.
+        s.set_with(3,2,Species::TreeLeaf,90,botany::pack(3,3));
+        s.u.temperatures[leaf]=15;s.u.birth[leaf]=s.u.birth[stem];
+        s.u.life_trial.as_mut().unwrap().attach(owner,leaf,Species::TreeLeaf);
+        s.u.restore_simulation_ticks(7*DAY_TICKS);
+        if ended {
+            s.u.cells[root].ra=0;s.u.cells[root].clock=s.u.generation;
+            woodland::step(&mut s.u,3,4,0);
+            assert_eq!(s.u.cells[root].species,Species::Organic);
+        }
+        let prior=s.u.life_trial.as_ref().unwrap().records[owner].finish;
+        assert_eq!(prior,if ended{Some((7*DAY_TICKS,Outcome::Exhausted))}else{None});
+        s.u.restore_simulation_ticks(7*DAY_TICKS+8);
+        s.u.cells[leaf].clock=s.u.generation;
+        assert!(matches!(lifecycle::stage_at(&s.u,leaf),lifecycle::Stage::Mature));
+        let chance=if s.u.generous_ecology(){40}else{128};
+        let seed=(0u64..10000).find(|p|crate::SimulationRandom::new(*p).gen_range(0..chance)==0).unwrap();
+        s.u.rng=crate::SimulationRandom::new(seed);
+        let before=s.u.ecology_stats()[25..=26].to_vec();
+        let c=s.u.cells[leaf];
+        woodland::step(&mut s.u,3,2,0);
+        let after=s.u.cells[leaf];let child_cell=s.u.cells[destination];
+        assert_eq!(child_cell.species,TreeSeed);assert_eq!(child_cell.ra,25);assert_eq!(child_cell.rb,botany::pack(1,0));
+        assert_eq!((c.ra-after.ra,botany::water(c.rb)-botany::water(after.rb),botany::nutrient(c.rb)-botany::nutrient(after.rb)),(36,1,1));
+        assert_eq!(s.u.ecology_stats()[25..=26],before);
+        let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
+        let id=t.positions[destination].unwrap();let seed=&t.records[id];
+        assert!(!seed.ordinary_founder()&&!seed.arrival);assert_eq!(t.surviving_founders(TreeSeed),0);
+        assert_eq!(t.records[owner].finish,prior);
+        if ended {
+            assert!(seed.parent.is_none());let origin=seed.residual_tree_origin.as_ref().unwrap();
+            assert_eq!((origin.owner,origin.source,origin.destination,origin.whole_finish,origin.source_cell),(owner,leaf,destination,prior.unwrap(),c));
+            let mut bad=t.clone();bad.records[id].residual_tree_origin=None;bad.records[id].parent=Some(owner);
+            assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(||bad.audit(&s.u))).is_err(),"ordinary posthumous parent must still fail strict audit");
+            let mut bad=t.clone();bad.records[id].residual_tree_origin.as_mut().unwrap().source_cell.species=Species::Plant;
+            assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(||bad.audit(&s.u))).is_err(),"invalid residual physical source must fail audit");
+        } else {
+            assert_eq!(seed.parent,Some(owner));assert!(seed.residual_tree_origin.is_none());
+        }
+        let restored:Trial=serde_json::from_slice(&serde_json::to_vec(t).unwrap()).unwrap();assert_eq!(restored,*t);
     }
 }
