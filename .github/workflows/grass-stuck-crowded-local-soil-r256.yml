@@ -1,0 +1,108 @@
+name: R256 already stranded physical grains on a genuinely paid real bed
+on:
+  push:
+    branches: [dot/test-grass-stuck-crowded-local-soil-r256]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-stuck-crowded-local-soil-r256
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [lake-s,grass-u]
+        arm: [default,holdout]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97', path: '.prior210', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'a62f7bfcad9c9d8728bb6f0b67302100f7f07fec', path: '.prior95', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '7967a4609604d0c0a9b698bb1341eff3a0eb774c', path: '.prior239', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'fc7f1f81f6743153884ed83627075e79e8abab9e', path: '.prior243', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '358f5a8d2426dcfc61c10130bbddaff9187cf023', path: '.prior107', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '1955e237eadda659f600d84eb7cc9f3aea4092d8', path: '.prior244', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '4e61b3303e464df837b4442231c027e678c144fa', path: '.prior251', persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 'f7e91115ebbaa30a3783fa06bd082a79277b3746', path: '.prior252', persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r255b-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof255b
+          run-id: 51526208658
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r254-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof254
+          run-id: 51523079514
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r252-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof252
+          run-id: 51518057947
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r251-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof251
+          run-id: 51515431633
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r244-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof244
+          run-id: 51496812068
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r250-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof250
+          run-id: 51512726642
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r243-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof243
+          run-id: 51493358774
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r239-${{ matrix.case }}-${{ matrix.arm }}
+          path: .proof239
+          run-id: 51480977245
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Audit crowded physical beached seeds after ordinary motion, authentic terminal outcomes and field ecology
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-stuck-crowded-local-soil-r256/run.sh "$CASE" "$ARM"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r256-${{ matrix.case }}-${{ matrix.arm }}', path: proof, retention-days: 30, if-no-files-found: error}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r256-*', path: evidence, merge-multiple: false}
+      - run: python3 experiments/grass-stuck-crowded-local-soil-r256/compare.py summary evidence .
+      - uses: actions/upload-artifact@v4
+        with: {name: r256-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
