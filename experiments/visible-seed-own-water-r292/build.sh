@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/visible-seed-own-water-r292
-parent=59266f4e89bc3b5eee23c982adc638ab0dba74bd
-parent_tree=cc66a7fc1829381f7fc80106a3e158759357837d
+parent=62dfd0d03f6485b2f28d6be1262c28be04b23d43
+parent_tree=c5b25bbc989eeaffe898de48eac0ad3bad0b480c
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
 test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent";test "$(git rev-parse 'HEAD^^{tree}')" = "$parent_tree"
 # Checkout uses fetch-depth 2; the previous commit's raw parent header is still exact.
-test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = cb58f6ebb70af8bca56cf271a7923e577049cea2
-printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml "$lab"/{PREREG.md,observer.rs,instrument.py,compare.py,build.sh,field.sh,historical-lock.json} | LC_ALL=C sort >proof/allowed.txt
+test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = 59266f4e89bc3b5eee23c982adc638ab0dba74bd
+printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml crate/src/botany.rs "$lab"/{PREREG.md,observer.rs,instrument.py,audit.py,compare.py,build.sh,field.sh,historical-lock.json} "$lab"/optional/{Cargo.toml,botany.rs,source-check.sh,wasm-fixture.cjs,compare.py} | LC_ALL=C sort >proof/allowed.txt
 git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source
 # Future freeze must update the candidate hash only if source actually rebased.
-test "$(git hash-object crate/src/botany.rs)" = 28b7bd130329ad99f10dc5aa403519248b0eabf6
+test "$(git hash-object crate/src/botany.rs)" = 7cd96305484494e8d53165af0e2fa6005788a537
 test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
 test "$(git hash-object crate/src/lifetime.rs)" = 361297253d4f84ad3a357f67e83bb9c2f5370219
 test "$(git hash-object crate/Cargo.toml)" = 4bfda35c274d3db48be9f62e002091c1bea04746

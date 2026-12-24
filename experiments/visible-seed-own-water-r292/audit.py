@@ -32,6 +32,12 @@ def audit(v,mode='historical',prior=None):
     if 'realBroadReadyButLastMineralRejectedVisits' in facts:
         assert all(q[7]>1 and q[8]==0 and q[5]>0 and q[4]==q[3]+1 for q in rejected.values())
         assert all(q[7]==1 for q in first.values()) and all(q[7]==1 for q in paid.values())
+    support=facts.get('paidRootSupport');unsupported=facts.get('firstUnsupportedLastWater',[])
+    if support is not None:
+        assert len(support)==len(paid) and {q[1]for q in support}==set(paid)
+        assert all(q[:2]==paid[q[1]][:2] and q[2]==paid[q[1]][9] and q[3]==paid[q[1]][5] and (q[3]>1 or q[4]>0) for q in support)
+        assert len({q[1]for q in unsupported})==len(unsupported) and facts['unsupportedLastWaterVisits']>=len(unsupported)
+        assert all(len(q)==10 and q[4]==q[3]+1 and q[5]==q[7]==1 and q[8]==q[9]==0 for q in unsupported)
     for sid,q in first.items():
         t,s,m,i,j,w,n,bn,bw=q;assert s==sid and j==i+1 and w>0 and bn>0 and bw==0
     for sid,q in paid.items():
@@ -47,6 +53,8 @@ def audit(v,mode='historical',prior=None):
     res={'parents':len(M),'fullyObserved':sum(x[3]is not None for x in M.values()),'actualDirectSeeds':len(S),'actualLifetimeTicks':sum((x[3][0]if x[3]else day[-1]['tick'])-x[2]for x in M.values()),'allG1':count(set(G)),'actualEligibleDrySeeds':len(first),'actualOwnWaterDryPayments':len(paid),'paidDirectG1':count(set(paid)&G.keys()),'windows':windows}
     if 'realBroadReadyButLastMineralRejectedVisits' in facts:
         res.update(actualRejectedBroadEligibleVisits=rejected_visits,actualRejectedBroadEligibleSeeds=len(rejected))
+    if support is not None:
+        res.update(actualUnsupportedLastWaterVisits=facts['unsupportedLastWaterVisits'],actualUnsupportedLastWaterSeeds=len(unsupported),actualPaidLastWaterWithShallowSupport=sum(q[3]==1 for q in support))
     return res
 
 if __name__=='__main__':

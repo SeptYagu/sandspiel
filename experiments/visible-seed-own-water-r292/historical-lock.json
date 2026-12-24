@@ -1,38 +1,194 @@
 {
-  "grass-u": {
-    "artifactId": 17748871064,
-    "automaticEvolution": 1090805055,
-    "geometricAvailable": 114,
-    "geometrySHA": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
-    "geometryScreenIndex": 0,
-    "initialBudget": [
-      100500,
-      135025
-    ],
-    "initialCellSHA": "e0a842c82b0035d61d1930fe262162f490a642b87139b0a22d324985c3241207",
-    "initialHeatSHA": "2da456cd3e6b6fa5cfa33c21d26fdd4a0e28c8ae27a41a904e5fee1c539d3513",
-    "openingSHA": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
-    "openingTick": 96000,
-    "seed": "R259-stock-external-20261224-v1/grass-u/default/0",
-    "sourceSHA": "f8f31124a29cf059a8a594fb4c1f0ff8454d14bf8a58bf13669e669f92b995c1",
-    "zipSHA": "0ecaf546c419b990a5e3883cb9627c63ece98a170d0348ff00608f4dfe82c354"
+  "external-grass-u": {
+    "broad": {
+      "geometrySHA": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
+      "id": 17805223792,
+      "nativeFile": "native.json",
+      "nativeSHA": "ca63c166a75cd403a2c03bc740ba56792ea5df4218c22b99fff69acef43129c3",
+      "openingSHA": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "753973838d426885f21d20d37f143ac13639a532dc08878d9267f1d4db66107f"
+    },
+    "last": {
+      "geometrySHA": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
+      "id": 17806046400,
+      "nativeFile": "native.json",
+      "nativeSHA": "091a4002095dff82a6532d73b0398922bc58f65b1e72a165f57a76ad1e5e577e",
+      "openingSHA": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "42f5eec033d291d70f2034da114bd142141540701a47c5ace1be348ed3f42f2d"
+    },
+    "old": {
+      "geometrySHA": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
+      "id": 17805419647,
+      "nativeFile": "native.json",
+      "nativeSHA": "a38fe0660bff83c1b1f84d6176ab137e0618a9f668035832e13359b3fc422ea3",
+      "openingSHA": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "6e7dd9d2bb6f1f57b7fb9305c0bf6814cf95b455ea98f37f66e3f0b07983a62b"
+    }
   },
-  "lake-s": {
-    "artifactId": 17746734943,
-    "automaticEvolution": 3214908126,
-    "geometricAvailable": 105,
-    "geometrySHA": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
-    "geometryScreenIndex": 0,
-    "initialBudget": [
-      172021,
-      181110
-    ],
-    "initialCellSHA": "21f2932acfe30604e566b8f0219c8e403c1cf9d057df509d66f7a3647feb051c",
-    "initialHeatSHA": "d3692ddbdd8a6f47b9836f7664d2d1e4c28d220c711ec9e90a220e5546886d98",
-    "openingSHA": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
-    "openingTick": 0,
-    "seed": "R259-stock-external-20261224-v1/lake-s/default/0",
-    "sourceSHA": "f8f31124a29cf059a8a594fb4c1f0ff8454d14bf8a58bf13669e669f92b995c1",
-    "zipSHA": "5b769f606ebcdc1c03d25ff3ad793e8fad60364f8bb886fe2f87e56ed5a5ae6e"
+  "external-lake-s": {
+    "broad": {
+      "geometrySHA": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
+      "id": 17806266302,
+      "nativeFile": "native.json",
+      "nativeSHA": "c1e36a656dab8430704126d1495cf45878029e2f0fd8cb07c91cc56eb9def1f5",
+      "openingSHA": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "8b491c4589fed098292121021ba9f8aefcc68ff0cb58e5bca77d63fa6b58990b"
+    },
+    "last": {
+      "geometrySHA": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
+      "id": 17805484662,
+      "nativeFile": "native.json",
+      "nativeSHA": "c748a5967036821dbdee14cc1ba87f90aa6651927cba3e5b5b3ff36da9bb3357",
+      "openingSHA": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "0bd2498568215106c674b6db8d348b7ce58b02981adc7bf5ea0f56dad996060c"
+    },
+    "old": {
+      "geometrySHA": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
+      "id": 17806660848,
+      "nativeFile": "native.json",
+      "nativeSHA": "94943b4c8dd4e53641782466ba9971deb5293f5c21332d2f3a4f7267b511f0fd",
+      "openingSHA": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
+      "source": "62dfd0d03f6485b2f28d6be1262c28be04b23d43",
+      "sourceSHA": "5ef24066acecb98f2fa833b2f1a7a3549c0ef4a9d8305cac1b26e33e285d9f9f",
+      "zipSHA": "d7e7cf57b90941be38c3a3dbb131b32df7dc2567cee3b91cb1509c248157fb6c"
+    }
+  },
+  "grass-u-default": {
+    "broad": {
+      "geometrySHA": null,
+      "id": 17803211693,
+      "nativeFile": "active.json",
+      "nativeSHA": "91d80d82b6a57d0c3cf2ffe400130d1b3b2129f4566818e61016c49fdcd9112d",
+      "openingSHA": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+      "source": "cb58f6ebb70af8bca56cf271a7923e577049cea2",
+      "sourceSHA": "a983dc89a63ebd606e34a55e6cafb5c0310ae91a32a39abc7441f51e55bfdb44",
+      "zipSHA": "1ed459632ba1717cd7cbd63241192bcee599ddba2481562979b282550cefd1f6"
+    },
+    "last": {
+      "geometrySHA": null,
+      "id": 17804549146,
+      "nativeFile": "active.json",
+      "nativeSHA": "a3a8801edca375a82b1b0f475bdff7e2837eb2be3bd26684d61803b7ea9d4e8a",
+      "openingSHA": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+      "source": "59266f4e89bc3b5eee23c982adc638ab0dba74bd",
+      "sourceSHA": "2e540682c86f733028ea029675388aac3ff29416e46903dee9b3ed87308faa27",
+      "zipSHA": "052f2dfcd7c903c91b44bb160c04b51e68e25aa1da5463564b7038b5ebf109ce"
+    },
+    "old": {
+      "geometrySHA": null,
+      "id": 17724878609,
+      "nativeFile": "base.json",
+      "nativeSHA": "94f4b9b72b67ac0991a3c44cfc7ccfddf3fcf9a7288ef19907f44386eddf6ba3",
+      "openingSHA": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+      "source": "7967a4609604d0c0a9b698bb1341eff3a0eb774c",
+      "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+      "zipSHA": "e6d1a51ce89ae596255c30b7b768eb2003e7c4b23dd465dc076f11dc2e9f2709"
+    }
+  },
+  "grass-u-holdout": {
+    "broad": {
+      "geometrySHA": null,
+      "id": 17804450545,
+      "nativeFile": "active.json",
+      "nativeSHA": "1adfdfbe655ba94ca1dfb81d979847f6e9fade11839353e1ddc6090b1ba026da",
+      "openingSHA": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+      "source": "cb58f6ebb70af8bca56cf271a7923e577049cea2",
+      "sourceSHA": "a983dc89a63ebd606e34a55e6cafb5c0310ae91a32a39abc7441f51e55bfdb44",
+      "zipSHA": "759d3b4e67dd400753bc1c4c801685cc112a2be44c981b8c810c9d984c5b5ba8"
+    },
+    "last": {
+      "geometrySHA": null,
+      "id": 17804596915,
+      "nativeFile": "active.json",
+      "nativeSHA": "ee05376e9afba44ba788c095c70d7f16306c16d79cb1924790083ffc0fcbefb3",
+      "openingSHA": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+      "source": "59266f4e89bc3b5eee23c982adc638ab0dba74bd",
+      "sourceSHA": "2e540682c86f733028ea029675388aac3ff29416e46903dee9b3ed87308faa27",
+      "zipSHA": "fe8541800d2f2f87e2c17a4d3a9432792173efd73f9ceca5a90be584f13afb0d"
+    },
+    "old": {
+      "geometrySHA": null,
+      "id": 17724539916,
+      "nativeFile": "base.json",
+      "nativeSHA": "b913d4529cad8d40d1d9503bb0086f9ae56db21fd75706af0411d6756f640f93",
+      "openingSHA": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+      "source": "7967a4609604d0c0a9b698bb1341eff3a0eb774c",
+      "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+      "zipSHA": "a4f1ba067e8840dfabe1759eacfe17abd4eaa6b76452bf6eb9778744ae98ec98"
+    }
+  },
+  "lake-s-default": {
+    "broad": {
+      "geometrySHA": null,
+      "id": 17802668821,
+      "nativeFile": "active.json",
+      "nativeSHA": "1d27f0e1379e26fe0ff0a29c257d278c12cfe02da4e88c2064bf3ff2d1c8a608",
+      "openingSHA": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+      "source": "cb58f6ebb70af8bca56cf271a7923e577049cea2",
+      "sourceSHA": "a983dc89a63ebd606e34a55e6cafb5c0310ae91a32a39abc7441f51e55bfdb44",
+      "zipSHA": "0aacf7a7e2772ca8b2fe126a800024f570e4bf27c506502c0f569e1d06a22326"
+    },
+    "last": {
+      "geometrySHA": null,
+      "id": 17805465509,
+      "nativeFile": "active.json",
+      "nativeSHA": "1afb51471efc535349a5b0626613d5e39dac8d697e202e1c62aca92b460c8b44",
+      "openingSHA": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+      "source": "59266f4e89bc3b5eee23c982adc638ab0dba74bd",
+      "sourceSHA": "2e540682c86f733028ea029675388aac3ff29416e46903dee9b3ed87308faa27",
+      "zipSHA": "f0a9b373c9571ca07ad9bdf26842a8cd3c729484003a2fcb81f5e58143ffd6b8"
+    },
+    "old": {
+      "geometrySHA": null,
+      "id": 17724159677,
+      "nativeFile": "base.json",
+      "nativeSHA": "ea3f5321d2ed51599ffff4cbf5bdc5643eb2368e4d6a24e4f7139bd4dcf140e3",
+      "openingSHA": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+      "source": "7967a4609604d0c0a9b698bb1341eff3a0eb774c",
+      "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+      "zipSHA": "50696d55d8539436f7fef3ba37c3615769ae9c80cae5f0d0868629d13c71b385"
+    }
+  },
+  "lake-s-holdout": {
+    "broad": {
+      "geometrySHA": null,
+      "id": 17802793311,
+      "nativeFile": "active.json",
+      "nativeSHA": "d826fa45fb487ab72cca1c30d5f2336279de22a74ce1683ce1744eee08680015",
+      "openingSHA": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+      "source": "cb58f6ebb70af8bca56cf271a7923e577049cea2",
+      "sourceSHA": "a983dc89a63ebd606e34a55e6cafb5c0310ae91a32a39abc7441f51e55bfdb44",
+      "zipSHA": "ce93896ddfae00de3a6f7548282a1ef40fa42386ed8bd4a4980760a65aaad9dd"
+    },
+    "last": {
+      "geometrySHA": null,
+      "id": 17805395325,
+      "nativeFile": "active.json",
+      "nativeSHA": "4c6e5d160c72bf0f59dda7aceaa201c9e3dc43c9ca93b5b2413d28764573c503",
+      "openingSHA": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+      "source": "59266f4e89bc3b5eee23c982adc638ab0dba74bd",
+      "sourceSHA": "2e540682c86f733028ea029675388aac3ff29416e46903dee9b3ed87308faa27",
+      "zipSHA": "53dfff3d0a4c57b158fe09141c9b2d8d8ea027f8779e499ceeba29b5ab7626a4"
+    },
+    "old": {
+      "geometrySHA": null,
+      "id": 17725274344,
+      "nativeFile": "base.json",
+      "nativeSHA": "48d333cb6d5c7c0847e67e3daeb0e248faefb3ab5f3982a5fc9f8221352bac24",
+      "openingSHA": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+      "source": "7967a4609604d0c0a9b698bb1341eff3a0eb774c",
+      "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+      "zipSHA": "431734e23aba274996be111a00cb50b9997c4a10dd0ccb41a1c3006d43cbf2ae"
+    }
   }
 }

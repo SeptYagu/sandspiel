@@ -1,4 +1,4 @@
-name: R292d independent ordinary stock broad and last-mineral external geometry verification
+name: R292e true shallow water and independently verified source option
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -19,7 +19,7 @@ jobs:
         with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.100.1'}
-      - name: Exact unchanged real last-mineral product source, original nine contexts and full native regression
+      - name: Exact active shallow-support source, fourteen real contexts and full native regression
         run: bash experiments/visible-seed-own-water-r292/build.sh
       - name: Preserve genuine actual original product and native evidence
         if: always()
@@ -28,7 +28,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r292d-build, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r292e-build, path: proof, if-no-files-found: error, retention-days: 30}
   field:
     needs: build
     runs-on: ubuntu-24.04
@@ -36,38 +36,60 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [grass-u,lake-s]
-        mode: [old,broad,last-mineral]
+        include:
+          - {key: grass-u-default, case: grass-u, arm: default, old: r239-grass-u-default, old_run: 51480977245, broad: r292-grass-u-default, broad_run: 51671451277, last: r292-grass-u-default, last_run: 51674991482}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r239-grass-u-holdout, old_run: 51480977245, broad: r292-grass-u-holdout, broad_run: 51671451277, last: r292-grass-u-holdout, last_run: 51674991482}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r292d-grass-u-old, old_run: 51677580629, broad: r292d-grass-u-broad, broad_run: 51677580629, last: r292d-grass-u-last-mineral, last_run: 51677580629}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r239-lake-s-default, old_run: 51480977245, broad: r292-lake-s-default, broad_run: 51671451277, last: r292-lake-s-default, last_run: 51674991482}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r239-lake-s-holdout, old_run: 51480977245, broad: r292-lake-s-holdout, broad_run: 51671451277, last: r292-lake-s-holdout, last_run: 51674991482}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r292d-lake-s-old, old_run: 51677580629, broad: r292d-lake-s-broad, broad_run: 51677580629, last: r292d-lake-s-last-mineral, last_run: 51677580629}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
       - uses: actions/checkout@v4
+        if: startsWith(matrix.key, 'external-')
         with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: "!startsWith(matrix.key, 'external-')"
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r292d-build, path: build}
+        with: {name: r292e-build, path: build}
       - uses: actions/download-artifact@v4
         with:
-          name: r259-${{ matrix.case }}-default
+          name: ${{ matrix.old }}
           path: old
-          run-id: 51535500990
+          run-id: ${{ matrix.old_run }}
           github-token: ${{ github.token }}
-      - name: Real complete ordinary field on exact fixed external geometry with one mode of the same native executable
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.broad }}
+          path: broad
+          run-id: ${{ matrix.broad_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.last }}
+          path: last
+          run-id: ${{ matrix.last_run }}
+          github-token: ${{ github.token }}
+      - name: One genuine ordinary 100-seed field using exact archived untouched/broad/last-mineral comparisons
         env:
+          KEY: ${{ matrix.key }}
           CASE: ${{ matrix.case }}
-          MODE: ${{ matrix.mode }}
+          ARM: ${{ matrix.arm }}
         run: bash experiments/visible-seed-own-water-r292/field.sh
-      - name: Preserve exact original actual native outputs
+      - name: Preserve exact original native outputs
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r292d-${{ matrix.case }}-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r292e-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
   summarize:
     needs: [build,field]
     runs-on: ubuntu-24.04
@@ -76,9 +98,61 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r292d-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r292e-field-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
           python3 experiments/visible-seed-own-water-r292/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r292d-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r292e-summary, path: result/summary.json, retention-days: 30}
+  optional-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [old,off,reference,on]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: e691d9b8286973b7db7fabbdb0cdee76afe473a6, path: .opt-base, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 59266f4e89bc3b5eee23c982adc638ab0dba74bd, path: .opt-ref, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1', targets: wasm32-unknown-unknown}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/cache@v4
+        id: wp
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Pin original official wasm-pack
+        if: steps.wp.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Independent real exact source mode native and WASM without deployment
+        env:
+          OPT_MODE: ${{ matrix.mode }}
+        run: bash experiments/visible-seed-own-water-r292/optional/source-check.sh
+      - name: Preserve all genuine independent source proof
+        if: always()
+        run: |
+          mkdir -p proof-opt
+          (cd proof-opt && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r292e-opt-${{ matrix.mode }}', path: proof-opt, if-no-files-found: error, retention-days: 30}
+  optional-summarize:
+    needs: optional-proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r292e-opt-*', path: raw, merge-multiple: false}
+      - run: |
+          mkdir -p result
+          python3 experiments/visible-seed-own-water-r292/optional/compare.py raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r292e-opt-summary, path: result/summary.json, retention-days: 30}

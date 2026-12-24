@@ -50,6 +50,9 @@ fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
 pub fn grass_root_water(u:&Universe,x:usize,y:usize)->i32 {
     let (w,h)=(u.width as usize,u.height as usize);
     if x>=w||y>=h||u.cells[x*h+y].species!=Species::Plant {return -1;}
+    grass_root_water_near(u,x,y,w,h)
+}
+fn grass_root_water_near(u:&Universe,x:usize,y:usize,w:usize,h:usize)->i32 {
     let warm_soil=|i:usize|u.cells[i].species==Species::Soil&&u.temperatures[i]>0;
     let mut visited=[usize::MAX;16];
     let mut len=0;
@@ -258,10 +261,16 @@ fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)->Seed
     // available dry-bed mineral, where existing physical survival is proven.
     // Zero still reaches the separate NoMinerals diagnosis below; never
     // makes a germination possible. No water is manufactured from dry soil.
-    // Other stock wet
-    // germination and its true payment remain identical.
-    let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&water(u.cells[i].rb)>0&&y>0&&
-        matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
+    // At its last unit of water, existing grass photosynthesis has the
+    // lower DRY_CEILING. Require real reachable pore water for that thin
+    // additional seed reserve, using the same root neighbourhood as the
+    // existing readout and shallow uptake. Ordinary wet germination and
+    // its true payment are untouched, and no water moves at this check.
+    let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&y>0&&
+        matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud)&&{
+            let own=water(u.cells[i].rb);let h=u.height as usize;
+            own>0&&(minerals==0||own>1||grass_root_water_near(u,i/h,y,u.width as usize,h)>0)
+        };
     if u.temperatures[j]<=0 {SeedSite::Temperature}
     else if stored==0&&!carried {SeedSite::Dry}
     else if minerals==0 {SeedSite::NoMinerals}
@@ -1105,15 +1114,21 @@ mod visible_own_water_tests{
         // Ordinary visible dry soil; cold, dry ownless, no minerals, dry
         // Organic, covered seed and parked seed negative controls;
         // ordinary actual wet payment remains exactly the original. A dry
-        // multi-mineral bed now keeps its original blocked path.
-        for kind in 0..=8{
+        // multi-mineral bed stays blocked. One own water now needs real
+        // warm shallow root support; two can still establish unaided.
+        for kind in 0..=13{
             let mut s=Scenario::new(7,7);let i=s.idx(3,2);let j=i+1;
-            s.set_with(3,2,Species::Seed,30,pack(u8::from(kind!=1),0));
+            let own=if kind==1{0}else if kind==6||kind==10{2}else{1};
+            s.set_with(3,2,Species::Seed,30,pack(own,0));
             if kind==4{s.set_with(3,3,Species::Organic,pack(0,1),27);}else{s.set_with(3,3,Species::Soil,if kind==8{2}else{u8::from(kind!=3)},u8::from(kind==7));}
             if kind==5{s.set_with(3,1,Species::Organic,pack(0,1),27);}
+            if kind==0||kind==13{s.set_with(4,2,Species::Soil,0,1);}
+            if kind==11||kind==12{s.set_with(3,4,Species::Soil,0,1);}
             s.u.temperatures.fill(18);if kind==2{s.u.temperatures[j]=0;}
+            if kind==12{let k=s.idx(3,4);s.u.temperatures[k]=0;}else if kind==13{let k=s.idx(4,2);s.u.temperatures[k]=0;}
+            s.u.test_root_contiguous_reach=true;
             Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();s.u.restore_simulation_ticks(9600);
-            let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5|8=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
+            let before=s.u.ecology_stats();let expected=match kind{0|6|7|10|11=>SeedSite::Ready,1|4|5|8|9|12|13=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
             assert_eq!(visible_grass_seed_condition(&s.u,i) as u8,expected as u8);
             let statuses=s.u.grass_seed_conditions();
             assert_eq!(statuses[expected as usize],1);
@@ -1129,12 +1144,19 @@ mod visible_own_water_tests{
                 if s.u.cells[i].species!=Species::Seed{break;}
             }
             let after=s.u.ecology_stats();assert_eq!(&before[25..=26],&after[25..=26]);let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
-            if kind==0||kind==7{
+            if matches!(kind,0|7|10|11){
                 assert_eq!(s.u.cells[i].species,Species::Plant);assert_eq!(s.u.cells[i].ra,55);
-                assert_eq!(s.u.cells[i].rb,pack(1+u8::from(kind==7),1));
+                assert_eq!(s.u.cells[i].rb,pack(own+u8::from(kind==7),1));
                 assert_eq!((s.u.cells[j].ra,s.u.cells[j].rb),(0,0));
                 let child=t.positions[i].unwrap();assert_eq!(t.records[child].parent,Some(sid));assert_eq!(t.records[sid].finish,Some((9600,Outcome::Germinated)));
                 assert_eq!(&s.u.grass_germination_observation()[2..],&[1,0]);
+                if kind==0||kind==11 {
+                    let k=if kind==0{s.idx(4,2)}else{s.idx(3,4)};
+                    assert_eq!(s.u.cells[k].rb,1);assert_eq!(water(s.u.cells[i].rb),1);
+                    transport(&mut s.u);
+                    assert_eq!((s.u.cells[k].rb,water(s.u.cells[i].rb)),(0,2));
+                    assert_eq!(&s.u.ecology_stats()[25..=26],&before[25..=26]);
+                }
             }else{
                 assert_eq!(s.u.cells[i].species,Species::Seed);assert_eq!(t.positions[i],Some(sid));assert_eq!(s.u.grass_germination_observation(),observed);
             }

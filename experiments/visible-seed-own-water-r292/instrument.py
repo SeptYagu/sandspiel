@@ -3,9 +3,7 @@ from pathlib import Path
 def change(p,a,b):
  s=p.read_text();assert s.count(a)==1,(p,a,s.count(a));p.write_text(s.replace(a,b))
 def instrument(botany:Path,native:Path,observer:Path):
- change(botany,'let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&water(u.cells[i].rb)>0&&y>0&&','''let mineral_scope=minerals<=1;
-    #[cfg(test)] let mineral_scope=mineral_scope||crate::lifetime::stock_hundred_planted_r210::r292_broad_mode();
-    let carried=stored==0&&visible&&bed.species==Species::Soil&&mineral_scope&&water(u.cells[i].rb)>0&&y>0&&''')
+ change(botany,'fn grass_root_water_near(','pub(crate) fn grass_root_water_near(')
  change(botany,'if u.temperatures[j]<=0 {SeedSite::Temperature}\n    else if stored==0&&!carried {SeedSite::Dry}', '''#[cfg(test)] let carried=carried&&crate::lifetime::stock_hundred_planted_r210::r292_active();
     if u.temperatures[j]<=0 {SeedSite::Temperature}
     else if stored==0&&!carried {SeedSite::Dry}''')
