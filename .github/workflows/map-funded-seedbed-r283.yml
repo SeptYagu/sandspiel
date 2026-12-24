@@ -1,0 +1,156 @@
+name: R283 independently verify retained root source and finite seedbed map priority
+on:
+  push:
+    branches: [dot/test-map-funded-seedbed-r283]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-funded-seedbed-r283
+  cancel-in-progress: false
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r280-structure
+          path: old-structure
+          run-id: 51606094667
+          github-token: ${{ github.token }}
+      - name: Exact current R281 source and old actual 56 structures; paid seedbed redistribution
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = f4988b72eff444076e6930b6861575f9dd451ba1
+          printf '%s\n' "$GITHUB_SHA" 'f4988b72eff444076e6930b6861575f9dd451ba1' >proof/source
+          (cd old-structure && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' old-structure/source)" = bf8bb85691834446a3b2901170b8584fb32e9248
+          node tests/worldgen.mjs | tee proof/old-v1.log
+          node experiments/map-funded-seedbed-r283/geometry.mjs structure old-structure proof | tee proof/geometry.log
+      - name: Preserve exact actual opening arrays source metadata
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r283-structure, path: proof, if-no-files-found: error, retention-days: 30}
+  root-source-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install official wasm-pack
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Independent four-file source-only tree actual native and before-after production WASM
+        run: bash experiments/map-funded-seedbed-r283/source-check.sh
+      - name: Preserve exact separate root source proof
+        if: always()
+        run: |
+          mkdir -p proof-root-source
+          (cd proof-root-source && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r283-root-source, path: proof-root-source, if-no-files-found: error, retention-days: 30}
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: f4988b72eff444076e6930b6861575f9dd451ba1, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile exact old master native engine and real identity observer, no root policy
+        run: bash experiments/map-funded-seedbed-r283/build.sh
+      - name: Preserve original native build proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r283-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: [geometry,build]
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-s1,300-s2,450-s1,450-s2,300-t1,300-t2,450-t1,450-t2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r283-structure, path: selection}
+      - uses: actions/download-artifact@v4
+        with: {name: r283-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r280-structure
+          path: old-structure
+          run-id: 51606094667
+          github-token: ${{ github.token }}
+      - name: Same exact native engine, paid seedbeds and actual unchanged water basins
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/map-funded-seedbed-r283/field.sh
+      - name: Preserve actual field output
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r283-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [geometry,build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r283-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r280-*
+          path: prior
+          merge-multiple: false
+          run-id: 51606094667
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r279-450-t1
+          path: alias
+          merge-multiple: false
+          run-id: 51602884011
+          github-token: ${{ github.token }}
+      - name: Reconstruct true payments, own-age identities, food and actual same-basin water
+        run: |
+          mkdir -p result
+          python3 experiments/map-funded-seedbed-r283/compare.py raw result prior alias
+      - uses: actions/upload-artifact@v4
+        with: {name: r283-summary, path: result/summary.json, retention-days: 30}

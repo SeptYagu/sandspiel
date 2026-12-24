@@ -1,0 +1,59 @@
+{
+  "cases": {
+    "300-s1": {
+      "arm": "balanced",
+      "fileSha": "195d9c58c6b2f973afb9d8e8d110e151dbd20ffe0e3d69de8430c5da0de8cce7",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "300-s2": {
+      "arm": "balanced",
+      "fileSha": "5f4cf7fde5aaf062298bc7b26188b0e685ef3244cee760d7fd3422e62e5da17b",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "300-t1": {
+      "arm": "balanced",
+      "fileSha": "36ff22c7fb5b4c128f46e58a35ae717557586ba2b4560761a711c84eb2285e24",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "300-t2": {
+      "arm": "balanced",
+      "fileSha": "2250627b8297c20b4cdc950afb4e5f92038201867a187cd10915c7aaf78c49eb",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "450-s1": {
+      "arm": "balanced",
+      "fileSha": "2a86863a48a8b605949fbf24fcdc36d24ee6cf04845dcdb3a739f026dbed526b",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "450-s2": {
+      "arm": "balanced",
+      "fileSha": "29090bad2248bd10d25c254d5122568387a364d86e3600f8f385764f6ad1e248",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    },
+    "450-t1": {
+      "arm": "remote",
+      "fileSha": "7e94ac6bb9a324ddbdc36036bda51ef10daba114dd01f67830a8e2e95e448e68",
+      "source": "99f134ffe219d497dbefa4c72d085c162ec378ec",
+      "stage": "r279"
+    },
+    "450-t2": {
+      "arm": "balanced",
+      "fileSha": "4c5df2e76a5c3489e8d5479cf9189173524477c62cfe3011e8e6c01330cc2c8d",
+      "source": "bf8bb85691834446a3b2901170b8584fb32e9248",
+      "stage": "r280"
+    }
+  },
+  "expectedCandidateFiles": {
+    "openings.json": "43248f50e9afbaacd859ff0a6a0a534160f469d905e47e88790e34df87c9c923",
+    "structural.json": "64fadf26e91265261ee0ab9993832bdc37ab2c2415183696335f688fc2658981"
+  },
+  "oldOpeningsSha": "39d2831a9fef774a752f4c26d79d278337ff96cafa44b8928ddbba421fd86bdf",
+  "oldStructuralSha": "5699fe6891c6d19bb88ab668285b7a24a839cfb65798fd9d66a1a72fb84bd8b8",
+  "oldSummarySha": "5badf78d07e5a51972e4efc401500e04ef9ab08f2716f0f954af124e2ed29497"
+}

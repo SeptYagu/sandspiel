@@ -3,6 +3,8 @@
 //! Organic: ra holds total mineral units and stored water; rb is decay age.
 //! Each living cell contains one structural nutrient unit in addition to its
 //! reserves. No water/nutrient is created by growth, seed dispersal or decay.
+#[allow(dead_code)]
+mod primary_root;
 use super::{Cell,Species,Universe};
 use super::lifecycle::{self,Stage,Outcome};
 use rand::Rng;
