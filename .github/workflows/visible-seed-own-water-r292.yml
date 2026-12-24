@@ -1,4 +1,4 @@
-name: R292e2 isolated shallow-support verification and exact source pre-publication build
+name: R292e3 same-runner benchmark and remaining exact source pre-publication checks
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,101 +9,6 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.100.1'}
-      - name: Exact active shallow-support source, fourteen real contexts and full native regression
-        run: bash experiments/visible-seed-own-water-r292/build.sh
-      - name: Preserve genuine actual original product and native evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r292e-build, path: proof, if-no-files-found: error, retention-days: 30}
-  field:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r239-grass-u-default, old_run: 51480977245, broad: r292-grass-u-default, broad_run: 51671451277, last: r292-grass-u-default, last_run: 51674991482}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r239-grass-u-holdout, old_run: 51480977245, broad: r292-grass-u-holdout, broad_run: 51671451277, last: r292-grass-u-holdout, last_run: 51674991482}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r292d-grass-u-old, old_run: 51677580629, broad: r292d-grass-u-broad, broad_run: 51677580629, last: r292d-grass-u-last-mineral, last_run: 51677580629}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r239-lake-s-default, old_run: 51480977245, broad: r292-lake-s-default, broad_run: 51671451277, last: r292-lake-s-default, last_run: 51674991482}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r239-lake-s-holdout, old_run: 51480977245, broad: r292-lake-s-holdout, broad_run: 51671451277, last: r292-lake-s-holdout, last_run: 51674991482}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r292d-lake-s-old, old_run: 51677580629, broad: r292d-lake-s-broad, broad_run: 51677580629, last: r292d-lake-s-last-mineral, last_run: 51677580629}
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: startsWith(matrix.key, 'external-')
-        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: "!startsWith(matrix.key, 'external-')"
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with: {name: r292e-build, path: build}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.old }}
-          path: old
-          run-id: ${{ matrix.old_run }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.broad }}
-          path: broad
-          run-id: ${{ matrix.broad_run }}
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.last }}
-          path: last
-          run-id: ${{ matrix.last_run }}
-          github-token: ${{ github.token }}
-      - name: One genuine ordinary 100-seed field using exact archived untouched/broad/last-mineral comparisons
-        env:
-          KEY: ${{ matrix.key }}
-          CASE: ${{ matrix.case }}
-          ARM: ${{ matrix.arm }}
-        run: bash experiments/visible-seed-own-water-r292/field.sh
-      - name: Preserve exact original native outputs
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'r292e-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
-  summarize:
-    needs: [build,field]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r292e-field-*', path: raw, merge-multiple: false}
-      - run: |
-          mkdir -p result
-          python3 experiments/visible-seed-own-water-r292/compare.py summary raw result
-      - uses: actions/upload-artifact@v4
-        with: {name: r292e-summary, path: result/summary.json, retention-days: 30}
   exact-source-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -135,6 +40,16 @@ jobs:
           cp crate/Cargo.toml proof-formal/Cargo.toml
           cp crate/src/botany.rs proof-formal/botany.rs
           rustc --version >proof-formal/runner-pre-setup-rustc.txt
+      - uses: actions/checkout@v4
+        with:
+          ref: e691d9b8286973b7db7fabbdb0cdee76afe473a6
+          path: .baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .research
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -162,37 +77,16 @@ jobs:
           corepack enable
           corepack prepare pnpm@9.15.9 --activate
           pnpm install --no-frozen-lockfile
-      - name: Seeded terrain determinism and resource ledger
+      - name: Actual counterbalanced same-runner original empty-world performance tests and baseline full debug suite
         run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          node tests/worldgen.mjs && node tests/world-opening-season.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/grass-seed-birth-observation.mjs && node tests/grass-reproduction-csv.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
-      - name: Animal observation CSV coverage and ordering
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          node tests/animal-event-csv.mjs
-      - name: World evolution seed opening and portable replay
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          node tests/world-evolution-seed.mjs
-      - name: Private save checkpoint compatibility
-        working-directory: deploy/private-cloud-save
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          python3 -m unittest test_store test_service && node test_sync.mjs
+          test "$(git -C .research rev-parse HEAD)" = "$VERIFIED_WORKFLOW_HEAD"
+          test "$(git -C .research hash-object experiments/visible-seed-own-water-r292/paired-benchmark.sh)" = 3d1ab5ce6e09fb852a06abdb90749385cfe51c19
+          bash .research/experiments/visible-seed-own-water-r292/paired-benchmark.sh
       - name: Report native state and resource checkpoints for review
         id: compiled
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
           cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
-      - name: Check up to three days of evaporation, rainfall, clear spells and water conservation
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_ -- --ignored --nocapture
-      - name: Verify grass recovery uses real water rather than free energy
-        if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
       - name: Rust ecology unit tests
         id: native
         if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}
@@ -200,21 +94,6 @@ jobs:
           export GITHUB_SHA="$VERIFIED_SOURCE"
           set -o pipefail
           cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
-      - name: Compare generous and original eco profiles in sealed scenarios
-        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
-      - name: Compare predator encounters at matched search ranges
-        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
-      - name: Verify emergency animal vitality on matched terrain without new resources
-        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
-        run: |
-          export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
       - name: Confirm reviewed native replay before longer trials
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
@@ -230,7 +109,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r292e2-formal-life-01f8c764a9173f761471e63532b999fafbbb6e50
+          name: r292e3-formal-life-01f8c764a9173f761471e63532b999fafbbb6e50
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -949,7 +828,7 @@ jobs:
           cp crate/Cargo.lock proof-formal/Cargo.lock
           cp dist/build-commit.txt proof-formal/actual-build-commit.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
-          printf '%s\n' "exact candidate checkout $VERIFIED_SOURCE; actual workflow head $VERIFIED_WORKFLOW_HEAD; all prepublication release steps passed; no publish step" >proof-formal/verified.txt
+          printf '%s\n' "exact candidate checkout $VERIFIED_SOURCE; actual workflow head $VERIFIED_WORKFLOW_HEAD; remaining and previously failed release steps passed; previous exact source successes retained; no publish step" >proof-formal/verified.txt
       - name: Seal read-only exact source evidence even when a check fails
         if: always()
         run: |
@@ -958,7 +837,7 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r292e2-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r292e3-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r292e2-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r292e3-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
