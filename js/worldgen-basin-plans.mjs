@@ -289,7 +289,8 @@ export function planFiniteBasinOpenings(base,size,S,{temperatureOffset=0}={}){
 
 // The already finite balanced recipe's extra paid deep-soil water is available
 // when opening a producer-focused world. Use exactly those original receipts.
-function prioritizeSeedbedsFromReference(ref,source,size,S,offset=0){
+function prioritizeSeedbedsFromReference(ref,source,size,S,offset=0,targetWater=5){
+ invariant(targetWater===4||targetWater===5,"Unknown seedbed water target");
  const w={...ref,cells:ref.cells.slice(),ledger:{...ref.ledger}},target=[];
  const cells=w.cells;
  // Actual germination uses exactly one W from an existing warm fertile soil bed.
@@ -302,14 +303,14 @@ function prioritizeSeedbedsFromReference(ref,source,size,S,offset=0){
  }
  for(let i=0;i<size*size;i++){
   if(cells[i*4]!==S.Seed||i%size+1>=size)continue;const j=i+1,k=j*4;
-  if(cells[k]!==S.Soil||cells[k+1]===0||cells[k+2]===0||w.heat[j]+offset<=0||cells[k+2]>=5)continue;
+  if(cells[k]!==S.Soil||cells[k+1]===0||cells[k+2]===0||w.heat[j]+offset<=0||cells[k+2]>=targetWater)continue;
   invariant(!donorIds.has(j));
   target.push({i:j,before:cells[k+2],after:cells[k+2]});
  }
  let spent=0;
  // Equal priority across the actual existing seedbeds. No seed moved or created.
  while(spent<available){
-  let used=0;for(const q of target){if(spent===available)break;if(q.after>=5)continue;q.after++;spent++;used++;}
+  let used=0;for(const q of target){if(spent===available)break;if(q.after>=targetWater)continue;q.after++;spent++;used++;}
   if(!used)break;
  }
  const receipts=[];let left=spent;
@@ -324,8 +325,8 @@ function prioritizeSeedbedsFromReference(ref,source,size,S,offset=0){
 }
 
 /** Optional same-basin preparation; the default V1 world and save recipe are unchanged. */
-export function planFiniteBasinSeedbeds(base,size,S,{temperatureOffset=0}={}){
+export function planFiniteBasinSeedbeds(base,size,S,{temperatureOffset=0,targetWater=5}={}){
  const plan=planFiniteBasinOpenings(base,size,S,{temperatureOffset});
- const result=prioritizeSeedbedsFromReference(plan.openings.balanced,plan.metrics.balancedPaid,size,S,temperatureOffset);
+ const result=prioritizeSeedbedsFromReference(plan.openings.balanced,plan.metrics.balancedPaid,size,S,temperatureOffset,targetWater);
  return {baseTerrain:plan.baseTerrain,...result};
 }

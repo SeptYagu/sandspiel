@@ -1,0 +1,130 @@
+name: R284 refine one real water unit per paid basin seedbed
+on:
+  push:
+    branches: [dot/test-map-seedbed-one-water-r284]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-seedbed-one-water-r284
+  cancel-in-progress: false
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r283-structure
+          path: original-structure
+          run-id: 51632705538
+          github-token: ${{ github.token }}
+      - name: Verify original actual balanced and prior W5 geometry then the independent one-unit refinement
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = c0a9989bf46a017ad2b7622f29aab4996f78e347
+          printf '%s\n' "$GITHUB_SHA" c0a9989bf46a017ad2b7622f29aab4996f78e347 >proof/source
+          (cd original-structure && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' original-structure/source)" = 326df29b7d928cf8f56c1f295dcae7b946d0d026
+          test "$(sed -n '2p' original-structure/source)" = f4988b72eff444076e6930b6861575f9dd451ba1
+          node tests/worldgen.mjs | tee proof/default-regression.log
+          node experiments/map-seedbed-one-water-r284/geometry.mjs structure original-structure proof | tee proof/geometry.log
+      - name: Preserve exact water and original compatibility proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r284-structure, path: proof, if-no-files-found: error, retention-days: 30}
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: f4988b72eff444076e6930b6861575f9dd451ba1, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: Compile exact old master native engine and real identity observer, no root policy
+        run: bash experiments/map-seedbed-one-water-r284/build.sh
+      - name: Preserve original native build proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r284-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: [geometry,build]
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-s1,300-s2,450-s1,450-s2,300-t1,300-t2,450-t1,450-t2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r284-structure, path: selection}
+      - uses: actions/download-artifact@v4
+        with: {name: r284-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r283-structure
+          path: original-structure
+          run-id: 51632705538
+          github-token: ${{ github.token }}
+      - name: Same native engine, actual one-unit seedbeds plus one unchanged W5 calibration
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/map-seedbed-one-water-r284/field.sh
+      - name: Preserve actual field output
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r284-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [geometry,build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r284-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r283b-*
+          path: prior
+          merge-multiple: false
+          run-id: 51642863103
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r283-structure
+          path: original/r283-structure
+          run-id: 51632705538
+          github-token: ${{ github.token }}
+      - name: Reconstruct true payments, own-age identities, food and actual same-basin water
+        run: |
+          mkdir -p result
+          python3 experiments/map-seedbed-one-water-r284/compare.py raw result prior original
+      - uses: actions/upload-artifact@v4
+        with: {name: r284-summary, path: result/summary.json, retention-days: 30}

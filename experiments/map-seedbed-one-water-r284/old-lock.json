@@ -1,0 +1,42 @@
+{
+  "expectedCandidateFiles": {
+    "openings.json": "55ebf41577a6c505c0a153d899ff68eaad31366082e9604edb2d2c048e90bb28",
+    "structural.json": "82067403655d8bea2edd0f6485ce068d34a5d86a59443dbb70e22d8b4c97afdc"
+  },
+  "originalGeometryFiles": {
+    "openings.json": "43248f50e9afbaacd859ff0a6a0a534160f469d905e47e88790e34df87c9c923",
+    "structural.json": "64fadf26e91265261ee0ab9993832bdc37ab2c2415183696335f688fc2658981"
+  },
+  "originalGeometryHead": "326df29b7d928cf8f56c1f295dcae7b946d0d026",
+  "originalGeometryRun": 51632705538,
+  "priorNativeFiles": {
+    "300-s1": {
+      "balanced": "b8bd7a18f8d62404bbe9af127d88731eb1b9ea76b5708f9163b16157e404f796",
+      "seedbed": "d4ad61effaff78b5d023b1038906df291edf0323efee0fd01b7f8159aaed0fc2"
+    },
+    "300-s2": {
+      "seedbed": "e296cf2fe90bc2c7401ab76a48b2192d01276a9fe390baae1aa5d947d7c5572c"
+    },
+    "300-t1": {
+      "seedbed": "06539b38a6e46d1c5ab3c76028b30a0a7b2f8659eb54d0583d923c5a2b65a05d"
+    },
+    "300-t2": {
+      "seedbed": "1df4fbb73c82c9bd084338cb3b54dd2f686a11d4cdd0f682b81ec04715548e19"
+    },
+    "450-s1": {
+      "seedbed": "84c8f828f9d6baaac7cee95db946ee88673021750cba576b6b2153559c652433"
+    },
+    "450-s2": {
+      "seedbed": "bdefa1210c31596bce2662a6a92cc1720af71d6203a1f7dd976ebafed1704af8"
+    },
+    "450-t1": {
+      "seedbed": "24ccd9e740cd32aab69d23af1e29efc237e2c9e298d0bdccb262721a0e066582"
+    },
+    "450-t2": {
+      "seedbed": "9064798a15a1e4e6d73ceb67f0adb0437b475ec63354529100b61a22887d75c6"
+    }
+  },
+  "priorNativeHead": "ab7257bbeb7827b23153b238960a250276217b50",
+  "priorNativeRun": 51642863103,
+  "priorSummarySha": "378a8104980d7543a20a2a435d71e47e6e0dad245a2ed4d4b5dff42275290d86"
+}
