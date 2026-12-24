@@ -1,0 +1,48 @@
+name: R271 reproduce strict actual parent lineage failure on exact R270 remote opening
+on:
+  push:
+    branches: [dot/test-map-posthumous-lineage-r271]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-posthumous-lineage-r271
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-posthumous-lineage-r271
+  BASE: b8aa15a7b5a40d67770dd7a12ae2c9c56e985974
+  BASETREE: bd47e35f3022c34c733b76c4cd570d06863a1d9e
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 456b08daa78b95e97ecd22ad8e086fd8ee14e8df, path: .prior270, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r270-structure
+          path: geometry
+          run-id: 51571088616
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r270-300-q2
+          path: old
+          run-id: 51571088616
+          github-token: ${{ github.token }}
+      - name: Exact original physical input and strict failing lineage, diagnostic observation only
+        run: bash "$LAB/run.sh"
+      - name: Original raw seal including expected strict native failure
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r271-lineage-remote, path: proof, if-no-files-found: error, retention-days: 30}
