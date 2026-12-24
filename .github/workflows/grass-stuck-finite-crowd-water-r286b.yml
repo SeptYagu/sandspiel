@@ -1,0 +1,122 @@
+name: R286b genuine final water in exhausted mineral bed or two-grain crowd
+on:
+  push:
+    branches: [dot/test-grass-stuck-finite-crowd-water-r286b]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-stuck-finite-crowd-water-r286b
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .engine/.prior210, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: a62f7bfcad9c9d8728bb6f0b67302100f7f07fec, path: .engine/.prior95, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 7967a4609604d0c0a9b698bb1341eff3a0eb774c, path: .engine/.prior239, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: fc7f1f81f6743153884ed83627075e79e8abab9e, path: .engine/.prior243, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 358f5a8d2426dcfc61c10130bbddaff9187cf023, path: .engine/.prior107, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 1955e237eadda659f600d84eb7cc9f3aea4092d8, path: .engine/.prior244, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 4e61b3303e464df837b4442231c027e678c144fa, path: .engine/.prior251, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: f7e91115ebbaa30a3783fa06bd082a79277b3746, path: .engine/.prior252, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: d33af0a7e50dec606d1493e4ac26137416930a62, path: .engine/.prior256, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 73391e40d5e81cc8d340e2e8972d61aaa39b0ec1, path: .engine/.prior286, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: Exact R286 native source reassembly and minimal current material/real competition controls
+        run: bash experiments/grass-stuck-finite-crowd-water-r286b/build.sh
+      - name: Preserve actual native original source and binary proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r286b-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {scope: affected, case: grass-u, arm: default, old_run: '51663179877', old_name: r286-grass-u-default}
+          - {scope: calibration, case: grass-u, arm: holdout, old_run: '51663179877', old_name: r286-grass-u-holdout}
+          - {scope: external, case: grass-u, arm: default, old_run: '51535500990', old_name: r259-grass-u-default}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .engine/.prior210, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: matrix.scope == 'external'
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .engine/.prior259, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r286b-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.old_name }}
+          path: old
+          run-id: ${{ matrix.old_run }}
+          github-token: ${{ github.token }}
+      - name: Actual changed old field, strong unchanged calibration or independent new broad/narrow pair
+        env:
+          SCOPE: ${{ matrix.scope }}
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-stuck-finite-crowd-water-r286b/field.sh
+      - name: Preserve exact original native evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r286b-${{ matrix.scope }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r286b-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r286-lake-s-default
+          path: raw/old-lake-default
+          run-id: 51663179877
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r286-lake-s-holdout
+          path: raw/old-lake-holdout
+          run-id: 51663179877
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 experiments/grass-stuck-finite-crowd-water-r286b/compare.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r286b-summary, path: result/summary.json, retention-days: 30}
