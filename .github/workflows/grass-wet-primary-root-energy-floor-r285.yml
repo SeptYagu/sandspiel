@@ -1,0 +1,129 @@
+name: R285 preserve real wet root while relaxing low-energy delivery
+on:
+  push:
+    branches: [dot/test-grass-wet-primary-root-energy-floor-r285]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-wet-primary-root-energy-floor-r285
+  cancel-in-progress: false
+jobs:
+  packet-source-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: packet-wasm-pack-cache
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install official wasm-pack
+        if: steps.packet-wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Independently validate actual paid historical packet source without enabling it
+        run: bash experiments/grass-wet-primary-root-energy-floor-r285/packet/source-check.sh
+      - name: Preserve independent source proof on any outcome
+        if: always()
+        run: |
+          mkdir -p proof-packet
+          (cd proof-packet && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r285-packet-source, path: proof-packet, if-no-files-found: error, retention-days: 30}
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 85c92bba3a6373ce297ad3c9f929e67a9bceb1c3, path: .prior274, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: Compile one exact native binary and actual paid root controls
+        run: bash experiments/grass-wet-primary-root-energy-floor-r285/build.sh
+      - name: Preserve machine and human build diagnostics and exact binary on any outcome
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r285-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-s1,300-s2,450-s1,450-s2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 85c92bba3a6373ce297ad3c9f929e67a9bceb1c3, path: .prior274, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r285-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r274-structure
+          path: old-structure
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - name: Same guarded binary, complete actual ordinary nearN and nearNW and one calibration
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/grass-wet-primary-root-energy-floor-r285/field.sh
+      - name: Preserve complete native outputs on any outcome
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r285-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r285-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r274-*
+          path: old
+          merge-multiple: false
+          run-id: 51580844671
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r277-*
+          path: prior
+          merge-multiple: false
+          run-id: 51595107694
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r282-*
+          path: cap18
+          merge-multiple: false
+          run-id: 51616973528
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 experiments/grass-wet-primary-root-energy-floor-r285/compare.py raw result old prior cap18
+      - uses: actions/upload-artifact@v4
+        with: {name: r285-summary, path: result/summary.json, retention-days: 30}

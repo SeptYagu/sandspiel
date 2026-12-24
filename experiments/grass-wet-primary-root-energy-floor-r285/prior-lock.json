@@ -1,0 +1,18 @@
+{
+  "300-s1": {
+    "near": "90bb8aee90dba2828dd2b90b50a884f2b0d3ee4914076f50d74e39444e0ad9f4",
+    "nearwet": "e33086e4a0bc1d404360b2f5b4e1521261f6d0fb310a8aba873017b7941d2ce6"
+  },
+  "300-s2": {
+    "near": "563875fbfb30fb1a12c3e3b257db632e87ae465bfd8b56ebe991067cab3feea9",
+    "nearwet": "5c17bd3e448776f734e995a1b9f0b6faedbe9a5674ac6470f529671a9bc3ee86"
+  },
+  "450-s1": {
+    "near": "9e9874e9f617f8e4f6a37fcfb61cc14d410354fe1d74f650be72676dd70d9e70",
+    "nearwet": "a72440ab354ac433ed3d804ee2d59770c02e83b7171d5add5b7c4b837440493c"
+  },
+  "450-s2": {
+    "near": "cf8f9b79944ec1d1a956f7147ee6314bbceec5405fa92f79876a97c57f176b09",
+    "nearwet": "d00ee84d5c5f70999d0c24b0412b85ff19514c9c478d9eff7cb047695787059c"
+  }
+}

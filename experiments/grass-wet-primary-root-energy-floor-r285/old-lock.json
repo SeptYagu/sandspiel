@@ -1,0 +1,106 @@
+{
+  "300-s1": {
+    "near": {
+      "cells": "c758a4731eea8d77c42d8afc0a8d07d42d3ca59d0f4a287455490f2cf90a286f",
+      "daysDigest": "fbc7ba5b8bebfe90732920b9944a1aa79496dbd91aec99121bba04ea0c585850",
+      "endDigest": "451c16a21f2ffdd60f556cae81672c092714f93dbb56a8882cbaf084f81a0746",
+      "fatesDigest": "a196489e66d214c1c56eaa02dcc5e7f440148040afeb3574fdc406914f861128",
+      "fileSha": "a969572846110f5b897c0901f9b5042ef7df3e7663bee38fe5e39662b8f8f1b5",
+      "initial": "6d42e2140e5bab0e953d3585c9f999e3280690d105ece770132c52addc022fd0",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 3478893850,
+      "start": 0,
+      "temperature": "c59707c568bc33994708b630a841e4d0ef39c6f4e94d795d8e8cf8ea5c6d8f14"
+    },
+    "nearwet": {
+      "cells": "239ca0d8da44f49692bebb3a8fd3d99d8cdb5c592212bd41d7e7ec599367cb8c",
+      "daysDigest": "53deaeb736dfbcbaf9fa0aed23d2f63106d4bff74c05e21a3065821e3f565296",
+      "endDigest": "09dab5a4fa3f2d16c223e8c8ad1acca0e4800c20714c9384002eec8fc87d938a",
+      "fatesDigest": "d4a62b88368daaa9f1880f932ff7be46bca842abbe4587856368b7a81140023c",
+      "fileSha": "8c84c7ff828abf12ae83f423b11f4d6be452974747553adc24f5afa1da10ee00",
+      "initial": "540e6a24f1441a6556e750c98cf231bc4d88b152e729b1f3c07456bdb90772f1",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 3478893850,
+      "start": 0,
+      "temperature": "c59707c568bc33994708b630a841e4d0ef39c6f4e94d795d8e8cf8ea5c6d8f14"
+    }
+  },
+  "300-s2": {
+    "near": {
+      "cells": "a4af55131eb1fad7adb885a6aa478bf3257612f2decdda6bc07701c705312bd6",
+      "daysDigest": "92e8856ffdd34cc31cab37dbfdff6b687128871d1b37e5aaaca9841d1e6e279a",
+      "endDigest": "87e95a37fd55f220f0b8aa1848f1764f22250d968fbc265feb92f8c53bc6a77b",
+      "fatesDigest": "e66d8f5ce8d0b134d3a43416863060f59305cc8714246d46fc82731ca5e6f662",
+      "fileSha": "43d342655690d732a833a1b596e2940a670270b8169009dbc83853958043e069",
+      "initial": "83ed2973839f1416674c353af876aa303278165465324865c9bf5c7d1e6b06d8",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 1694482549,
+      "start": 96000,
+      "temperature": "0edcbf54c5336a896e80c29de76ac8fc78b44ea77a99f37150164cdb8406c3b8"
+    },
+    "nearwet": {
+      "cells": "d7cae99827c4aaf025264e61d62dc5bac374bffb4e07595cfc6fa121b33e0c78",
+      "daysDigest": "ca16bb6fc1052116369c625a15c231983eabb11f3eaf8e72f02622688733d925",
+      "endDigest": "6e2365bdfc6a7edd013c5813527ba98ea7d2c1badb17ce75b0218aa2cf6649c1",
+      "fatesDigest": "96a522a485fe31108146f38f78c0c15f8c7bf381f8aaafa26e6f68e838b8fbcd",
+      "fileSha": "ab8788da721c96c0cfe33d0932664f8135a1ffebb75e90fe717e02e388c762c6",
+      "initial": "5ce055873990ef71a70a7a72608bdd3141df19b4099566f862ee639d8cd48db8",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 1694482549,
+      "start": 96000,
+      "temperature": "0edcbf54c5336a896e80c29de76ac8fc78b44ea77a99f37150164cdb8406c3b8"
+    }
+  },
+  "450-s1": {
+    "near": {
+      "cells": "fdef88a810fdf14000f4d6ccf3781cac9c40e72578ff672e303bf3a55f6ef8d7",
+      "daysDigest": "168540d49d8f0c7f09e8cae894e40d5369e970f31758fb0d328f21a90d8c48c5",
+      "endDigest": "577dc879827ba9a61acba9735d0448c35fe44ea1313cfb718fe72d26744b25f3",
+      "fatesDigest": "d4b19c292deb0daf8915e533957447da07700f7acc87fd35da227faca43153f3",
+      "fileSha": "6cd952e9570d217085a4fe689bfeb51e5369a04ebbf9331f2aa8219336389b7f",
+      "initial": "5235a27d840e59b8a338975cb509caf9d1a72fcdcc530c215c94afda2750a065",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 2273403754,
+      "start": 0,
+      "temperature": "c72b568c0cd5c438b59d5135e678db4713dcb85c09f1dcdac7d57817682b4e37"
+    },
+    "nearwet": {
+      "cells": "d226bd733ac1124f1c4965cbcd77dc9c83d6862abf88a0ad431291d6389f360b",
+      "daysDigest": "a522150aa1aa4224b13a8fd687a9057b63606cbf4b75e6f5af8c5b64797802ba",
+      "endDigest": "c2c1012e5f6f791ba3f0c60b739b95dffa90d871119545bb9a0ce3eedefd9f30",
+      "fatesDigest": "7a0c6ee12e07cdee9b0aa237fc915907d03dac795b1a1cbc762e06eb13fc6643",
+      "fileSha": "b3b5cfefd4c17d80c1e3d987d2d6af4cc9a68810a6734f5af669262baad8e35d",
+      "initial": "f3ea2ee98acc6cf61ec8da77376c090c8fda22540e6cf1bd36493aa725fb8559",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 2273403754,
+      "start": 0,
+      "temperature": "c72b568c0cd5c438b59d5135e678db4713dcb85c09f1dcdac7d57817682b4e37"
+    }
+  },
+  "450-s2": {
+    "near": {
+      "cells": "f49e956275d59fef3c104b1314ed981af76f1815e5607e132d5c89a926792eb1",
+      "daysDigest": "89503984cc75c6e1ab845d577c79a1539e64e3fbd919dcc91adb5568c7aec5fd",
+      "endDigest": "675d27b389b796c46e3ac86dbbcd626ac7622bb3591ceaa1d99b18d4bb10ead2",
+      "fatesDigest": "2ef06dee26fae4a24a97958521631d775731bd80012fb287c15f3ce7b267a122",
+      "fileSha": "83d8d399f63450c9a91de20023542d382a692d2fefad3d87601a6e419adb1fc3",
+      "initial": "01fc07ac5786f5370f6069a4d344fc1979a2fc22abc1bf6ab59e4930d0ae400f",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 3075271254,
+      "start": 192000,
+      "temperature": "60d2e7170b02d9d4ced5a697f703a1a550744e300de9c6a3fa6e65d528af6114"
+    },
+    "nearwet": {
+      "cells": "e5b04d09e7fe9372d44e3c231fb156ad84bb0ba0e1bfd9743abe8d9202428117",
+      "daysDigest": "fcdd262efd9ffed22e9192c581fa9c786910fdbad10027e314b5a560d5501004",
+      "endDigest": "3fd4716745b510b20d4d4f4e01463899b85fe8c6b08d290f06659d972cc5f91e",
+      "fatesDigest": "58763e211b7131cb450f406bfee366c7ba60ca781e7cd46912b34bb77f6a3446",
+      "fileSha": "61358da4ed67385e5f8a87b8d240a06c95cf0661ed5a0d27d3330b6162b143ae",
+      "initial": "7ca9da72994051dccca0493c19efa1d1d9173ace5e0a4945e71cf7c08ace5f9b",
+      "residualDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "rngSeed": 3075271254,
+      "start": 192000,
+      "temperature": "60d2e7170b02d9d4ced5a697f703a1a550744e300de9c6a3fa6e65d528af6114"
+    }
+  }
+}

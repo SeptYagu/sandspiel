@@ -1,0 +1,218 @@
+{
+  "300-s1": {
+    "near": {
+      "actualKnownPaidRoots": 0,
+      "energyLimited": 5722,
+      "first": {
+        "actual": 0,
+        "after": [
+          82,
+          78
+        ],
+        "before": [
+          82,
+          78
+        ],
+        "known_paid_root": false,
+        "ordinary": 1,
+        "root": 7970,
+        "root_owner": 398,
+        "source": 7969,
+        "source_owner": 398,
+        "tick": 75944
+      },
+      "lines": 55,
+      "receiptCount": 0,
+      "sha256": "54bc0b1e8c434906974697611a1b6bf0b768c1b84f8231d0a9daae1384a98063",
+      "sourceRetained": 39920
+    },
+    "nearwet": {
+      "actualKnownPaidRoots": 82490,
+      "energyLimited": 126714,
+      "first": {
+        "actual": 0,
+        "after": [
+          37,
+          18
+        ],
+        "before": [
+          37,
+          18
+        ],
+        "known_paid_root": true,
+        "ordinary": 4,
+        "root": 6473,
+        "root_owner": 35,
+        "source": 6472,
+        "source_owner": 35,
+        "tick": 16
+      },
+      "lines": 55,
+      "receiptCount": 22,
+      "sha256": "7a8d66ddbad4c88bb9bd4570a5f8ff22bf002a9b21d505dbf92e84a853b4ad63",
+      "sourceRetained": 639030
+    }
+  },
+  "300-s2": {
+    "near": {
+      "actualKnownPaidRoots": 0,
+      "energyLimited": 32956,
+      "first": {
+        "actual": 0,
+        "after": [
+          83,
+          79
+        ],
+        "before": [
+          83,
+          79
+        ],
+        "known_paid_root": false,
+        "ordinary": 1,
+        "root": 34370,
+        "root_owner": 112,
+        "source": 34369,
+        "source_owner": 112,
+        "tick": 112392
+      },
+      "lines": 55,
+      "receiptCount": 0,
+      "sha256": "bc432afda64e33b1664754b9019f46095bbc01b3527d286121e6eb5d22ddf369",
+      "sourceRetained": 181809
+    },
+    "nearwet": {
+      "actualKnownPaidRoots": 35164,
+      "energyLimited": 58147,
+      "first": {
+        "actual": 0,
+        "after": [
+          37,
+          18
+        ],
+        "before": [
+          37,
+          18
+        ],
+        "known_paid_root": true,
+        "ordinary": 4,
+        "root": 1074,
+        "root_owner": 30,
+        "source": 1073,
+        "source_owner": 30,
+        "tick": 96016
+      },
+      "lines": 55,
+      "receiptCount": 16,
+      "sha256": "a065b9bfb5b53fa86c49ce8547544c739e0acc85782aab8fb025aa409554d8c7",
+      "sourceRetained": 246818
+    }
+  },
+  "450-s1": {
+    "near": {
+      "actualKnownPaidRoots": 0,
+      "energyLimited": 4431,
+      "first": {
+        "actual": 0,
+        "after": [
+          84,
+          79
+        ],
+        "before": [
+          84,
+          79
+        ],
+        "known_paid_root": false,
+        "ordinary": 1,
+        "root": 134348,
+        "root_owner": 377,
+        "source": 134347,
+        "source_owner": 377,
+        "tick": 65792
+      },
+      "lines": 55,
+      "receiptCount": 0,
+      "sha256": "3988fff74cead7739ad644c8742b39d509d55161fcb13736451ef3598ae436a7",
+      "sourceRetained": 11947
+    },
+    "nearwet": {
+      "actualKnownPaidRoots": 154835,
+      "energyLimited": 191048,
+      "first": {
+        "actual": 0,
+        "after": [
+          37,
+          18
+        ],
+        "before": [
+          37,
+          18
+        ],
+        "known_paid_root": true,
+        "ordinary": 4,
+        "root": 15117,
+        "root_owner": 41,
+        "source": 15116,
+        "source_owner": 41,
+        "tick": 16
+      },
+      "lines": 55,
+      "receiptCount": 29,
+      "sha256": "f4d4bb11d796e24bba93fa0b3ffc0fd3651d33c4ff0ea6692ce74ef6e296412a",
+      "sourceRetained": 632778
+    }
+  },
+  "450-s2": {
+    "near": {
+      "actualKnownPaidRoots": 0,
+      "energyLimited": 22156,
+      "first": {
+        "actual": 0,
+        "after": [
+          55,
+          51
+        ],
+        "before": [
+          55,
+          51
+        ],
+        "known_paid_root": false,
+        "ordinary": 1,
+        "root": 67759,
+        "root_owner": 67,
+        "source": 67758,
+        "source_owner": 67,
+        "tick": 192480
+      },
+      "lines": 55,
+      "receiptCount": 0,
+      "sha256": "53e1808b3090c8266b75f4ee6d4712eef40cc18e685694a5a76ea18824655922",
+      "sourceRetained": 95102
+    },
+    "nearwet": {
+      "actualKnownPaidRoots": 58367,
+      "energyLimited": 73688,
+      "first": {
+        "actual": 0,
+        "after": [
+          37,
+          18
+        ],
+        "before": [
+          37,
+          18
+        ],
+        "known_paid_root": true,
+        "ordinary": 4,
+        "root": 5660,
+        "root_owner": 40,
+        "source": 5659,
+        "source_owner": 40,
+        "tick": 192016
+      },
+      "lines": 55,
+      "receiptCount": 24,
+      "sha256": "4d339b27dad69619c3db808d9f9deae1ee6cf18ed89a4b27d8603e1bc95daba1",
+      "sourceRetained": 171994
+    }
+  }
+}
