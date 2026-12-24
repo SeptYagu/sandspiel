@@ -15,6 +15,43 @@ TARGET = {"Mite": 79920, "Predator": 160560, "Plant": 390960, "Seed": 1036080,
           "TreeSeed": 2303280, "Fungus": 39600, "TreeStem": 5068080}
 
 
+def classify_cohort(records, idx, start, cell_count):
+    record = records[idx]
+    parent, species = record["parent"], record["species"]
+    origin = record.get("residual_tree_origin")
+    if parent is not None:
+        assert 0 <= parent < idx
+        ordinary = records[parent]
+        assert ordinary["birth"] <= record["birth"]
+        assert ordinary["finish"] is None or ordinary["finish"][0] >= record["birth"]
+    if origin is not None:
+        # Keep the real post-whole-death physical origin distinct; it is
+        # neither an ordinary parent link nor an opening or natural arrival.
+        assert parent is None and not record["arrival"] and species == "TreeSeed"
+        owner = origin["owner"]
+        assert 0 <= owner < idx and record["birth"] > start
+        whole = records[owner]
+        assert whole["species"] == "TreeStem" and whole["finish"] is not None
+        assert whole["finish"] == origin["whole_finish"]
+        assert whole["birth"] <= record["birth"] and whole["finish"][0] < record["birth"]
+        assert 0 <= origin["source"] < cell_count and 0 <= origin["destination"] < cell_count
+        parts = origin["source_owner_parts"]
+        assert len(parts) == 3 and parts[0] > 0 and (parts[1] == 0 or parts[2] == 0)
+        cell = origin["source_cell"]
+        assert cell["species"] == "TreeLeaf" and (cell["rb"] & 15) >= 2 and (cell["rb"] >> 4) >= 2
+        return "residual-tree-origin", origin
+    if record["arrival"]:
+        assert record["birth"] > start
+        if parent is not None:
+            assert records[parent]["arrival"] and records[parent]["species"] in ("Seed", "TreeSeed")
+            assert records[parent]["finish"] == [record["birth"], "Germinated"]
+        return "arrivals", None
+    if parent is None:
+        assert record["birth"] == start
+        return "founders", None
+    return "offspring", None
+
+
 def read_chain(root, sha, season, seed, arm):
     path = root / f"{season}-{seed}-{arm}"
     run = None
@@ -39,6 +76,7 @@ def read_chain(root, sha, season, seed, arm):
         for old, new in zip(records, trial["records"]):
             for k in ("parent", "birth", "species", "arrival"):
                 assert old[k] == new[k]
+            assert old.get("residual_tree_origin") == new.get("residual_tree_origin")
             if old["finish"] is None and new["finish"] is not None:
                 assert new["finish"][0] > run["start"] + ENDS[i-1]
             if old["finish"] is not None:
@@ -59,20 +97,9 @@ def read_chain(root, sha, season, seed, arm):
     for idx, (record, (mean, limit)) in enumerate(zip(records, limits)):
         parent, species = record["parent"], record["species"]
         assert mean * 6 == TARGET[species] * 5
-        if parent is not None:
-            assert 0 <= parent < idx
-        if record["arrival"]:
-            assert record["birth"] > run["start"]
-            if parent is not None:
-                assert records[parent]["arrival"] and records[parent]["species"] in ("Seed", "TreeSeed")
-                assert records[parent]["finish"] == [record["birth"], "Germinated"]
-            cohort = "arrivals"
-        elif parent is None:
+        cohort, residual = classify_cohort(records, idx, run["start"], len(state["cells"]))
+        if cohort == "founders":
             founders[species] += 1
-            assert record["birth"] == run["start"]
-            cohort = "founders"
-        else:
-            cohort = "offspring"
         interval = None
         if parent is not None and species in ("Mite", "Predator"):
             assert records[parent]["species"] == species
@@ -90,7 +117,7 @@ def read_chain(root, sha, season, seed, arm):
             pos, cell, temp = record["endpoint"]
             assert not (arm and cause == "Expired")
         assert run["start"] <= record["birth"] <= end <= state["ticks"]
-        yield dict(sha=sha, world=path.name, season=SEASONS[season], seed=seed,
+        row = dict(sha=sha, world=path.name, season=SEASONS[season], seed=seed,
                    arm="no-expiry" if arm else "normal", species=species,
                    cohort=cohort,
                    id=idx, parent=parent, birthTick=record["birth"], siblingIntervalTicks=interval,
@@ -100,6 +127,10 @@ def read_chain(root, sha, season, seed, arm):
                    role=cell["species"], energy=cell["ra"], water=cell["rb"] & 15,
                    minerals=cell["rb"] >> 4, temperature=temp, ledgerWater=run["ledger"][0],
                    ledgerMinerals=run["ledger"][1], head=previous)
+        if residual is not None:
+            row.update(residualTreeOwner=residual["owner"], residualTreeSource=residual["source"],
+                       residualTreeParentFinishTick=residual["whole_finish"][0])
+        yield row
     assert founders == {"Plant": 25, "Mite": 4, "Predator": 1}, founders
 
 
@@ -111,7 +142,9 @@ def summarize(key, items):
     causes = Counter(i["cause"] for i in items)
     gaps = [i["siblingIntervalTicks"] for i in items if i["siblingIntervalTicks"] is not None]
     goal = TARGET[species]
-    if not n or causes["Germinated"]:
+    if cohort == "residual-tree-origin":
+        status = "not-founders"
+    elif not n or causes["Germinated"]:
         status = "invalid"
     elif arm == "normal":
         status = "control"
@@ -181,6 +214,11 @@ def main():
                 for species in ("Mite", "Predator"):
                     for label in (SEASONS[season], "all", f"seed-{seed}"):
                         groups[label, "no-expiry" if arm else "normal", species, "offspring"]
+    # Preserve the pre-existing CSV shape when no such actual event exists.
+    if any("residualTreeOwner" in row for row in rows):
+        for row in rows:
+            for field in ("residualTreeOwner", "residualTreeSource", "residualTreeParentFinishTick"):
+                row.setdefault(field, None)
     write(root / "individuals.csv", rows)
     history = list(timeline(rows))
     write(root / "timeline.csv", history)
