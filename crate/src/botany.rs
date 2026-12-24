@@ -239,7 +239,7 @@ fn tissue_hazard(u:&Universe, ns:&[Option<usize>;4], t:i16)->Option<Outcome> {
 enum SeedSite { Ready=0, NoBed=1, Dry=2, NoMinerals=3, Temperature=4, Cover=5, Hazard=6, Expired=7 }
 
 #[inline]
-fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool)->SeedSite {
+fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)->SeedSite {
     if !suitable {return SeedSite::Temperature;}
     if y+1>=u.height as usize {return SeedSite::NoBed;}
     match super::sprout::cover_blocker(u,i,y) {
@@ -252,8 +252,13 @@ fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool)->SeedSite {
         Species::Organic => (water(bed.ra),nutrient(bed.ra)),
         _=>return SeedSite::NoBed,
     };
+    // A visible real seed can use its own carried water on nutrient-bearing
+    // dry soil if it has the same actual open overhead as the proven
+    // independent grain path. No water is manufactured or taken from dry soil.
+    let carried=stored==0&&visible&&bed.species==Species::Soil&&water(u.cells[i].rb)>0&&y>0&&
+        matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
     if u.temperatures[j]<=0 {SeedSite::Temperature}
-    else if stored==0 {SeedSite::Dry}
+    else if stored==0&&!carried {SeedSite::Dry}
     else if minerals==0 {SeedSite::NoMinerals}
     else {SeedSite::Ready}
 }
@@ -269,7 +274,7 @@ fn visible_grass_seed_condition(u:&Universe,i:usize)->SeedSite {
         Some(Outcome::Hazard)=>SeedSite::Hazard,
         Some(_)=>SeedSite::Temperature,
         None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
-        None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t)),
+        None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t),true),
     }
 }
 
@@ -320,15 +325,16 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             lifecycle::ensure(u,i);
             if matches!(lifecycle::stage_at(u,i),Stage::Expired) {die(u,i,Outcome::Expired);return;}
             // Seeds are dormant rather than consuming reserves in dry ground.
-            // A moist, nutrient-bearing substrate is required directly below:
-            // bare soil or the humid litter layer. Germination is staggered so
+            // Nutrients must be available directly below, with actual soil/litter
+            // water or a visible open seed carrying its own water. Germination is staggered so
             // a small watering only sprouts part of the seed bank.
-            if grass_seed_site(u,i,y,suitable)==SeedSite::Ready&&
+            if grass_seed_site(u,i,y,suitable,observe_direct)==SeedSite::Ready&&
                 u.rng.gen_range(0..if generous{2}else{4})==0 {
                 let j=i+1;
                 // Loaded seeds may already carry the maximum legal
                 // reserves. Leave any excess in the bed.
-                let dw=u8::from(water(c.rb)<MAX_WATER);
+                let stored=if u.cells[j].species==Species::Soil{u.cells[j].rb}else{water(u.cells[j].ra)};
+                let dw=u8::from(water(c.rb)<MAX_WATER&&stored>0);
                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
                 if u.cells[j].species==Species::Soil {
                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
@@ -1084,3 +1090,40 @@ mod tests {    use super::*;
 
 #[allow(dead_code)]
 mod seed_packet_payment;
+
+#[cfg(test)]
+mod visible_own_water_tests{
+    use super::*;
+    use crate::{lifetime::Trial,scenarios::Scenario};
+    #[test]
+    fn actual_visible_own_water_seed_pays_real_dry_soil_mineral_only(){
+        // Ordinary visible dry soil; cold, dry ownless, no minerals, dry
+        // Organic, covered seed and parked seed negative controls;
+        // ordinary actual wet payment remains exactly the original.
+        for kind in 0..=7{
+            let mut s=Scenario::new(7,7);let i=s.idx(3,2);let j=i+1;
+            s.set_with(3,2,Species::Seed,30,pack(u8::from(kind!=1),0));
+            if kind==4{s.set_with(3,3,Species::Organic,pack(0,1),27);}else{s.set_with(3,3,Species::Soil,u8::from(kind!=3),u8::from(kind==7));}
+            if kind==5{s.set_with(3,1,Species::Organic,pack(0,1),27);}
+            s.u.temperatures.fill(18);if kind==2{s.u.temperatures[j]=0;}
+            Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();s.u.restore_simulation_ticks(9600);
+            let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
+            assert_eq!(visible_grass_seed_condition(&s.u,i) as u8,expected as u8);
+            let observed=s.u.grass_germination_observation();
+            for _ in 0..128{
+                if kind==6{step_parked_seed(&mut s.u,3,2);}else{step_cell(&mut s.u,3,2,100);}
+                if s.u.cells[i].species!=Species::Seed{break;}
+            }
+            let after=s.u.ecology_stats();assert_eq!(&before[25..=26],&after[25..=26]);let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
+            if kind==0||kind==7{
+                assert_eq!(s.u.cells[i].species,Species::Plant);assert_eq!(s.u.cells[i].ra,55);
+                assert_eq!(s.u.cells[i].rb,pack(1+u8::from(kind==7),1));
+                assert_eq!((s.u.cells[j].ra,s.u.cells[j].rb),(0,0));
+                let child=t.positions[i].unwrap();assert_eq!(t.records[child].parent,Some(sid));assert_eq!(t.records[sid].finish,Some((9600,Outcome::Germinated)));
+                assert_eq!(&s.u.grass_germination_observation()[2..],&[1,0]);
+            }else{
+                assert_eq!(s.u.cells[i].species,Species::Seed);assert_eq!(t.positions[i],Some(sid));assert_eq!(s.u.grass_germination_observation(),observed);
+            }
+        }
+    }
+}

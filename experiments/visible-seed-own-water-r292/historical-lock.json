@@ -1,0 +1,30 @@
+{
+  "grass-u-default": {
+    "baseSHA": "94f4b9b72b67ac0991a3c44cfc7ccfddf3fcf9a7288ef19907f44386eddf6ba3",
+    "id": 17724878609,
+    "openingSHA": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+    "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+    "zipSHA": "e6d1a51ce89ae596255c30b7b768eb2003e7c4b23dd465dc076f11dc2e9f2709"
+  },
+  "grass-u-holdout": {
+    "baseSHA": "b913d4529cad8d40d1d9503bb0086f9ae56db21fd75706af0411d6756f640f93",
+    "id": 17724539916,
+    "openingSHA": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+    "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+    "zipSHA": "a4f1ba067e8840dfabe1759eacfe17abd4eaa6b76452bf6eb9778744ae98ec98"
+  },
+  "lake-s-default": {
+    "baseSHA": "ea3f5321d2ed51599ffff4cbf5bdc5643eb2368e4d6a24e4f7139bd4dcf140e3",
+    "id": 17724159677,
+    "openingSHA": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+    "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+    "zipSHA": "50696d55d8539436f7fef3ba37c3615769ae9c80cae5f0d0868629d13c71b385"
+  },
+  "lake-s-holdout": {
+    "baseSHA": "48d333cb6d5c7c0847e67e3daeb0e248faefb3ab5f3982a5fc9f8221352bac24",
+    "id": 17725274344,
+    "openingSHA": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+    "sourceSHA": "6148949ce08eae4828ba485528f897655a71e460fe6f533e1aca46854f2460f1",
+    "zipSHA": "431734e23aba274996be111a00cb50b9997c4a10dd0ccb41a1c3006d43cbf2ae"
+  }
+}
