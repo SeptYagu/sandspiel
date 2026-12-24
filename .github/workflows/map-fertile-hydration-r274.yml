@@ -1,0 +1,172 @@
+name: R274 finite water at actual existing fertile seed pockets versus equal remote water
+on:
+  push:
+    branches: [dot/test-map-fertile-hydration-r274]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-fertile-hydration-r274
+  cancel-in-progress: false
+env:
+  LAB: experiments/map-fertile-hydration-r274
+  BASE: b8aa15a7b5a40d67770dd7a12ae2c9c56e985974
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Original 192 v1 and 48 groups of five finite hydration openings in two separate processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof "$RUNNER_TEMP/repeat"
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-map-fertile-hydration-r274
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'HEAD^')" = "$BASE"
+          test "$(git rev-parse 'HEAD^^{tree}')" = bd47e35f3022c34c733b76c4cd570d06863a1d9e
+          printf '%s\n' .github/workflows/map-fertile-hydration-r274.yml "$LAB"/{PREREG.md,compare.py,pool.mjs,fertile.mjs,hydrate.mjs,prepare.mjs,old-lock.json,native.rs,observer.patch} | LC_ALL=C sort > proof/allow.txt
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          git diff --name-only --diff-filter=A HEAD^ HEAD | LC_ALL=C sort | diff - proof/allow.txt
+          printf '%s\n' "$GITHUB_SHA" "$BASE" > proof/source
+          test "$(git hash-object js/worldgen.mjs)" = f8feedfafe529603e31d99b0ed96e5418f8b8136
+          test "$(git hash-object "$LAB/pool.mjs")" = ac596d375cb0d546abc7db07d434369e6372469b
+          node tests/map00-replay.mjs | tee proof/old-v1.log
+          node "$LAB/prepare.mjs" structure proof | tee proof/geometry.log
+          node "$LAB/prepare.mjs" structure "$RUNNER_TEMP/repeat" > "$RUNNER_TEMP/repeat.log"
+          cmp proof/structural.json "$RUNNER_TEMP/repeat/structural.json"
+          cmp proof/openings.json "$RUNNER_TEMP/repeat/openings.json"
+      - name: Exact raw geometry seal
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r274-structure, path: proof, if-no-files-found: error, retention-days: 30}
+  native:
+    needs: geometry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        case: [300-q1,300-q2,450-q1,450-q2,300-r1,300-r2,450-r1,450-r2,300-s1,300-s2,450-s1,450-s2]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1, path: .origin, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r274-structure, path: selection}
+      - name: Exact native release-mode original stock engine, 2 or 5 separate 42-day worlds (R273 test identity only)
+        env:
+          CASE: ${{ matrix.case }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          printf '%s\n' "$GITHUB_SHA" "$BASE" "$CASE" > proof/source
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'HEAD^')" = "$BASE"
+          (cd selection && sha256sum --strict --check evidence.sha256)
+          test "$(sed -n '1p' selection/source)" = "$GITHUB_SHA"
+          test "$(sed -n '2p' selection/source)" = "$BASE"
+          node "$LAB/prepare.mjs" materialize "$CASE" selection/openings.json "$RUNNER_TEMP/pool-input" > proof/setup.log
+          test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
+          test "$(git hash-object crate/src/lifetime.rs)" = 9d68925b858a6a3991485dc7b56d5455acd3f610
+          test "$(git hash-object crate/src/lib.rs)" = 28eb8e2a7c4b2f9fff2b55ad94d6393591e25407
+          test "$(git hash-object crate/src/botany.rs)" = 80f19242f1df593c1ab6dee4c3e4494d9a40ad6d
+          test "$(git hash-object crate/src/soil.rs)" = a696b5b4fed72cf0a3914321f3e878316d02c4b6
+          test "$(git hash-object "$LAB/native.rs")" = d5a323d63b10f880d358b538252a04390a8a642c
+          test "$(git hash-object "$LAB/observer.patch")" = 8dc43a376c5e655dc1ae6065352c8eb31f86d24b
+          test "$(git -C .origin rev-parse HEAD)" = 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1
+          test "$(git hash-object .origin/crate/src/lifetime.rs)" = 361297253d4f84ad3a357f67e83bb9c2f5370219
+          cp .origin/crate/src/lifetime.rs crate/src/lifetime.rs
+          test "$(git hash-object crate/src/lifetime.rs)" = 361297253d4f84ad3a357f67e83bb9c2f5370219
+          printf '%s\n' 2b0fff5d1dc7b5c5b86cb10d45d666495ac6c8b1 361297253d4f84ad3a357f67e83bb9c2f5370219 >proof/residual-identity-source
+          git apply --check "$LAB/observer.patch"
+          git apply "$LAB/observer.patch"
+          cp "$LAB/native.rs" crate/src/lifetime/wet_bank_meadow_0123.rs
+          printf '%s\n' crate/src/{fauna.rs,lifetime.rs} | LC_ALL=C sort > proof/observed.txt
+          git diff --name-only | LC_ALL=C sort | diff - proof/observed.txt
+          rustc --version > proof/rustc.txt
+          test "$(cat proof/rustc.txt)" = 'rustc 1.100.1 (20ddd0171 2026-11-25)'
+          cargo generate-lockfile --manifest-path crate/Cargo.toml
+          cp crate/Cargo.lock proof/Cargo.lock
+          test "$(sha256sum proof/Cargo.lock | cut -d' ' -f1)" = d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff
+          local_target="$(mktemp -d "$RUNNER_TEMP/r274-XXXXXXXX")"
+          export CARGO_TARGET_DIR="$local_target/target"
+          cargo test --release --locked --manifest-path crate/Cargo.toml --lib --no-run --message-format=json >"$local_target/messages.json" 2>proof/build.log || { cat proof/build.log;exit 101; }
+          bin="$(python3 - "$local_target/messages.json" "$CARGO_TARGET_DIR" <<'PYBIN'
+          from pathlib import Path
+          import json,sys
+          target=Path(sys.argv[2]).resolve();lines=[json.loads(l)for l in Path(sys.argv[1]).read_text().splitlines()]
+          bins=[Path(x['executable']).resolve()for x in lines if x.get('reason')=='compiler-artifact' and x.get('executable') and x.get('target',{}).get('name')=='sandtable' and x.get('profile',{}).get('test') is True]
+          assert len(bins)==1 and bins[0].is_file() and bins[0].is_relative_to(target)
+          print(bins[0])
+          PYBIN
+          )"
+          sha256sum "$bin" | cut -d' ' -f1 > proof/binary.sha256
+          one(){
+            local arm="$1"
+            export MEADOW_NATIVE_INPUT="$RUNNER_TEMP/pool-input/$arm"
+            "$bin" lifetime::wet_bank_meadow_0123::wet_bank_meadow_0123_lineages --exact --ignored --nocapture --test-threads=1 >"proof/$arm.raw.log" 2>&1 || { tail -80 "proof/$arm.raw.log";return 1; }
+            grep -q 'test result: ok. 1 passed; 0 failed' "proof/$arm.raw.log"
+            sed -E 's/^test lifetime::wet_bank_meadow_0123::wet_bank_meadow_0123_lineages \.\.\. (WET_BANK_NATIVE_)/\1/' "proof/$arm.raw.log" > "proof/$arm.log"
+            test "$(grep -c '^WET_BANK_NATIVE_DAY ' "proof/$arm.log")" -eq 43
+            test "$(grep -c '^WET_BANK_NATIVE_CLOSED ' "proof/$arm.log")" -eq 1
+            test "$(grep -c '^WET_BANK_NATIVE_RESIDUAL ' "proof/$arm.log")" -eq 1
+          }
+          test "$(nproc)" -ge 4
+          modes=(nearwet remotewet)
+          case "$CASE" in 300-s1|300-s2|450-s1|450-s2) modes+=(v1 bed near);; esac
+          pids=();for arm in "${modes[@]}";do (one "$arm") & pids+=("$!");done
+          rc=0;for pid in "${pids[@]}";do wait "$pid" || rc=1;done;test "$rc" = 0
+          test "$(sha256sum "$bin" |cut -d' ' -f1)" = "$(cat proof/binary.sha256)"
+      - name: Native raw seal
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r274-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [geometry,native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r274-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r267-*
+          path: old267
+          merge-multiple: false
+          run-id: 51561093269
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r270-*
+          path: old270
+          merge-multiple: false
+          run-id: 51571088616
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p result
+          python3 "$LAB/compare.py" raw result old267 old270
+      - uses: actions/upload-artifact@v4
+        with: {name: r274-summary, path: result/summary.json, retention-days: 30}
