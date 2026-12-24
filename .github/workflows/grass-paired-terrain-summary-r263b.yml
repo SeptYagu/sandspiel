@@ -1,0 +1,30 @@
+name: R263b summarize original paired-terrain controls without rebuilding
+on:
+  push:
+    branches: [dot/test-grass-paired-terrain-summary-r263b]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r263-*
+          path: evidence
+          run-id: 51548575744
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r261-*
+          path: evidence
+          run-id: 51544378332
+          github-token: ${{ github.token }}
+      - name: Audit and aggregate existing original measurements
+        run: python3 experiments/grass-paired-terrain-summary-r263b/report.py evidence .
+      - uses: actions/upload-artifact@v4
+        with: {name: r263b-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
