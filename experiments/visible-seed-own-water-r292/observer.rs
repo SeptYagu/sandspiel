@@ -1,9 +1,11 @@
 // Test-only actual visit and payment receipts, not a second ecology rule.
 #[derive(Default,serde::Serialize)]
-struct R292Census {active:bool,first:BTreeMap<usize,[u64;9]>,paid:Vec<[u64;14]>,rejected_visits:u64,rejected_first:BTreeMap<usize,[u64;9]>}
+struct R292Census {mode:u8,first:BTreeMap<usize,[u64;9]>,paid:Vec<[u64;14]>,rejected_visits:u64,rejected_first:BTreeMap<usize,[u64;9]>}
 thread_local!{static R292:RefCell<Option<R292Census>>=const{RefCell::new(None)};}
-fn r292_begin(m:&str){R292.with(|v|{let mut v=v.borrow_mut();assert!(v.is_none());*v=Some(R292Census{active:match m{"old"=>false,"active"=>true,_=>panic!("unknown R292 mode")},..Default::default()});});}
-pub(crate) fn r292_active()->bool{R292.with(|v|v.borrow().as_ref().map_or(true,|c|c.active))}
+fn r292_begin(m:&str){R292.with(|v|{let mut v=v.borrow_mut();assert!(v.is_none());*v=Some(R292Census{mode:match m{"old"=>0,"broad"=>1,"last-mineral"=>2,_=>panic!("unknown external R292 mode")},..Default::default()});});}
+pub(crate) fn r292_active()->bool{R292.with(|v|v.borrow().as_ref().map_or(true,|c|c.mode!=0))}
+pub(crate) fn r292_broad_mode()->bool{R292.with(|v|v.borrow().as_ref().is_some_and(|c|c.mode==1))}
+fn r292_narrow_mode()->bool{R292.with(|v|v.borrow().as_ref().map_or(true,|c|c.mode==2))}
 // Called only on the original real Seed update after hazard/age checks,
 // before its sole original germination lottery, never from a UI probe.
 pub(crate) fn r292_visit(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)->Option<[u64;9]>{
@@ -13,18 +15,18 @@ pub(crate) fn r292_visit(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)
         !matches!(u.cells[i-1].species,Empty|Gas|Steam|Cloud)||crate::sprout::cover_blocker(u,i,y)!=0{return None;}
     let t=u.life_trial.as_ref().unwrap();let id=t.positions[i].unwrap();let g=&t.records[id];assert_eq!(g.species,Seed);assert!(g.finish.is_none());
     let row=[u.simulation_ticks as u64,id as u64,g.parent.map_or(u64::MAX,|x|x as u64),i as u64,(i+1) as u64,botany::water(seed.rb)as u64,botany::nutrient(seed.rb)as u64,soil.ra as u64,soil.rb as u64];
-    if soil.ra!=1 {
+    if soil.ra!=1&&r292_narrow_mode() {
         R292.with(|v|{let mut v=v.borrow_mut();let c=v.as_mut().unwrap();c.rejected_visits+=1;c.rejected_first.entry(id).or_insert(row);});return None;
     }
     R292.with(|v|{v.borrow_mut().as_mut().unwrap().first.entry(id).or_insert(row);});Some(row)
 }
 pub(crate) fn r292_paid(u:&Universe,before:Option<[u64;9]>,dw:u8,dn:u8){
     let Some(r)=before else{return;};assert!(r292_active());let[tick,sid,mom,i,j,oldw,oldn,bedn,bedw]=r;
-    let i=i as usize;let j=j as usize;assert_eq!(bedw,0);assert_eq!(dw,0);assert!(oldw>0);assert_eq!(bedn,1);
+    let i=i as usize;let j=j as usize;assert_eq!(bedw,0);assert_eq!(dw,0);assert!(oldw>0);assert!(bedn>0);if r292_narrow_mode(){assert_eq!(bedn,1);}
     let t=u.life_trial.as_ref().unwrap();let child=t.positions[i].unwrap();assert_eq!(t.records[child].parent,Some(sid as usize));assert_eq!(t.records[sid as usize].parent.map_or(u64::MAX,|p|p as u64),mom);
     assert_eq!(t.records[sid as usize].finish,Some((tick as u32,Outcome::Germinated)));assert_eq!(t.records[child].birth,tick as u32);
     assert_eq!(u.cells[i].species,Species::Plant);assert_eq!(u.cells[i].ra,55);assert_eq!(botany::water(u.cells[i].rb)as u64,oldw);assert_eq!(botany::nutrient(u.cells[i].rb)as u64,oldn+u64::from(dn));
     assert_eq!(u.cells[j].species,Species::Soil);assert_eq!(u.cells[j].ra as u64+u64::from(dn),bedn);assert_eq!(u.cells[j].rb,0);
     R292.with(|v|v.borrow_mut().as_mut().unwrap().paid.push([tick,sid,mom,i as u64,j as u64,oldw,oldn,bedn,bedw,child as u64,botany::water(u.cells[i].rb)as u64,botany::nutrient(u.cells[i].rb)as u64,u.cells[j].ra as u64,u.cells[j].rb as u64]));
 }
-fn r292_take()->serde_json::Value{R292.with(|v|{let r=v.borrow_mut().take().expect("R292 observer active");serde_json::json!({"mode":if r.active{"active"}else{"old"},"firstActualEligible":r.first.values().collect::<Vec<_>>(),"paid":r.paid,"realBroadReadyButLastMineralRejectedVisits":r.rejected_visits,"firstActualRejectedBroadEligible":r.rejected_first.values().collect::<Vec<_>>()})})}
+fn r292_take()->serde_json::Value{R292.with(|v|{let r=v.borrow_mut().take().expect("R292 observer active");serde_json::json!({"mode":match r.mode{0=>"old",1=>"broad",2=>"last-mineral",_=>unreachable!()},"firstActualEligible":r.first.values().collect::<Vec<_>>(),"paid":r.paid,"realBroadReadyButLastMineralRejectedVisits":r.rejected_visits,"firstActualRejectedBroadEligible":r.rejected_first.values().collect::<Vec<_>>()})})}

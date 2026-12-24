@@ -1,4 +1,4 @@
-name: R292c ordinary visible carried water at actual last dry-bed mineral
+name: R292d independent ordinary stock broad and last-mineral external geometry verification
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -19,16 +19,16 @@ jobs:
         with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.100.1'}
-      - name: One exact active product source native compilation and genuine directly related plus full regression
+      - name: Exact unchanged real last-mineral product source, original nine contexts and full native regression
         run: bash experiments/visible-seed-own-water-r292/build.sh
-      - name: Preserve genuine original product and native evidence
+      - name: Preserve genuine actual original product and native evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r292-build, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r292d-build, path: proof, if-no-files-found: error, retention-days: 30}
   field:
     needs: build
     runs-on: ubuntu-24.04
@@ -37,34 +37,28 @@ jobs:
       fail-fast: false
       matrix:
         case: [grass-u,lake-s]
-        arm: [default,holdout]
+        mode: [old,broad,last-mineral]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .opening-engine, persist-credentials: false}
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r292-build, path: build}
+        with: {name: r292d-build, path: build}
       - uses: actions/download-artifact@v4
         with:
-          name: r239-${{ matrix.case }}-${{ matrix.arm }}
+          name: r259-${{ matrix.case }}-default
           path: old
-          run-id: 51480977245
+          run-id: 51535500990
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: r292-${{ matrix.case }}-${{ matrix.arm }}
-          path: broad
-          run-id: 51671451277
-          github-token: ${{ github.token }}
-      - name: Full actual current last-mineral ordinary world and independent archive comparisons
+      - name: Real complete ordinary field on exact fixed external geometry with one mode of the same native executable
         env:
           CASE: ${{ matrix.case }}
-          ARM: ${{ matrix.arm }}
+          MODE: ${{ matrix.mode }}
         run: bash experiments/visible-seed-own-water-r292/field.sh
       - name: Preserve exact original actual native outputs
         if: always()
@@ -73,7 +67,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r292-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r292d-${{ matrix.case }}-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
   summarize:
     needs: [build,field]
     runs-on: ubuntu-24.04
@@ -82,9 +76,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r292-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r292d-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
           python3 experiments/visible-seed-own-water-r292/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r292-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r292d-summary, path: result/summary.json, retention-days: 30}
