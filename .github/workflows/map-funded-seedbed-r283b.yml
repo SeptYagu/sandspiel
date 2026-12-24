@@ -1,0 +1,109 @@
+name: R283b complete actual finite seedbed native worlds with original compiler
+on:
+  push:
+    branches: [dot/test-map-funded-seedbed-r283b]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: map-funded-seedbed-r283b
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: f4988b72eff444076e6930b6861575f9dd451ba1, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 530599c5f1f8c5e317934fd921fcbd3fbe411a9e, path: .prior275, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: Compile exact old master native engine and real identity observer, no root policy
+        run: bash experiments/map-funded-seedbed-r283b/build.sh
+      - name: Preserve original native build proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r283b-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [300-s1,300-s2,450-s1,450-s2,300-t1,300-t2,450-t1,450-t2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 326df29b7d928cf8f56c1f295dcae7b946d0d026, fetch-depth: 2, path: .original283, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r283-structure
+          path: selection
+          run-id: 51632705538
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with: {name: r283b-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r280-structure
+          path: old-structure
+          run-id: 51606094667
+          github-token: ${{ github.token }}
+      - name: Same exact native engine, paid seedbeds and actual unchanged water basins
+        env:
+          CASE: ${{ matrix.case }}
+        run: bash experiments/map-funded-seedbed-r283b/field.sh
+      - name: Preserve actual field output
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r283b-${{ matrix.case }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r283b-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r280-*
+          path: prior
+          merge-multiple: false
+          run-id: 51606094667
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r279-450-t1
+          path: alias
+          merge-multiple: false
+          run-id: 51602884011
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r283-structure
+          path: original/r283-structure
+          run-id: 51632705538
+          github-token: ${{ github.token }}
+      - name: Reconstruct true payments, own-age identities, food and actual same-basin water
+        run: |
+          mkdir -p result
+          python3 experiments/map-funded-seedbed-r283b/compare.py raw result prior alias original
+      - uses: actions/upload-artifact@v4
+        with: {name: r283b-summary, path: result/summary.json, retention-days: 30}
