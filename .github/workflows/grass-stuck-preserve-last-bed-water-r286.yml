@@ -1,0 +1,102 @@
+name: R286 actual trapped hydrated grain seedbed conservation
+on:
+  push:
+    branches: [dot/test-grass-stuck-preserve-last-bed-water-r286]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-stuck-preserve-last-bed-water-r286
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .engine/.prior210, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: a62f7bfcad9c9d8728bb6f0b67302100f7f07fec, path: .engine/.prior95, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 7967a4609604d0c0a9b698bb1341eff3a0eb774c, path: .engine/.prior239, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: fc7f1f81f6743153884ed83627075e79e8abab9e, path: .engine/.prior243, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 358f5a8d2426dcfc61c10130bbddaff9187cf023, path: .engine/.prior107, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 1955e237eadda659f600d84eb7cc9f3aea4092d8, path: .engine/.prior244, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 4e61b3303e464df837b4442231c027e678c144fa, path: .engine/.prior251, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: f7e91115ebbaa30a3783fa06bd082a79277b3746, path: .engine/.prior252, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: d33af0a7e50dec606d1493e4ac26137416930a62, path: .engine/.prior256, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: One exact historical native engine compilation and original plus new causal guards
+        run: bash experiments/grass-stuck-preserve-last-bed-water-r286/build.sh
+      - name: Preserve true original-source proof and native binary
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r286-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [grass-u,lake-s]
+        arm: [default,holdout]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .engine/.prior210, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r286-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r256-${{ matrix.case }}-${{ matrix.arm }}
+          path: old
+          run-id: 51528500025
+          github-token: ${{ github.token }}
+      - name: Complete native ordinary new world and exact historical calibration when selected
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-stuck-preserve-last-bed-water-r286/field.sh
+      - name: Preserve exact original native outputs
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r286-${{ matrix.case }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r286-*', path: raw, merge-multiple: false}
+      - run: |
+          mkdir -p result
+          python3 experiments/grass-stuck-preserve-last-bed-water-r286/compare.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r286-summary, path: result/summary.json, retention-days: 30}
