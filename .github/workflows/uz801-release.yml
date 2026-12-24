@@ -15,7 +15,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     # Six additional 600-step SwiftShader runs cover the default worker.
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
