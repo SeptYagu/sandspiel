@@ -1,0 +1,58 @@
+name: R237 compare physical grain release preserving existing mineral habitat
+on:
+  push:
+    branches: [dot/test-grass-mineral-safe-chute-r237]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: grass-mineral-safe-chute-r237
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [lake-s,grass-u]
+        arm: [default,holdout]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97', path: '.prior210', persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r210-world-${{ matrix.case }}-${{ matrix.arm }}
+          path: .prior-proof
+          run-id: 51391060209
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r235-${{ matrix.case }}-${{ matrix.arm }}
+          path: .prior235
+          run-id: 51468110847
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build once and replay three actual native normal cohorts
+        env:
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/grass-mineral-safe-chute-r237/run.sh "$CASE" "$ARM"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r237-${{ matrix.case }}-${{ matrix.arm }}', path: proof, retention-days: 30, if-no-files-found: error}
+  summarize:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r237-*', path: evidence, merge-multiple: false}
+      - run: python3 experiments/grass-mineral-safe-chute-r237/compare.py summary evidence .
+      - uses: actions/upload-artifact@v4
+        with: {name: r237-summary, path: summary.json, retention-days: 30, if-no-files-found: error}
