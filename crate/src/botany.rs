@@ -103,6 +103,21 @@ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
 }
+#[cfg(feature="established-root-secondary-mineral")]
+fn established_secondary_root_mineral(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
+    let c=u.cells[i];
+    if water(c.rb)==0||nutrient(c.rb)!=0||matches!(lifecycle::stage_at(u,i),Stage::Young){return;}
+    let edges=near(x,y,w,h);
+    // Preserve ordinary direct access, even from warm soil currently dry.
+    if edges.iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.temperatures[j]>0&&u.cells[j].ra>0){return;}
+    let route=edges[..3].iter().flatten().copied().filter(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra==0&&u.cells[j].rb>0&&u.temperatures[j]>0)
+        .find_map(|j|near(j/h,j%h,w,h)[..3].iter().flatten().copied().find(|&k|u.cells[k].species==Species::Soil&&u.cells[k].ra>=2&&u.cells[k].rb>0&&u.temperatures[k]>0));
+    let Some(k)=route else{return;};
+    // One real mineral from a contiguous wet donor, retaining its last N.
+    u.cells[k].ra-=1;u.cells[i].rb=pack(water(c.rb),1);
+    u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+}
+
 pub fn transport(u:&mut Universe) {
     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
     transport_at(u,&plants);
@@ -180,6 +195,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             }
             u.cells[i].rb=pack(a,b);
         }
+        #[cfg(feature="established-root-secondary-mineral")] established_secondary_root_mineral(u,i,x,y,w,h);
     }
 }
 fn fungus_water_source(u:&Universe,j:usize)->bool {
