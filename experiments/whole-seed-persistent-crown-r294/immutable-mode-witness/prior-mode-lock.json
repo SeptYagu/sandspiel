@@ -1,0 +1,121 @@
+{
+  "off": {
+    "artifactId": 17814071740,
+    "originalFailure": "new full-WASM fixture failed line31 daylight assertion before tick; native and actual WASM compilation complete",
+    "originalJobConclusion": "failure",
+    "originalMembers": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "224c166402e18caad9341c7f9c585e3225e5774adab092f077d984be7005d662",
+      "actual.wasm": "3460ec9e3db8b93fff0f47e23b3c3a60e362c3acbc2e144870f6bae807891a70",
+      "botany.rs": "53394bba6a9e2f1f3b19c7d29849164b8bcec9b5418bce2d429008dfe4723b4f",
+      "default-native-review.log": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+      "default-wasm-replay.log": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-full.log": "8dc8f6bc647a1e32e865eeef38f53d7d16b6e5a7b4798e73ef42d0fa7039f15f",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "4ad86cd4f8a9117eda5461a5d65d5d2885b1e9550a01e93691eb9caf7fddbae7",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "ab9e2cefb78b2fbf76bbabb23a6fb82ce42388b3c806ee58248937759b687508",
+      "wasm-build.log": "ae840ac9bb20cfc8f3dda51ded0526332ca42ddaca751664470906b8ba7ba4d1",
+      "wasm-fixture.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "d90d88551bb9bcb2d82befb007393e1e4b59a28e",
+      "off"
+    ],
+    "zipSHA": "b49991c2416f90ec2e7f777d51edee07499c019561bce92b27627389b61d9a89"
+  },
+  "old": {
+    "artifactId": 17814800528,
+    "originalFailure": "new full-WASM fixture failed line31 daylight assertion before tick; native and actual WASM compilation complete",
+    "originalJobConclusion": "failure",
+    "originalMembers": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "773098b2f9ac3cd7221ef7750f2f9bf3133ac63b7316aae977703d1fe05d04a3",
+      "actual.wasm": "2654a1a72c497c1e85fba452ceb1b6f16ac12b46b116d7623f7ee8c2f1a49cde",
+      "botany.rs": "a939851856abe086e819ad3c15ab919f1d9129c105a6da501008e252d8be592f",
+      "default-native-review.log": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+      "default-wasm-replay.log": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "d5dfcf54ec650824fd50edbc4d5e5e1156d54a6672867ac14a0cf90beec41666",
+      "native-full.log": "c2b4da358e780e1950a4cf29ce7d91248bc3eb522d62c329c524b89ae69ef226",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "d3e0147dbaee5a4251e3a2e636cfa277e5396d994dff8fdfaf8fc49cab56fe69",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "f95403b9cd99e52c3a3092ff3ba7a4b099fa5f110ace559e0de148956ebc4840",
+      "wasm-build.log": "5719cb2c9ddafd738d951ea899bc5035d0a7c540b1e3d2a057fe4fd2deb3f24e",
+      "wasm-fixture.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "01f8c764a9173f761471e63532b999fafbbb6e50",
+      "faca855b665f7d79cede2525c017ca23e4cf1025",
+      "old"
+    ],
+    "zipSHA": "b7ff0446f38c6a39ac2af52c2c922c8499f2247d34452946f491c88aa460992b"
+  },
+  "on": {
+    "artifactId": 17813612764,
+    "originalFailure": "new full-WASM fixture failed line31 daylight assertion before tick; native and actual WASM compilation complete",
+    "originalJobConclusion": "failure",
+    "originalMembers": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "224c166402e18caad9341c7f9c585e3225e5774adab092f077d984be7005d662",
+      "actual.wasm": "f479b047111d1dc77767bcac3edfb542afb7fc98a8dd8909ee8f0a45c9173858",
+      "botany.rs": "53394bba6a9e2f1f3b19c7d29849164b8bcec9b5418bce2d429008dfe4723b4f",
+      "combined-native.log": "c2a9cb2f4fba0b2649f30ccb35ff0e971b1d539d571596ea4a38675a853e284e",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-full.log": "06c8b72613a69d1ae897fd2741d72b8a0fbec8be3f7a1331bd0195c8ad968915",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "0ffe6afddc5de0d86d427ada3d2d7d418a772882acf2d99c4ed617fab62a57c3",
+      "native-targeted.log": "00a8193efa36d0549e1b1e0e134c18e526f4a32943cb201bc630b0d66e4cbc76",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "fb25a640693a864ea660e1d890d3f5d365e911eb02bce5b1bfaa3598007b1141",
+      "wasm-build.log": "35455ccf3e4133b7b6567a912b2aa158fbd9aa873d065562b2d333e9026d8fd0",
+      "wasm-fixture.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "d90d88551bb9bcb2d82befb007393e1e4b59a28e",
+      "on"
+    ],
+    "zipSHA": "368fee787d4227c142a478a1b413b4180ee5b595f625c772b731ba088115b542"
+  },
+  "reference": {
+    "artifactId": 17814455831,
+    "originalFailure": "new full-WASM fixture failed line31 daylight assertion before tick; native and actual WASM compilation complete",
+    "originalJobConclusion": "failure",
+    "originalMembers": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "773098b2f9ac3cd7221ef7750f2f9bf3133ac63b7316aae977703d1fe05d04a3",
+      "actual.wasm": "e7ce070c15e35e8fcab62df1a62f13ad0a9a7cb651b19793d34f235a506ff2a0",
+      "botany.rs": "f5afc7ad9213c3f102dd27c5a0cc8d761b781610e025fd002702003ff597197f",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "26a9be45d888c622a0cc47d19f4fc3fb04a2eb7e43ba4f8c1b98ac21b62bd50d",
+      "native-full.log": "7b391afc1505f555d62f9192423247a626f46a097a515eb25c6048ea6b681770",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "5b09c76badc9574b2d85508c4c277779fe168a98e118a4a122fe2b7bd2f21be8",
+      "native-targeted.log": "1f90e2165a5d4de4101ee5c9b0ded8d3bc00384f01c974bbfef3a4b82305b52d",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "96750f8e4ddf105f149f290aed8a3d4b6f3cee1745b407feafbe1e31863874e7",
+      "wasm-build.log": "9443a1d75202d09ac8d39466cec9462e588e0622640982439ea7b8f550885dcc",
+      "wasm-fixture.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808",
+      "2ad19f6c40cfd208984272b92b94da032c935585",
+      "reference"
+    ],
+    "zipSHA": "50d0b46dc29f5e2472fb1831137d1ffd8a5c5de6f740e89185c03127c06b97de"
+  }
+}
