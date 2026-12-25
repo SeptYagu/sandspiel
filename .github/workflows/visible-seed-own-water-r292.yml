@@ -1,4 +1,4 @@
-name: R330 actual established non-young root paid mineral refinement
+name: R331 actual independent earlier mineral and mild hydrated demand combination
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,72 +9,80 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r330-native-build:
+  r331-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r330-proof, fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r331-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r329-native-build, path: prior, run-id: 51850725222, github-token: '${{ github.token }}'}
-      - name: Exact previous actual R329 source and true existing-stage selective paid root controls
-        run: bash .r330-proof/experiments/established-root-mineral-r330/build.sh
-      - name: Preserve exact native receipts, original overlay and compiler
+        with: {name: r318-native-observer, path: prior, run-id: 51818804923, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r327-native-build, path: prior-early, run-id: 51845958288, github-token: '${{ github.token }}'}
+      - name: Exact prior actual source, existing old routes/real reserves and three new actual interaction controls
+        run: bash .r331-proof/experiments/mite-detrital-low-demand-r331/build.sh
+      - name: Preserve actual source and native evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r330-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r330-fields:
-    needs: r330-native-build
+        with: {name: r331-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r331-fields:
+    needs: r331-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        label: [lake-s, grass-u]
-        arm: [replicate-a, replicate-b]
+        include:
+          - {environment: grassland, seed: f0-meadow-01, policy: demand}
+          - {environment: grassland, seed: f0-meadow-01, policy: early-demand}
+          - {environment: wetland, seed: f0-meadow-02, policy: early-demand}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r330-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r331-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r330-native-build, path: build}
+        with: {name: r331-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r329-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51850725222, github-token: '${{ github.token }}'}
-      - name: Only new ordinary 100 initial seeds, genuine non-young paid secondary mineral; use exact actual R329 earlier broad worlds
+        with: {name: 'r313-f0-${{ matrix.environment }}', path: prior, run-id: 51791959289, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r327-f0-${{ matrix.environment }}', path: prior-early, run-id: 51845958288, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        if: matrix.environment == 'wetland'
+        with: {name: r318-wetland-crown-wet-litter-demand, path: prior-demand, run-id: 51818804923, github-token: '${{ github.token }}'}
+      - name: Only new true F0 demand-only or combined arm against exact immutable controls
         env:
-          LABEL: ${{ matrix.label }}
-          ARM: ${{ matrix.arm }}
-        run: bash .r330-proof/experiments/established-root-mineral-r330/field.sh
-      - name: Preserve all original actual lineage and material receipts even if negative
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          ARM: crown-wet-litter-${{ matrix.policy }}
+        run: bash .r331-proof/experiments/mite-detrital-low-demand-r331/run-field.sh
+      - name: Preserve authentic actual all resource accounts and first-generation outcomes
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r330-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r330-summary:
-    needs: [r330-native-build,r330-fields]
+        with: {name: 'r331-f0-${{ matrix.environment }}-${{ matrix.policy }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r331-summary:
+    needs: [r331-native-build,r331-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: r330-field-*, path: raw, merge-multiple: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r329-summary, path: previous, run-id: 51850725222, github-token: '${{ github.token }}'}
-      - run: python3 experiments/established-root-mineral-r330/review.py summary raw previous result
+        with: {pattern: 'r331-f0-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/mite-detrital-low-demand-r331/review.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r330-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r331-summary, path: result/summary.json, retention-days: 30}
