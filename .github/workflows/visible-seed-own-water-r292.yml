@@ -1,4 +1,4 @@
-name: R297b exact prior and candidate drought material diagnosis without publication
+name: R297c original already compiled field research after documented drought material diagnosis
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,49 +9,88 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  drought:
+  verify-original:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r297-build, path: original-build, run-id: 51716191332, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r297b-drought-old, path: diagnostic-old, run-id: 51717841416, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r297b-drought-new, path: diagnostic-new, run-id: 51717841416, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r297b-drought-summary, path: diagnostic-summary, run-id: 51717841416, github-token: '${{ github.token }}'}
+      - name: Verify original failed full acceptance and true paired complete material evidence, not a product pass
+        run: |
+          mkdir -p verified
+          python3 experiments/r297-exact-field-resume/verify.py verified/receipt.json
+      - uses: actions/upload-artifact@v4
+        with: {name: r297c-verified-original-evidence, path: verified/receipt.json, retention-days: 30, if-no-files-found: error}
+  field:
+    needs: verify-original
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {mode: old, source: f07b68c2e1d9bbc10fb193e2148ec5ed0c1eb057, botany: 975fe7ceb13708415b5b0989aa87c36497d0b985}
-          - {mode: new, source: 7bf54175661eeaeaf5ec30178f5b7c223b7862e6, botany: 3fa2c54b61fad0a718bc5fd1da612c00bb2ef05b}
+          - {key: grass-u-default, case: grass-u, arm: default, old: r296-field-grass-u-default, old_run: 51713325646}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r296-field-grass-u-holdout, old_run: 51713325646}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r296-field-external-grass-u, old_run: 51713325646}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r296-field-lake-s-default, old_run: 51713325646}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r296-field-lake-s-holdout, old_run: 51713325646}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r296-field-external-lake-s, old_run: 51713325646}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ matrix.source }}', path: .exact, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.100.1'}
-      - name: Exact unchanged source and original fixture, test-only complete material diagnosis
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: startsWith(matrix.key, 'external-')
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: "!startsWith(matrix.key, 'external-')"
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r297-build, path: build, run-id: 51716191332, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r297c-verified-original-evidence, path: verified}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.old }}
+          path: old
+          run-id: ${{ matrix.old_run }}
+          github-token: ${{ github.token }}
+      - name: One true ordinary 100-seed field with original exact native ordinary controls
         env:
-          MODE: ${{ matrix.mode }}
-          EXACT_SOURCE: ${{ matrix.source }}
-          EXACT_BOTANY: ${{ matrix.botany }}
-        run: bash experiments/drought-material-diagnostic-r297b/run.sh
-      - name: Preserve actual diagnostic source, original fixture and complete physical records
+          KEY: ${{ matrix.key }}
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/r297-exact-field-resume/field.sh
+      - name: Preserve exact original native outputs
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r297b-drought-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  report:
-    needs: drought
+        with: {name: 'r297c-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [verify-original,field]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r297b-drought-old, path: old}
-      - uses: actions/download-artifact@v4
-        with: {name: r297b-drought-new, path: new}
+        with: {pattern: 'r297c-field-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/drought-material-diagnostic-r297b/compare.py old new result/summary.json
+          python3 experiments/r297-exact-field-resume/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r297b-drought-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r297c-summary, path: result/summary.json, retention-days: 30}

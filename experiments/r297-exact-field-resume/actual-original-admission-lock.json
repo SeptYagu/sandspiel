@@ -1,0 +1,90 @@
+{
+  "diagnostic-new": {
+    "id": 17821637642,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "allowed.txt": "e99771047b5f880b59db3f15cb6610b42e437b026f5c9e2a200789b4f99e267f",
+      "binary.sha256": "623b774694710fb63dd854849185e6743486b2e4c267098eea7650844cd5c33f",
+      "build.log": "f3fdf83336ffea45ba0872ae3a2c39bffa23f7748b2ffe02adb2528bd87a7e7a",
+      "build.messages.jsonl": "0021ddcf25ba563da02e8c8e0f8353ef027e00ca9adca3515d44377326a40324",
+      "diagnostic.log": "23cc2147f9a7f67ded17bca209ea96024d45e2beeb3d296de13ba075146fa9c4",
+      "drought.json": "6155a802ebdc22dd80ab922561b719f30acfa67a6e1b614417b543aa58341908",
+      "evidence.sha256": "1b46a019dea07149b75ba4da42a05518978efe0c6282db3f325471b70a6f94ef",
+      "exact-original-botany.rs": "ffde8761cbd72c7fd84e64bec5f9c352f1e359d2be58bfc00211a6fadf5c169f",
+      "exact-original-scenarios.rs": "819c7a2a9adbf1a4a9b47cd841d7088b6223758c74ac85206dc59a05b409037f",
+      "exact-original-species.rs": "47b6e2971104decc70e1b4c4c028889c57aad7899582dad9e1b30840301d1f26",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "sandtable-native": "805445d57e833e73f907769af4b13d53dc41dd4d13b55e649f3b8caa22498c57",
+      "source": "2f01187f840e090216717d21e55c00fc23405b2c086c5ad9e28d7cc6431678a8",
+      "test-only-drought.diff": "063e2d62c41ff1f382b79d4e34acecc669290cc2fdd8013630277ea75155f3a3"
+    },
+    "sourceLines": [
+      "f7b273e3e2c5cb9ab315bcbf3b3f4132c2265b20",
+      "7bf54175661eeaeaf5ec30178f5b7c223b7862e6",
+      "new"
+    ],
+    "zipSHA": "d32cb66cef2b8c23b6093c1ce4257cfafbb29cd937320e7f531bfc64ea65dd5b"
+  },
+  "diagnostic-old": {
+    "id": 17821158968,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "allowed.txt": "e99771047b5f880b59db3f15cb6610b42e437b026f5c9e2a200789b4f99e267f",
+      "binary.sha256": "77da44767a56606391a310e765832dc81a2f1add3c634cda95b72f1fe367a253",
+      "build.log": "464dd802d998e792b0ffd666d30402efe2b6615d7960e299aa2d0bb6be18c05e",
+      "build.messages.jsonl": "8d5bb40909f3f78c79ff37d43eabd6695a6b270e758b4df58bf6071d80b52e6b",
+      "diagnostic.log": "f3e6e2ff32ef966a7af8ef9f5c9a785b7d44b9bc38e35281b75718d220188600",
+      "drought.json": "780985121a32353612c347e905033ad4be5c15eff1e9bdbefb8c1767b709daa9",
+      "evidence.sha256": "96e8eb5a45e7831e00193580101f138e9d759307d47184d9c7069355138aaea3",
+      "exact-original-botany.rs": "a08a07f5fd5e248aa6901bd8fb2576bedcfeb7e49e6c6c91a059900cbb641923",
+      "exact-original-scenarios.rs": "819c7a2a9adbf1a4a9b47cd841d7088b6223758c74ac85206dc59a05b409037f",
+      "exact-original-species.rs": "47b6e2971104decc70e1b4c4c028889c57aad7899582dad9e1b30840301d1f26",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "sandtable-native": "2a050dfa01e1b172d0d49bc55a688e371d0de566f994bbd456a584c459483fdd",
+      "source": "9e5d496f43ef924473de5b5d386104855c1309771c31dad6ff28deb9731cf734",
+      "test-only-drought.diff": "760d3879af87543392d94365eb1d57ce58d99cd3a36e69e26169cee3ebc6f680"
+    },
+    "sourceLines": [
+      "f7b273e3e2c5cb9ab315bcbf3b3f4132c2265b20",
+      "f07b68c2e1d9bbc10fb193e2148ec5ed0c1eb057",
+      "old"
+    ],
+    "zipSHA": "c8140f72be509ff9c047457d419e81e21b41c27d77afae727fc5b9bcbe8d948c"
+  },
+  "diagnostic-summary": {
+    "id": 17822231051,
+    "members": {
+      "summary.json": "32657a4eed68f93110823551524cb311952ca1be514e0475fc37784822092c4e"
+    },
+    "zipSHA": "509f2c1c104952c66b38f1bdc4559742134f8a1482bf7275032e6e41b8d6046b"
+  },
+  "original-build": {
+    "id": 17821471142,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "actual_old_crown_seed_moves_only_into_fertile_chute_and_true_new_seed_is_paid.log": "6633e43091242f1828f8b7825cb1d52eb0286232297f9eafc04ef6bb60d68be3",
+      "allowed.txt": "30452173c0842f2618a3584abe6c8bfd5505fb3637d6c55119c3e1e8c07f41da",
+      "binary.sha256": "a7b098caece03d859d130abc74f040ed058f061464012f4703a8a61a6489ba4e",
+      "build.log": "3c5dad8df93fb66bd7569ce146f438b1e097aea533ab500df56b52975ce1b636",
+      "build.messages.jsonl": "6490cebad1b006e6938257f4ca5ab15431f6faf4cfbf111cdc8964df37ea09db",
+      "evidence.sha256": "3d1d7d6663c6ef773e206a005896907d3f223ddc30c9599b3409777fb5f257f4",
+      "exact-product-Cargo.toml": "aa9f8a2c37906183c82dbfd5518f63d3258c2f8b0ff3f5301b54038a972eeed9",
+      "exact-product-botany.rs": "ffde8761cbd72c7fd84e64bec5f9c352f1e359d2be58bfc00211a6fadf5c169f",
+      "exact-product-lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "exact-product-lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-field-observer.rs": "17cdc826733ad921d918bf8b3211d5c0bbac57ba95d7bdb7ad4b57c7b5e88d53",
+      "native-full.log": "bc6743d3aca80a8a58e2047c647501a80da8bb00e4c8a2d0572536ba254cb62d",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "sandtable-native": "660586f6ae26e2e99b3d5a991021b0508893e622d4605a60353a481b902dbcb9",
+      "source": "5d3c0e46dc1c4b868a1176f967f120e4c2ae42d2f9b06a84654ba20b3675f036",
+      "spent_litter_seat_declines_existing_sparse_bed_claims.log": "5f8a3e3b7f66e00eb8a24592dce83509478d33e701e39ce774e399148663e6cd",
+      "test-only-observer.diff": "4645d2e4e747d1fea9a6664f747143944e738c78017511679eaaf8358a2fb9fb",
+      "visible_paid_germination_keeps_material_age_and_firm_ground.log": "274d985efabadbaab4ad491547bafd8f45290945b8a3ea98bca52731bca18a92"
+    },
+    "sourceLines": [
+      "7bf54175661eeaeaf5ec30178f5b7c223b7862e6",
+      "f07b68c2e1d9bbc10fb193e2148ec5ed0c1eb057"
+    ],
+    "zipSHA": "a25ba200c14abebf4ff8738dc7863b552507b06257d6ec723af4c03ba3f6209b"
+  }
+}
