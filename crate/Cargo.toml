@@ -12,6 +12,8 @@ default = ["console_error_panic_hook"]
 carried-visible-seed = []
 # Explicitly opt into the experimentally measured crown seed renewal mechanism.
 fertile-crown-seed = []
+# Explicit experiment: pay a visible seed normally, then seat it on true firm ground.
+firm-visible-root-seat = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
