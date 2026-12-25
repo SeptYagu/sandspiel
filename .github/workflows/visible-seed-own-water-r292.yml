@@ -1,4 +1,4 @@
-name: R294c nine remaining original gates on exact optional source, no deployment
+name: R295 existing physical water capacity scope for truly lodged whole crown seeds
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,44 +9,98 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  remaining-original-gates:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 8956b80ef63b25a28d56d2c345ff95e5d166c5b1, path: .exact-source, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with:
-          name: r294-formal-preflight
-          path: prior-source-preflight
-          run-id: 51698656239
-          github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: r294b-immutable-mode-witness
-          path: prior-corrected-witness
-          run-id: 51702786411
-          github-token: ${{ github.token }}
-      - name: Install original web dependencies for remaining exact non-build tests
-        working-directory: .exact-source
-        run: |
-          test "$(git rev-parse HEAD)" = 8956b80ef63b25a28d56d2c345ff95e5d166c5b1
-          corepack enable
-          corepack prepare pnpm@9.15.9 --activate
-          pnpm install --no-frozen-lockfile
-      - name: Verify original source and immutable proofs; execute only nine exact missing gate commands
-        run: python3 experiments/whole-seed-persistent-crown-r294/missing-formal-gates/verify-and-run.py
-      - name: Preserve actual original gate checks and source evidence
+        with: {toolchain: '1.100.1'}
+      - name: Exact physical crown seed source, twenty-two actual contexts and full native regression
+        run: bash experiments/whole-seed-saturated-cap-r295/build.sh
+      - name: Preserve genuine actual original product and native evidence
         if: always()
         run: |
           mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r294c-nine-original-gates, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r295-build, path: proof, if-no-files-found: error, retention-days: 30}
+  field:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {key: grass-u-default, case: grass-u, arm: default, old: r235-grass-u-default, old_run: 51468110847}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r235-grass-u-holdout, old_run: 51468110847}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r292d-grass-u-old, old_run: 51677580629}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r235-lake-s-default, old_run: 51468110847}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r235-lake-s-holdout, old_run: 51468110847}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r292d-lake-s-old, old_run: 51677580629}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: startsWith(matrix.key, 'external-')
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: "!startsWith(matrix.key, 'external-')"
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r295-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.old }}
+          path: old
+          run-id: ${{ matrix.old_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r293-field-${{ matrix.key }}
+          path: prior
+          run-id: 51695227271
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r294-field-${{ matrix.key }}
+          path: persistent
+          run-id: 51698656239
+          github-token: ${{ github.token }}
+      - name: One true ordinary 100-seed field with original exact native ordinary controls
+        env:
+          KEY: ${{ matrix.key }}
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/whole-seed-saturated-cap-r295/field.sh
+      - name: Preserve exact original native outputs
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r295-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+  summarize:
+    needs: [build,field]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r295-field-*', path: raw, merge-multiple: false}
+      - run: |
+          mkdir -p result
+          python3 experiments/whole-seed-saturated-cap-r295/compare.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r295-summary, path: result/summary.json, retention-days: 30}

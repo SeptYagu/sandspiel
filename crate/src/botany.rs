@@ -310,6 +310,7 @@ pub(super) fn visible_seed_condition_map(u:&Universe)->Vec<u8> {
 // At the next genuinely admitted ripe head, a pre-existing seed may descend
 // through a contiguous air chute. The first physical bed must still have a
 // real mineral left after the old seed's ordinary one-unit germination payment.
+#[cfg(feature="fertile-crown-seed")]
 fn ripe_head_chute(u:&Universe,src:usize,dx:i32)->Option<(usize,usize)> {
     use Species::*;
     let h=u.height as usize;let x=src/h;let sx=x.checked_add_signed(dx as isize)?;
@@ -329,6 +330,7 @@ fn ripe_head_chute(u:&Universe,src:usize,dx:i32)->Option<(usize,usize)> {
     let warm=|t:i16|(TEMP_MIN..=TEMP_MAX).contains(&t);
     (wet&&warm(u.temperatures[k-1])&&warm(u.temperatures[k])).then_some((j,k))
 }
+#[cfg(feature="fertile-crown-seed")]
 fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
     use Species::*;let src=i-1;let cap=u.cells[src];
     if matches!(cap.species,Empty|Steam|Cloud|Gas){return true;}
@@ -349,10 +351,10 @@ fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
         near((bed-1)/h,(bed-1)%h,u.width as usize,h)[1..3].iter().flatten().copied()
             .find(|&j|u.cells[j].species==Soil&&u.cells[j].ra>0&&u.temperatures[j]>0)
     };
-    // Only the additional crown-clearing action waits for a genuinely lodged
-    // cap to outlast the existing grass juvenile interval (four 1/8-day stamps).
-    // Ordinary seed movement, age and germination never wait for this scope.
-    if (mineral<2&&side.is_none())||cap_age<4{return false;}
+    // Only a fully hydrated young cap can afford to wait for ordinary
+    // movement first. A cap below its existing water capacity can use a
+    // fertile chute now. Ordinary seed movement and germination are unchanged.
+    if (mineral<2&&side.is_none())||(water(cap.rb)>=MAX_WATER&&cap_age<4){return false;}
     let y=(src%u.height as usize)as i32;
     super::SandApi{x:x as i32,y,universe:u}.move_to(dx,0,cap,false);
     true
@@ -481,9 +483,17 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // meadows from ever renewing. Leave the stalk rooted below.
             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
                 u.cells[i+1].species==Species::Plant &&
-                // Stagger seed heads across the patch so some shoots
-                // keep photosynthesizing while others ripen.
-                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 && ripe_head_open(u,i,x) {
+                {
+                    #[cfg(not(feature="fertile-crown-seed"))]
+                    {
+                        matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
+                        (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0
+                    }
+                    #[cfg(feature="fertile-crown-seed")]
+                    {
+                        (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 && ripe_head_open(u,i,x)
+                    }
+                } {
                 #[cfg(test)]
                 super::lifetime::seed_head(u,i);
                 lifecycle::born(u,i);
@@ -1197,7 +1207,7 @@ mod visible_own_water_tests{
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test,feature="fertile-crown-seed"))]
 mod ripe_head_chute_tests {
     use super::*;
     use crate::{lifetime::{self,Trial},scenarios::Scenario};
@@ -1205,7 +1215,7 @@ mod ripe_head_chute_tests {
     #[test]
     fn actual_old_crown_seed_moves_only_into_fertile_chute_and_true_new_seed_is_paid(){
         const DAY:u32=crate::climate::DAY_TICKS;
-        for mode in 0..19 {
+        for mode in 0..22 {
             let(x,y)=(4usize,2usize);let mut q=Scenario::new(9,6);let i=q.idx(x,y);let low=i+1;let src=i-1;
             q.u.seed_initial_simulation(103);q.set_with(x,y+1,Plant,50,0);
             // This supporting Soil is also the target landing's left neighbour:
@@ -1222,8 +1232,8 @@ mod ripe_head_chute_tests {
             let owner=q.u.life_trial.as_ref().unwrap().positions[low].unwrap();
             let tick=(8*DAY..9*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap();
             if mode==6{q.u.restore_simulation_ticks(tick);}
-            if matches!(mode,17|18){q.u.restore_simulation_ticks(tick-(if mode==17{3}else{4})*lifecycle::TICKS_PER_PHASE);}
-            if mode!=7&&mode!=8{lifetime::grow(&mut q.u,i,src,Seed,true);q.set_with(x,y-1,Seed,26,pack(2,1));lifecycle::born(&mut q.u,src);}
+            if mode>=17{q.u.restore_simulation_ticks(tick-(match mode{17|19=>3,18|20=>4,_=>1})*lifecycle::TICKS_PER_PHASE);}
+            if mode!=7&&mode!=8{lifetime::grow(&mut q.u,i,src,Seed,true);q.set_with(x,y-1,Seed,26,pack(if matches!(mode,19|20){MAX_WATER}else if mode==21{0}else{2},1));lifecycle::born(&mut q.u,src);}
             q.u.temperatures.fill(18);if mode==5{let j=q.idx(x+1,4);q.u.temperatures[j]=0;}
             if mode==12{let j=q.idx(x+2,4);q.u.temperatures[j]=0;}
             let old=q.u.life_trial.as_ref().unwrap().positions[src];let oc=q.u.cells[src];let old_heat=q.u.temperatures[src];let old_stamp=q.u.birth[src];
@@ -1233,7 +1243,7 @@ mod ripe_head_chute_tests {
             if mode>=9{assert_eq!((left_cell.species,left_cell.ra),(Soil,if mode==9{4}else{0}));}
             let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);
             assert_eq!(q.u.cells[side],side_cell);assert_eq!(q.u.cells[left],left_cell);
-            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,9|11|14|18);let born=moved||mode==8;
+            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,9|11|14|17|18|20|21);let born=moved||mode==8;
             assert_eq!(q.u.cells[i].species==Seed,born,"mode {mode}");assert_eq!(&q.u.ecology_stats()[25..=26],before.as_slice());
             assert_eq!(q.u.cells[land],land_cell);assert_eq!(t.positions[low],Some(owner));assert!(t.records[owner].finish.is_none());
             if let Some(old)=old {

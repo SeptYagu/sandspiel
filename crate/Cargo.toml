@@ -10,6 +10,8 @@ crate-type = ["cdylib", "rlib"]
 default = ["console_error_panic_hook"]
 # Explicit opt-in carried dry seed physiology, never enabled by default.
 carried-visible-seed = []
+# Explicitly opt into the experimentally measured crown seed renewal mechanism.
+fertile-crown-seed = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.

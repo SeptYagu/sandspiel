@@ -1,0 +1,100 @@
+{
+  "external-grass-u": {
+    "id": 17814102779,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "geometry-screen.json": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
+      "native.json": "28e981fcf27fb512013f4e0167f554c29a45b53507b13f6851e1916f700fcd6e",
+      "native.log": "efadf95908b3fcbf060f4a950193aa41f369ff5921fa9461f5cc9829c4eca46a",
+      "opening.json": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
+      "result.json": "495159c37985e8cb1c9e5142925536d050c22420748e1f2cb2ab72435b430675",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "521d929d531a91b9b952abb6e67218a15890ceb78f04abf5d446a96984855607"
+  },
+  "external-lake-s": {
+    "id": 17815035005,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "geometry-screen.json": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
+      "native.json": "cdcb38f642bc85169c4afdd67fbe6f0ff05c9b7f4c33dc60eee8aed152c72b45",
+      "native.log": "0f80f189bb67ceb068c552bc08fce0801b337928b0143459f418caa6bc9b0c0f",
+      "opening.json": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
+      "result.json": "77c621402f3355651f7ef39ab9f979952f51bcec6e46eefc610529c456737624",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "71055d00fdc4fad6e11b15b2963377dd4dbbcd0dccb3659701309ee204d2d0a5"
+  },
+  "grass-u-default": {
+    "id": 17814171864,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "native.json": "a97c76cfadff7a8968f76e5183706b534d1ab03730579d0b77101ca20337c5f3",
+      "native.log": "50a996f2eea50ce18d8bee229d28e3537b68442f475cade968a86638bd6c1ba2",
+      "opening.json": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+      "result.json": "c4d620271f6c8bf06d68ccd9c23413a50158cdf9a63df1ee25b570f750b4b707",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "1270172126e8ee906f6e8926c2dc815bdd38c07413c0728de1be2f5c18f6f19d"
+  },
+  "grass-u-holdout": {
+    "id": 17814935329,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "native.json": "e3df4612fb2f2046044efc08c37d49dd8f577dda1a53e1aace835fa9e2a3b44f",
+      "native.log": "8e9c950921bed83330e2f48424d8f5045025534f3d36463a0f4baad561639e81",
+      "opening.json": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+      "result.json": "686cb9e62eeefcbff2478037a5c555856e4e710ba04e4dc19afb2818810a6679",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "70171165d3edf1e97b5570cc642683d8e1f7a300a031b0df0d46ec215fcfe82a"
+  },
+  "lake-s-default": {
+    "id": 17814701141,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "native.json": "c226968f173c8bce3759f3873aadd2c135609af63bdad0a0fd39b87b6cc9157d",
+      "native.log": "8e0d49273e950a4b173b13b718cef7270481dd676b1c798e1612f87b8e1e704c",
+      "opening.json": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+      "result.json": "78f36a20f1ed8893d4b69dd9594be1ebf17b8f20aa0363ae3905ef8bde15b9c7",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "080a09a6f7b469ba6d94bd448afd8f5ee578d459f719273dbb7066af943ebc5b"
+  },
+  "lake-s-holdout": {
+    "id": 17814846219,
+    "members": {
+      "binary.sha256": "e1ee8b5b912c5ac57a05296152efe57127103285931ca6c1e967124f90ea6688",
+      "native.json": "58ced5e2c0e4ab3626397371d052c91e1e5796d04e9af84f27bddac2515c09c9",
+      "native.log": "b3d9e51fdc654bd3d37981d43eedb9dfb133f87042ec86984f37d589fcebc758",
+      "opening.json": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+      "result.json": "0fa9f986121f78ddc765e19c6905d13b5465d18b9e113c72c8acfd3e7df00a01",
+      "source": "bdfc16d0c4071e68f0edb9f27cf7e753d1cb5fe8334c5572649a98387f389b96"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "9860b1944930b17bf220cc165407e2491a7a7808"
+    ],
+    "zipSHA": "10b35aeaee5ce474236fa135e40a7ef85cc14ba210d3a9eee8ce265f475753dc"
+  }
+}
