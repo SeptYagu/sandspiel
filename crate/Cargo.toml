@@ -22,6 +22,8 @@ firm-visible-root-seat-hydrated = []
 grazing-capacity-conservation = []
 # Explicit opt-in: hydrated satiated mites do not deliberately seek food.
 mite-sated-wet-foraging = []
+# Explicit opt-in: alternate existing mild hydrated Mite maintenance payments cost one less.
+mite-mild-hydrated-maintenance = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.

@@ -348,6 +348,14 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         flux[2]+=1;
         flux[3]+=u32::from(water(c.rb)==0);
     }
+    // The independently measured, opt-in lower mild hydrated Mite debit
+    // uses the existing payment clock. No resource or energy is granted.
+    #[cfg(feature="mite-mild-hydrated-maintenance")]
+    if c.species==Species::Mite && !resting && water(c.rb)>0 &&
+        (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
+        phase%stride==0 && (phase/stride)%2==0 && cost>=2 {
+        cost-=1;
+    }
     u.cells[i].ra=c.ra.min(100).saturating_sub(cost);
     if u.cells[i].ra==0 {
         #[cfg(test)]
@@ -1053,6 +1061,39 @@ mod tests {
                     "seed":seed,"case":label,"target":u.test_fauna_tally[tally],
                     "cells":u.cells,"birth":u.birth,"heat":u.temperatures,
                     "rng":u.simulation_random_state(),"material":totals(&u)
+                }));
+            }
+        }
+    }
+
+    #[test]
+    fn actual_mild_hydrated_mite_maintenance_feature_paid_real(){
+        let enabled=cfg!(feature="mite-mild-hydrated-maintenance");
+        for random in 1..=48 {
+            for mode in 0..8 {
+                let mut u=Universe::new(9,9);u.generation=2;
+                u.seed_initial_simulation(random);u.temperatures.fill(if mode==2{-2}else if mode==3{45}else{20});
+                u.cells.fill(cell(Species::Wall,0,0,0));
+                let i=u.get_index(4,4);
+                let s=if mode==6{Species::Predator}else{Species::Mite};
+                let e=if mode==7{2}else{95};
+                u.cells[i]=cell(s,e,pack(if mode==1{0}else{2},1),0);lifecycle::born(&mut u,i);
+                let phase=if mode==4{MAINTENANCE_STRIDE*17}else if mode==5{MAINTENANCE_STRIDE*16+1}else{MAINTENANCE_STRIDE*16};
+                u.simulation_ticks=phase*8;
+                let ledger=u.ecology_stats()[25..=26].to_vec();let before=u.cells[i];
+                update(&mut u,4,4);
+                assert_eq!(&u.ecology_stats()[25..=26],ledger.as_slice());
+                if mode==0 {
+                    assert_eq!(u.cells[i].species,Species::Mite);
+                    assert_eq!(u.cells[i].ra,if enabled{94}else{93});assert_eq!(u.cells[i].rb,before.rb);
+                }
+                if mode==7{
+                    assert_eq!(u.cells[i].species,if enabled{Species::Mite}else{Species::Organic});
+                    if enabled{assert_eq!(u.cells[i].ra,1);assert_eq!(u.cells[i].rb,before.rb);}
+                }
+                println!("MITE_MILD_MAINTENANCE_REAL_CASE {}",serde_json::json!({
+                    "seed":random,"mode":mode,"phase":phase,"index":i,"before":before,
+                    "cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"material":ledger
                 }));
             }
         }
