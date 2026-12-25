@@ -1200,9 +1200,12 @@ mod ripe_head_chute_tests {
     #[test]
     fn actual_old_crown_seed_moves_only_into_fertile_chute_and_true_new_seed_is_paid(){
         const DAY:u32=crate::climate::DAY_TICKS;
-        for mode in 0..16 {
+        for mode in 0..17 {
             let(x,y)=(4usize,2usize);let mut q=Scenario::new(9,6);let i=q.idx(x,y);let low=i+1;let src=i-1;
-            q.u.seed_initial_simulation(103);q.set_with(x,y+1,Plant,50,0);q.set_with(x,y+2,Soil,4,2);
+            q.u.seed_initial_simulation(103);q.set_with(x,y+1,Plant,50,0);
+            // This supporting Soil is also the target landing's left neighbour:
+            // preserve it for the left-mineral positive, exhaust it for other N1 controls.
+            q.set_with(x,y+2,Soil,if mode<10{4}else{0},2);
             q.set(x-1,y-1,Wall);
             let bed=if matches!(mode,1|10|14){Organic}else{Soil};let n=if mode==4{0}else if mode>=9{1}else{4};let w=if mode==3{0}else{2};
             q.set_with(x+1,5,bed,if bed==Organic{pack(w,n)}else{n},if bed==Organic{0}else{w});
@@ -1220,10 +1223,11 @@ mod ripe_head_chute_tests {
             let old=q.u.life_trial.as_ref().unwrap().positions[src];let oc=q.u.cells[src];let old_heat=q.u.temperatures[src];let old_stamp=q.u.birth[src];
             let target=q.idx(x+1,y-1);let land=q.idx(x+1,5);let land_cell=q.u.cells[land];
             q.u.restore_simulation_ticks(tick);q.u.marks.clear();q.u.generation=q.u.generation.wrapping_add(2);assert!(matches!(lifecycle::stage_at(&q.u,i),Stage::Mature));
-            let side=q.idx(x+2,4);let side_cell=q.u.cells[side];
+            let side=q.idx(x+2,4);let side_cell=q.u.cells[side];let left=q.idx(x,4);let left_cell=q.u.cells[left];
+            if mode>=9{assert_eq!((left_cell.species,left_cell.ra),(Soil,if mode==9{4}else{0}));}
             let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);
-            assert_eq!(q.u.cells[side],side_cell);
-            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,11|14);let born=moved||mode==8;
+            assert_eq!(q.u.cells[side],side_cell);assert_eq!(q.u.cells[left],left_cell);
+            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,9|11|14);let born=moved||mode==8;
             assert_eq!(q.u.cells[i].species==Seed,born,"mode {mode}");assert_eq!(&q.u.ecology_stats()[25..=26],before.as_slice());
             assert_eq!(q.u.cells[land],land_cell);assert_eq!(t.positions[low],Some(owner));assert!(t.records[owner].finish.is_none());
             if let Some(old)=old {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/whole-seed-fertile-chute-r293
-parent=5d7cc7b3a355c4200a283ec74b51bf79fb4a14db
+parent=ae716180c12bf785815319ee4c862997b49b2df2
 mkdir -p proof
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent"
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 lab=experiments/whole-seed-fertile-chute-r293
-parent=5d7cc7b3a355c4200a283ec74b51bf79fb4a14db
-parent_tree=3619b47b0a653f8271a2a0adc036afe86d0e0508
+parent=ae716180c12bf785815319ee4c862997b49b2df2
+parent_tree=5eb5558f269fafd9a61a7018bd1d2dfc59cd8c1e
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
 test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$GITHUB_SHA";test "$(git rev-parse HEAD^)" = "$parent";test "$(git rev-parse 'HEAD^^{tree}')" = "$parent_tree"
 # Checkout uses fetch-depth 2; the previous commit's raw parent header is still exact.
-test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = 3e9a6c270eb1232a77aca76bd8ba803de3f1f0a0
-printf '%s\n' crate/src/botany.rs crate/src/lifetime.rs "$lab"/{PREREG.md,build.sh,field.sh} | LC_ALL=C sort >proof/allowed.txt
+test "$(git cat-file -p HEAD^ | sed -n 's/^parent //p')" = 5d7cc7b3a355c4200a283ec74b51bf79fb4a14db
+printf '%s\n' crate/src/botany.rs "$lab"/{PREREG.md,build.sh,field.sh} | LC_ALL=C sort >proof/allowed.txt
 git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
 printf '%s\n' "$GITHUB_SHA" "$parent" >proof/source
 # Future freeze must update the candidate hash only if source actually rebased.
-test "$(git hash-object crate/src/botany.rs)" = ce24c604bc491c48318a442f966af74b32005f42
+test "$(git hash-object crate/src/botany.rs)" = 3c88286b81ab324537f3b886ff212988b27926dd
 test "$(git hash-object crate/src/fauna.rs)" = 44763875895157f295fe289f690bdeb065484b89
 test "$(git hash-object crate/src/lifetime.rs)" = 3bf94c928cb6d19f3425dded1bea6a0c9453bfa4
 test "$(git hash-object crate/Cargo.toml)" = 8f5105615df08e5f315cffdf7c9a6a62ff3fbea1
