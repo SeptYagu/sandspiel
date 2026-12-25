@@ -18,6 +18,8 @@ fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
 # Explicit opt-in for a hydrated visible seed's own paid firm Soil root seat.
 # Existing defaults and germination payments remain unchanged.
 firm-visible-root-seat-hydrated = []
+# Explicit opt-in intact foliage capacity; the ecological default is unchanged.
+grazing-capacity-conservation = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.

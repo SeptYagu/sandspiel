@@ -80,6 +80,11 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
         // real reserves, preserving its structural mineral and its age.
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
         let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+        // Only charge living foliage the energy actually received; the
+        // original consumer cap and real water/mineral transfer are unchanged.
+        #[cfg(feature="grazing-capacity-conservation")]
+        let bite=24u8.min(100u8.saturating_sub(a.ra));
+        #[cfg(not(feature="grazing-capacity-conservation"))]
         let bite=24;
         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
@@ -706,6 +711,52 @@ mod tests {
         assert_eq!(u.cells[2].ra,54);
         assert_eq!(u.birth[1],birth);
         assert_eq!(totals(&u),before);
+    }
+
+
+    // The explicit option removes only actual received energy from intact foliage.
+    // Off retains the historical fixed debit and whole-food behavior.
+    // The old whole/partial threshold, material transfer and consumer saturation
+    // remain exactly the same; producers retain just formerly discarded energy.
+    #[test]
+    fn grazing_capacity_option_preserves_legacy_and_limits_only_actual_consumption() {
+        for kind in [Species::Plant, Species::TreeLeaf] {
+            for energy in [0u8,30,76,77,78,79,80,95,100] {
+                for leaf_energy in [46u8,72,100] {
+                    for (food_w,food_n,eater_w,eater_n) in [(0u8,0u8,0u8,0u8),(3,4,1,1),(6,14,6,14)] {
+                        let mut u=Universe::new(3,1);
+                        assert!(u.test_partial_leaf_grazing);
+                        u.cells[0]=cell(kind,leaf_energy,pack(food_w,food_n),3);
+                        u.cells[1]=cell(Species::Mite,energy,pack(eater_w,eater_n),3);
+                        lifecycle::born(&mut u,0);lifecycle::born(&mut u,1);
+                        let ages=u.birth.clone();let heat=u.temperatures.clone();let rng=u.simulation_random_state();
+                        let budget=u.ecology_stats();let before=u.cells[0];
+                        let old_consumer_energy=energy.saturating_add(24).min(100);
+                        let actual_bite=if cfg!(feature="grazing-capacity-conservation") {old_consumer_energy-energy}else{24};
+                        let dw=food_w.min(1).min(MAX_WATER-eater_w);
+                        let dn=food_n.min(1).min(MAX_RESERVE-eater_n);
+                        eat(&mut u,1,0);
+                        assert_eq!(u.cells[1],cell(Species::Mite,old_consumer_energy,pack(eater_w+dw,eater_n+dn),3));
+                        assert_eq!(u.cells[0],cell(kind,before.ra-actual_bite,pack(food_w-dw,food_n-dn),3));
+                        assert_eq!(u.cells[0].ra-(before.ra-24),24-actual_bite);
+                        assert_eq!(u.birth,ages);assert_eq!(u.temperatures,heat);assert_eq!(u.simulation_random_state(),rng);
+                        let after=u.ecology_stats();assert_eq!(&after[25..27],&budget[25..27]);
+                    }
+                }
+            }
+        }
+        // Whole low-energy food and historical no-partial controls still
+        // follow the original indivisible material transfer/recycling path.
+        for (kind,leaf_energy,partial) in [(Species::Plant,45u8,true),(Species::TreeLeaf,45,true),(Species::Plant,72,false),(Species::Seed,72,true)] {
+            let mut u=Universe::new(3,1);u.test_partial_leaf_grazing=partial;
+            u.cells[0]=cell(kind,leaf_energy,pack(1,1),3);
+            u.cells[1]=cell(Species::Mite,79,pack(1,1),3);
+            lifecycle::born(&mut u,0);lifecycle::born(&mut u,1);
+            let budget=u.ecology_stats();
+            eat(&mut u,1,0);
+            assert_eq!(u.cells[1],cell(Species::Mite,100,pack(2,3),3));assert_eq!(u.cells[0],EMPTY_CELL);
+            let after=u.ecology_stats();assert_eq!(&after[25..27],&budget[25..27]);
+        }
     }
 
     #[test]
