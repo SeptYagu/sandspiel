@@ -1,4 +1,4 @@
-name: R329 actual connected wet root mineral and independent R327b immutable compiled-mode evidence
+name: R330 actual established non-young root paid mineral refinement
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,20 +9,20 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r329-native-build:
+  r330-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r329-proof, fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r330-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r326-native-build, path: prior, run-id: 51848608007, github-token: '${{ github.token }}'}
-      - name: Exact previous actual R326 source and true paid connected wet secondary root mineral controls
-        run: bash .r329-proof/experiments/root-secondary-mineral-r329/build.sh
+        with: {name: r329-native-build, path: prior, run-id: 51850725222, github-token: '${{ github.token }}'}
+      - name: Exact previous actual R329 source and true existing-stage selective paid root controls
+        run: bash .r330-proof/experiments/established-root-mineral-r330/build.sh
       - name: Preserve exact native receipts, original overlay and compiler
         if: always()
         run: |
@@ -30,9 +30,9 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r329-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r329-fields:
-    needs: r329-native-build
+        with: {name: r330-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r330-fields:
+    needs: r330-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -44,18 +44,18 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r329-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r330-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r329-native-build, path: build}
+        with: {name: r330-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r326-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51848608007, github-token: '${{ github.token }}'}
-      - name: Only new ordinary 100 initial seeds with real secondary soil mineral payment; reuse exact actual R326 worlds
+        with: {name: 'r329-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51850725222, github-token: '${{ github.token }}'}
+      - name: Only new ordinary 100 initial seeds, genuine non-young paid secondary mineral; use exact actual R329 earlier broad worlds
         env:
           LABEL: ${{ matrix.label }}
           ARM: ${{ matrix.arm }}
-        run: bash .r329-proof/experiments/root-secondary-mineral-r329/field.sh
+        run: bash .r330-proof/experiments/established-root-mineral-r330/field.sh
       - name: Preserve all original actual lineage and material receipts even if negative
         if: always()
         run: |
@@ -63,46 +63,18 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r329-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r329-summary:
-    needs: [r329-native-build,r329-fields]
+        with: {name: 'r330-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r330-summary:
+    needs: [r330-native-build,r330-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: r329-field-*, path: raw, merge-multiple: false}
+        with: {pattern: r330-field-*, path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
-        with: {name: r326-summary, path: previous, run-id: 51848608007, github-token: '${{ github.token }}'}
-      - run: python3 experiments/root-secondary-mineral-r329/review.py summary raw previous result
+        with: {name: r329-summary, path: previous, run-id: 51850725222, github-token: '${{ github.token }}'}
+      - run: python3 experiments/established-root-mineral-r330/review.py summary raw previous result
       - uses: actions/upload-artifact@v4
-        with: {name: r329-summary, path: result/summary.json, retention-days: 30}
-  r327b-optional-evidence:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with: {name: r327-optional-default, path: prior-default, run-id: 51848608007, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r327-optional-modes, path: prior-modes, run-id: 51848608007, github-token: '${{ github.token }}'}
-      - name: Replay only previously compiled mode binaries and exact native logs; real warmed vs direct cold boundary
-        run: |
-          set -euo pipefail
-          mkdir -p proof
-          (cd prior-default && sha256sum --strict --check evidence.sha256)
-          (cd prior-modes && sha256sum --strict --check evidence.sha256)
-          node experiments/optional-early-detrital-r327b/actual-wasm-boundaries.cjs prior-modes/control.wasm prior-modes/candidate.wasm prior-modes/control-native-engine.log prior-modes/candidate-native-engine.log >proof/actual-wasm-boundaries.json
-          python3 experiments/optional-early-detrital-r327b/review.py
-      - name: Preserve all exact local verifier evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r327b-optional-evidence, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r330-summary, path: result/summary.json, retention-days: 30}

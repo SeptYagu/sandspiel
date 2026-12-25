@@ -1,0 +1,93 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -112,6 +112,18 @@
+ #[cfg(test)]
+ pub(super) fn r329_secondary_n_begin(){R329_SECONDARY_N.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
+ #[cfg(test)]
++#[derive(Default)]
++struct R330YoungRootRejects{count:u64,owners:std::collections::BTreeSet<usize>,first:Option<serde_json::Value>}
++#[cfg(test)]
++thread_local!{static R330_NONYOUNG_ROOT:std::cell::RefCell<Option<R330YoungRootRejects>>=const{std::cell::RefCell::new(None)};}
++#[cfg(test)]
++pub(super) fn r330_nonyoung_root_begin(){R330_NONYOUNG_ROOT.with(|r|assert!(r.borrow_mut().replace(R330YoungRootRejects::default()).is_none()));}
++#[cfg(test)]
++pub(super) fn r330_nonyoung_root_finish()->serde_json::Value{
++    let a=R330_NONYOUNG_ROOT.with(|r|r.borrow_mut().take().unwrap());
++    serde_json::json!({"actualRepeatedYoungEligibleRouteRefusalsNotTransfers":a.count,"actualDistinctYoungRootOwnersRefused":a.owners.len(),"actualFirstPreviouslyEligibleYoungRouteRefused":a.first})
++}
++#[cfg(test)]
+ pub(super) fn r329_secondary_n_finish()->Vec<serde_json::Value>{R329_SECONDARY_N.with(|r|r.borrow_mut().take().expect("actual experiment active"))}
+ #[cfg(test)]
+ fn r329_secondary_root_spare_n(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
+@@ -127,6 +139,16 @@
+     let Some((j,k))=route else{return;};
+     let middle=u.cells[j];let donor=u.cells[k];let t=u.simulation_ticks;
+     let id=u.life_trial.as_ref().unwrap().positions[i].expect("actual directly rooted living Plant");
++    // Only with the narrowed experimental policy, allow the already measured
++    // paid secondary access after the existing young stage. Ordinary direct
++    // uptake and germination are unchanged, as are all previous non-young paths.
++    if matches!(lifecycle::stage_at(u,i),Stage::Young) && R330_NONYOUNG_ROOT.with(|r|r.borrow().is_some()){
++        R330_NONYOUNG_ROOT.with(|r|{
++            let mut q=r.borrow_mut();let q=q.as_mut().unwrap();q.count+=1;q.owners.insert(id);
++            if q.first.is_none(){q.first=Some(serde_json::json!({"actualTick":t,"actualRootOwner":id,"root":i,"rootBefore":c,"immediateSoil":j,"immediateBeforeAfter":middle,"immediateHeat":u.temperatures[j],"secondarySoil":k,"secondaryBefore":donor,"secondaryHeat":u.temperatures[k],"actualRootBirthStamp":u.birth[i],"actualExistingYoungStage":true}));}
++        });
++        return;
++    }
+     let rng=u.simulation_random_state();
+     u.cells[k].ra-=1;u.cells[i].rb=pack(water(c.rb),1);
+     u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
+@@ -1445,4 +1467,34 @@
+         assert_eq!((positive,neutral),(3,10));
+         println!("R329_ACTUAL_SECONDARY_ROOT_SPARE_MINERAL cases=13 actual_paid=3 original_neutral=10 same_root_age_no_matter_or_rng_creation=true");
+     }
+-}
++
++
++    #[test]
++    fn r330_actual_secondary_root_only_excludes_existing_young_stage(){
++        let(mut young,mut mature,mut neutral)=(0,0,0);
++        for mode in 0..6u8{
++            let layout=match mode{0|1|4=>0,2=>1,3=>10,5=>11,_=>unreachable!()};
++            let(mut a,mut b,mut c)=(fixture(layout),fixture(layout),fixture(layout));let i=a.idx(3,2);
++            let age=match mode{1|5=>4,4=>200,_=>0}*lifecycle::TICKS_PER_PHASE;
++            for s in [&mut a,&mut b,&mut c]{s.u.restore_simulation_ticks(age);}
++            let mat=a.u.ecology_stats()[25..=26].to_vec();let rng=a.u.simulation_random_state();
++            transport(&mut a.u);r329_secondary_n_begin();transport(&mut b.u);let broad=r329_secondary_n_finish();
++            r329_secondary_n_begin();r330_nonyoung_root_begin();transport(&mut c.u);let skipped=r330_nonyoung_root_finish();let narrow=r329_secondary_n_finish();
++            for s in [&a,&b,&c]{assert_eq!(&s.u.ecology_stats()[25..=26],mat.as_slice());assert_eq!(s.u.simulation_random_state(),rng);s.u.life_trial.as_ref().unwrap().audit(&s.u);}
++            assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.birth,c.u.birth);assert_eq!(a.u.life_trial,b.u.life_trial);assert_eq!(a.u.life_trial,c.u.life_trial);
++            if mode==0||mode==3{
++                young+=1;assert_eq!(a.u.cells,c.u.cells);assert_eq!(broad.len(),1);assert!(narrow.is_empty());
++                assert_eq!(skipped["actualRepeatedYoungEligibleRouteRefusalsNotTransfers"],1);assert_eq!(skipped["actualDistinctYoungRootOwnersRefused"],1);
++                assert_eq!(skipped["actualFirstPreviouslyEligibleYoungRouteRefused"]["root"],serde_json::json!(i));
++            }else if mode==2{
++                neutral+=1;assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.cells,c.u.cells);assert!(broad.is_empty()&&narrow.is_empty());
++                assert_eq!(skipped["actualRepeatedYoungEligibleRouteRefusalsNotTransfers"],0);
++            }else{
++                mature+=1;assert_eq!(b.u.cells,c.u.cells);assert_eq!(broad,narrow);assert_eq!(narrow.len(),1);
++                assert_eq!(skipped["actualRepeatedYoungEligibleRouteRefusalsNotTransfers"],0);
++            }
++        }
++        assert_eq!((young,mature,neutral),(2,3,1));
++        println!("R330_ACTUAL_ESTABLISHED_SECONDARY_ROOT cases=6 actual_young_route_refused=2 existing_mature_old_paid=3 original_neutral=1 same_direct_transport_matter_age_rng=true");
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -187,6 +187,7 @@
+     if mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
+     if mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_wet_destination(&mut s.u);}
+     crate::botany::r329_secondary_n_begin();
++    crate::botany::r330_nonyoung_root_begin();
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+@@ -256,7 +257,7 @@
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
+     let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed&&mode=="one","r316":crate::shared_bed::collision_report(&s.u),
+-        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"actualRootReserveSnapshotDays":actual_root_reserve_days,"actualSecondaryRootMineralReceipts":crate::botany::r329_secondary_n_finish(),"initialSeeds":initial,
++        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"actualRootReserveSnapshotDays":actual_root_reserve_days,"actualSecondaryRootMineralReceipts":crate::botany::r329_secondary_n_finish(),"actualYoungSecondaryRootRefusals":crate::botany::r330_nonyoung_root_finish(),"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
+ }
