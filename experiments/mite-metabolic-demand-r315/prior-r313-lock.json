@@ -1,0 +1,30 @@
+{
+  "grassland": {
+    "artifact": "17851601018-r313-f0-grassland.zip",
+    "members": {
+      "binary.sha256": "b94b6af2f03f9d3c1eed994194082ba5d9033ccd5a4472fa31bd81b37f151113",
+      "evidence.sha256": "50f267490070c5cc7155f671a05bbdfcf4124d74aa9db55f90c271ec7ef46b6e",
+      "native.log": "c1b76d557df50f4a0a56fb418c69438b2a9862668a1b4033e7d3ff8791736939",
+      "neutral.log": "c12d088aad046614cc417aa8f908a9702817f004cd25310ecac315bd6455d64e",
+      "opening.json": "3d4c4ed4f795aa52871c23f8d00f9b617a774a7d6fde43794b76d23c2683dd6f",
+      "source": "c65be883b9def99f32d916eb3334d8369925f12d71eda408cff77a2642ce9e06",
+      "summary.json": "939e7201ac5e245ad68a87c82bab51fc40aaff8159b390a8e5c0fd7f869f49f3",
+      "window.json": "8b5e183d04c08f60ba3c968990542f20151435ea40dfe3ed56b77cca92719315"
+    },
+    "zipSHA": "95040a0e8a5e60d54d420b71892442f409a905ad62d89e6b8daea3c1383dda36"
+  },
+  "wetland": {
+    "artifact": "17850983981-r313-f0-wetland.zip",
+    "members": {
+      "binary.sha256": "b94b6af2f03f9d3c1eed994194082ba5d9033ccd5a4472fa31bd81b37f151113",
+      "evidence.sha256": "a47d44bab8e9c718db8793e565728b8a58819b34ad15e10e1241679d80a85435",
+      "native.log": "7353b7b2ae963750b7f44e786b79b0a4402d5344e1c453b0086ffca68bd9cfc9",
+      "neutral.log": "fcde599f1117d20c710c0f4c7af9497514eae44b2da46d04a84c3af9b9e2f9ac",
+      "opening.json": "c34fed8d1ac4a150919ab148708cee84f05a5bf337600569276c8615a79a1eb5",
+      "source": "c65be883b9def99f32d916eb3334d8369925f12d71eda408cff77a2642ce9e06",
+      "summary.json": "fa810db5ee0e52d3db7ae73b0124ba2c4b5819df04558fbc3ebea52ce792f1f0",
+      "window.json": "d164706484d5e94e56e3269393f0c32142123b0b477cb065e18ae2588d747495"
+    },
+    "zipSHA": "074c4da0d9e51f26d49f23c119717773963d31f245c70b2419d274e69e988b2e"
+  }
+}
