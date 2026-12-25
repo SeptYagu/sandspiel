@@ -332,7 +332,9 @@ fn ripe_head_chute(u:&Universe,src:usize,dx:i32)->Option<(usize,usize)> {
 fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
     use Species::*;let src=i-1;let cap=u.cells[src];
     if matches!(cap.species,Empty|Steam|Cloud|Gas){return true;}
-    if cap.species!=Seed||lifecycle::age(u.simulation_ticks,u.birth[src])==0||
+    if cap.species!=Seed{return false;}
+    let cap_age=lifecycle::age(u.simulation_ticks,u.birth[src]);
+    if cap_age==0||
         [i,src,i+1].iter().any(|&j|u.shared_bed.has_claim(j)){return false;}
     let sign=if (x+(u.simulation_ticks/8)as usize)%2==0{1}else{-1};
     let Some((dx,(_gap,bed)))=[sign,-sign].iter().copied().find_map(|dx|ripe_head_chute(u,src,dx).map(|g|(dx,g)))else{return false;};
@@ -347,7 +349,10 @@ fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
         near((bed-1)/h,(bed-1)%h,u.width as usize,h)[1..3].iter().flatten().copied()
             .find(|&j|u.cells[j].species==Soil&&u.cells[j].ra>0&&u.temperatures[j]>0)
     };
-    if mineral<2&&side.is_none(){return false;}
+    // Only the additional crown-clearing action waits for a genuinely lodged
+    // cap to outlast the existing grass juvenile interval (four 1/8-day stamps).
+    // Ordinary seed movement, age and germination never wait for this scope.
+    if (mineral<2&&side.is_none())||cap_age<4{return false;}
     let y=(src%u.height as usize)as i32;
     super::SandApi{x:x as i32,y,universe:u}.move_to(dx,0,cap,false);
     true
@@ -1200,14 +1205,14 @@ mod ripe_head_chute_tests {
     #[test]
     fn actual_old_crown_seed_moves_only_into_fertile_chute_and_true_new_seed_is_paid(){
         const DAY:u32=crate::climate::DAY_TICKS;
-        for mode in 0..17 {
+        for mode in 0..19 {
             let(x,y)=(4usize,2usize);let mut q=Scenario::new(9,6);let i=q.idx(x,y);let low=i+1;let src=i-1;
             q.u.seed_initial_simulation(103);q.set_with(x,y+1,Plant,50,0);
             // This supporting Soil is also the target landing's left neighbour:
             // preserve it for the left-mineral positive, exhaust it for other N1 controls.
             q.set_with(x,y+2,Soil,if mode<10{4}else{0},2);
             q.set(x-1,y-1,Wall);
-            let bed=if matches!(mode,1|10|14){Organic}else{Soil};let n=if mode==4{0}else if mode>=9{1}else{4};let w=if mode==3{0}else{2};
+            let bed=if matches!(mode,1|10|14){Organic}else{Soil};let n=if mode==4{0}else if (9..17).contains(&mode){1}else{4};let w=if mode==3{0}else{2};
             q.set_with(x+1,5,bed,if bed==Organic{pack(w,n)}else{n},if bed==Organic{0}else{w});
             if mode==2{q.set(x+1,3,Wall);}if mode==7{q.set(x,y-1,Stone);}
             if matches!(mode,11|12|13|14){q.set_with(x+2,4,Soil,u8::from(mode!=13),1);}
@@ -1217,6 +1222,7 @@ mod ripe_head_chute_tests {
             let owner=q.u.life_trial.as_ref().unwrap().positions[low].unwrap();
             let tick=(8*DAY..9*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap();
             if mode==6{q.u.restore_simulation_ticks(tick);}
+            if matches!(mode,17|18){q.u.restore_simulation_ticks(tick-(if mode==17{3}else{4})*lifecycle::TICKS_PER_PHASE);}
             if mode!=7&&mode!=8{lifetime::grow(&mut q.u,i,src,Seed,true);q.set_with(x,y-1,Seed,26,pack(2,1));lifecycle::born(&mut q.u,src);}
             q.u.temperatures.fill(18);if mode==5{let j=q.idx(x+1,4);q.u.temperatures[j]=0;}
             if mode==12{let j=q.idx(x+2,4);q.u.temperatures[j]=0;}
@@ -1227,7 +1233,7 @@ mod ripe_head_chute_tests {
             if mode>=9{assert_eq!((left_cell.species,left_cell.ra),(Soil,if mode==9{4}else{0}));}
             let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);
             assert_eq!(q.u.cells[side],side_cell);assert_eq!(q.u.cells[left],left_cell);
-            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,9|11|14);let born=moved||mode==8;
+            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,9|11|14|18);let born=moved||mode==8;
             assert_eq!(q.u.cells[i].species==Seed,born,"mode {mode}");assert_eq!(&q.u.ecology_stats()[25..=26],before.as_slice());
             assert_eq!(q.u.cells[land],land_cell);assert_eq!(t.positions[low],Some(owner));assert!(t.records[owner].finish.is_none());
             if let Some(old)=old {
