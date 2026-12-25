@@ -6,7 +6,7 @@ tree=826e480b79b182483c8b572a928661675d4957f6
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
-test "$(git -C .r331-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r331-proof rev-parse HEAD^)" = 0e9adcb09b9505d8cbfc363b0fb95cefaa34ce64;test -z "$(git diff --name-only)"
+test "$(git -C .r331-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r331-proof rev-parse HEAD^)" = 4048127405ab59501e08b478c6054e901cf9f2c6;test -z "$(git diff --name-only)"
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source
 test "$(git hash-object crate/Cargo.toml)" = 5ac1add7877c4a4396921fcf79612f8ff25e566f
 test "$(git hash-object crate/src/fauna.rs)" = 884f0bcba3d7c3d544c904dbe7b55b98d7259e63
@@ -32,10 +32,11 @@ cmp proof/actual-original-r318-overlay.diff prior/test-only-instrument.diff
 mkdir -p crate/src/fauna crate/src/lifetime
 cp prior/mite_window_observation.rs crate/src/fauna/mite_window_observation.rs
 cp prior/mite_founder_window_diagnosis.rs crate/src/lifetime/mite_founder_window_diagnosis.rs
+sha256sum crate/src/{fauna.rs,lifetime.rs,botany.rs,shared_bed.rs,fauna/mite_window_observation.rs,lifetime/mite_founder_window_diagnosis.rs}
 test "$(sha256sum crate/src/fauna.rs|cut -d' ' -f1)" = c033427e19cbad56e0034ef4f9ad64a0dd189814c701eeaf5be4d1f96fc61e87
 test "$(sha256sum crate/src/lifetime.rs|cut -d' ' -f1)" = f2282fffc0d853a1cc03585dec1ff5ebccfb887102d3572454eace0a18e0a695
 test "$(sha256sum crate/src/fauna/mite_window_observation.rs|cut -d' ' -f1)" = 2c8a8378fff150318989e6c8992fcf8b0e582987caa878ecda4fe8fae09050db
-test "$(sha256sum crate/src/lifetime/mite_founder_window_diagnosis.rs|cut -d' ' -f1)" = d39fd3ffb5dd9ad2a8101488a051f0ada62bf4f8d744603f1cfec63b5b79082c
+test "$(sha256sum crate/src/lifetime/mite_founder_window_diagnosis.rs|cut -d' ' -f1)" = d39fd3ffb5dd9ad2a8101488a051f0ada62bf4f8d744603f1cfec63a5b79082c
 test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = d3506ee40ad835e9db66b1f2515d1cb761aabef118ee2bb72f8f2b4848b02f5a
 test "$(sha256sum crate/src/shared_bed.rs|cut -d' ' -f1)" = 38ee953cd49ececf528cb7b783234d4be15f5d8af21364c14261d4607c162f67
 git apply --check "$lab/overlay.patch";git apply "$lab/overlay.patch"
