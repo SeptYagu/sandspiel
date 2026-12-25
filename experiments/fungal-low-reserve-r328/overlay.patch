@@ -1,0 +1,123 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -151,6 +151,9 @@
+     #[cfg(test)] test_fungal_litter_brood:bool,
+     #[cfg(test)] fungal_litter_receipts:Vec<serde_json::Value>,
+     #[cfg(test)] test_fungal_mild_cadence:bool,
++    #[cfg(test)] test_fungal_mild_low_reserve_only:bool,
++    #[cfg(test)] fungal_high_reserve_retained_original_debits:u64,
++    #[cfg(test)] fungal_first_high_reserve_original_debit:Option<u32>,
+     #[cfg(test)] fungal_mild_maintenance_ledger:[u64;6],
+     #[cfg(test)] fungal_first_effective_saved_tick:Option<u32>,
+     birth_observation: birth_observation::BirthObservation,
+@@ -1069,6 +1072,9 @@
+             #[cfg(test)] test_fungal_litter_brood:false,
+             #[cfg(test)] fungal_litter_receipts:Vec::new(),
+             #[cfg(test)] test_fungal_mild_cadence:false,
++            #[cfg(test)] test_fungal_mild_low_reserve_only:false,
++            #[cfg(test)] fungal_high_reserve_retained_original_debits:0,
++            #[cfg(test)] fungal_first_high_reserve_original_debit:None,
+             #[cfg(test)] fungal_mild_maintenance_ledger:[0;6],
+             #[cfg(test)] fungal_first_effective_saved_tick:None,
+             birth_observation: Default::default(),
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -604,7 +604,17 @@
+             // maintenance cadence from every 2 to every 8 ecology steps.
+             // No energy is granted, standard profile/dry/cold/hot unchanged,
+             // and the existing additional old-age debit is always still paid.
+-            #[cfg(test)] let reduced=u.test_fungal_mild_cadence&&generous&&active&&(TEMP_MIN..=TEMP_MAX).contains(&t);
++            #[cfg(test)] let broad_eligible=u.test_fungal_mild_cadence&&generous&&active&&(TEMP_MIN..=TEMP_MAX).contains(&t);
++            // An actual low reserve colony has not reached the existing 45E
++            // litter colonization threshold. Preserve the verified cheaper
++            // basal payment only there, while high reserve tissue retains
++            // the original cadence and all genuine reproductive costs.
++            #[cfg(test)] let high_guard=u.test_fungal_mild_low_reserve_only&&c.ra.min(100)>=45;
++            #[cfg(test)] let reduced=broad_eligible&&!high_guard;
++            #[cfg(test)] if broad_eligible&&high_guard&&normal_cost>0&&(phase+i)%8!=0{
++                u.fungal_high_reserve_retained_original_debits+=1;
++                if u.fungal_first_high_reserve_original_debit.is_none(){u.fungal_first_high_reserve_original_debit=Some(u.simulation_ticks);}
++            }
+             #[cfg(test)] let cost=if reduced&&normal_cost>0&&(phase+i)%8!=0{0}else{normal_cost};
+             #[cfg(not(test))] let cost=normal_cost;
+             let old_penalty=if active&&matches!(stage,Stage::Old){1}else{0};
+@@ -1494,3 +1504,60 @@
+         println!("R324_ACTUAL_FUNGAL_MILD_CADENCE cases=9 three_real_slower_payments_and_one_deferred_exhaustion=true original_due_and_old_penalty_preserved=true");
+     }
+ }
++
++
++#[cfg(test)]
++mod r328_fungal_low_reserve_cadence_guard{
++    use super::*;
++    use crate::{lifetime::Trial,scenarios::Scenario};
++    fn fixture(mode:u8,policy:u8)->Scenario{
++        use Species::*;let mut s=Scenario::new(5,5);s.u.seed_initial_simulation(328);
++        for x in 0..5{for y in 0..5{s.set(x,y,Wall);}}
++        let energy=match mode{0|2=>30,1=>44,3=>1,4=>45,5|7|8|9|10|11=>60,6=>100,_=>unreachable!()};
++        s.set_with(2,2,Fungus,energy,pack(if mode==8{0}else{1},0));
++        s.u.temperatures.fill(if mode==9{-10}else if mode==10{60}else{18});
++        if mode==11{s.u.test_generous_ecology=false;}
++        let i=s.idx(2,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);
++        let age=if mode==2{20}else if mode==0{1}else{3};
++        let t=age*lifecycle::TICKS_PER_PHASE;let phase=(t/8)as usize;let want=if mode==7{0}else{2};
++        let delta=(want+8-(phase+i)%8)%8;s.u.restore_simulation_ticks(t+8*delta as u32);
++        assert_eq!(((s.u.simulation_ticks/8)as usize+i)%8,want);
++        s.u.test_fungal_mild_cadence=policy>0;s.u.test_fungal_mild_low_reserve_only=policy==2;s
++    }
++    #[test]
++    fn r328_actual_low_reserve_fungal_cadence_retains_original_high_energy_debit(){
++        let mut low=0;let mut high=0;let mut neutral=0;
++        for mode in 0..12u8{
++            let(mut a,mut b,mut c)=(fixture(mode,0),fixture(mode,1),fixture(mode,2));let i=a.idx(2,2);
++            let material=a.u.ecology_stats()[25..=26].to_vec();
++            for s in [&mut a,&mut b,&mut c]{
++                step_cell(&mut s.u,2,2,LIGHT_MIN);
++                assert_eq!(&s.u.ecology_stats()[25..=26],material.as_slice());
++                s.u.life_trial.as_ref().unwrap().audit(&s.u);
++            }
++            let same=|x:&Scenario,y:&Scenario|{
++                assert_eq!(x.u.cells,y.u.cells);assert_eq!(x.u.birth,y.u.birth);assert_eq!(x.u.temperatures,y.u.temperatures);
++                assert_eq!(x.u.life_trial,y.u.life_trial);assert_eq!(x.u.simulation_random_state(),y.u.simulation_random_state());
++            };
++            if mode<=3 {
++                low+=1;same(&b,&c);assert_eq!(c.u.fungal_mild_maintenance_ledger,b.u.fungal_mild_maintenance_ledger);
++                assert_eq!(c.u.fungal_high_reserve_retained_original_debits,0);
++                assert_eq!(c.u.fungal_mild_maintenance_ledger[4],1);
++            }else if matches!(mode,4|5|6){
++                high+=1;same(&a,&c);
++                assert_eq!(c.u.fungal_high_reserve_retained_original_debits,1);
++                assert_eq!(c.u.fungal_first_high_reserve_original_debit,Some(c.u.simulation_ticks));
++                assert_eq!(b.u.cells[i].ra,c.u.cells[i].ra+1);
++                // At true45E, broader alternate may make the existing
++                // colonization random draw while original/narrow do not.
++                // Compare narrow with actual original, not forced RNG parity
++                // against the already different broad physical policy.
++            }else{
++                neutral+=1;same(&a,&b);same(&a,&c);
++                assert_eq!(c.u.fungal_high_reserve_retained_original_debits,0);
++            }
++        }
++        assert_eq!((low,high,neutral),(4,3,5));
++        println!("R328_ACTUAL_FUNGAL_LOW_RESERVE_CADENCE cases=12 existing_low_benefits=4 original_high_debits=3 neutral=5 actual_material_identity_and_matching_rng_preserved=true");
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -168,6 +168,7 @@
+     crate::shared_bed::collision_begin(&mut s.u,packed);
+     s.u.test_fungal_litter_brood=true;
+     s.u.test_fungal_mild_cadence=true;
++    s.u.test_fungal_mild_low_reserve_only=true;
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+@@ -257,6 +258,8 @@
+             "actualScheduledBaseDebits":s.u.fungal_mild_maintenance_ledger[2],"actualTotalEnergyDebited":s.u.fungal_mild_maintenance_ledger[3],
+             "actualSameTrajectoryEnergyPreservedByLowerCadence":s.u.fungal_mild_maintenance_ledger[4],"actualScheduledOldPenaltyDebits":s.u.fungal_mild_maintenance_ledger[5],
+             "actualFirstEffectiveSavedTick":s.u.fungal_first_effective_saved_tick},
++        "r328ActualHighReserveOriginalCadence":{"actualExistingReserveThreshold":45,"actualRetainedOriginalHighReserveDebits":s.u.fungal_high_reserve_retained_original_debits,
++            "actualFirstHighReserveOriginalDebit":s.u.fungal_first_high_reserve_original_debit},
+         "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
