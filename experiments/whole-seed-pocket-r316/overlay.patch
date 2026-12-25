@@ -264,7 +264,7 @@
 -    if u.cells[eater].species!=Mite||u.cells[k].species!=Plant||
 -        !u.shared_bed.slots.get(&k).is_some_and(|q|q.cell.species==Seed){return false;}
 +    if u.cells[eater].species!=Mite||u.cells[k].species!=Plant{return false;}
-+    let Some(p)=[2,3,0,1].into_iter().map(|a|key(k,a)).find(|&p|
++    let Some(p)=[2,3,0,1].iter().copied().map(|a|key(k,a)).find(|&p|
 +        u.shared_bed.exit_open(p)&&u.shared_bed.slots.get(&p).is_some_and(|q|q.cell.species==Seed))else{return false;};
      let mut bank=std::mem::take(&mut u.shared_bed);
 -    let q=bank.slots.remove(&k).unwrap();
