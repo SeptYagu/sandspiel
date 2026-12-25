@@ -1348,3 +1348,10 @@ mod spent_litter_seat_tests {
         }
     }
 }
+
+// Independently verified portable quarter-grain storage helpers. They
+// remain test-only until the explicit smaller collision physics is wired.
+#[cfg(test)]
+mod quarter_storage;
+#[cfg(test)]
+mod quarter_physical_dry_key;

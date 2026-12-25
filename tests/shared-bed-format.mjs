@@ -18,3 +18,33 @@ const u={shared_bed_checkpoint:()=>state, restore_shared_bed_checkpoint:words=>{
 assert.deepEqual(captureSharedBed(u,300),{sharedBed:ok});restoreSharedBed(u,undefined);
 assert.deepEqual(captureSharedBed(u,300),{});
 console.log("Shared-bed snapshots: finite, typed, ordered, versioned, exact words and fallback.");
+
+// Internal candidate codec only. The exact real historical physical state
+// was produced by normal native ecology, not synthesized from an assumed save.
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {checkQuarterRows,packQuarterCombined,unpackQuarterCombined} from "../js/quarter-checkpoint.mjs";
+const receipt=JSON.parse(readFileSync(new URL("./quarter-storage-receipt.json",import.meta.url),"utf8"));
+const q=receipt.actualQuarterWords,l=receipt.actualLegacySharedBed,size=receipt.size;
+const raw=Buffer.alloc(4*q.length);
+q.forEach((word,i)=>raw.writeUInt32LE(word,i*4));
+assert.equal(createHash("sha256").update(raw).digest("hex"),receipt.actualPhysicalCheckpointSHA);
+assert.deepEqual(checkQuarterRows(q,size),q);
+let grain=0,huskQ=0,water=0;
+for(let i=0;i<q.length;i+=5){
+  const [,meta,,shellQ,shellWater]=q.slice(i,i+5);
+  if(meta){grain++;water+=(meta>>>8)&255;}
+  huskQ+=shellQ;water+=shellWater;
+}
+assert.deepEqual([water,grain+huskQ],receipt.actualWQ);
+const readLegacy=(words,s)=>readSharedBed(6,words,s);
+const combined=packQuarterCombined(l,q,size,readLegacy);
+assert.deepEqual(unpackQuarterCombined(combined,size,readLegacy),{legacy:l,quarter:q});
+assert.deepEqual(readSharedBed(6,l,size),l);
+assert.throws(()=>readSharedBed(6,combined,size));
+const invalidKey=[...q];invalidKey[0]=4*size*size;
+const duplicate=[...q];duplicate[5]=duplicate[0];
+const invalidMaterial=[...q];invalidMaterial[3]++;
+for(const broken of [invalidKey,duplicate,invalidMaterial,q.slice(1)])assert.throws(()=>checkQuarterRows(broken,size));
+assert.throws(()=>unpackQuarterCombined([0xffffffff,1],size,readLegacy));
+console.log("Internal quarter codec: exact official physical receipt, Rust/JS words, original legacy format and malformed rejection.");
