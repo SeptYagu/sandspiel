@@ -1,0 +1,138 @@
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -148,6 +148,8 @@
+     #[cfg(test)]
+     test_shared_bed: bool,
+     #[cfg(test)] test_seed_collision: shared_bed::CollisionObservation,
++    #[cfg(test)] test_fungal_litter_brood:bool,
++    #[cfg(test)] fungal_litter_receipts:Vec<serde_json::Value>,
+     birth_observation: birth_observation::BirthObservation,
+     colony_arrivals: colonization::ArrivalObservation,
+     water_flow: water_flow_observation::Observation,
+@@ -1061,6 +1063,8 @@
+             shared_bed_keys:Vec::new(),
+             #[cfg(test)] test_shared_bed:false,
+             #[cfg(test)] test_seed_collision:Default::default(),
++            #[cfg(test)] test_fungal_litter_brood:false,
++            #[cfg(test)] fungal_litter_receipts:Vec::new(),
+             birth_observation: Default::default(),
+             grass_observation: Default::default(),
+             grass_seed_birth_observation: Default::default(),
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -635,15 +635,43 @@
+                     if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_can_colonize_litter(u,j)) {
+                         let p=u.cells[j].ra;
+                         let (cw,cn)=(water(p),nutrient(p));
++                        // An actual mature high-reserve parent may additionally
++                        // pay for a distinct daughter on the same real litter
++                        // substrate. Parent post-pay floor stays 35E or more;
++                        // child receives 30 not 20, parent pays 20 not 10.
++                        // Combined energy and all W/N are exactly the same
++                        // as the ordinary successful vegetative colonization.
++                        #[cfg(test)] let independent=u.test_fungal_litter_brood&&matches!(stage,Stage::Mature)&&e>=55;
++                        #[cfg(not(test))] let independent=false;
++                        #[cfg(test)] let (old_e,old_w,old_litter,old_parent_stamp)=(e,wt,u.cells[j],u.birth[i]);
++                        let cost=if independent{20}else{10};let child_e=if independent{30}else{20};
+                         if cw==0 {wt-=1;}
+-                        // Mycelium entering the neighboring substrate is
+-                        // the same colony, not a reset of its lifespan.
+                         #[cfg(test)]
+-                        super::lifetime::grow(u,i,j,Species::Fungus,false);
+-                        u.birth[j]=u.birth[i];
++                        super::lifetime::grow(u,i,j,Species::Fungus,independent);
++                        if independent{lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
+                         u.marks.write(j);
+-                        u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
+-                        u.temperatures[j]=t;e-=10;
++                        u.cells[j]=new_cell(Species::Fungus,child_e,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
++                        u.temperatures[j]=t;e-=cost;
++                        #[cfg(test)] if u.test_fungal_litter_brood{
++                            let trial=u.life_trial.as_ref().expect("actual fungal daughter needs true lineage");
++                            let owner=trial.positions[i].unwrap();let child=trial.positions[j].unwrap();
++                            assert_eq!(old_litter.species,Species::Organic);
++                            assert_eq!(u8::from(cw==0)+wt,old_w);
++                            assert_eq!(water(u.cells[j].rb)+wt,cw+old_w);
++                            assert_eq!(nutrient(u.cells[j].rb)+1,cn);
++                            assert_eq!(u.cells[j].ra+e,old_e+10);
++                            assert_eq!(u.birth[i],old_parent_stamp);
++                            if independent{
++                                assert_ne!(child,owner);assert_eq!(trial.records[child].parent,Some(owner));
++                                assert_eq!(u.birth[j],lifecycle::stamp(u.simulation_ticks));assert_eq!(cost,20);assert!(e>=35);
++                            }else{assert_eq!(child,owner);assert_eq!(u.birth[j],old_parent_stamp);assert_eq!(cost,10);}
++                            u.fungal_litter_receipts.push(serde_json::json!({"actualTick":u.simulation_ticks,"actualParent":owner,"actualChild":child,"actualIndependentDaughter":independent,
++                                "actualParentMature":matches!(stage,Stage::Mature),"actualParentStage":match stage{Stage::Young=>0,Stage::Mature=>1,Stage::Old=>2,Stage::Expired=>3},
++                                "actualParentPosition":i,"actualLitterPosition":j,"actualLitterBefore":old_litter,
++                                "actualParentEnergyBeforePaidColonization":old_e,"actualParentEnergyAfterPaidColonization":e,"actualEnergyDebit":cost,
++                                "actualParentWaterBefore":old_w,"actualParentWaterAfter":wt,"actualParentStoredMineralUnchanged":nt,
++                                "actualChildCell":u.cells[j],"actualParentBirthStamp":old_parent_stamp,"actualChildBirthStamp":u.birth[j],"actualNewLifeIdentity":independent}));
++                        }
+                     }
+                 }
+                 // Slow in-place digestion advances decay without removing the
+@@ -1355,3 +1383,46 @@
+ mod quarter_storage;
+ #[cfg(test)]
+ mod quarter_physical_dry_key;
++
++#[cfg(test)]
++mod r321_fungal_litter_daughter_guard{
++    use super::*;
++    use crate::{lifetime::Trial,scenarios::Scenario};
++    fn fixture(seed:u32,mode:u8,enabled:bool)->Scenario{
++        use Species::*;let mut s=Scenario::new(5,5);s.u.seed_initial_simulation(seed);
++        for x in 0..5{for y in 0..5{s.set(x,y,Wall);}}
++        s.set_with(2,2,Fungus,if mode==3{50}else{95},pack(2,0));
++        s.set_with(1,2,if mode==7{Soil}else{Organic},if mode==7{3}else{pack(if mode==6{0}else{1},if mode==4{0}else if mode==6{1}else{2})},0);
++        s.u.temperatures.fill(18);let j=s.idx(1,2);if mode==5{s.u.temperatures[j]=0;}
++        let i=s.idx(2,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);
++        let age=match mode{1=>1,2=>13,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
++        s.u.test_fungal_litter_brood=enabled;s
++    }
++    #[test]
++    fn r321_real_mature_paid_litter_daughters_are_distinct_not_vegetative_renaming(){
++        let mut actual=[0u32;8];let mut vegetative=[0u32;8];
++        for seed in 1..=96u32{for mode in 0..8u8{
++            let(mut old,mut new)=(fixture(seed,mode,false),fixture(seed,mode,true));let i=old.idx(2,2);let j=old.idx(1,2);
++            let budget=old.u.ecology_stats()[25..=26].to_vec();let gen=old.u.simulation_random_state();
++            step_cell(&mut old.u,2,2,LIGHT_MIN);step_cell(&mut new.u,2,2,LIGHT_MIN);
++            assert_eq!(&old.u.ecology_stats()[25..=26],budget.as_slice());assert_eq!(&new.u.ecology_stats()[25..=26],budget.as_slice());
++            assert_eq!(old.u.simulation_random_state(),new.u.simulation_random_state());
++            old.u.life_trial.as_ref().unwrap().audit(&old.u);new.u.life_trial.as_ref().unwrap().audit(&new.u);
++            let tr=new.u.life_trial.as_ref().unwrap();let nr=new.u.fungal_litter_receipts.first();
++            if let Some(r)=nr{
++                assert_eq!(new.u.fungal_litter_receipts.len(),1);assert_eq!(old.u.cells[j].species,Species::Fungus);assert_eq!(new.u.cells[j].species,Species::Fungus);
++                if r["actualIndependentDaughter"]==true{
++                    actual[mode as usize]+=1;assert!(mode==0||mode==6);
++                    let mother=tr.positions[i].unwrap();let child=tr.positions[j].unwrap();assert_ne!(mother,child);assert_eq!(tr.records[child].parent,Some(mother));
++                    assert_eq!(new.u.cells[i].ra+10,old.u.cells[i].ra);assert_eq!(new.u.cells[j].ra,old.u.cells[j].ra+10);
++                    assert_eq!(new.u.cells[i].rb,old.u.cells[i].rb);assert_eq!(new.u.cells[j].rb,old.u.cells[j].rb);
++                    assert_eq!(new.u.birth[i],old.u.birth[i]);assert_eq!(new.u.birth[j],lifecycle::stamp(new.u.simulation_ticks));
++                }else{vegetative[mode as usize]+=1;assert_eq!(tr.positions[i],tr.positions[j]);assert_eq!(old.u.cells,new.u.cells);assert_eq!(old.u.birth,new.u.birth);assert_eq!(old.u.life_trial,new.u.life_trial);}
++            }else{assert_eq!(old.u.cells,new.u.cells);assert_eq!(old.u.birth,new.u.birth);assert_eq!(old.u.life_trial,new.u.life_trial);}
++            let _=gen;
++        }}
++        assert!(actual[0]>0&&actual[6]>0);for m in [1,2,3,4,5,7]{assert_eq!(actual[m],0);}
++        assert!(vegetative[1]>0&&vegetative[2]>0&&vegetative[3]>0);
++        println!("R321_ACTUAL_FUNGAL_LITTER_DAUGHTER pairs=768 independent={:?} vegetative={:?}",actual,vegetative);
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -132,6 +132,7 @@
+     let (mut s,m,roster,placement)=open_and_plant(&label,&arm);
+     let packed=match env::var("R316_MODE").unwrap().as_str(){"one"=>false,"four"=>true,_=>panic!("unknown actual pocket count")};
+     crate::shared_bed::collision_begin(&mut s.u,packed);
++    s.u.test_fungal_litter_brood=true;
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+@@ -198,7 +199,7 @@
+         assert_eq!(t.records[p].finish,Some((r.birth,Outcome::Germinated)));
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
+-    let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed,"r316":crate::shared_bed::collision_report(&s.u),
++    let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":false,"r316":crate::shared_bed::collision_report(&s.u),"r321ActualFungalLitterReceipts":s.u.fungal_litter_receipts,
+         "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
