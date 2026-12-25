@@ -12,6 +12,9 @@ default = ["console_error_panic_hook"]
 carried-visible-seed = []
 # Explicitly opt into the experimentally measured crown seed renewal mechanism.
 fertile-crown-seed = []
+# Independently validated selective wait for genuinely hydrated young caps.
+# Opt-in separately: preserve the broad crown option and the shipping default.
+fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
