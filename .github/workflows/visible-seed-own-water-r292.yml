@@ -1,4 +1,4 @@
-name: R304b immutable actual optional source equivalence evidence replay
+name: R305 actual mite satiety and existing physical foraging
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,43 +9,88 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  optional-source-evidence:
+  native-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - uses: actions/download-artifact@v4
+        with: {name: r304-build, path: previous, run-id: 51754488213, github-token: '${{ github.token }}'}
+      - name: Exact original 212 successful native tests and actual mite satiety guard
+        run: bash experiments/mite-sated-pursuit-r305/build.sh
+      - name: Preserve genuine actual original product and native evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r305-build, path: proof, if-no-files-found: error, retention-days: 30}
+  native-field:
+    needs: native-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {key: grass-u-default, case: grass-u, arm: default, old: r304-field-grass-u-default, old_run: 51754488213}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r304-field-grass-u-holdout, old_run: 51754488213}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r304-field-external-grass-u, old_run: 51754488213}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r304-field-lake-s-default, old_run: 51754488213}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r304-field-lake-s-holdout, old_run: 51754488213}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r304-field-external-lake-s, old_run: 51754488213}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: startsWith(matrix.key, 'external-')
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: "!startsWith(matrix.key, 'external-')"
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r305-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.old }}
+          path: old
+          run-id: ${{ matrix.old_run }}
+          github-token: ${{ github.token }}
+      - name: Actual existing appetite threshold deliberate movement vs immutable R304 normal worlds
+        env:
+          KEY: ${{ matrix.key }}
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/mite-sated-pursuit-r305/field.sh
+      - name: Preserve exact original native outputs
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r305-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+  native-summary:
+    needs: [native-build,native-field]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
-      - name: Verify exact original study parent and read-only replay path scope
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
-          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 06ddcee7a649600a66b5cbfbb3e7240f9bbc03eb
-          test "$(git rev-parse 'HEAD^^{tree}')" = d0e1cc5a7f38507ef1ce729fca146d2e80ac9f1f
-          printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml experiments/mature-foliage-priority-r304b/{artifact-lock.json,option-replay.py,relocation-verify.py} | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-      - uses: actions/checkout@v4
-        with: {ref: 16654dfd8c15b3325cb6ade18f3d31e8762a1f9e, path: .old-source, persist-credentials: false}
+        with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-preflight, path: new-off-proof, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-local-dist, path: new-off-dist, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-life-457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, path: new-off-life, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r304-option-on, path: new-on-proof, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r303-exact-formal-preflight, path: old-direct-proof, run-id: 51749951044, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r303-exact-formal-local-dist, path: old-direct-dist, run-id: 51749951044, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: life-reference-16654dfd8c15b3325cb6ade18f3d31e8762a1f9e, path: v310-life, run-id: 51738581290, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r300-optional-exact-formal-local-dist, path: v310-dist, run-id: 51733417493, github-token: '${{ github.token }}'}
-      - name: Verify complete default-old equivalence, active-new equivalence and exact diagnostic mapping
-        run: |
-          mkdir -p proof-option-summary
-          python3 experiments/mature-foliage-priority-r304b/option-replay.py
+        with: {pattern: 'r305-field-*', path: raw, merge-multiple: false}
+      - run: |
+          mkdir -p result
+          python3 experiments/mite-sated-pursuit-r305/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r304b-optional-source-evidence, path: proof-option-summary/summary.json, retention-days: 30}
-
+        with: {name: r305-summary, path: result/summary.json, retention-days: 30}
