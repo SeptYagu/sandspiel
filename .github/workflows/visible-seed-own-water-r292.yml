@@ -1,4 +1,4 @@
-name: R321b corrected fungal fixture and independent R323 real occupied-seed bed egress
+name: R323b correct exact source pin and run only missing occupied bed experiment
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,80 +9,7 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r321b-native-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r321-proof, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with: {name: r316-native-build, path: prior, run-id: 51813284456, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r321-native-build, path: old-failure, run-id: 51822173194, github-token: '${{ github.token }}'}
-      - name: Exact original overlay and actual litter-funded offspring material and lineage controls
-        run: bash .r321-proof/experiments/fungal-litter-daughter-r321/build.sh
-      - name: Preserve exact native receipts, original overlay and compiler
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r321b-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r321b-fields:
-    needs: r321b-native-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        label: [lake-s, grass-u]
-        arm: [replicate-a, replicate-b]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r321-proof, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with: {name: r321b-native-build, path: build}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r316-field-${{ matrix.label }}-${{ matrix.arm }}-one', path: prior, run-id: 51813284456, github-token: '${{ github.token }}'}
-      - name: Only new normal ecological world with paid fungal daughters; compare immutable exact one-pocket baseline
-        env:
-          LABEL: ${{ matrix.label }}
-          ARM: ${{ matrix.arm }}
-        run: bash .r321-proof/experiments/fungal-litter-daughter-r321/field.sh
-      - name: Preserve all original actual lineage and material receipts even if negative
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'r321b-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r321b-summary:
-    needs: [r321b-native-build,r321b-fields]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: r321b-field-*, path: raw, merge-multiple: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r316-summary, path: previous, run-id: 51813284456, github-token: '${{ github.token }}'}
-      - run: python3 experiments/fungal-litter-daughter-r321/review.py summary raw previous result
-      - uses: actions/upload-artifact@v4
-        with: {name: r321b-summary, path: result/summary.json, retention-days: 30}
-  r323-native-build:
+  r323b-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -96,6 +23,8 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: r320-native-build, path: prior, run-id: 51818804923, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r323-native-build, path: old-pin-failure, run-id: 51830829806, github-token: '${{ github.token }}'}
       - name: Exact prior actual overlay plus real occupied bed egress without altering previous path
         run: bash .r323-proof/experiments/seed-full-bed-egress-r323/build.sh
       - name: Preserve exact native receipts, original overlay and compiler
@@ -105,9 +34,9 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r323-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r323-fields:
-    needs: r323-native-build
+        with: {name: r323b-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r323b-fields:
+    needs: r323b-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -123,7 +52,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r323-native-build, path: build}
+        with: {name: r323b-native-build, path: build}
       - uses: actions/download-artifact@v4
         with: {name: 'r320-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51818804923, github-token: '${{ github.token }}'}
       - name: Only new normal ordinary world with already-occupied low bed egress; reuse exact original R320 worlds
@@ -138,18 +67,18 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r323-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r323-summary:
-    needs: [r323-native-build,r323-fields]
+        with: {name: 'r323b-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r323b-summary:
+    needs: [r323b-native-build,r323b-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: r323-field-*, path: raw, merge-multiple: false}
+        with: {pattern: r323b-field-*, path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
         with: {name: r320-summary, path: previous, run-id: 51818804923, github-token: '${{ github.token }}'}
       - run: python3 experiments/seed-full-bed-egress-r323/review.py summary raw previous result
       - uses: actions/upload-artifact@v4
-        with: {name: r323-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r323b-summary, path: result/summary.json, retention-days: 30}

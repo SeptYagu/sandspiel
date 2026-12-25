@@ -9,7 +9,7 @@ tree=1ee5e966ff4c34e70884cc944ecb43ce88589757
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
-test "$(git -C .r323-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r323-proof rev-parse HEAD^)" = 92d54f5ac9d574aeb9379919735f42f4d7d942c9;test -z "$(git diff --name-only)"
+test "$(git -C .r323-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r323-proof rev-parse HEAD^)" = d96e06e20321fa9f61c73b772dc1d0294734b613;test -z "$(git diff --name-only)"
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source
 for row in \
  '5ac1add7877c4a4396921fcf79612f8ff25e566f crate/Cargo.toml' \
@@ -44,12 +44,21 @@ cmp proof/actual-original-r319-overlay.diff prior/actual-original-r319-overlay.d
 git apply --check "$one/overlay.patch";git apply "$one/overlay.patch"
 git diff -- crate/src >proof/actual-original-r320-overlay.diff
 cmp proof/actual-original-r320-overlay.diff prior/actual-research-only-overlay.diff
+(cd old-pin-failure && sha256sum --strict --check evidence.sha256)
+test "$(sha256sum old-pin-failure/evidence.sha256|cut -d' ' -f1)" = e13459afaeb67eda46ea4ecab607be4386a5668047280cbdf61c3d5fa9801c10
+test "$(head -1 old-pin-failure/source)" = d96e06e20321fa9f61c73b772dc1d0294734b613
+cmp proof/actual-original-r316b-overlay.diff old-pin-failure/actual-original-r316b-overlay.diff
+cmp proof/actual-original-r319-overlay.diff old-pin-failure/actual-original-r319-overlay.diff
+cmp proof/actual-original-r320-overlay.diff old-pin-failure/actual-original-r320-overlay.diff
+printf '%s\n' 'Original all reconstructed source overlay bytes match actual archived failed pin attempt.' 
 cmp crate/src/shared_bed.rs prior/actual-shared-bed.rs
 cmp crate/src/lifetime/stock_hundred_planted_r210.rs prior/actual-native-field-observer.rs
 cmp crate/src/species.rs prior/actual-species.rs
 git apply --check "$lab/overlay.patch";git apply "$lab/overlay.patch"
+printf '%s\n' 'Actual transformed source hashes, checked against exact64-hex original archived reconstruction.'
+sha256sum crate/src/shared_bed.rs crate/src/species.rs crate/src/lifetime/stock_hundred_planted_r210.rs
 test "$(sha256sum crate/src/shared_bed.rs|cut -d' ' -f1)" = 4270ec340d3f352d19940aa00d8054fe2b25f3ddc39711c929770ceee098223f
-test "$(sha256sum crate/src/species.rs|cut -d' ' -f1)" = 3b8d05abcb10b9e73af6c18a7f1fe061a801b3170ec6caaa10e8b14af154e69
+test "$(sha256sum crate/src/species.rs|cut -d' ' -f1)" = 3b8d05abcb10b9e73af6c18a7f1fe061a801b3170ec6caaa10e8b14abf154e69
 test "$(sha256sum crate/src/lifetime/stock_hundred_planted_r210.rs|cut -d' ' -f1)" = c8ebba6a5e1c5171d43e1c5cdbb9b756ce5d9bb3174e9697104ee7880fa1eb43
 git diff -- crate/src >proof/actual-research-only-overlay.diff
 cp crate/src/species.rs proof/actual-species.rs

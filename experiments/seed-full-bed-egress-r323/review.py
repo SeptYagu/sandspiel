@@ -41,7 +41,7 @@ if __name__=='__main__':
   assert sha(prior/'summary.json')=='7a9c668e58c0b7f03445984fc96494f583be1b0292af1c627ccf9b0d0a718d52';hist=read(prior/'summary.json');assert hist['exactCandidateSource']==source[0] and hist['actualNativeBinarySHA']==binary and len(hist['results'])==4;rows=[];sig=None
   for label in ('lake-s','grass-u'):
    for arm in ('replicate-a','replicate-b'):
-    d=raw/('r323-field-'+label+'-'+arm);old.seal(d);v=read(d/'comparison.json');assert v['case']==label and v['replicate']==arm and v['actualWholeSeedMaterialParentAndPreviousClaimIntegrity']
+    d=raw/('r323b-field-'+label+'-'+arm);old.seal(d);v=read(d/'comparison.json');assert v['case']==label and v['replicate']==arm and v['actualWholeSeedMaterialParentAndPreviousClaimIntegrity']
     assert (d/'source').read_text().splitlines()==[os.environ['GITHUB_SHA'],*source[1:]]
     h=(d/'binary.sha256').read_text().strip();sig=h if sig is None else sig;assert h==sig
     p=next(x for x in hist['results']if x['case']==label and x['replicate']==arm);assert p['onePlusEffectiveSideRelease']==v['actualOld'];rows.append(v)
