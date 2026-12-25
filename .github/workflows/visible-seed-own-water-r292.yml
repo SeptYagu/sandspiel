@@ -1,4 +1,4 @@
-name: R303 real producer energy retention and independent exact source preflight
+name: R304 exact mature-food priority and independently retained intentional optional source
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: e7512c735606cfb09571598bc6275bbeedb38203
+      VERIFIED_SOURCE: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: e7512c735606cfb09571598bc6275bbeedb38203, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r303-proof, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r304-proof, persist-credentials: false}
       - name: Verify exact detached source-only tree; no production or publication permissions
         run: |
           set -euo pipefail
@@ -29,12 +29,12 @@ jobs:
           test "$VERIFIED_SOURCE" != "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
           test "$(git rev-parse HEAD^)" = 16654dfd8c15b3325cb6ade18f3d31e8762a1f9e
-          test "$(git rev-parse 'HEAD^{tree}')" = 937d07590e36daf917e79e42ce6c085c2d445b3f
+          test "$(git rev-parse 'HEAD^{tree}')" = 8aef7596d5b92be0dda832123de7ac2ca48dd0d1
           test "$(git rev-parse 'HEAD^^{tree}')" = dc860cd6e35aa64733730fbd814d9958dc8fff9b
-          printf '%s\n' crate/src/fauna.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          test "$(git hash-object crate/Cargo.toml)" = 3eba871abbed5aa1757fb943b7012fb871c1173b
+          printf '%s\n' crate/Cargo.toml crate/src/fauna.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git hash-object crate/Cargo.toml)" = 3c0998261f24e140724e5d2bd981284e488db62c
           test "$(git hash-object crate/src/botany.rs)" = f3218fb52fbea793df311800dd8f8703d20c2d26
-          test "$(git hash-object crate/src/fauna.rs)" = 66c4a522cdbe452e85b769106e6a9256753013cd
+          test "$(git hash-object crate/src/fauna.rs)" = 96b0e2c43d36f1dd330537b149a8c9ce4a07b73c
           test "$(git hash-object crate/src/lifetime.rs)" = 7db64f242ab86fe99ab4f25fad1bfa9be9e28801
           test "$(git hash-object crate/src/lib.rs)" = 28eb8e2a7c4b2f9fff2b55ad94d6393591e25407
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
@@ -139,7 +139,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r303-exact-formal-life-e7512c735606cfb09571598bc6275bbeedb38203
+          name: r304-option-formal-life-457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -846,29 +846,29 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node tests/vegetation-cover.cjs
       - uses: actions/download-artifact@v4
         if: ${{ !cancelled() && steps.native.outcome == 'success' }}
-        with: {name: r300-optional-exact-formal-local-dist, path: .r303-before-dist, run-id: 51733417493, github-token: '${{ github.token }}'}
-      - name: Actual same-source old/new WASM live foliage energy and unchanged animal state
+        with: {name: r300-optional-exact-formal-local-dist, path: .r304-before-dist, run-id: 51733417493, github-token: '${{ github.token }}'}
+      - name: Actual default-OFF WASM old foliage behavior and unchanged complete states
         if: ${{ !cancelled() && steps.native.outcome == 'success' }}
         run: |
           set -euo pipefail
           export GITHUB_SHA="$VERIFIED_SOURCE"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git -C .r303-proof rev-parse HEAD)" = "$VERIFIED_WORKFLOW_HEAD"
+          test "$(git -C .r304-proof rev-parse HEAD)" = "$VERIFIED_WORKFLOW_HEAD"
           shopt -s nullglob
-          old=(.r303-before-dist/*.module.wasm)
+          old=(.r304-before-dist/*.module.wasm)
           test "${#old[@]}" = 1
           test "$(sha256sum "${old[0]}" | cut -d' ' -f1)" = 706e6c974c4821a9cdd3c24d18b27005c9128308167e579ddcf52b3cecdc98a6
           fresh=(dist/*.module.wasm)
           if (( ${#fresh[@]} != 1 )); then
             # Original full preflight may have failed; retain that failure.
             # Build only an actual exact-source standalone diagnosis, never a release.
-            wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/r303-direct"
-            fresh=("$RUNNER_TEMP"/r303-direct/*_bg.wasm)
+            wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/r304-default-diagnostic"
+            fresh=("$RUNNER_TEMP"/r304-default-diagnostic/*_bg.wasm)
             test "${#fresh[@]}" = 1
             cp "${fresh[0]}" proof-formal/diagnostic-only.wasm
             printf '%s\n' 'Original release Build was unavailable; this actual compiled WASM is diagnostic only.' >proof-formal/diagnostic-only.txt
           fi
-          node .r303-proof/experiments/grazing-capacity-r303/probe.cjs "${old[0]}" "${fresh[0]}" >proof-formal/actual-production-foliage-capacity.json
+          node .r304-proof/experiments/mature-foliage-priority-r304/probe.cjs "${old[0]}" "${fresh[0]}" off >proof-formal/actual-production-foliage-capacity.json
           cat proof-formal/actual-production-foliage-capacity.json
       - name: Read-only exact source evidence and runner-local build manifest (no deployment)
         if: success()
@@ -880,9 +880,9 @@ jobs:
           test -n "$(find dist -type f -name '*.wasm' -print -quit)"
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/Cargo.toml)" = 3eba871abbed5aa1757fb943b7012fb871c1173b
+          test "$(git hash-object crate/Cargo.toml)" = 3c0998261f24e140724e5d2bd981284e488db62c
           test "$(git hash-object crate/src/botany.rs)" = f3218fb52fbea793df311800dd8f8703d20c2d26
-          test "$(git hash-object crate/src/fauna.rs)" = 66c4a522cdbe452e85b769106e6a9256753013cd
+          test "$(git hash-object crate/src/fauna.rs)" = 96b0e2c43d36f1dd330537b149a8c9ce4a07b73c
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           rustc --version >proof-formal/rustc.txt
           wasm-pack --version >proof-formal/wasm-pack.txt
@@ -899,10 +899,74 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r303-exact-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r304-option-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r303-exact-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r304-option-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
+
+  optional-on-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: .r304-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install exact WASM packaging helper if necessary
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - uses: actions/download-artifact@v4
+        with: {name: r303-exact-formal-preflight, path: .r303-direct-proof, run-id: 51749951044, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r300-optional-exact-formal-local-dist, path: .r304-prior-dist, run-id: 51733417493, github-token: '${{ github.token }}'}
+      - name: Actual exact optional-ON source proof, native and WASM prior direct physical behavior
+        run: bash .r304-proof/experiments/mature-foliage-priority-r304/mode-on.sh
+      - name: Preserve exact source and actual ON evidence
+        if: always()
+        run: |
+          mkdir -p proof-on
+          (cd proof-on && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r304-option-on, path: proof-on, if-no-files-found: error, retention-days: 30}
+  optional-source-evidence:
+    needs: [exact-original-default-preflight, optional-on-proof]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 16654dfd8c15b3325cb6ade18f3d31e8762a1f9e, path: .old-source, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r304-option-formal-preflight, path: new-off-proof}
+      - uses: actions/download-artifact@v4
+        with: {name: r304-option-formal-local-dist, path: new-off-dist}
+      - uses: actions/download-artifact@v4
+        with: {name: r304-option-formal-life-457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, path: new-off-life}
+      - uses: actions/download-artifact@v4
+        with: {name: r304-option-on, path: new-on-proof}
+      - uses: actions/download-artifact@v4
+        with: {name: r303-exact-formal-preflight, path: old-direct-proof, run-id: 51749951044, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r303-exact-formal-local-dist, path: old-direct-dist, run-id: 51749951044, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: life-reference-16654dfd8c15b3325cb6ade18f3d31e8762a1f9e, path: v310-life, run-id: 51738581290, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r300-optional-exact-formal-local-dist, path: v310-dist, run-id: 51733417493, github-token: '${{ github.token }}'}
+      - name: Verify complete default-old equivalence, active-new equivalence and exact diagnostic mapping
+        run: |
+          mkdir -p proof-option-summary
+          python3 experiments/mature-foliage-priority-r304/option-compare.py
+      - uses: actions/upload-artifact@v4
+        with: {name: r304-optional-source-evidence, path: proof-option-summary/summary.json, retention-days: 30}
 
   native-build:
     runs-on: ubuntu-24.04
@@ -915,9 +979,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.100.1'}
       - uses: actions/download-artifact@v4
-        with: {name: r302-build, path: previous, run-id: 51747122223, github-token: '${{ github.token }}'}
-      - name: Exact original 210 successful native tests and true new grazing capacity guard
-        run: bash experiments/grazing-capacity-r303/build.sh
+        with: {name: r303-build, path: previous, run-id: 51749951044, github-token: '${{ github.token }}'}
+      - name: Exact original 211 successful native tests and actual equivalent mature-food guard
+        run: bash experiments/mature-foliage-priority-r304/build.sh
       - name: Preserve genuine actual original product and native evidence
         if: always()
         run: |
@@ -925,7 +989,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r303-build, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r304-build, path: proof, if-no-files-found: error, retention-days: 30}
   native-field:
     needs: native-build
     runs-on: ubuntu-24.04
@@ -934,12 +998,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r302-field-grass-u-default, old_run: 51747122223}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r302-field-grass-u-holdout, old_run: 51747122223}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r302-field-external-grass-u, old_run: 51747122223}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r302-field-lake-s-default, old_run: 51747122223}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r302-field-lake-s-holdout, old_run: 51747122223}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r302-field-external-lake-s, old_run: 51747122223}
+          - {key: grass-u-default, case: grass-u, arm: default, old: r303-field-grass-u-default, old_run: 51749951044}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r303-field-grass-u-holdout, old_run: 51749951044}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r303-field-external-grass-u, old_run: 51749951044}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r303-field-lake-s-default, old_run: 51749951044}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r303-field-lake-s-holdout, old_run: 51749951044}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r303-field-external-lake-s, old_run: 51749951044}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
@@ -954,19 +1018,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r303-build, path: build}
+        with: {name: r304-build, path: build}
       - uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.old }}
           path: old
           run-id: ${{ matrix.old_run }}
           github-token: ${{ github.token }}
-      - name: Actual retained foliage energy with same animal intake, vs immutable R302 adequacy
+      - name: Actual mature cell choice with exact old full meal intake, vs immutable R303 physical baseline
         env:
           KEY: ${{ matrix.key }}
           CASE: ${{ matrix.case }}
           ARM: ${{ matrix.arm }}
-        run: bash experiments/grazing-capacity-r303/field.sh
+        run: bash experiments/mature-foliage-priority-r304/field.sh
       - name: Preserve exact original native outputs
         if: always()
         run: |
@@ -974,7 +1038,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r303-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r304-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
   native-summary:
     needs: [native-build,native-field]
     runs-on: ubuntu-24.04
@@ -983,9 +1047,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r303-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r304-field-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/grazing-capacity-r303/compare.py summary raw result
+          python3 experiments/mature-foliage-priority-r304/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r303-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r304-summary, path: result/summary.json, retention-days: 30}
