@@ -370,14 +370,10 @@ fn seat_paid_visible_seedling(u:&mut Universe,i:usize,y:usize)->bool {
     if y+2>=h||u.cells[i].species!=Species::Plant||
         u.cells[i+1].species!=Species::Organic||u.cells[i+1].ra!=0||
         water(u.cells[i].rb)<MAX_WATER/2||u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
-    let floor=u.cells[i+2];
-    // A hydrated paid seedling can also sit on existing nutritive litter if
-    // that actual particle has no immediate fall path under update_organic.
-    // Do not move a newly water-poor shoot or treat loose unsupported litter as firm.
-    let resting=floor.species==Species::Soil||
-        (floor.species==Species::Organic&&nutrient(floor.ra)>0&&
-         (y+3>=h||!matches!(u.cells[i+3].species,Species::Empty|Species::Fungus)));
-    if !resting{return false;}
+    // This separate factor keeps the prior firm Soil destination and only
+    // avoids moving a newly water-poor shoot. Ordinary paid germination lives
+    // on its existing physical site; no new Organic destination is admitted.
+    if u.cells[i+2].species!=Species::Soil{return false;}
     // A visible shoot must keep a real lateral emergence/food opening;
     // never create a sealed living shoot or move it next to actual fire.
     let x=i/h;let adjacent=near(x,y+1,u.width as usize,h);
@@ -1322,7 +1318,7 @@ mod spent_litter_seat_tests {
             assert_eq!(s.u.cells[k],floor);let now=s.u.ecology_stats();assert_eq!(&now[25..=26],&before[25..=26]);
             let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
             if kind==6 {assert_eq!(s.u.cells[i].species,Species::Seed);assert_eq!(s.u.grass_germination_observation(),observed_before);continue;}
-            let seated=matches!(kind,10|11|16);let root=if seated{j}else{i};let child=t.positions[root].unwrap();assert_ne!(child,sid);assert_eq!(t.records[child].parent,Some(sid));
+            let seated=matches!(kind,10|16);let root=if seated{j}else{i};let child=t.positions[root].unwrap();assert_ne!(child,sid);assert_eq!(t.records[child].parent,Some(sid));
             assert_eq!(t.records[sid].finish,Some((9600,Outcome::Germinated)));assert_eq!(serde_json::to_value(&t.records[child]).unwrap()["birth"],serde_json::json!(9600));
             assert_eq!(s.u.cells[root].species,Species::Plant);assert_eq!(s.u.cells[root].ra,55);assert_eq!(s.u.birth[root],lifecycle::stamp(9600));assert_eq!(s.u.cells[root].rb,pack(seed_water+u8::from(seed_water<MAX_WATER),1));
             assert_eq!(s.u.temperatures[root],source_temp);
