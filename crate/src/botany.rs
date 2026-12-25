@@ -1345,3 +1345,10 @@ mod spent_litter_seat_tests {
         }
     }
 }
+
+#[allow(dead_code)]
+mod quarter_detour;
+#[cfg(test)]
+pub(crate) fn quarter_diagonal_order(born:u32,tick:u32,x:usize,y:usize)->[usize;2] {
+    quarter_detour::diagonal_order(born,tick,x,y)
+}
