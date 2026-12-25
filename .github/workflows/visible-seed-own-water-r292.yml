@@ -1,4 +1,4 @@
-name: R305 actual mite satiety and existing physical foraging
+name: R305b actual saturated mite dry/wet physical foraging split
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -20,9 +20,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.100.1'}
       - uses: actions/download-artifact@v4
-        with: {name: r304-build, path: previous, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - name: Exact original 212 successful native tests and actual mite satiety guard
-        run: bash experiments/mite-sated-pursuit-r305/build.sh
+        with: {name: r305-build, path: previous, run-id: 51764170390, github-token: '${{ github.token }}'}
+      - name: Exact original 213 successful native tests and actual dry/wet water target guard
+        run: bash experiments/mite-satiety-water-split-r305b/build.sh
       - name: Preserve genuine actual original product and native evidence
         if: always()
         run: |
@@ -30,7 +30,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r305-build, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r305b-build, path: proof, if-no-files-found: error, retention-days: 30}
   native-field:
     needs: native-build
     runs-on: ubuntu-24.04
@@ -39,12 +39,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r304-field-grass-u-default, old_run: 51754488213}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r304-field-grass-u-holdout, old_run: 51754488213}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r304-field-external-grass-u, old_run: 51754488213}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r304-field-lake-s-default, old_run: 51754488213}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r304-field-lake-s-holdout, old_run: 51754488213}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r304-field-external-lake-s, old_run: 51754488213}
+          - {key: grass-u-default, case: grass-u, arm: default, old: r304-field-grass-u-default, old_run: 51754488213, bucket: dry}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r304-field-grass-u-holdout, old_run: 51754488213, bucket: dry}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r304-field-external-grass-u, old_run: 51754488213, bucket: dry}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r304-field-lake-s-default, old_run: 51754488213, bucket: dry}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r304-field-lake-s-holdout, old_run: 51754488213, bucket: dry}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r304-field-external-lake-s, old_run: 51754488213, bucket: dry}
+          - {key: grass-u-default, case: grass-u, arm: default, old: r304-field-grass-u-default, old_run: 51754488213, bucket: wet}
+          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r304-field-grass-u-holdout, old_run: 51754488213, bucket: wet}
+          - {key: external-grass-u, case: grass-u, arm: default, old: r304-field-external-grass-u, old_run: 51754488213, bucket: wet}
+          - {key: lake-s-default, case: lake-s, arm: default, old: r304-field-lake-s-default, old_run: 51754488213, bucket: wet}
+          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r304-field-lake-s-holdout, old_run: 51754488213, bucket: wet}
+          - {key: external-lake-s, case: lake-s, arm: default, old: r304-field-external-lake-s, old_run: 51754488213, bucket: wet}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
@@ -59,19 +65,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r305-build, path: build}
+        with: {name: r305b-build, path: build}
       - uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.old }}
           path: old
           run-id: ${{ matrix.old_run }}
           github-token: ${{ github.token }}
-      - name: Actual existing appetite threshold deliberate movement vs immutable R304 normal worlds
+      - uses: actions/download-artifact@v4
+        with: {name: 'r305-field-${{ matrix.key }}', path: broad, run-id: 51764170390, github-token: '${{ github.token }}'}
+      - name: Actual physical water-state split vs original six R304 worlds and broad R305
         env:
           KEY: ${{ matrix.key }}
           CASE: ${{ matrix.case }}
           ARM: ${{ matrix.arm }}
-        run: bash experiments/mite-sated-pursuit-r305/field.sh
+          BUCKET: ${{ matrix.bucket }}
+        run: bash experiments/mite-satiety-water-split-r305b/field.sh
       - name: Preserve exact original native outputs
         if: always()
         run: |
@@ -79,7 +88,7 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r305-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r305b-field-${{ matrix.bucket }}-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
   native-summary:
     needs: [native-build,native-field]
     runs-on: ubuntu-24.04
@@ -88,9 +97,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r305-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r305b-field-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/mite-sated-pursuit-r305/compare.py summary raw result
+          python3 experiments/mite-satiety-water-split-r305b/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r305-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r305b-summary, path: result/summary.json, retention-days: 30}
