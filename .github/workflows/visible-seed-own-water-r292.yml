@@ -1,4 +1,4 @@
-name: R306b intentional ON cross-engine proof and independent actual Mite F0 window diagnosis
+name: R307 actual F0 whole-life meals and producer-first matched controls
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,90 +9,30 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  only-missing-intentional-on-proof:
+  native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r306b-proof, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {targets: wasm32-unknown-unknown}
-      - uses: actions/cache@v4
-        id: wasm-pack-cache
-        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
-      - name: Install exact WASM packaging helper if necessary
-        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.15.1 --locked
-      - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-on, path: old-on, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-local-dist, path: v311-dist, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - name: Review original failed default assertion and reuse 194 existing successful tests and 64 original native checkpoints; complete missing exact ON evidence
-        run: bash .r306b-proof/experiments/mite-wet-option-evidence-r306b/complete-on.sh
-      - name: Preserve true independent ON evidence even on failure
-        if: always()
-        run: |
-          mkdir -p proof-on
-          (cd proof-on && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r306b-wet-option-on-completion, path: proof-on, if-no-files-found: error, retention-days: 30}
-  only-independent-optional-source-evidence:
-    needs: only-missing-intentional-on-proof
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, path: .old-source, persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-formal-preflight, path: new-off-proof, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-formal-local-dist, path: new-off-dist, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-formal-life-5cb81060dec156b9c3192f00fdd579b1a1d6621c, path: new-off-life, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-on, path: old-on-proof, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r306b-wet-option-on-completion, path: new-on-proof}
-      - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-local-dist, path: v311-dist, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: life-reference-457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, path: v311-life, run-id: 51759233976, github-token: '${{ github.token }}'}
-      - run: |
-          mkdir -p proof-option-summary
-          python3 experiments/mite-wet-option-evidence-r306b/option-compare.py
-      - uses: actions/upload-artifact@v4
-        with: {name: r306b-independent-wet-source-evidence, path: proof-option-summary/summary.json, retention-days: 30}
-  independent-founder-diagnosis-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r306b-proof, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r307-proof, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r304-option-formal-preflight, path: old-formal, run-id: 51754488213, github-token: '${{ github.token }}'}
-      - name: Exact current v311 default source, test-only diagnostic, all original successful native tests
-        run: bash .r306b-proof/experiments/mite-founder-window-diagnosis-r306b/build.sh
-      - name: Preserve actual test-only compiler and native evidence
+        with: {name: r306-wet-option-formal-preflight, path: old-formal, run-id: 51770312475, github-token: '${{ github.token }}'}
+      - name: Exact current source, original 195 defaults, and two actual existing optional behavior runtime guards
+        run: bash .r307-proof/experiments/mite-f0-diet-producer-r307/build.sh
+      - name: Preserve actual original compiler, exact source and physical native proof
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r306b-founder-build, path: proof, if-no-files-found: error, retention-days: 30}
-  independent-real-founder-field:
-    needs: independent-founder-diagnosis-build
+        with: {name: r307-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  actual-control-fields:
+    needs: native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -103,39 +43,79 @@ jobs:
           - {environment: wetland, seed: f0-meadow-02}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 457143efb0dd5cfbc080abf7fe1e5fe2b1f6b557, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r306b-proof, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r307-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r306b-founder-build, path: build}
-      - name: Actual current default ordinary terrain, 100 real normal age mite founders, neutral diagnostic and complete direct F0 accounting
+        with: {name: r307-native-build, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r306b-founder-${{ matrix.environment }}', path: old, run-id: 51773305860, github-token: '${{ github.token }}'}
+      - name: Actual neutral full-life stock 100 F0 control with newly missing per-meal resource receipts and exact previous ordinary baseline
         env:
           ENVIRONMENT: ${{ matrix.environment }}
           SEED: ${{ matrix.seed }}
-        run: bash .r306b-proof/experiments/mite-founder-window-diagnosis-r306b/run-field.sh
-      - name: Preserve original actual neutral and full founder outputs
+          ARM: control
+        run: bash .r307-proof/experiments/mite-f0-diet-producer-r307/run-field.sh
+      - name: Preserve true complete per-founder accounts and control evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r306b-founder-${{ matrix.environment }}', path: proof, if-no-files-found: error, retention-days: 30}
-  independent-founder-summary:
-    needs: [independent-founder-diagnosis-build,independent-real-founder-field]
+        with: {name: 'r307-f0-${{ matrix.environment }}-control', path: proof, if-no-files-found: error, retention-days: 30}
+  actual-producer-fields:
+    needs: [native-build,actual-control-fields]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: f0-meadow-01, arm: crown}
+          - {environment: wetland, seed: f0-meadow-02, arm: crown}
+          - {environment: grassland, seed: f0-meadow-01, arm: crown-wet}
+          - {environment: wetland, seed: f0-meadow-02, arm: crown-wet}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: .r307-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r307-native-build, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r306b-founder-${{ matrix.environment }}', path: old, run-id: 51773305860, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r307-f0-${{ matrix.environment }}-control', path: paired-control}
+      - name: Actual producer-only or producer-plus-wet behavior after exactly matched real initial F0 placement
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          ARM: ${{ matrix.arm }}
+        run: bash .r307-proof/experiments/mite-f0-diet-producer-r307/run-field.sh
+      - name: Preserve true full cycle payments, food and all direct lineages
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r307-f0-${{ matrix.environment }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  native-summary:
+    needs: [native-build,actual-control-fields,actual-producer-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r306b-founder-grassland, path: raw/r306b-founder-grassland}
-      - uses: actions/download-artifact@v4
-        with: {name: r306b-founder-wetland, path: raw/r306b-founder-wetland}
+        with: {pattern: 'r307-f0-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/mite-founder-window-diagnosis-r306b/review.py summary raw result
+          python3 experiments/mite-f0-diet-producer-r307/review.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r306b-founder-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r307-summary, path: result/summary.json, retention-days: 30}
