@@ -1,4 +1,4 @@
-name: R294b official corrected physical witness on exact previously compiled optional-source modes
+name: R294c nine remaining original gates on exact optional source, no deployment
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,57 +9,44 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  replay-original-immutable-wasm:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  remaining-original-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 8956b80ef63b25a28d56d2c345ff95e5d166c5b1, path: .exact-source, fetch-depth: 2, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with:
-          pattern: r294-option-mode-*
-          path: original-modes
-          merge-multiple: false
+          name: r294-formal-preflight
+          path: prior-source-preflight
           run-id: 51698656239
           github-token: ${{ github.token }}
-      - name: Exact original four immutable WASM bytes and corrected noon-only witness, no recompilation
-        shell: bash
+      - uses: actions/download-artifact@v4
+        with:
+          name: r294b-immutable-mode-witness
+          path: prior-corrected-witness
+          run-id: 51702786411
+          github-token: ${{ github.token }}
+      - name: Install original web dependencies for remaining exact non-build tests
+        working-directory: .exact-source
         run: |
-          set -euo pipefail
-          p=experiments/whole-seed-persistent-crown-r294/immutable-mode-witness
-          mkdir -p proof
-          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
-          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = bf55ff10037f1c8585c09df5fcbec2cb1787bb8e
-          test "$(git rev-parse 'HEAD^^{tree}')" = 5818b9212f760429ca54a12af915fd59c0df6003
-          printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml "$p"/{PREREG.md,compare.py,fixture.cjs,prior-mode-lock.json} | LC_ALL=C sort >proof/allowed.txt
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff - proof/allowed.txt
-          printf '%s\n' "$GITHUB_SHA" "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e" "8956b80ef63b25a28d56d2c345ff95e5d166c5b1" >proof/source
-          test "$(sha256sum "$p/fixture.cjs" |cut -d' ' -f1)" = 6f46ea6cda60b3f9fbbbbc2aa92b1f068b8eec370e71307f95d295876ba87ce9
-          cp "$p/fixture.cjs" "$p/prior-mode-lock.json" proof/
-          node --version >proof/node.txt
-          python3 - "$p" <<'PY'
-          from pathlib import Path
-          import hashlib,json,sys
-          p=Path(sys.argv[1]);L=json.loads((p/'prior-mode-lock.json').read_text())
-          for m in ['old','off','reference','on']:
-              d=Path('original-modes')/('r294-option-mode-'+m);from_manifest={n.removeprefix('./'):h for h,n in (l.split('  ',1)for l in (d/'evidence.sha256').read_text().splitlines())}
-              assert from_manifest==L[m]['originalMembers'] and set(from_manifest)=={f.relative_to(d).as_posix()for f in d.rglob('*')if f.is_file()}-{'evidence.sha256'}
-              assert all(hashlib.sha256((d/n).read_bytes()).hexdigest()==h for n,h in from_manifest.items())
-              assert (d/'source').read_text().splitlines()==L[m]['sourceLines']
-          PY
-          for m in old off reference on; do
-            node "$p/fixture.cjs" "original-modes/r294-option-mode-$m/actual.wasm" "$m" "proof/$m.json" 2>&1 | tee "proof/$m.log"
-          done
-          python3 "$p/compare.py" original-modes proof
-      - name: Preserve original corrected witness outputs only
+          test "$(git rev-parse HEAD)" = 8956b80ef63b25a28d56d2c345ff95e5d166c5b1
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+      - name: Verify original source and immutable proofs; execute only nine exact missing gate commands
+        run: python3 experiments/whole-seed-persistent-crown-r294/missing-formal-gates/verify-and-run.py
+      - name: Preserve actual original gate checks and source evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r294b-immutable-mode-witness, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r294c-nine-original-gates, path: proof, if-no-files-found: error, retention-days: 30}

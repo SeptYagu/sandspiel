@@ -1,0 +1,79 @@
+{
+  "prior-corrected-witness": {
+    "artifactId": 17814469376,
+    "members": {
+      "allowed.txt": "0e78c031d43d5cc59292999066fc3dd9889de33d9461fdfb9bbe22dfbf4df0b1",
+      "fixture.cjs": "6f46ea6cda60b3f9fbbbbc2aa92b1f068b8eec370e71307f95d295876ba87ce9",
+      "node.txt": "17e666b140e321b57eec7d7066da9f774ad2457620dc275d6386b5224ab416ac",
+      "off.json": "a4e0447d3161aa874f58ab524ba27396917f078b80976394cd4ae7a9597dd0b9",
+      "off.log": "bd38a90bbe88a53ab825d0bbff78ae501b43cd509606305f37ab05ac1897082a",
+      "old.json": "2d0256d8e7b1def46e584c1682b872958a16bed173e196dd4142ade33427db51",
+      "old.log": "cbf8785d3d2fbe7d7abd127583fe9e0b572a221f6ed2837b85f720a2a0fe3bd8",
+      "on.json": "016bb0fc832d6a283f4c2cca031e8f62805333a283f14d593b23ca0c6c918dab",
+      "on.log": "02d444268bde486e8c9710266798bd8d5a9af06812745047733333263afc36ea",
+      "prior-mode-lock.json": "f73c21295922e9db54874741be1c4dd8b06acfa65cd7d620514d21c135f36f03",
+      "reference.json": "a4ca5b6a23996955e6e5148b99c6397bcd95f7f6554833d2b0f72bc1b6757ff6",
+      "reference.log": "622ac0f4f406b71b05e3b5983fef449e2bb1df12c2b0b73e24e02c92ded95b5c",
+      "source": "9cb9705e190628051c9bfa3505f70859d4323e666764a69f638bf1cce1ba48a9",
+      "summary.json": "963c26f9b7f585f8c003bbfdb55365801c381dd3e5e597ba521d1675f70a743d"
+    },
+    "sourceLines": [
+      "a386e23d587fd3a7c092a3257c74ce82543e5604",
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1"
+    ],
+    "zipSHA": "20d790923f8ac35c7013e161c89c056dcd1f7587f25b656d7769b48a31f3e8cb"
+  },
+  "prior-source-preflight": {
+    "artifactId": 17815840680,
+    "members": {
+      "Cargo.lock": "c7a2ba89d39d6dbcae7c84d3338554f8f1a0dba7e05ab94288f90f8b4058da88",
+      "Cargo.toml": "224c166402e18caad9341c7f9c585e3225e5774adab092f077d984be7005d662",
+      "actual-build-commit.txt": "0580b8ff8e321dae3a497c5cf1eb6a18ce93dba48984aad90feb43486b38b1e2",
+      "actual-dist.sha256": "2f85bb317acf9a2c34222f64d2a50c78699509c4a42b8b2542914fc3fbb6b524",
+      "botany.rs": "53394bba6a9e2f1f3b19c7d29849164b8bcec9b5418bce2d429008dfe4723b4f",
+      "exact-original-release.yml": "2ced84ad504f0f6c934d16ddc4ad47c28c05bf2e7c297d01a839df36634d29f5",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-ecology.log": "b0d50205822bf92eabde2b36ed1a72ac4af4e539bc3c00b49fe83b318ca629a0",
+      "paired/Cargo.lock": "c7a2ba89d39d6dbcae7c84d3338554f8f1a0dba7e05ab94288f90f8b4058da88",
+      "paired/actual-source-checkouts": "4067dc658e25bd74d2a97d939d94cedf3edf885063d070938a4bd3a96fc0750b",
+      "paired/baseline-binary.sha256": "8f65f6068bc37c0aed6a12cc6b0e521b3aebe682064e202a786725d2987398b7",
+      "paired/baseline-build.jsonl": "65493d13928a979536eaccd3936c1657d93c31c245a3977ee1e5ba157db4e3dd",
+      "paired/baseline-build.log": "17e83345ae02a95e9ffe5e420f9e65f001a3e0cceda4c7548c745eaa1ee73f20",
+      "paired/baseline-executable": "8b7ac79272fad255f7929eb016700766775fc098f1662bc38565c4eba4122ea3",
+      "paired/baseline-original-native-full.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "paired/baseline-original-native-full.log": "1ab4252e67be8e15b45cf04d91f0d3599789d88bd55b8e43195a254019dd42e3",
+      "paired/baseline-test-only.diff": "1a97342d85fecba61b06ad32209ed1cdfa9aab6da5fe357b1c20b40a4ff6ccb0",
+      "paired/candidate-binary.sha256": "5c12db8f9d03c7d81f68cac178b0337929b0ac1a3a30cdcb47fd99d2d6c22e66",
+      "paired/candidate-build.jsonl": "e9123b1f358a41592643318d8e9a2c586c18b5ed1eeb7c8d45350e81885431d9",
+      "paired/candidate-build.log": "a7c5a5e23562bdd289a810509fef2a070e75f5b09b034ef9e8cb1e036095d10a",
+      "paired/candidate-executable": "b271ca7a57202f79a1a6dc125585124414a81daf9a9aa83c3b41f7e4e943e738",
+      "paired/candidate-test-only.diff": "272f00bb4f36b9a6649f21a4c61e74d8a30ff3b215032d3506f56de50e30acbb",
+      "paired/lock.log": "2c1b202f276836b0cce0d487319e29aebc1844692e129f71dedb26b7beac8dac",
+      "paired/pair-0-baseline.log": "bc1e087834bcbd2ef4dddf15e5863201ab0cb0c2aac0419281c2d687218cb9e3",
+      "paired/pair-1-candidate.log": "bdf7ae768a3b26c714c51ebd822fcedc84e9630d86639185a8a0ecd5535c8c36",
+      "paired/pair-2-candidate.log": "8230172224caae1ad0b5851e6a2beffc8d1877059cd014b89441586136363e65",
+      "paired/pair-3-baseline.log": "458cdcd47db66274594f7b87aa7d81030934b28a38f9ac698be7a76326fb4d6f",
+      "paired/pair-4-baseline.log": "934602c62f512724ef6ce9931186a168dd7fed17d5d705abd9ef0021b904aa2d",
+      "paired/pair-5-candidate.log": "ce38d65f89f9d3f6113534fbe538adac9ec55b7562e517d3bcf8f98215f5462b",
+      "paired/pair-6-candidate.log": "1b167eea8df03419894654a804f00fd017ba986ef87659f439018541c97d5f9d",
+      "paired/pair-7-baseline.log": "fcafffd3b256db48b57ff1caf72e0ffa8c31e2fa870058a41f72ad895a2ed265",
+      "paired/pair-status.txt": "8566a7fe1604dd5c2f1122ca403ca6370283b91fc3b788e5cd09c7138a84a217",
+      "paired/paired-results.json": "e69be709894fc6537006159f882c8415eff4492f30e815600221ca131ff6b3e0",
+      "paired/runner-cpu.txt": "bbe3a7588a468144f8706a35255d9f68598d3af2127e31a6019240e2f81cc057",
+      "paired/rustc.txt": "7893324e54cb308d1ae294433c23fa24fa6b63a2411a1423caca73693783249a",
+      "runner-pre-setup-rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "rustc.txt": "7893324e54cb308d1ae294433c23fa24fa6b63a2411a1423caca73693783249a",
+      "source": "18ba4d053000035c9d6d2508cd7121c778e29c93d8fd59b0abb76af89c47107a",
+      "verified.txt": "8d0760bcbdf2ee5e0f0a98f075c3fd4db9d678c734e35568f6f505f78906cf87",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "bf55ff10037f1c8585c09df5fcbec2cb1787bb8e",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "d90d88551bb9bcb2d82befb007393e1e4b59a28e",
+      "01f8c764a9173f761471e63532b999fafbbb6e50"
+    ],
+    "zipSHA": "ebef8f44882cc2e5b372db80897a76c75993659a6164992da3e7bfb5ccbdcb19"
+  }
+}

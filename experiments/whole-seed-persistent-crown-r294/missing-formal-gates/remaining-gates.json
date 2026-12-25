@@ -1,0 +1,43 @@
+[
+  {
+    "name": "Seeded terrain determinism and resource ledger",
+    "run": "node tests/worldgen.mjs && node tests/world-opening-season.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/grass-seed-birth-observation.mjs && node tests/grass-reproduction-csv.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs"
+  },
+  {
+    "name": "Animal observation CSV coverage and ordering",
+    "run": "node tests/animal-event-csv.mjs"
+  },
+  {
+    "name": "World evolution seed opening and portable replay",
+    "run": "node tests/world-evolution-seed.mjs"
+  },
+  {
+    "name": "Private save checkpoint compatibility",
+    "working-directory": "deploy/private-cloud-save",
+    "run": "python3 -m unittest test_store test_service && node test_sync.mjs"
+  },
+  {
+    "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+    "run": "cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_ -- --ignored --nocapture"
+  },
+  {
+    "name": "Verify grass recovery uses real water rather than free energy",
+    "if": "${{ !cancelled() && steps.compiled.outcome == 'success' }}",
+    "run": "cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture"
+  },
+  {
+    "name": "Compare generous and original eco profiles in sealed scenarios",
+    "if": "${{ !cancelled() && steps.native.outcome != 'skipped' }}",
+    "run": "cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture"
+  },
+  {
+    "name": "Compare predator encounters at matched search ranges",
+    "if": "${{ !cancelled() && steps.native.outcome != 'skipped' }}",
+    "run": "cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture"
+  },
+  {
+    "name": "Verify emergency animal vitality on matched terrain without new resources",
+    "if": "${{ !cancelled() && steps.native.outcome != 'skipped' }}",
+    "run": "cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture"
+  }
+]
