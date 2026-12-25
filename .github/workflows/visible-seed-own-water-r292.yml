@@ -1,4 +1,4 @@
-name: R311 exact quarter support preflight and R312 independent real source-parent research
+name: R313 detrital mineral and independent exact R314 selectable wet meadow
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,37 +9,42 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  exact-quarter-support-preflight:
+  exact-wet-meadow-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: ca5c93e95242aa45623931cc1e98c45508453c7c
+      VERIFIED_SOURCE: e614268410156524599eac1d78f204b9e817d289
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: ca5c93e95242aa45623931cc1e98c45508453c7c, fetch-depth: 2, persist-credentials: false}
-      - name: Exact source-only current production parent; no publication
+        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
+      - name: Exact source-only wet meadow candidate and current parent; no publication
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
           test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
           test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git rev-parse HEAD^)" = 5cb81060dec156b9c3192f00fdd579b1a1d6621c
-          test "$(git rev-parse 'HEAD^{tree}')" = 263cdbf98979cf906e7cd088aa41cd9f11594fdc
-          test "$(git rev-parse 'HEAD^^{tree}')" = 826e480b79b182483c8b572a928661675d4957f6
-          printf '%s\n' crate/src/botany.rs crate/src/botany/quarter_physical_dry_key.rs crate/src/botany/quarter_storage.rs js/quarter-checkpoint.mjs tests/quarter-storage-receipt.json tests/shared-bed-format.mjs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          test "$(git hash-object crate/src/botany.rs)" = 36cf8e9682bab5b266a531232598f9e45f186be4
-          test "$(git hash-object crate/src/botany/quarter_storage.rs)" = d60cb697ae844bc30ee624246e08e65ce9afd06b
-          test "$(git hash-object crate/src/botany/quarter_physical_dry_key.rs)" = 6996d355e1ac082154f4560cd077c52b2048236e
-          test "$(git hash-object js/quarter-checkpoint.mjs)" = 1bd2283ddc53a53681df5b88f1c9dcc491975dbd
-          test "$(git hash-object tests/shared-bed-format.mjs)" = 811549fa7f2b19babd30ab65a5d215d134c68814
-          test "$(git hash-object tests/quarter-storage-receipt.json)" = 07895f6b4c976499414088cfa419b567c68fb5bc
+          test "$(git rev-parse HEAD^)" = ca5c93e95242aa45623931cc1e98c45508453c7c
+          test "$(git rev-parse 'HEAD^{tree}')" = 1ee5e966ff4c34e70884cc944ecb43ce88589757
+          test "$(git rev-parse 'HEAD^^{tree}')" = 263cdbf98979cf906e7cd088aa41cd9f11594fdc
+          printf '%s\n' js/components/worldMenu.js js/map-recipe-transfer.mjs js/world-backup.mjs js/worldgen-basin-plans.mjs js/worldgen-recipe.mjs js/worlds.js tests/world-opening-season-browser.cjs tests/world-wet-shore-browser.cjs tests/worldgen-wet-shore-fixtures.json tests/worldgen-wet-shore.mjs tests/worldgen.mjs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git hash-object js/components/worldMenu.js)" = 92b84e123c9e0764b9d936f8aef76fcfa172f800
+          test "$(git hash-object js/map-recipe-transfer.mjs)" = c05a1fc12b32daccb1df2ca83d7f666ec76e5b2e
+          test "$(git hash-object js/world-backup.mjs)" = 80ac4e1b79959d6459493f15553ae791fcaab7e1
+          test "$(git hash-object js/worldgen-basin-plans.mjs)" = f189756ba5b9080377ec73d15740d496fa60f6f0
+          test "$(git hash-object js/worldgen-recipe.mjs)" = 6579ef97859cfea9dda90427dac5c87f5ec62a75
+          test "$(git hash-object js/worlds.js)" = d5c14ed1c4e01753cc3e50d0f70e4559ce8bcb7d
+          test "$(git hash-object tests/world-opening-season-browser.cjs)" = ab413f1de07d94d3ebe0620658091c64c51b62f5
+          test "$(git hash-object tests/world-wet-shore-browser.cjs)" = 30c0076e5914e1d60bf068c28006d79cd419023b
+          test "$(git hash-object tests/worldgen-wet-shore-fixtures.json)" = fb411fef03c43fd10269cdb2301848dc241a7fc0
+          test "$(git hash-object tests/worldgen-wet-shore.mjs)" = 62f8d688bfe3f8823cf1197a52f41022ed58f028
+          test "$(git hash-object tests/worldgen.mjs)" = 19337a53de1da80f91e923b0fcbed133c7a653cd
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           mkdir -p proof-formal/source-files
           printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
           cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
-          cp crate/src/botany.rs crate/src/botany/quarter_storage.rs crate/src/botany/quarter_physical_dry_key.rs js/quarter-checkpoint.mjs tests/shared-bed-format.mjs tests/quarter-storage-receipt.json proof-formal/source-files/
+          cp --parents js/components/worldMenu.js js/map-recipe-transfer.mjs js/world-backup.mjs js/worldgen-basin-plans.mjs js/worldgen-recipe.mjs js/worlds.js tests/world-opening-season-browser.cjs tests/world-wet-shore-browser.cjs tests/worldgen-wet-shore-fixtures.json tests/worldgen-wet-shore.mjs tests/worldgen.mjs proof-formal/source-files/
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -69,6 +74,7 @@ jobs:
           pnpm install --no-frozen-lockfile
       - name: Seeded terrain determinism and resource ledger
         run: |
+          exec > >(tee proof-formal/terrain-checks.log) 2>&1
           export GITHUB_SHA="$VERIFIED_SOURCE"
           node tests/worldgen.mjs && node tests/world-opening-season.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/grass-seed-birth-observation.mjs && node tests/grass-reproduction-csv.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
       - name: Animal observation CSV coverage and ordering
@@ -135,7 +141,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r311-quarter-formal-life-${{ env.VERIFIED_SOURCE }}
+          name: r314-wet-meadow-formal-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -214,6 +220,7 @@ jobs:
       - name: Browser smoke test
         shell: bash
         run: |
+          exec > >(tee proof-formal/browser-checks.log) 2>&1
           export GITHUB_SHA="$VERIFIED_SOURCE"
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
@@ -841,13 +848,13 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" CANDIDATE=1 node tests/idle-graph.cjs
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node tests/vegetation-cover.cjs
       - uses: actions/download-artifact@v4
-        with: {name: r306-wet-option-formal-preflight, path: prior-public-source, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - name: Actual source-only support proof; old public WASM exact, every old native test and four real new tests
+        with: {name: r311-quarter-formal-preflight, path: prior-public-source, run-id: 51785404966, github-token: '${{ github.token }}'}
+      - name: Actual same default WASM and all native guards; 60 historical openings and two independent browser routes
         run: |
           set -euo pipefail
           export GITHUB_SHA="$VERIFIED_SOURCE"
           (cd prior-public-source && sha256sum --strict --check evidence.sha256)
-          test "$(sed -n '2p' prior-public-source/source)" = 5cb81060dec156b9c3192f00fdd579b1a1d6621c
+          test "$(sed -n '2p' prior-public-source/source)" = ca5c93e95242aa45623931cc1e98c45508453c7c
           shopt -s nullglob
           fresh=(dist/*.module.wasm)
           test "${#fresh[@]}" = 1
@@ -855,31 +862,41 @@ jobs:
           sha256sum "${fresh[0]}" >proof-formal/actual-default-wasm.sha256
           cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log
           python3 - <<'PY'
-          import re
-          def names(p):return set(re.findall(r'^test (\S+) \.\.\. ok$',open(p).read(),re.M))
+          import json,re
+          from pathlib import Path
+          def names(p):return set(re.findall(r'^test (\S+) \.\.\. ok$',Path(p).read_text(),re.M))
           old=names('prior-public-source/native-ecology.log');new=names('proof-formal/native-ecology.log')
-          assert len(old)==195 and old<=new
-          assert new-old=={'botany::quarter_physical_dry_key::tests::physical_key_is_slot_birth_tick_and_existing_state_only','botany::quarter_storage::tests::sparse_paid_packet_checkpoint_and_real_shell_storage','botany::quarter_storage::tests::absent_state_and_bad_grain_are_atomic','botany::quarter_storage::tests::actual_archived_packet_materials_round_trip_sparse_collision_state'},sorted(new-old)
-          print('Exact old',len(old),'native tests plus four independently verified physical helpers.')
+          assert len(old)==199 and new==old
+          out=[json.loads(s) for s in Path('proof-formal/terrain-checks.log').read_text().splitlines() if s.startswith('{"historicalRun":51580844671,')]
+          assert len(out)==1 and out[0]==dict(historicalRun=51580844671,historicalArtifact=17765678437,exactCellsTemperatureRngStock=60,blankVariants=60,oldRecipeDefault=1,explicitNewVersion=4,negativeNoPoolNoDose=True)
+          rows=[json.loads(s.split(' ',1)[1]) for s in Path('proof-formal/browser-checks.log').read_text().splitlines() if s.startswith('WORLD_WET_SHORE_BROWSER ')]
+          assert len(rows)==2 and [(x['size'],x['lang'],x['bare']) for x in rows]==[(300,'en',False),(450,'zh',True)]
+          fields=['defaultUnchanged','previewZeroWrites','realSnapshotMatches','invalidRecipeZeroWrites','recipeAndBackupRestoration','oldWorldPreserved']
+          assert all(all(x.get(k) is True for k in fields) for x in rows)
+          Path('proof-formal/actual-wet-meadow.json').write_text(json.dumps({'physicalEngineSame':True,'oldNativePass':len(new),'geometry':out[0],'realBrowser':rows},indent=2)+'\n')
           PY
-          node tests/shared-bed-format.mjs | tee proof-formal/actual-source-codec.log
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
           test "$(cat dist/build-commit.txt)" = "$VERIFIED_SOURCE"
           grep -Fq "$VERIFIED_SOURCE" dist/index.html
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/src/botany.rs)" = 36cf8e9682bab5b266a531232598f9e45f186be4
-          test "$(git hash-object crate/src/botany/quarter_storage.rs)" = d60cb697ae844bc30ee624246e08e65ce9afd06b
-          test "$(git hash-object crate/src/botany/quarter_physical_dry_key.rs)" = 6996d355e1ac082154f4560cd077c52b2048236e
-          test "$(git hash-object js/quarter-checkpoint.mjs)" = 1bd2283ddc53a53681df5b88f1c9dcc491975dbd
-          test "$(git hash-object tests/shared-bed-format.mjs)" = 811549fa7f2b19babd30ab65a5d215d134c68814
-          test "$(git hash-object tests/quarter-storage-receipt.json)" = 07895f6b4c976499414088cfa419b567c68fb5bc
+          test "$(git hash-object js/components/worldMenu.js)" = 92b84e123c9e0764b9d936f8aef76fcfa172f800
+          test "$(git hash-object js/map-recipe-transfer.mjs)" = c05a1fc12b32daccb1df2ca83d7f666ec76e5b2e
+          test "$(git hash-object js/world-backup.mjs)" = 80ac4e1b79959d6459493f15553ae791fcaab7e1
+          test "$(git hash-object js/worldgen-basin-plans.mjs)" = f189756ba5b9080377ec73d15740d496fa60f6f0
+          test "$(git hash-object js/worldgen-recipe.mjs)" = 6579ef97859cfea9dda90427dac5c87f5ec62a75
+          test "$(git hash-object js/worlds.js)" = d5c14ed1c4e01753cc3e50d0f70e4559ce8bcb7d
+          test "$(git hash-object tests/world-opening-season-browser.cjs)" = ab413f1de07d94d3ebe0620658091c64c51b62f5
+          test "$(git hash-object tests/world-wet-shore-browser.cjs)" = 30c0076e5914e1d60bf068c28006d79cd419023b
+          test "$(git hash-object tests/worldgen-wet-shore-fixtures.json)" = fb411fef03c43fd10269cdb2301848dc241a7fc0
+          test "$(git hash-object tests/worldgen-wet-shore.mjs)" = 62f8d688bfe3f8823cf1197a52f41022ed58f028
+          test "$(git hash-object tests/worldgen.mjs)" = 19337a53de1da80f91e923b0fcbed133c7a653cd
           cp crate/Cargo.lock proof-formal/Cargo.lock
           rustc --version >proof-formal/rustc.txt
           wasm-pack --version >proof-formal/wasm-pack.txt
           cp dist/build-commit.txt proof-formal/actual-build-commit.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
-          printf '%s\n' 'Exact source-only candidate, all original release build checks; no publish step, original public format/default unchanged.' >proof-formal/verified.txt
+          printf '%s\n' 'Exact selectable source, old default v1 and physical engine unchanged, all original build checks and true v4 opening browser routes; no deployment.' >proof-formal/verified.txt
       - name: Preserve original and candidate exact-source evidence
         if: always()
         run: |
@@ -888,92 +905,82 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r311-quarter-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r314-wet-meadow-formal-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r311-quarter-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r314-wet-meadow-formal-local-dist, path: dist, if-no-files-found: error, retention-days: 30}
   native-build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: {ref: b9e55346f127148a42388e19d25cf4448476baf7, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r312-proof, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r313-proof, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.100.1'}
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r309-build, path: previous, run-id: 51781808602, github-token: '${{ github.token }}'}
-      - name: Exact original 219 successful native tests and true surviving-source paired guard
-        run: bash .r312-proof/experiments/quarter-cross-supported-r312/build.sh
-      - name: Preserve genuine actual original product and native evidence
+        with: {name: r310-native-build, path: old-build, run-id: 51784125694, github-token: '${{ github.token }}'}
+      - name: Exact source, all prior native defaults and paired true detrital mineral fixture
+        run: bash .r313-proof/experiments/mite-detrital-mineral-r313/build.sh
+      - name: Preserve original compiler and actual proof
         if: always()
         run: |
           mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r312-build, path: proof, if-no-files-found: error, retention-days: 30}
-  native-field:
+        with: {name: r313-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  actual-new-fields:
     needs: native-build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r309-field-grass-u-default, old_run: 51781808602}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r309-field-grass-u-holdout, old_run: 51781808602}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r309-field-external-grass-u, old_run: 51781808602}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r309-field-lake-s-default, old_run: 51781808602}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r309-field-lake-s-holdout, old_run: 51781808602}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r309-field-external-lake-s, old_run: 51781808602}
+          - {environment: grassland, seed: f0-meadow-01}
+          - {environment: wetland, seed: f0-meadow-02}
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: startsWith(matrix.key, 'external-')
-        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: "!startsWith(matrix.key, 'external-')"
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r313-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r312-build, path: build}
+        with: {name: r313-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.old }}
-          path: old
-          run-id: ${{ matrix.old_run }}
-          github-token: ${{ github.token }}
-      - name: Actual surviving source mother and physical neighbor versus six immutable R309 fields
+        with: {name: 'r306b-founder-${{ matrix.environment }}', path: old, run-id: 51773305860, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r307-f0-${{ matrix.environment }}-crown-wet', path: prior-combo, run-id: 51778504697, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r310-f0-${{ matrix.environment }}-surplus-cluster', path: prior-r310b, run-id: 51784125694, github-token: '${{ github.token }}'}
+      - name: One new genuine detrital mineral field versus immutable prior real arms
         env:
-          KEY: ${{ matrix.key }}
-          CASE: ${{ matrix.case }}
-          ARM: ${{ matrix.arm }}
-        run: bash experiments/quarter-cross-supported-r312/field.sh
-      - name: Preserve exact original native outputs
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          ARM: crown-wet-litter
+        run: bash .r313-proof/experiments/mite-detrital-mineral-r313/run-field.sh
+      - name: Preserve actual paid choice receipts and entire F0 outcomes
         if: always()
         run: |
           mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r312-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r313-f0-${{ matrix.environment }}', path: proof, if-no-files-found: error, retention-days: 30}
   native-summary:
-    needs: [native-build,native-field]
-    runs-on: ubuntu-24.04
+    needs: [native-build,actual-new-fields]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r312-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r313-f0-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/quarter-cross-supported-r312/compare.py summary raw result
+          python3 experiments/mite-detrital-mineral-r313/review.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r312-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r313-summary, path: result/summary.json, retention-days: 30}
