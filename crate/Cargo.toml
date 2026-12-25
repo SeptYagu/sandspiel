@@ -15,6 +15,9 @@ fertile-crown-seed = []
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
+# Explicit opt-in for a hydrated visible seed's own paid firm Soil root seat.
+# Existing defaults and germination payments remain unchanged.
+firm-visible-root-seat-hydrated = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.

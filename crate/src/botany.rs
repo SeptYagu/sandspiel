@@ -361,6 +361,30 @@ fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
     true
 }
 
+// A visible germination has already paid the litter's actual remaining
+// water and mineral. If that thin spent layer rests directly on firm soil,
+// the same new hydrated seedling can occupy the former litter cell instead of losing
+// support when the loose empty litter falls. Keep the litter and heat intact.
+#[cfg(feature="firm-visible-root-seat-hydrated")]
+fn seat_paid_visible_seedling(u:&mut Universe,i:usize,y:usize)->bool {
+    let h=u.height as usize;
+    if y+2>=h||u.cells[i].species!=Species::Plant||
+        u.cells[i+1].species!=Species::Organic||u.cells[i+1].ra!=0||
+        water(u.cells[i].rb)<MAX_WATER/2||u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
+    // This separate factor keeps the prior firm Soil destination and only
+    // avoids moving a newly water-poor shoot. Ordinary paid germination lives
+    // on its existing physical site; no new Organic destination is admitted.
+    if u.cells[i+2].species!=Species::Soil{return false;}
+    // A visible shoot must keep a real lateral emergence/food opening;
+    // never create a sealed living shoot or move it next to actual fire.
+    let x=i/h;let adjacent=near(x,y+1,u.width as usize,h);
+    if !adjacent[1..=2].iter().flatten().any(|&j|u.cells[j].species==Species::Empty)||
+        tissue_hazard(u,&adjacent,u.temperatures[i]).is_some(){return false;}
+    let source=u.cells[i];
+    super::SandApi{x:x as i32,y:y as i32,universe:u}.move_to(0,1,source,true);
+    true
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     step_cell_impl(u,x,y,light,true);
 }
@@ -400,6 +424,8 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 #[cfg(not(feature="carried-visible-seed"))]
                 let dw=u8::from(water(c.rb)<MAX_WATER);
                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
+                #[cfg(feature="firm-visible-root-seat-hydrated")]
+                let paid_litter=dw==1&&dn==1&&u.cells[j].species==Species::Organic;
                 if u.cells[j].species==Species::Soil {
                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
                 } else {
@@ -410,7 +436,11 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 super::lifetime::germinate(u,i,None);
                 lifecycle::born(u,i);
                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
-                if observe_direct {u.grass_observation.record(u.simulation_ticks,false);}
+                if observe_direct {
+                    u.grass_observation.record(u.simulation_ticks,false);
+                    #[cfg(feature="firm-visible-root-seat-hydrated")]
+                    if paid_litter {seat_paid_visible_seedling(u,i,y);}
+                }
             }
         },
         Species::Plant=>{
@@ -1257,6 +1287,64 @@ mod ripe_head_chute_tests {
             }
             if born{let id=t.positions[i].unwrap();assert_ne!(Some(id),old);assert_eq!(t.records[id].parent,Some(owner));assert_eq!(t.records[id].birth_tick(),tick);assert_eq!(q.u.birth[i],lifecycle::stamp(tick));assert_eq!(q.u.grass_seed_birth_observation()[2],births[2]+1);}
             else{assert_eq!(q.u.grass_seed_birth_observation(),births);}
+        }
+    }
+}
+
+#[cfg(test)]
+mod spent_litter_seat_tests {
+    use super::*;
+    use crate::{lifetime::Trial,scenarios::Scenario};
+    #[test]
+    fn visible_paid_germination_keeps_material_age_and_firm_ground(){
+        for kind in 0..=16{
+            let mut s=Scenario::new(7,7);let i=s.idx(3,2);let j=i+1;let k=i+2;
+            let seed_water=match kind{0=>0,7=>MAX_WATER,15=>1,16=>MAX_WATER-1,_=>MAX_WATER/2-1};
+            s.set_with(3,2,Species::Seed,30,pack(seed_water,0));
+            let w=if kind==1{2}else if kind==6{0}else{1};let n=if kind==2{2}else{1};
+            if kind==5{s.set_with(3,3,Species::Soil,n,w);}else{s.set_with(3,3,Species::Organic,pack(w,n),27);}
+            match kind{3=>s.set_with(3,4,Species::Organic,pack(1,1),12),4=>s.set(3,4,Species::Stone),11|12|14|15=>s.set_with(3,4,Species::Organic,pack(0,1),0),13=>s.set_with(3,4,Species::Organic,0,0),_=>s.set_with(3,4,Species::Soil,4,3)};
+            if matches!(kind,11|13|15){s.set_with(3,5,Species::Soil,4,3);}
+            if kind==12{s.set_with(3,5,Species::Fungus,30,pack(1,0));}
+            if kind==8{s.set(2,3,Species::Wall);s.set(4,3,Species::Wall);}
+            if kind==9{s.set(2,3,Species::Fire);}
+            s.u.temperatures.fill(18);s.u.temperatures[i]=17;s.u.temperatures[j]=14;
+            Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();
+            s.u.restore_simulation_ticks(9600);
+            let before=s.u.ecology_stats();let floor=s.u.cells[k];let source_temp=s.u.temperatures[i];let bed_temp=s.u.temperatures[j];
+            let observed_before=s.u.grass_germination_observation();
+            for _ in 0..128{
+                step_cell(&mut s.u,3,2,100);
+                if s.u.cells[i].species!=Species::Seed{break;}
+            }
+            assert_eq!(s.u.cells[k],floor);let now=s.u.ecology_stats();assert_eq!(&now[25..=26],&before[25..=26]);
+            let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
+            if kind==6 {assert_eq!(s.u.cells[i].species,Species::Seed);assert_eq!(s.u.grass_germination_observation(),observed_before);continue;}
+            let seated=cfg!(feature="firm-visible-root-seat-hydrated")&&matches!(kind,10|16);let root=if seated{j}else{i};let child=t.positions[root].unwrap();assert_ne!(child,sid);assert_eq!(t.records[child].parent,Some(sid));
+            assert_eq!(t.records[sid].finish,Some((9600,Outcome::Germinated)));assert_eq!(serde_json::to_value(&t.records[child]).unwrap()["birth"],serde_json::json!(9600));
+            assert_eq!(s.u.cells[root].species,Species::Plant);assert_eq!(s.u.cells[root].ra,55);assert_eq!(s.u.birth[root],lifecycle::stamp(9600));assert_eq!(s.u.cells[root].rb,pack(seed_water+u8::from(seed_water<MAX_WATER),1));
+            assert_eq!(s.u.temperatures[root],source_temp);
+            let obs=s.u.grass_germination_observation();assert_eq!(&obs[2..],&[1,0]);
+            if seated{
+                assert!(t.positions[i].is_none());assert_eq!((s.u.cells[i].species,s.u.cells[i].ra,s.u.cells[i].rb),(Species::Organic,0,27));
+                assert_eq!(s.u.temperatures[i],bed_temp);assert_eq!(s.u.cells[j].rb,pack(seed_water+1,1));
+            }else{assert_eq!(s.u.temperatures[j],bed_temp);}
+        }
+    }
+    #[cfg(feature="firm-visible-root-seat-hydrated")]
+    #[test]
+    fn spent_litter_seat_declines_existing_sparse_bed_claims(){
+        // An explicit valid checkpoint retains its existing parked item even
+        // if a later visible host edit no longer has the usual bed shape.
+        for claim_at_destination in [false,true]{
+            let mut u=Universe::new(5,6);let i=u.get_index(2,2);let j=i+1;
+            u.cells[i]=new_cell(Species::Plant,55,pack(MAX_WATER/2,1),0);u.cells[j]=new_cell(Species::Organic,0,27,0);u.cells[j+1]=new_cell(Species::Soil,4,3,0);
+            let host=if claim_at_destination{j}else{i};let word=u32::from_le_bytes([Species::Seed as u8,30,0,0]);
+            let tmp=18u32|((u32::from(lifecycle::stamp(0)))<<16);
+            assert!(u.restore_shared_bed_checkpoint(vec![host as u32,word,tmp]));
+            let before=u.cells.clone();let heat=u.temperatures.clone();let birth=u.birth.clone();let checkpoint=u.shared_bed_checkpoint();
+            assert!(!seat_paid_visible_seedling(&mut u,i,2));
+            assert_eq!(u.cells,before);assert_eq!(u.temperatures,heat);assert_eq!(u.birth,birth);assert_eq!(u.shared_bed_checkpoint(),checkpoint);
         }
     }
 }
