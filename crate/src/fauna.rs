@@ -471,6 +471,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     let pursue=!(u.habitat.pause_pursuit && c.species==Species::Predator && !hungry);
     #[cfg(not(test))]
     let pursue=true;
+    // The independently measured hydrated-sated arm changes deliberate
+    // pursuit only; original feeding, thirst, wandering and brood remain.
+    #[cfg(feature="mite-sated-wet-foraging")]
+    let pursue=pursue&&!(c.species==Species::Mite&&!hungry&&water(a.rb)>0);
     let food_target=if pursue {nearest(u,x,y,c.species,false)} else {None};
     #[cfg(test)]
     if food_target.is_some() {
@@ -1019,4 +1023,39 @@ mod tests {
         let total=totals(&u);
         for _ in 0..1200 {u.tick();assert_eq!(totals(&u),total);}
     }
+    #[test]
+    fn hydrated_sated_mite_opt_in_tracks_only_real_eligible_food() {
+        for seed in [13u32,16,21,33,71,97,110,239] {
+            for (label,species,energy,stored_water,food) in [
+                ("wet-sated",Species::Mite,80u8,2u8,Some(Species::Plant)),
+                ("dry-sated",Species::Mite,80,0,Some(Species::Plant)),
+                ("wet-hungry",Species::Mite,79,2,Some(Species::Plant)),
+                ("wet-no-food",Species::Mite,80,2,None),
+                ("predator",Species::Predator,80,2,Some(Species::Mite)),
+            ] {
+                let mut u=Universe::new(9,9);
+                u.generation=2;u.simulation_ticks=8;u.seed_initial_simulation(seed);u.temperatures.fill(20);
+                u.cells.fill(cell(Species::Wall,0,0,0));
+                for x in 2..=7{let i=u.get_index(x,4);u.cells[i]=EMPTY_CELL;}
+                let i=u.get_index(5,4);let j=u.get_index(2,4);
+                u.cells[i]=cell(species,energy,pack(stored_water,0),0);
+                lifecycle::born(&mut u,i);
+                if let Some(food)=food{u.cells[j]=cell(food,70,pack(1,1),0);lifecycle::born(&mut u,j);}
+                let budget=totals(&u);
+                let old_food=u.cells[j];
+                update(&mut u,5,4);
+                let suppressed=cfg!(feature="mite-sated-wet-foraging")&&label=="wet-sated";
+                let expected=food.is_some()&&!suppressed;
+                let tally=if species==Species::Mite {4}else{5};
+                assert_eq!(u.test_fauna_tally[tally],u32::from(expected));
+                assert_eq!(u.cells[j],old_food);assert_eq!(totals(&u),budget);
+                println!("MITE_SATIETY_REAL_CASE {}",serde_json::json!({
+                    "seed":seed,"case":label,"target":u.test_fauna_tally[tally],
+                    "cells":u.cells,"birth":u.birth,"heat":u.temperatures,
+                    "rng":u.simulation_random_state(),"material":totals(&u)
+                }));
+            }
+        }
+    }
+
 }

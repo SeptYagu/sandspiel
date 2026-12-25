@@ -20,6 +20,8 @@ fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
 firm-visible-root-seat-hydrated = []
 # Explicit opt-in intact foliage capacity; the ecological default is unchanged.
 grazing-capacity-conservation = []
+# Explicit opt-in: hydrated satiated mites do not deliberately seek food.
+mite-sated-wet-foraging = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
