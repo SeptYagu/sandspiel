@@ -1,4 +1,4 @@
-name: R328 producer low-reserve cadence and independent R327 earlier actual founder mineral funding
+name: R326 actual wet seed destination and independent R327 exact optional source proof
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,22 +9,20 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r328-native-build:
+  r326-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r328-proof, fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r326-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r321b-native-build, path: prior-older, run-id: 51830829806, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r324b-native-build, path: prior, run-id: 51838895469, github-token: '${{ github.token }}'}
-      - name: Exact previous broad-cadence source and real low versus high reserve original-payment controls
-        run: bash .r328-proof/experiments/fungal-low-reserve-r328/build.sh
+        with: {name: r323b-native-build, path: prior, run-id: 51832243905, github-token: '${{ github.token }}'}
+      - name: Exact prior real occupied bed source + actual prospective ordinary wet destination controls
+        run: bash .r326-proof/experiments/seed-wet-destination-r326/build.sh
       - name: Preserve exact native receipts, original overlay and compiler
         if: always()
         run: |
@@ -32,9 +30,9 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r328-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r328-fields:
-    needs: r328-native-build
+        with: {name: r326-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r326-fields:
+    needs: r326-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -46,18 +44,18 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r328-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r326-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r328-native-build, path: build}
+        with: {name: r326-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r324b-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51838895469, github-token: '${{ github.token }}'}
-      - name: Only new actual low-reserve wet mild payment field; compare immutable actual broad R324b
+        with: {name: 'r323b-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51832243905, github-token: '${{ github.token }}'}
+      - name: Only new normal ordinary world with already-occupied low bed egress; reuse exact original R320 worlds
         env:
           LABEL: ${{ matrix.label }}
           ARM: ${{ matrix.arm }}
-        run: bash .r328-proof/experiments/fungal-low-reserve-r328/field.sh
+        run: bash .r326-proof/experiments/seed-wet-destination-r326/field.sh
       - name: Preserve all original actual lineage and material receipts even if negative
         if: always()
         run: |
@@ -65,89 +63,93 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r328-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r328-summary:
-    needs: [r328-native-build,r328-fields]
+        with: {name: 'r326-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r326-summary:
+    needs: [r326-native-build,r326-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: r328-field-*, path: raw, merge-multiple: false}
+        with: {pattern: r326-field-*, path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
-        with: {name: r324b-summary, path: previous, run-id: 51838895469, github-token: '${{ github.token }}'}
-      - run: python3 experiments/fungal-low-reserve-r328/review.py summary raw previous result
+        with: {name: r323b-summary, path: previous, run-id: 51832243905, github-token: '${{ github.token }}'}
+      - run: python3 experiments/seed-wet-destination-r326/review.py summary raw previous result
       - uses: actions/upload-artifact@v4
-        with: {name: r328-summary, path: result/summary.json, retention-days: 30}
-  r327-native-build:
+        with: {name: r326-summary, path: result/summary.json, retention-days: 30}
+  r326-root-reserve-summary:
+    needs: r326-fields
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r326-field-*, path: raw, merge-multiple: false}
+      - name: Validate actual new passive root and food mineral snapshots separately, not an egress gate
+        run: python3 experiments/seed-wet-destination-r326/review.py root-summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r326-passive-root-mineral-summary, path: result/root-summary.json, retention-days: 30}
+  r327-optional-default:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 15a6ec1c2245fceb7490f677d17dd20d0ba0c722, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}', path: .r327-proof, fetch-depth: 2, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with: {name: r313-native-build, path: prior, run-id: 51791959289, github-token: '${{ github.token }}'}
-      - name: Exact prior actual source, earlier actual real N transfer with existing brood and original regression
-        run: bash .r327-proof/experiments/mite-detrital-early-r327/build.sh
-      - name: Preserve actual source and native evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r327-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r327-fields:
-    needs: r327-native-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {environment: grassland, seed: f0-meadow-01}
-          - {environment: wetland, seed: f0-meadow-02}
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r327-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install original wasm-pack only if absent
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
       - uses: actions/download-artifact@v4
-        with: {name: r327-native-build, path: build}
+        with: {name: r322-seed-side-off-preflight, path: prior-source, run-id: 51822173194, github-token: '${{ github.token }}'}
       - uses: actions/download-artifact@v4
-        with: {name: 'r313-f0-${{ matrix.environment }}', path: prior, run-id: 51791959289, github-token: '${{ github.token }}'}
-      - name: Only new actual ordinary F0 earlier spare detrital reserve and original true due-only comparison
-        env:
-          ENVIRONMENT: ${{ matrix.environment }}
-          SEED: ${{ matrix.seed }}
-          ARM: crown-wet-litter-early
-        run: bash .r327-proof/experiments/mite-detrital-early-r327/run-field.sh
-      - name: Preserve authentic actual all resource accounts and first-generation outcomes
+        with: {name: r322-seed-side-off-dist, path: prior-dist, run-id: 51822173194, github-token: '${{ github.token }}'}
+      - name: Actual separate default exact native/WASM proof only, never publish
+        run: bash .r327-proof/experiments/optional-early-detrital-r327/default.sh
+      - name: Preserve every actual source, mode and original failure receipt
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r327-f0-${{ matrix.environment }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r327-summary:
-    needs: [r327-native-build,r327-fields]
+        with: {name: r327-optional-default, path: proof, if-no-files-found: error, retention-days: 30}
+  r327-optional-modes:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {ref: 15a6ec1c2245fceb7490f677d17dd20d0ba0c722, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r327-proof, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install original wasm-pack only if absent
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r327-f0-*', path: raw, merge-multiple: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r313-summary, path: previous, run-id: 51791959289, github-token: '${{ github.token }}'}
-      - run: python3 experiments/mite-detrital-early-r327/review.py summary raw previous result
+        with: {name: r322-seed-side-off-preflight, path: prior-source, run-id: 51822173194, github-token: '${{ github.token }}'}
+      - name: Actual separate same dependency-only and paid-on actual native/WASM evidence, never publish
+        run: bash .r327-proof/experiments/optional-early-detrital-r327/modes.sh
+      - name: Preserve every actual source, mode and original failure receipt
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
-        with: {name: r327-summary, path: result/summary.json, retention-days: 30}
+        if: always()
+        with: {name: r327-optional-modes, path: proof, if-no-files-found: error, retention-days: 30}

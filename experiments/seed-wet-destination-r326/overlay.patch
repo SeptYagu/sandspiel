@@ -1,0 +1,265 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -283,6 +283,22 @@
+         Some(_)=>SeedSite::Temperature,
+         None if matches!(lifecycle::stage_at(u,i),Stage::Expired)=>SeedSite::Expired,
+         None=>grass_seed_site(u,i,y,(TEMP_MIN..=TEMP_MAX).contains(&t),true),
++    }
++}
++
++// Only the experimental occupied-bed exit uses this read-only prospective
++// wet site. The source's real carried heat and age follow its actual body.
++// Reuse ordinary wet germination readiness; no RNG, material payment,
++// new global germination blocker or claim is introduced here.
++#[cfg(test)]
++pub(super) fn occupied_bed_prospective_wet_seed_site(u:&Universe,src:usize,dst:usize)->usize{
++    assert_eq!(u.cells[src].species,Species::Seed);
++    let h=u.height as usize;let (x,y)=(dst/h,dst%h);let t=u.temperatures[src];
++    match tissue_hazard(u,&near(x,y,u.width as usize,h),t){
++        Some(Outcome::Hazard)=>SeedSite::Hazard as usize,
++        Some(_)=>SeedSite::Temperature as usize,
++        None if matches!(lifecycle::stage_at(u,src),Stage::Expired)=>SeedSite::Expired as usize,
++        None=>grass_seed_site(u,dst,y,(TEMP_MIN..=TEMP_MAX).contains(&t),false)as usize,
+     }
+ }
+ 
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -22,6 +22,8 @@
+     detour:bool,detour_ids:std::collections::BTreeSet<usize>,detour_rows:Vec<serde_json::Value>,
+     full_bed_detour:bool,full_bed_attempts:u64,full_bed_attempted_ids:std::collections::BTreeSet<usize>,
+     full_bed_move_ids:std::collections::BTreeSet<usize>,full_bed_rows:Vec<serde_json::Value>,
++    full_bed_ready_only:bool,wet_route_counts:[u64;8],wet_route_ids:[std::collections::BTreeSet<usize>;8],
++    first_rejected_real_open_route:Option<serde_json::Value>,
+ }
+ #[cfg(test)]
+ impl CollisionObservation {
+@@ -38,7 +40,11 @@
+           "actualFullBedDetourEnabled":self.full_bed_detour,"actualOccupiedBedAttempts":self.full_bed_attempts,
+           "actualDistinctOccupiedBedAttemptSeedIds":self.full_bed_attempted_ids.len(),
+           "actualDistinctOccupiedBedMovedSeedIds":self.full_bed_move_ids.len(),
+-          "actualOccupiedBedSideDetourReceipts":self.full_bed_rows})
++          "actualOccupiedBedSideDetourReceipts":self.full_bed_rows,
++          "actualOccupiedBedWetDestinationOnlyEnabled":self.full_bed_ready_only,
++          "actualProspectiveWetRouteCountsByExistingSeedSite":self.wet_route_counts,
++          "actualDistinctProspectiveWetRouteIdsByExistingSeedSite":self.wet_route_ids.iter().map(|x|x.len()).collect::<Vec<_>>(),
++          "actualFirstRejectedPreviouslyOpenRoute":self.first_rejected_real_open_route})
+     }
+ }
+ #[cfg(test)]
+@@ -75,6 +81,11 @@
+ pub(super) fn collision_enable_full_bed_detour(u:&mut Universe){
+     assert!(u.test_seed_collision.watch&&u.test_seed_collision.detour&&!u.test_seed_collision.packed);
+     u.test_seed_collision.full_bed_detour=true;
++}
++#[cfg(test)]
++pub(super) fn collision_enable_full_bed_wet_destination(u:&mut Universe){
++    assert!(u.test_seed_collision.full_bed_detour&&!u.test_seed_collision.packed);
++    u.test_seed_collision.full_bed_ready_only=true;
+ }
+ #[cfg(test)]
+ pub(super) fn collision_try_full_bed_detour(api:&mut super::SandApi<'_>,cell:Cell)->bool{
+@@ -108,6 +119,24 @@
+         let id=tr.positions[src].expect("actual moving Seed identity");let other=tr.positions[dst];let blocker=tr.positions[src+1].expect("actual blocking Seed identity");
+         let old=u.cells[src];let below=u.cells[src+1];let target_before=u.cells[dst];let side_before=u.cells[side];
+         let hs=u.temperatures[src];let hd=u.temperatures[dst];let bs=u.birth[src];let bd=u.birth[dst];let tick=u.simulation_ticks;let rand=u.simulation_random_state();
++        let destination_bed=(dst%h+1<h).then(||u.cells[dst+1]);
++        let destination_bed_heat=(dst%h+1<h).then(||u.temperatures[dst+1]);
++        let wet_site=if occupied.is_some()&&u.test_seed_collision.full_bed_ready_only{
++            Some(botany::occupied_bed_prospective_wet_seed_site(u,src,dst))
++        }else{None};
++        if let Some(reason)=wet_site{
++            let o=&mut api.universe.test_seed_collision;
++            o.wet_route_counts[reason]+=1;o.wet_route_ids[reason].insert(id);
++            if reason!=0{
++                if o.first_rejected_real_open_route.is_none(){
++                    o.first_rejected_real_open_route=Some(serde_json::json!({"actualTick":tick,"actualSeed":id,"actualSource":src,
++                      "actualDestination":dst,"actualDx":dx,"actualExistingSeedSite":reason,
++                      "actualDestinationBedBefore":destination_bed,"actualDestinationBedHeat":destination_bed_heat,
++                      "actualSeedHeat":hs,"actualSeedBirthStamp":bs,"actualSideAndTargetAlreadyPhysicallyOpen":true}));
++                }
++                continue;
++            }
++        }
+         api.move_to(dx,1,cell,true);
+         let u=&mut *api.universe;let tr=u.life_trial.as_ref().unwrap();let now=u.cells[dst];let left=u.cells[src];
+         assert_eq!((now.species,now.ra,now.rb),(old.species,old.ra,old.rb));
+@@ -127,6 +156,7 @@
+                 "actualSource":src,"actualSide":side,"actualDestination":dst,"actualBlocker":src+1,"actualDx":dx,
+                 "actualSeedBefore":old,"actualSeedAfter":now,"actualDestinationBefore":target_before,"actualDestinationAfterAtSource":left,
+                 "actualSideBeforeAndAfter":side_before,"actualBlockingPlantBeforeAndAfter":below,"actualSeedHeat":hs,"actualDestinationHeatBefore":hd,
++                "actualProspectiveWetSeedSite":wet_site,"actualDestinationBedBefore":destination_bed,"actualDestinationBedHeat":destination_bed_heat,
+                 "actualSeedBirthStamp":bs,"actualDestinationBirthStampBefore":bd,"actualRngUnchanged":true,"actualIdentityAndHeatTransferred":true,"actualOccupiedBedUnchanged":true}));
+         }else{
+         o.detour_ids.insert(id);
+@@ -829,3 +859,72 @@
+         assert_eq!(moved,5);println!("R323_ACTUAL_OCCUPIED_BED_EGRESS cases=12 whole_moves=5 real_existing_claim_preserved=true");
+     }
+ }
++
++
++#[cfg(test)]
++mod r326_occupied_bed_wet_destination_guard{
++    use super::*;
++    use crate::{scenarios::Scenario,lifetime::Trial};
++    fn fixture(mode:u8,wet_only:bool)->Scenario{
++        let mut s=Scenario::new(5,7);s.u.seed_initial_simulation(326);
++        s.set_with(2,3,Plant,57,botany::pack(1,1));s.set_with(2,4,Soil,9,6);
++        for (x,y) in [(1,2),(1,3),(3,2),(3,3)]{s.set(x,y,Wall);}
++        s.u.temperatures.fill(20);
++        Trial::start(&mut s.u,false);s.u.test_shared_bed=true;collision_begin(&mut s.u,false);collision_enable_detour(&mut s.u);collision_enable_full_bed_detour(&mut s.u);
++        if wet_only{collision_enable_full_bed_wet_destination(&mut s.u);}
++        let src=s.idx(2,2);s.u.paint(2,2,1,Seed);s.u.cells[src].ra=30;s.u.cells[src].rb=botany::pack(1,1);
++        assert!(try_park(&mut s.u,src));assert_eq!(s.u.cells[src].species,Empty);
++        s.set(1,2,Empty);s.set(1,3,Empty);s.set_with(1,4,Soil,9,2);
++        match mode{
++            0=>{},
++            1=>s.set_with(1,4,Soil,9,0),
++            2=>s.set_with(1,4,Soil,0,2),
++            3=>s.set(1,4,Stone),
++            4=>s.set_with(1,4,Organic,botany::pack(2,3),0),
++            5=>{let j=s.idx(1,4);s.u.temperatures[j]=0;},
++            6=>s.set(0,3,Fire),
++            7|8=>{s.set(3,2,Empty);s.set(3,3,Empty);s.set_with(3,4,Soil,8,3);if mode==7{s.set_with(1,4,Soil,9,0);}},
++            9=>{s.set(1,2,Wall);s.set(1,3,Wall);s.set(3,2,Empty);s.set(3,3,Empty);s.set_with(3,4,Soil,8,3);},
++            10=>{s.set(1,2,Wall);s.set(1,3,Wall);},
++            _=>unreachable!(),
++        }
++        s.u.paint(2,2,1,Seed);s.u.cells[src].ra=34;s.u.cells[src].rb=botany::pack(1,1);
++        s.u.temperatures[src]=17;s.u.thermal_tick=0;s
++    }
++    #[test]
++    fn r326_actual_occupied_bed_wet_ready_only_whole_motion(){
++        let mut passed=0;let mut redirected=0;let mut rejected=0;
++        for mode in 0..11u8{
++            let(mut a,mut b)=(fixture(mode,false),fixture(mode,true));let i=a.idx(2,2);
++            let id=a.u.life_trial.as_ref().unwrap().positions[i].unwrap();let ledger=a.u.ecology_stats()[25..=26].to_vec();
++            let held=collision_checkpoint(&a.u);let rand=a.u.simulation_random_state();
++            assert_eq!(b.u.simulation_random_state(),rand);
++            for s in [&mut a,&mut b]{
++                let c=s.u.cells[i];crate::species::update_seed(c,crate::SandApi{x:2,y:2,universe:&mut s.u});
++                assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());assert_eq!(s.u.simulation_random_state(),rand);
++                assert_eq!(collision_checkpoint(&s.u),held);s.u.life_trial.as_ref().unwrap().audit(&s.u);
++            }
++            let left=a.idx(1,3);let right=a.idx(3,3);
++            if matches!(mode,0|4|8|9){
++                let j=if mode==9{right}else{left};passed+=1;
++                assert_eq!(a.u.life_trial.as_ref().unwrap().positions[j],Some(id));assert_eq!(b.u.life_trial.as_ref().unwrap().positions[j],Some(id));
++                assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);assert_eq!(a.u.life_trial,b.u.life_trial);
++                assert_eq!(b.u.test_seed_collision.wet_route_counts[0],1);assert!(b.u.test_seed_collision.first_rejected_real_open_route.is_none());
++            }else if mode==7{
++                redirected+=1;assert_eq!(a.u.life_trial.as_ref().unwrap().positions[left],Some(id));assert_eq!(b.u.life_trial.as_ref().unwrap().positions[right],Some(id));
++                assert_eq!(b.u.test_seed_collision.wet_route_counts[2],1);assert_eq!(b.u.test_seed_collision.wet_route_counts[0],1);
++                assert!(b.u.test_seed_collision.first_rejected_real_open_route.is_some());
++            }else if mode==10{
++                assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.life_trial,b.u.life_trial);
++                assert_eq!(b.u.test_seed_collision.wet_route_counts,[0;8]);assert!(b.u.test_seed_collision.first_rejected_real_open_route.is_none());
++            }else{
++                rejected+=1;assert_eq!(a.u.life_trial.as_ref().unwrap().positions[left],Some(id));assert_eq!(b.u.life_trial.as_ref().unwrap().positions[i],Some(id));
++                let reason=match mode{1=>2,2=>3,3=>1,5=>4,6=>6,_=>unreachable!()};
++                assert_eq!(b.u.test_seed_collision.wet_route_counts[reason],1);assert_eq!(b.u.test_seed_collision.wet_route_counts[0],0);
++                assert!(b.u.test_seed_collision.full_bed_rows.is_empty());assert!(b.u.test_seed_collision.first_rejected_real_open_route.is_some());
++            }
++        }
++        assert_eq!((passed,redirected,rejected),(4,1,5));
++        println!("R326_ACTUAL_OCCUPIED_BED_WET_DESTINATION cases=11 identical_ready_whole_moves=4 ready_alternate=1 actual_unready_route_denials=5 held_claim_material_identity_preserved=true");
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -36,7 +36,57 @@
+     }
+     (rooted,food,cells)
+ }
++fn actual_root_reserve_snapshot(s:&Scenario,day:u32)->Value {
++    use Species::*;
++    use crate::botany::{water,nutrient};
++    let u=&s.u;let trial=u.life_trial.as_ref().unwrap();let len=u.cells.len();
++    let mut living=0u32;let mut living_n0=0u32;let mut edible=0u32;let mut edible_n0=0u32;
++    let mut roots=0u32;let mut wet_n0=0u32;let mut no_soil_n=0u32;let mut soil_root=0u32;let mut organic_root=0u32;
++    let mut wet_owners=BTreeSet::new();let mut no_soil_owners=BTreeSet::new();let mut deep_owners=BTreeSet::new();let mut organic_owners=BTreeSet::new();
++    let mut deep_donors=BTreeSet::new();let mut organic_donors=BTreeSet::new();let mut organic_decay=[0u32;4];let(mut deep_example,mut organic_example)=(None,None);
++    for (i,c) in u.cells.iter().enumerate(){
++        if c.species!=Plant{continue;}
++        living+=1;living_n0+=u32::from(nutrient(c.rb)==0);
++        let adj=faces(i,s.h,len);let id=trial.positions[i].expect("actual living Plant owner");
++        if c.ra>=46 && adj.iter().flatten().any(|&j|matches!(u.cells[j].species,Empty|Mite|Fungus)){
++            edible+=1;edible_n0+=u32::from(nutrient(c.rb)==0);
++        }
++        if !adj[..3].iter().flatten().any(|&j|matches!(u.cells[j].species,Soil|Organic)){continue;}
++        roots+=1;
++        if nutrient(c.rb)!=0||water(c.rb)==0{continue;}
++        wet_n0+=1;wet_owners.insert(id);
++        // Exclude even a dry warm immediate Soil with nonzero N from
++        // the shortage class; ordinary transport could use real tissue W.
++        if adj.iter().flatten().any(|&j|u.cells[j].species==Soil&&u.temperatures[j]>0&&u.cells[j].ra>0){continue;}
++        no_soil_n+=1;no_soil_owners.insert(id);
++        let mut has_deep=false;let mut has_organic=false;
++        for j in adj[..3].iter().flatten().copied(){
++            let b=u.cells[j];if u.temperatures[j]<=0{continue;}
++            if b.species==Soil&&b.ra==0&&b.rb>0{
++                for k in faces(j,s.h,len)[..3].iter().flatten().copied(){
++                    let d=u.cells[k];if d.species!=Soil||d.ra<2||d.rb==0||u.temperatures[k]<=0{continue;}
++                    has_deep=true;deep_donors.insert(k);
++                    if deep_example.is_none(){deep_example=Some(json!({"root":i,"owner":id,"rootCell":c,"rootHeat":u.temperatures[i],"immediateSoil":j,"immediateCell":b,"immediateHeat":u.temperatures[j],"secondarySoil":k,"secondaryCell":d,"secondaryHeat":u.temperatures[k]}));}
++                }
++            }else if b.species==Organic&&water(b.ra)>0&&nutrient(b.ra)>=2{
++                has_organic=true;
++                if organic_donors.insert(j){organic_decay[(usize::from(b.rb)/24).min(3)]+=1;}
++                if organic_example.is_none(){organic_example=Some(json!({"root":i,"owner":id,"rootCell":c,"rootHeat":u.temperatures[i],"organic":j,"organicCell":b,"organicHeat":u.temperatures[j]}));}
++            }
++        }
++        if has_deep{soil_root+=1;deep_owners.insert(id);}
++        if has_organic{organic_root+=1;organic_owners.insert(id);}
++    }
++    json!({"day":day,"tick":u.simulation_ticks,"actualLivingGrassCells":living,"actualLivingGrassStoredNZero":living_n0,
++        "actualPotentiallyEdibleLivingGrassCells":edible,"actualPotentiallyEdibleGrassStoredNZero":edible_n0,
++        "actualDirectRootContactsByTissue":roots,"actualHydratedNZeroRootTissues":wet_n0,"actualHydratedNZeroRootOwners":wet_owners.len(),
++        "actualHydratedNZeroRootsWithoutAnyWarmDirectSoilMineral":no_soil_n,"actualSuchDistinctOwners":no_soil_owners.len(),
++        "actualSuchRootsWithWetContiguousSecondarySpareSoilMineral":soil_root,"actualSuchDistinctDeepOwners":deep_owners.len(),"actualDistinctSecondarySoilDonorCells":deep_donors.len(),"actualSecondaryExample":deep_example,
++        "actualSuchRootsWithWetDirectSpareOrganicMineral":organic_root,"actualSuchDistinctOrganicOwners":organic_owners.len(),"actualDistinctOrganicDonorCells":organic_donors.len(),"actualOrganicDecayProgressBuckets_0_23_24_47_48_71_72plus":organic_decay,"actualOrganicExample":organic_example})
++}
++
+ fn full_field_state(u:&Universe)->String{
++
+     let data=json!({"seedBirth":u.grass_seed_birth_observation(),"grassGermination":u.grass_germination_observation(),"physical":[u.simulation_ticks,u.generation as u32,u.thermal_tick as u32],
+        "cells":u.cells,"heat":u.temperatures,"birth":u.birth,"wind":u.winds,"burns":u.burns,
+        "weather":u.weather_checkpoint(),"parkedPhysical":crate::shared_bed::collision_checkpoint(u),"rng":u.simulation_random_state(),
+@@ -131,15 +181,17 @@
+     assert!(matches!(label.as_str(),"lake-s"|"grass-u")&&matches!(arm.as_str(),"replicate-a"|"replicate-b"));
+     let (mut s,m,roster,placement)=open_and_plant(&label,&arm);
+     let mode=env::var("R316_MODE").unwrap();
+-    let packed=match mode.as_str(){"one"|"one-detour"|"one-full-bed-detour"=>false,"four"|"four-detour"=>true,_=>panic!("unknown actual pocket count")};
++    let packed=match mode.as_str(){"one"|"one-detour"|"one-full-bed-detour"|"one-full-bed-wet"=>false,"four"|"four-detour"=>true,_=>panic!("unknown actual pocket count")};
+     crate::shared_bed::collision_begin(&mut s.u,packed);
+-    if mode=="four-detour"||mode=="one-detour"||mode=="one-full-bed-detour"{crate::shared_bed::collision_enable_detour(&mut s.u);}
+-    if mode=="one-full-bed-detour"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
++    if mode=="four-detour"||mode=="one-detour"||mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_detour(&mut s.u);}
++    if mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
++    if mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_wet_destination(&mut s.u);}
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+     let budget=s.u.ecology_stats()[25..=26].to_vec();
+     let mut days=Vec::new();
++    let mut actual_root_reserve_days=Vec::new();
+     let mut own_age7=BTreeMap::new();
+     for day in 0..=56 {
+         if day>0 {s.run(DAY);}
+@@ -149,6 +201,7 @@
+         assert_eq!(start+DAY*day,tick);assert_eq!(&q[25..=26],budget.as_slice());
+         assert_eq!([w.iter().sum::<u32>(),n.iter().sum::<u32>()],[q[25],q[26]]);
+         let (rooted,food,foliage)=rooted_food(&s);
++        actual_root_reserve_days.push(actual_root_reserve_snapshot(&s,day));
+         let direct=|id:usize| {
+             let r=&t.records[id];
+             r.species==Seed&&!r.arrival&&r.parent.is_some_and(|pid| {
+@@ -202,7 +255,7 @@
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
+     let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed&&mode=="one","r316":crate::shared_bed::collision_report(&s.u),
+-        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"initialSeeds":initial,
++        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"actualRootReserveSnapshotDays":actual_root_reserve_days,"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
+ }
