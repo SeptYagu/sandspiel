@@ -1,0 +1,98 @@
+{
+  "broad": {
+    "ZIP_SHA256": "02a0edc1330272171367e7b284f97a79e034cc25c9b3fbc1cba334715b97c16d",
+    "artifactId": 17823815759,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "45212d0aeb4e2a9d8cd96aafec12efcb278a92e0a3588841e319dd0433b8b360",
+      "actual.wasm": "bc1e7fdd98c4a81b9f804cf4731d4065d25846e96ccbf025cff5dd490bfaad9a",
+      "botany.rs": "c0ceecd1c376076b0a73097385d59ae375c0ce4e8b2a250e6a23e16379e50524",
+      "default-native-review.log": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+      "evidence.sha256": "3d6d74a1dd04f3304e1267e5e134224fa3952967a86468c45e14d2f811c251e7",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-full.log": "451c6984ac3f6d9cb55c6a749cd33e8af47b8ad1ec4e60ff4add3735eab1d113",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "9a84c29fd280f24b318cf04e206709c5e256fdbc3a3e2faf40cb5db0752edc38",
+      "native-targeted.log": "079d5c46ea89c5b787d72cfc0c3aea81489ec9ac05df13e73a571ad385f906da",
+      "native-wasm-replay.log": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "85652d2678152873773e2e4afc2258612d56383c8d19129767d617437ed010ff",
+      "wasm-build.log": "1f7cf129d2e686c1f079cfb768e260b0b49d5c26c80f7420d4c0bdadb8d38e08",
+      "wasm-fixture.json": "afb9786c4d4a3857a0a69faacc850a846e043014148d2b2b3a2b990ab75adb96",
+      "wasm-fixture.log": "bdb13173f857c6bcb1191a7f75186f4099587ef6272ed5c100c035f43da19a9a",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "98be198f2fd9d6a911009a223e5aa30d31557224",
+      "82b170359b06913163294f7b6c2c92345f01be41",
+      "6e8e3588749480c4686ba99f6516722fb73e7f85",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "broad"
+    ]
+  },
+  "off": {
+    "ZIP_SHA256": "0c8bd8a63366c664289c61655eb3fcf3aa3895e5d05fcbe905447801caa99632",
+    "artifactId": 17822839131,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "45212d0aeb4e2a9d8cd96aafec12efcb278a92e0a3588841e319dd0433b8b360",
+      "actual.wasm": "02d321be47f91d7e54455549d593ada0c0bd9129f63c32e13dc1dd8848a636c6",
+      "botany.rs": "c0ceecd1c376076b0a73097385d59ae375c0ce4e8b2a250e6a23e16379e50524",
+      "default-native-review.log": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+      "evidence.sha256": "b3ea38d8556430b61534c7e2d918e82bece10ffbc7b526c852b59f8fbb6f7b6f",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-full.log": "b2378085349683e58b84b69b3b81894de75d5a84d465b12a81a4426f40a63ebb",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "d56888df35a5a1a24b227f130c995bb74ec57e28f4c75b4aeb4759d244797f02",
+      "native-wasm-replay.log": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "a57f44080ca6dec438c4834b1d4ed93d598be7eb125de7350d8351d616dcbeb1",
+      "wasm-build.log": "d1c0aa7d62c79e23c22d7f0639029aa571517d73d72e02e598bf459d763522f3",
+      "wasm-fixture.json": "a0c5a22d33b7ef47381745bf2202c3965c2f9b16048bdfb78af2a21cea0a7ab7",
+      "wasm-fixture.log": "cffc8324255655da64797de2b751f70ab66172b823630be10bfeadbe38bee566",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "98be198f2fd9d6a911009a223e5aa30d31557224",
+      "82b170359b06913163294f7b6c2c92345f01be41",
+      "6e8e3588749480c4686ba99f6516722fb73e7f85",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "off"
+    ]
+  },
+  "refined": {
+    "ZIP_SHA256": "5116599ed5ed834735a3a9a2f7036487496efaad0808258cc72edcdbe2648b40",
+    "artifactId": 17822254874,
+    "members": {
+      "Cargo.lock": "d9da96469540b2ca4a8849c567ef226e497addfd6c091976cdddef195b525dff",
+      "Cargo.toml": "45212d0aeb4e2a9d8cd96aafec12efcb278a92e0a3588841e319dd0433b8b360",
+      "actual.wasm": "40c709c30f8d65274bec1a93121365e47b53a1841f6e2955fd31eefad199b21f",
+      "botany.rs": "c0ceecd1c376076b0a73097385d59ae375c0ce4e8b2a250e6a23e16379e50524",
+      "combined-native.log": "2db335216d270e79d36e473f99ea77185056b46c52a9970669a2d813c8f54cb9",
+      "default-native-review.log": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+      "evidence.sha256": "a0978c1aac8cabfd2b25a590fe10a0895ed14d0438e01b7b1dc2ae783a952966",
+      "lib.rs": "9a405421260e8bfc673926684b5c6421053539d53511a18bd7e3e9aa3fb561a9",
+      "lifetime.rs": "8333931dac6eee0675e9611243ae98695f301de1d4615b56075fff48ca3478b3",
+      "native-full.log": "f4bf23821b1dd4a50bae79ca1f42735fac255f149190acefdfb155521a961c7a",
+      "native-parity.txt": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+      "native-replay.log": "17f30696d9ac6f50216e99b3743af837ce95f8a37052ad4718862e693d276f4c",
+      "native-targeted.log": "7853e86d51b2e0729ca2f30dc70e3621c6af4e4ce0e30a652630531337307010",
+      "native-wasm-replay.log": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+      "rustc.txt": "4df38f0787bb5f9394510b32099dc8eb20b95c34ba517335aca0a1e9afd65eaf",
+      "source": "6c2fd367941e621aa361285eb0c6c80c5954943590bf7ca937d71820cb57f18d",
+      "wasm-build.log": "1344ca5265e600d374a24bb286f2952769d883764a812e774e7b055cf1b060e9",
+      "wasm-fixture.json": "49a3c05e20fc6cc719ff84d55d8baafc189f181e745e5c912e64e2a21f0135b0",
+      "wasm-fixture.log": "41cc047b2b4a2297bf1aefc94123dd3e51631e07640ca1319d01d5b25f2a1792",
+      "wasm-pack.txt": "8477f24584e9108ce87277c6fdba93877ab0579664ee7a857774c3002b2138d0"
+    },
+    "sourceLines": [
+      "98be198f2fd9d6a911009a223e5aa30d31557224",
+      "82b170359b06913163294f7b6c2c92345f01be41",
+      "6e8e3588749480c4686ba99f6516722fb73e7f85",
+      "8956b80ef63b25a28d56d2c345ff95e5d166c5b1",
+      "refined"
+    ]
+  }
+}
