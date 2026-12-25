@@ -1,0 +1,106 @@
+{
+  "external-grass-u": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "7a24cff3f4e34d5c5805148f4bbfb7a23750a8b23554d3f63fd5ec4cb5ec5541",
+      "evidence.sha256": "25e70e076122f76a986693a8090cc08a308344bcd446dcd21ee6d030ec2eb827",
+      "geometry-screen.json": "9bdfaa7c2048b2156fa3b30ad88a25506ceaeb3151887c0fedd465a0328b38a9",
+      "native.json": "425cee5cac234eaf0d6e97138fa8daec214789b8cd2b1d524d1377a1641f6011",
+      "native.log": "defef79b3e330f7113bac26af07fc7e0be48e4065d63ac42e9311830cf9c9f79",
+      "opening.json": "dd78eaa0d2ac34d001639094df50199b9d278847b92ae4db4237d9ceabf0a46e",
+      "result.json": "d235a6099e15beac03a37c9e1d446f9f9b66af8da0cffccebecbaa43bd852999",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "996b6b6ce8b893a8e53b2160917055133ab2149e3d8810e6d2178ff7751738ff"
+  },
+  "external-lake-s": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "1ee21a4bbfbd78d63581e6aaa033e63ed41edad0b56c08aeec17df46a33b2bd0",
+      "evidence.sha256": "e9c534a1d119bf6610451f3a206fd0d312819bc62bf362aa33152f898fbe33dc",
+      "geometry-screen.json": "1c7082560cf1d002a20cd52235066b2cb49b27af9f0861473bfa7ff428397bcb",
+      "native.json": "409595318a83799b9edaeaa0849dfa68a7eaa2c6d08654de0fb2e72813cf6835",
+      "native.log": "9444fbb200ccd00f2501f843abd2fd14c9e01c24fdeecafc7f087de6b5ce7206",
+      "opening.json": "3163d53db82821592a42bd485cd2f4ecef139c9e2e3f3d563709d5bd13919a39",
+      "result.json": "5aaecf4c232ffccfd782fe736d7050c1baf3f313349f6f1cf7c46da618be5428",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "ac09c14fa23ab7fac21309ad5d080dfe1d993a15142dea2619046caa022742f3"
+  },
+  "grass-u-default": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "688d61ee2f8910ae4be25beca8d0c34a52bc8c4ce28e31a8752bb33f963795b1",
+      "evidence.sha256": "7e49a1227511fdf2ce6cc626f239fede4e03ca1ac418a2f31ca27480af8c25fc",
+      "native.json": "9b2b69e43df86e428ed164169279929c6ef87063e7444431677b59eeb258fc47",
+      "native.log": "7bfe03fa7b8713ffb43f118ab20860b8abfb8b8fdb20a03071aa147de40dc500",
+      "opening.json": "120497f161a47933ba874957265d859df445f6a8f08a6ba9abfeaf923c19a053",
+      "result.json": "059c13350da0ce0605e63bb560188a788cd245d795e40926b0e47bbd98d89606",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "69d0a8b867cd287369d99afeaed01a70d46003f193ea3afb7813a2673cdbfb85"
+  },
+  "grass-u-holdout": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "6da87096c76c74ef39a4038e6be0cd2626875ecb9f3ae518620c62a3c4416608",
+      "evidence.sha256": "ad21302642fbd62a7972fd7d426609748bd0dadc77ac4e7ca9b8d60472f7f8c4",
+      "native.json": "6dc526766d38679d2314b48338315915ee1099b03081ced8f656add35e77b46c",
+      "native.log": "4fb95f01ce2ea21f84eaf4b06cee31fd34085f0288e334757051a8d1a7a833f0",
+      "opening.json": "b727fba2b26e7b752d7922f1165055eb631fe225ba735dc82aecc1259542a1bf",
+      "result.json": "7641090cb2a39625c815004b4ca4e8de7474657ebac1f0fcef37bbc891e45499",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "70e38dbac066b0ae62e8d44f4a1f9d4d866e092505ab7caba2da34172d271141"
+  },
+  "lake-s-default": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "9f0fb6d131645117bdf8502ace7596a5e2c3c958243ce582d48eb367b5a4a4ba",
+      "evidence.sha256": "4d2b0caa8b850daa6e86f751a3519bc4fc5632b34723962236afb7ce69f077d9",
+      "native.json": "ef4c0192f4ddc5fca446d290738ac3cf664b241a81787afbfea3747f9380a2ce",
+      "native.log": "e83e7aacc60503d0b8eaf281c9d9cab9b4c710f1583c30046c789756a86a590b",
+      "opening.json": "cbfa077660f0ec3d3d81afbf29608b7efa057ac5c47b4f72cc539de4939efc35",
+      "result.json": "99d3b95d7c409f547275b3a57330a573833c7a74db534877867944a2dd688674",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "226b48a7dbd99d882562fa39ebd6e59d2d53a945f60855c19210a1f5e1f0c189"
+  },
+  "lake-s-holdout": {
+    "members": {
+      "binary.sha256": "8fadad1238a93e8b0392921278f9b89067f84ac111eb9518cbbcfa35f10760ea",
+      "codec.json": "868f56ae8596c96de9edaba1084a7e875f2eddaf630769737fe7a4e64ac3c666",
+      "evidence.sha256": "29e96ff797e190ce07b7ca4d25b10a3acc2755826eef6f377ad002ed42a8abfd",
+      "native.json": "6e5cb4f5e1ff0a1011e954eeb0f33c49822a88f38d0486ae2c6d14cf1d26d106",
+      "native.log": "71b46056dfd741ad8c994afeea94542f011103be9afa96b5bd32cc3429ff936a",
+      "opening.json": "89000adaa82ea22bdce0c7ef5288d3df033212d6d75f1cde1a20592728787555",
+      "result.json": "4a61d63934eb0677da93ebbaf2d03ac7e35454bc78a9a66f843e39151060bc2d",
+      "source": "0debf17411d93598e79dc4eb48a95ca37c092b38cbecddf06d3080dcb128948e"
+    },
+    "sourceLines": [
+      "cc9fe00ec3ac473b88b199812e310f31e47a2630",
+      "b9e55346f127148a42388e19d25cf4448476baf7"
+    ],
+    "zipSHA256": "4f17cc17c1566c024be99380d6ef88d1cc57bb7511d45bd740e9a4c4a8533893"
+  }
+}
