@@ -1,0 +1,103 @@
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -4,6 +4,40 @@
+ use std::{cell::RefCell,collections::{BTreeMap,BTreeSet,VecDeque},env,fs,path::PathBuf};
+ const DAY:u32=crate::climate::DAY_TICKS;
+ thread_local!{static REAL_MEALS:RefCell<Option<[u32;6]>>=const{RefCell::new(None)};}
++thread_local!{static R321_FUNGAL_MEALS:RefCell<Option<Vec<Value>>>=const{RefCell::new(None)};}
++// The passive field witness distinguishes natural founders and every actual
++// independent same-species descendant. Vegetative fragments keep the same ID.
++fn r321_lineage(t:&Trial,id:usize,kind:Species)->(usize,usize,bool){
++    let mut k=id;let mut depth=0;
++    loop{
++        let r=&t.records[k];assert_eq!(r.species,kind);
++        if let Some(p)=r.parent{assert!(p<k);assert_eq!(t.records[p].species,kind);k=p;depth+=1;}
++        else{return(k,depth,r.arrival);}
++    }
++}
++pub(crate) struct R321FungalMeal {consumer:usize,donor:usize,a:Cell,b:Cell,tick:u32,consumer_lineage:(usize,usize,bool),donor_lineage:(usize,usize,bool)}
++pub(crate) fn r321_fungal_meal_before(u:&Universe,i:usize,j:usize)->Option<R321FungalMeal>{
++    if u.cells[i].species!=Species::Mite||u.cells[j].species!=Species::Fungus||
++       !R321_FUNGAL_MEALS.with(|p|p.borrow().is_some()){return None;}
++    let t=u.life_trial.as_ref().unwrap();let consumer=t.positions[i].unwrap();let donor=t.positions[j].unwrap();
++    Some(R321FungalMeal{consumer,donor,a:u.cells[i],b:u.cells[j],tick:u.simulation_ticks,
++        consumer_lineage:r321_lineage(t,consumer,Species::Mite),donor_lineage:r321_lineage(t,donor,Species::Fungus)})
++}
++pub(crate) fn r321_fungal_meal_after(u:&Universe,i:usize,j:usize,prior:Option<R321FungalMeal>){
++    use crate::botany::{water,nutrient};
++    let Some(v)=prior else{return;};let a=u.cells[i];let b=u.cells[j];let t=u.life_trial.as_ref().unwrap();
++    assert_eq!(u.simulation_ticks,v.tick);assert_eq!(t.positions[i],Some(v.consumer));assert!(t.positions[j].is_none());
++    assert_eq!(a.species,Species::Mite);assert!(matches!(b.species,Species::Organic|Species::Empty));
++    let left=if b.species==Species::Organic{(water(b.ra),nutrient(b.ra))}else{(0,0)};
++    let dw=water(a.rb)-water(v.a.rb);let dn=nutrient(a.rb)-nutrient(v.a.rb);
++    assert_eq!(dw+left.0,water(v.b.rb));
++    assert_eq!(dn+left.1,nutrient(v.b.rb)+1);
++    let row=json!({"actualTick":v.tick,"actualEater":v.consumer,"actualDonor":v.donor,"actualEaterLineage":v.consumer_lineage,
++        "actualDonorLineage":v.donor_lineage,"actualEaterBefore":v.a,"actualEaterAfter":a,"actualFungusBefore":v.b,"actualRemainingMatter":b,
++        "actualGainE":i16::from(a.ra)-i16::from(v.a.ra),"actualGainW":dw,"actualGainN":dn,"actualDonorStoredN":nutrient(v.b.rb),
++        "actualDonorWholeFinishAfterMeal":t.records[v.donor].finish,"actualDonorRemainingParts":t.records[v.donor].parts});
++    R321_FUNGAL_MEALS.with(|p|p.borrow_mut().as_mut().unwrap().push(row));
++}
+ pub(crate) fn meal(a:Species,b:Species){
+  use Species::*;
+  let k=match(a,b){(Mite,Plant)=>0,(Mite,Seed)=>1,(Mite,Fungus)=>2,(Mite,TreeLeaf)=>3,(Mite,TreeSeed)=>4,
+@@ -136,6 +170,8 @@
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
++    R321_FUNGAL_MEALS.with(|p|*p.borrow_mut()=Some(Vec::new()));
++    let mut fungal_tissue_daily=Vec::new();
+     let budget=s.u.ecology_stats()[25..=26].to_vec();
+     let mut days=Vec::new();
+     let mut own_age7=BTreeMap::new();
+@@ -165,6 +201,14 @@
+             r.parent.is_some_and(|pid|t.records[pid].species==k)).count();
+         let parents=t.records.iter().filter(|r|r.species==Plant&&!r.arrival&&
+             r.parent.is_some_and(|p|planted.contains(&p))&&r.finish.is_none()).count();
++        let(mut fc,mut fe,mut fw,mut fnn)=(0u64,0u64,0u64,0u64);
++        for c in u.cells.iter().filter(|c|c.species==Fungus){
++            fc+=1;fe+=u64::from(c.ra);fw+=u64::from(crate::botany::water(c.rb));fnn+=u64::from(crate::botany::nutrient(c.rb));
++        }
++        assert_eq!(fc,u64::from(q[Fungus as usize]));
++        let whole=t.records.iter().filter(|r|r.species==Fungus&&r.finish.is_none()).count();
++        fungal_tissue_daily.push(json!({"day":day,"tick":tick,"actualFungusCells":fc,"actualFungusWholeIndividuals":whole,
++            "actualLivingFungusEnergy":fe,"actualLivingFungusWater":fw,"actualLivingStoredFungusN":fnn,"actualLivingStructuralFungusN":fc}));
+         days.push(json!({"day":day,"tick":tick,"state":full_field_state(u),"budget":budget,
+             "livingOriginalParents":parents,"foliage":foliage,"mites":q[Mite as usize],"fungi":q[Fungus as usize],
+             "predators":q[Predator as usize],"miteBirths":actual_animal(Mite),"fungusBirths":actual_animal(Fungus),
+@@ -199,7 +243,15 @@
+         assert_eq!(t.records[p].finish,Some((r.birth,Outcome::Germinated)));
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
++    let fungal_lineage:Vec<_>=t.records.iter().enumerate().filter(|(_,r)|r.species==Fungus).map(|(id,r)|{
++        let origin=r321_lineage(t,id,Fungus);
++        json!({"actualFungus":id,"actualParent":r.parent,"actualArrival":r.arrival,"actualBirth":r.birth,"actualFinish":r.finish,
++            "actualEndpoint":r.endpoint,"actualRemainingParts":r.parts,"actualAncestor":origin.0,"actualDepth":origin.1,"actualAncestorArrival":origin.2})
++    }).collect();
++    let fungal_meals=R321_FUNGAL_MEALS.with(|p|p.borrow_mut().take().unwrap());
++    assert_eq!(fungal_meals.len(),REAL_MEALS.with(|p|p.borrow().as_ref().unwrap()[2])as usize);
+     let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":false,"r316":crate::shared_bed::collision_report(&s.u),"r321ActualFungalLitterReceipts":s.u.fungal_litter_receipts,
++        "r321ActualFungalLineages":fungal_lineage,"r321ActualFungalMeals":fungal_meals,"r321ActualFungalTissueDaily":fungal_tissue_daily,
+         "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -66,6 +66,8 @@
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
++    #[cfg(test)]
++    let r321_fungal_meal=crate::lifetime::stock_hundred_planted_r210::r321_fungal_meal_before(u,i,j);
+     #[cfg(test)]
+     {
+         let metric=if a.species==Species::Predator {1}else{0};
+@@ -114,6 +116,8 @@
+     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
+     #[cfg(test)]
+     crate::lifetime::stock_hundred_planted_r210::meal(a.species,b.species);
++    #[cfg(test)]
++    crate::lifetime::stock_hundred_planted_r210::r321_fungal_meal_after(u,i,j,r321_fungal_meal);
+ }
+ // Reproduction is costly. Give each adult cohort one opportunity per
+ // interval instead of rolling again on every eight-tick movement update.

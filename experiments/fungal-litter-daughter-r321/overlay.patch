@@ -70,7 +70,7 @@
                      }
                  }
                  // Slow in-place digestion advances decay without removing the
-@@ -1355,3 +1383,46 @@
+@@ -1355,3 +1383,51 @@
  mod quarter_storage;
  #[cfg(test)]
  mod quarter_physical_dry_key;
@@ -86,7 +86,12 @@
 +        s.set_with(1,2,if mode==7{Soil}else{Organic},if mode==7{3}else{pack(if mode==6{0}else{1},if mode==4{0}else if mode==6{1}else{2})},0);
 +        s.u.temperatures.fill(18);let j=s.idx(1,2);if mode==5{s.u.temperatures[j]=0;}
 +        let i=s.idx(2,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);
-+        let age=match mode{1=>1,2=>13,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
++        let age=match mode{1=>1,2=>20,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
++        assert!(match mode{
++            1=>matches!(lifecycle::stage_at(&s.u,i),Stage::Young),
++            2=>matches!(lifecycle::stage_at(&s.u,i),Stage::Old),
++            _=>matches!(lifecycle::stage_at(&s.u,i),Stage::Mature),
++        },"actual native lifecycle fixture mode {} age {}",mode,age);
 +        s.u.test_fungal_litter_brood=enabled;s
 +    }
 +    #[test]

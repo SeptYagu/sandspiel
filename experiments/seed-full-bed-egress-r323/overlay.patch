@@ -1,0 +1,190 @@
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -20,6 +20,8 @@
+     emerged:[u64;4],eaten:[u64;4],detached:[u64;4],other_death:[u64;4],
+     entries:Vec<serde_json::Value>,finishes:Vec<serde_json::Value>,
+     detour:bool,detour_ids:std::collections::BTreeSet<usize>,detour_rows:Vec<serde_json::Value>,
++    full_bed_detour:bool,full_bed_attempts:u64,full_bed_attempted_ids:std::collections::BTreeSet<usize>,
++    full_bed_move_ids:std::collections::BTreeSet<usize>,full_bed_rows:Vec<serde_json::Value>,
+ }
+ #[cfg(test)]
+ impl CollisionObservation {
+@@ -32,7 +34,11 @@
+           "actualAdmissionsByPhysicalPocket":self.entered,"actualFullRejections":self.rejected,"actualExistingGlobalCapRejections":self.global_rejected,
+           "actualPaidGerminationsByPhysicalPocket":self.emerged,"actualMealByPhysicalPocket":self.eaten,
+           "actualDetachmentDeathsByPhysicalPocket":self.detached,"actualHazardOrExpiryByPhysicalPocket":self.other_death,"actualAdmissions":self.entries,"actualFinishes":self.finishes,
+-          "actualSideDetourEnabled":self.detour,"actualDistinctSideDetourSeedIds":self.detour_ids.len(),"actualSeedSideDetourReceipts":self.detour_rows})
++          "actualSideDetourEnabled":self.detour,"actualDistinctSideDetourSeedIds":self.detour_ids.len(),"actualSeedSideDetourReceipts":self.detour_rows,
++          "actualFullBedDetourEnabled":self.full_bed_detour,"actualOccupiedBedAttempts":self.full_bed_attempts,
++          "actualDistinctOccupiedBedAttemptSeedIds":self.full_bed_attempted_ids.len(),
++          "actualDistinctOccupiedBedMovedSeedIds":self.full_bed_move_ids.len(),
++          "actualOccupiedBedSideDetourReceipts":self.full_bed_rows})
+     }
+ }
+ #[cfg(test)]
+@@ -63,8 +69,35 @@
+ #[cfg(test)]
+ pub(super) fn collision_try_side_detour(api:&mut super::SandApi<'_>,cell:Cell)->bool{
+     if !api.universe.test_seed_collision.detour{return false;}
++    collision_try_detour(api,cell,None)
++}
++#[cfg(test)]
++pub(super) fn collision_enable_full_bed_detour(u:&mut Universe){
++    assert!(u.test_seed_collision.watch&&u.test_seed_collision.detour&&!u.test_seed_collision.packed);
++    u.test_seed_collision.full_bed_detour=true;
++}
++#[cfg(test)]
++pub(super) fn collision_try_full_bed_detour(api:&mut super::SandApi<'_>,cell:Cell)->bool{
++    let u=&mut *api.universe;
++    if !u.test_seed_collision.full_bed_detour{return false;}
++    assert!(!u.test_seed_collision.packed);
++    let src=u.get_index(api.x,api.y);
++    let Some(k)=low_bed(u,src)else{return false;};
++    let Some(q)=u.shared_bed.slots.get(&key(k,0)).copied()else{return false;};
++    if q.cell.species!=Seed{return false;}
++    // Real low-bed geometry and an actual live Seed inhabit the only existing
++    // pocket. The ordinary admission already failed. Leave that seed and its
++    // host intact; do not bypass an open vacancy or increase storage.
++    let id=u.life_trial.as_ref().unwrap().positions[src].unwrap();
++    u.test_seed_collision.full_bed_attempts+=1;
++    u.test_seed_collision.full_bed_attempted_ids.insert(id);
++    collision_try_detour(api,cell,Some(q))
++}
++#[cfg(test)]
++fn collision_try_detour(api:&mut super::SandApi<'_>,cell:Cell,occupied:Option<Claim>)->bool{
+     let src=api.universe.get_index(api.x,api.y);let h=api.universe.height as usize;
+-    assert_eq!(cell.species,Seed);assert_eq!(api.universe.cells[src+1].species,Seed);
++    assert_eq!(cell.species,Seed);
++    assert_eq!(api.universe.cells[src+1].species,if occupied.is_some(){Plant}else{Seed});
+     let order=if api.universe.thermal_tick%2==0{[-1,1]}else{[1,-1]};
+     for dx in order.iter().copied(){
+         let side_cell=api.get(dx,0);let target=api.get(dx,1);
+@@ -84,12 +117,25 @@
+         if target_before.species==Fungus{assert_eq!(u.birth[src],bd);}
+         assert_eq!(tr.positions[dst],Some(id));assert_eq!(tr.positions[src],other);assert_eq!(tr.positions[src+1],Some(blocker));
+         assert_eq!(u.simulation_random_state(),rand);assert_eq!(u.simulation_ticks,tick);
+-        let o=&mut u.test_seed_collision;o.detour_ids.insert(id);
++        let o=&mut u.test_seed_collision;
++        if let Some(q)=occupied {
++            assert_eq!(u.shared_bed.slots.get(&key(src+1,0)).copied(),Some(q));
++            let held=q.id.unwrap();assert_ne!(held,id);assert_ne!(held,blocker);
++            o.full_bed_move_ids.insert(id);
++            o.full_bed_rows.push(serde_json::json!({"actualTick":tick,"actualSeed":id,"actualBlockingPlant":blocker,"actualOccupiedBedSeed":held,
++                "actualOccupiedBedSeedCell":q.cell,"actualOccupiedBedSeedHeat":q.temp,"actualOccupiedBedSeedBirthStamp":q.birth,"actualDestinationOriginalIdentity":other,
++                "actualSource":src,"actualSide":side,"actualDestination":dst,"actualBlocker":src+1,"actualDx":dx,
++                "actualSeedBefore":old,"actualSeedAfter":now,"actualDestinationBefore":target_before,"actualDestinationAfterAtSource":left,
++                "actualSideBeforeAndAfter":side_before,"actualBlockingPlantBeforeAndAfter":below,"actualSeedHeat":hs,"actualDestinationHeatBefore":hd,
++                "actualSeedBirthStamp":bs,"actualDestinationBirthStampBefore":bd,"actualRngUnchanged":true,"actualIdentityAndHeatTransferred":true,"actualOccupiedBedUnchanged":true}));
++        }else{
++        o.detour_ids.insert(id);
+         o.detour_rows.push(serde_json::json!({"actualTick":tick,"actualSeed":id,"actualBlockingSeed":blocker,"actualDestinationOriginalIdentity":other,
+           "actualSource":src,"actualSide":side,"actualDestination":dst,"actualBlocker":src+1,"actualDx":dx,
+           "actualSeedBefore":old,"actualSeedAfter":now,"actualDestinationBefore":target_before,"actualDestinationAfterAtSource":left,
+           "actualSideBeforeAndAfter":side_before,"actualBlockingSeedBeforeAndAfter":below,"actualSeedHeat":hs,"actualDestinationHeatBefore":hd,
+           "actualSeedBirthStamp":bs,"actualDestinationBirthStampBefore":bd,"actualRngUnchanged":true,"actualIdentityAndHeatTransferred":true}));
++        }
+         return true;
+     }
+     false
+@@ -719,3 +765,67 @@
+         assert_eq!(count,10);println!("R320_ACTUAL_SEED_SIDE_DETOUR cases=22 actual_whole_seed_side_moves=10 both_one_and_four_pocket=true material_identity_heat_rng_preserved=true");
+     }
+ }
++
++
++#[cfg(test)]
++mod r323_full_bed_egress_guard{
++    use super::*;
++    use crate::{lifetime::Trial,scenarios::Scenario};
++    fn fixture(mode:u8,enabled:bool)->Scenario{
++        let mut s=Scenario::new(5,7);s.u.seed_initial_simulation(323);
++        s.set_with(2,3,Plant,57,botany::pack(1,1));s.set_with(2,4,Soil,9,6);
++        s.u.temperatures.fill(20);
++        for (x,y) in [(1,2),(1,3),(3,2),(3,3)]{s.set(x,y,Wall);}
++        if mode==5{s.set_with(1,2,Fungus,45,botany::pack(2,2));s.set_with(1,3,Fungus,44,botany::pack(1,3));}
++        Trial::start(&mut s.u,false);s.u.test_shared_bed=true;collision_begin(&mut s.u,false);collision_enable_detour(&mut s.u);
++        if enabled{collision_enable_full_bed_detour(&mut s.u);}
++        let src=s.idx(2,2);
++        if mode!=6 {
++            s.u.paint(2,2,1,Seed);s.u.cells[src].ra=30;s.u.cells[src].rb=botany::pack(1,1);
++            assert!(try_park(&mut s.u,src));assert_eq!(s.u.cells[src].species,Empty);
++        }
++        match mode{
++          0=>{s.set(1,2,Empty);s.set(1,3,Empty);},
++          1=>{s.set(3,2,Empty);s.set(3,3,Empty);},
++          2|9=>{for (x,y) in [(1,2),(1,3),(3,2),(3,3)]{s.set(x,y,Empty);}},
++          3=>{s.set(1,3,Empty);s.set(3,3,Empty);},
++          4=>{s.set(1,2,Empty);s.set(1,3,Soil);},
++          5=>{},
++          6=>{s.set(1,2,Empty);s.set(1,3,Empty);},
++          7=>{s.set(1,2,Empty);s.set(1,3,Empty);s.set(2,4,Stone);},
++          8=>{s.set(1,2,Empty);s.set(1,3,Water);},
++          10=>{s.set(2,1,Wall);s.set(1,3,Empty);},
++          11=>{s.set(1,2,Empty);s.set(1,3,Empty);s.u.test_shared_bed=false;},
++          _=>unreachable!(),
++        }
++        s.u.paint(2,2,1,Seed);s.u.cells[src].ra=34;s.u.cells[src].rb=botany::pack(1,1);
++        s.u.temperatures[src]=17;let left=s.idx(1,3);let right=s.idx(3,3);s.u.temperatures[left]=24;s.u.temperatures[right]=28;
++        s.u.thermal_tick=if mode==9{1}else{0};s
++    }
++    #[test]
++    fn r323_actual_full_bed_egress_preserves_existing_live_claim_and_whole_move(){
++        let mut moved=0;
++        for mode in 0..12u8 {
++            let (mut old,mut new)=(fixture(mode,false),fixture(mode,true));let i=old.idx(2,2);
++            let id=old.u.life_trial.as_ref().unwrap().positions[i].unwrap();let budget=old.u.ecology_stats()[25..=26].to_vec();
++            let held=collision_checkpoint(&old.u);
++            let rand=old.u.simulation_random_state();
++            for s in [&mut old,&mut new]{let c=s.u.cells[i];crate::species::update_seed(c,crate::SandApi{x:2,y:2,universe:&mut s.u});}
++            assert_eq!(&old.u.ecology_stats()[25..=26],budget.as_slice());assert_eq!(&new.u.ecology_stats()[25..=26],budget.as_slice());
++            assert_eq!(new.u.simulation_random_state(),rand);assert_eq!(old.u.simulation_random_state(),rand);
++            old.u.life_trial.as_ref().unwrap().audit(&old.u);new.u.life_trial.as_ref().unwrap().audit(&new.u);
++            if matches!(mode,0|1|2|5|9){
++                moved+=1;let j=if mode==1||mode==9{new.idx(3,3)}else{new.idx(1,3)};
++                assert_eq!(old.u.life_trial.as_ref().unwrap().positions[i],Some(id));assert_eq!(new.u.life_trial.as_ref().unwrap().positions[j],Some(id));
++                assert_eq!(new.u.test_seed_collision.full_bed_rows.len(),1);assert_eq!(new.u.test_seed_collision.full_bed_move_ids.len(),1);
++                assert_eq!(collision_checkpoint(&new.u),held);assert_eq!(collision_checkpoint(&old.u),held);
++                assert_eq!(new.u.test_seed_collision.full_bed_rows[0]["actualDestination"],serde_json::json!(j));
++            }else{
++                assert_eq!(old.u.cells,new.u.cells);assert_eq!(old.u.temperatures,new.u.temperatures);assert_eq!(old.u.birth,new.u.birth);
++                assert_eq!(old.u.life_trial,new.u.life_trial);assert_eq!(collision_checkpoint(&old.u),collision_checkpoint(&new.u));
++                assert!(new.u.test_seed_collision.full_bed_rows.is_empty());
++            }
++        }
++        assert_eq!(moved,5);println!("R323_ACTUAL_OCCUPIED_BED_EGRESS cases=12 whole_moves=5 real_existing_claim_preserved=true");
++    }
++}
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -874,6 +874,7 @@
+     if enabled&&cell.species==Species::Seed&&below==Species::Plant {
+         let src=api.universe.get_index(api.x,api.y);
+         if super::shared_bed::try_park(api.universe,src){return;}
++        #[cfg(test)] if super::shared_bed::collision_try_full_bed_detour(&mut api,cell){return;}
+     }
+     // A seed can lodge on a compatible bed. A stone or wall under
+     // standing water must not pin a loose seed to the bottom.
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -131,9 +131,10 @@
+     assert!(matches!(label.as_str(),"lake-s"|"grass-u")&&matches!(arm.as_str(),"replicate-a"|"replicate-b"));
+     let (mut s,m,roster,placement)=open_and_plant(&label,&arm);
+     let mode=env::var("R316_MODE").unwrap();
+-    let packed=match mode.as_str(){"one"|"one-detour"=>false,"four"|"four-detour"=>true,_=>panic!("unknown actual pocket count")};
++    let packed=match mode.as_str(){"one"|"one-detour"|"one-full-bed-detour"=>false,"four"|"four-detour"=>true,_=>panic!("unknown actual pocket count")};
+     crate::shared_bed::collision_begin(&mut s.u,packed);
+-    if mode=="four-detour"||mode=="one-detour"{crate::shared_bed::collision_enable_detour(&mut s.u);}
++    if mode=="four-detour"||mode=="one-detour"||mode=="one-full-bed-detour"{crate::shared_bed::collision_enable_detour(&mut s.u);}
++    if mode=="one-full-bed-detour"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+@@ -200,7 +201,7 @@
+         assert_eq!(t.records[p].finish,Some((r.birth,Outcome::Germinated)));
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
+-    let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed&&mode!="one-detour","r316":crate::shared_bed::collision_report(&s.u),
++    let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed&&mode=="one","r316":crate::shared_bed::collision_report(&s.u),
+         "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();

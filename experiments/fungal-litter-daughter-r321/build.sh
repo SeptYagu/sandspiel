@@ -7,7 +7,7 @@ tree=1ee5e966ff4c34e70884cc944ecb43ce88589757
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
-test "$(git -C .r321-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r321-proof rev-parse HEAD^)" = 46db9c6c6685deaecedd390e95121940971b0a9d;test -z "$(git diff --name-only)"
+test "$(git -C .r321-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r321-proof rev-parse HEAD^)" = 92d54f5ac9d574aeb9379919735f42f4d7d942c9;test -z "$(git diff --name-only)"
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source
 for row in \
  '5ac1add7877c4a4396921fcf79612f8ff25e566f crate/Cargo.toml' \
@@ -40,8 +40,47 @@ cmp crate/src/shared_bed.rs prior/actual-shared-bed.rs
 cmp crate/src/lifetime/stock_hundred_planted_r210.rs prior/actual-native-field-observer.rs
 test "$(sha256sum crate/src/species.rs|cut -d' ' -f1)" = a81372031537ddb6150e023394b9c932c51e1c0a03a4df3462115e22669cc1e1
 git apply --check "$lab/overlay.patch";git apply "$lab/overlay.patch"
-git diff -- crate/src >proof/actual-research-only-overlay.diff
+git diff -- crate/src >proof/actual-original-corrected-fungal-overlay.diff
 cp crate/src/botany.rs proof/actual-botany.rs
+(cd old-failure && sha256sum --strict --check evidence.sha256)
+test "$(sha256sum old-failure/evidence.sha256|cut -d' ' -f1)" = 29012e06fda4d147abdb64328bb483b0798e08fb66239a93ee11ea7ae03fc83f
+test "$(head -1 old-failure/source)" = 92d54f5ac9d574aeb9379919735f42f4d7d942c9
+cmp crate/src/shared_bed.rs old-failure/actual-shared-bed.rs
+cmp crate/src/lifetime/stock_hundred_planted_r210.rs old-failure/actual-native-field-observer.rs
+python3 - <<'PYTEST'
+from pathlib import Path
+old=Path('old-failure/actual-botany.rs').read_text();new=Path('proof/actual-botany.rs').read_text()
+cut='#[cfg(test)]\nmod r321_fungal_litter_daughter_guard'
+assert old.split(cut)[0]==new.split(cut)[0]
+before='let age=match mode{1=>1,2=>13,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);'
+after='''let age=match mode{1=>1,2=>20,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
+        assert!(match mode{
+            1=>matches!(lifecycle::stage_at(&s.u,i),Stage::Young),
+            2=>matches!(lifecycle::stage_at(&s.u,i),Stage::Old),
+            _=>matches!(lifecycle::stage_at(&s.u,i),Stage::Mature),
+        },"actual native lifecycle fixture mode {} age {}",mode,age);'''
+assert old.count(before)==1 and old.replace(before,after)==new
+print('Only explicitly old fungus fixture and direct actual stage assertion corrected; previous physical candidate source byte-identical.')
+PYTEST
+# Pure actual field observations added before the first ever field execution;
+# prove exact old physical fauna and corrected field observer by patch reversal.
+test "$(sha256sum crate/src/fauna.rs|cut -d' ' -f1)" = da9add8c68c79ccefb468fc8a70ba14b4d5a32c365cd3eee2634d4eabab3f5e4
+test "$(sha256sum crate/src/lifetime/stock_hundred_planted_r210.rs|cut -d' ' -f1)" = 11f9b9706a382ab79861138762ca3bed15c3c9b624ee63bc56479351e0c7a901
+git apply --check "$lab/passive-observer.patch";git apply "$lab/passive-observer.patch"
+test "$(sha256sum crate/src/fauna.rs|cut -d' ' -f1)" = ec17824368b1b6e0f66c2a439cccfd9b8878af24d817c427cb5f0c2a84935787
+test "$(sha256sum crate/src/lifetime/stock_hundred_planted_r210.rs|cut -d' ' -f1)" = 64dae612ec4b9ab172b15d182d17a70739e4ded4ddce79f7033281fe2e3d6aba
+python3 - <<'PYPASS'
+from pathlib import Path
+x=Path('crate/src/fauna.rs').read_text()
+a='    #[cfg(test)]\n    let r321_fungal_meal=crate::lifetime::stock_hundred_planted_r210::r321_fungal_meal_before(u,i,j);\n'
+b='    #[cfg(test)]\n    crate::lifetime::stock_hundred_planted_r210::r321_fungal_meal_after(u,i,j,r321_fungal_meal);\n'
+import hashlib
+assert x.count(a)==x.count(b)==1
+assert hashlib.sha256(x.replace(a,'').replace(b,'').encode()).hexdigest()=='da9add8c68c79ccefb468fc8a70ba14b4d5a32c365cd3eee2634d4eabab3f5e4'
+print('Fauna shipping/actual physical code projection identical; only cfg(test) passive before/after the existing real meal.')
+PYPASS
+git diff -- crate/src >proof/actual-research-only-overlay.diff
+cp crate/src/fauna.rs proof/actual-fungal-observer-fauna.rs
 cp crate/src/lifetime/stock_hundred_planted_r210.rs proof/actual-native-field-observer.rs
 cp crate/src/shared_bed.rs proof/actual-shared-bed.rs
 export CARGO_TARGET_DIR="$(mktemp -d "$RUNNER_TEMP/fungal-brood-XXXXXXXX")/target"
