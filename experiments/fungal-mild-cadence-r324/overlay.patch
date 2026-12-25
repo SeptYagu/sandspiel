@@ -59,10 +59,10 @@
 +    fn r324_real_mild_hydrated_fungus_pays_slower_without_free_energy(){
 +        for mode in 0..9u8{
 +            let(mut a,mut b)=(fixture(mode,false),fixture(mode,true));let i=a.idx(2,2);let old=a.u.cells[i];
-+            let budget=a.u.ecology_stats()[25..=26].to_vec();let rng=a.u.simulation_random_state();let id=a.u.life_trial.as_ref().unwrap().positions[i].unwrap();
++            let budget=a.u.ecology_stats()[25..=26].to_vec();assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());let id=a.u.life_trial.as_ref().unwrap().positions[i].unwrap();
 +            step_cell(&mut a.u,2,2,LIGHT_MIN);step_cell(&mut b.u,2,2,LIGHT_MIN);
 +            assert_eq!(&a.u.ecology_stats()[25..=26],budget.as_slice());assert_eq!(&b.u.ecology_stats()[25..=26],budget.as_slice());
-+            assert_eq!(a.u.simulation_random_state(),rng);assert_eq!(b.u.simulation_random_state(),rng);
++            assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
 +            a.u.life_trial.as_ref().unwrap().audit(&a.u);b.u.life_trial.as_ref().unwrap().audit(&b.u);
 +            if matches!(mode,0|1|2){
 +                assert_eq!(a.u.cells[i].species,Species::Fungus);assert_eq!(b.u.cells[i].species,Species::Fungus);

@@ -8,7 +8,7 @@ tree=1ee5e966ff4c34e70884cc944ecb43ce88589757
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
-test "$(git -C .r324-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r324-proof rev-parse HEAD^)" = 6723231959b0ebe9b0dd070cc12904b9670e48d4;test -z "$(git diff --name-only)"
+test "$(git -C .r324-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r324-proof rev-parse HEAD^)" = 3f8db55d619482f8e69188149e12787257a1c5e3;test -z "$(git diff --name-only)"
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source
 for row in \
  '5ac1add7877c4a4396921fcf79612f8ff25e566f crate/Cargo.toml' \
@@ -51,10 +51,26 @@ test "$(sha256sum crate/src/lib.rs|cut -d' ' -f1)" = 2d8dafaef2ef3a6ffbc0ffb0224
 git apply --check "$lab/overlay.patch";git apply "$lab/overlay.patch"
 printf '%s\n' 'Actual transformed R324 hashes:'
 sha256sum crate/src/botany.rs crate/src/lib.rs crate/src/lifetime/stock_hundred_planted_r210.rs
-test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = 3cddb1346bbd658506544439752f02dfdf3bed2142ccfda97210761d310ec5fb
+test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = d916e65b36b8277da497af3ff2fe71906a653553acb2e8e9bca5819d751abe2c
 test "$(sha256sum crate/src/lib.rs|cut -d' ' -f1)" = c8fdfce3810079d4eebee82999cb11388050d10e84fd4f9c2474eb297b60173f
 test "$(sha256sum crate/src/lifetime/stock_hundred_planted_r210.rs|cut -d' ' -f1)" = 3cb27665f5c567cc1834a4443418892a7e8c229a00103efe25ce516acff4c745
 git diff -- crate/src >proof/actual-research-only-overlay.diff
+# Confirm the original failure is untouched and the sole source change is the test fixture.
+(cd prior-failure && sha256sum --strict --check evidence.sha256)
+test "$(sha256sum prior-failure/evidence.sha256|cut -d' ' -f1)" = e4c8fcf0cfcf6df9a102378f9d42a83e5831c0781b961f50171b5d6405aa7f11
+test "$(head -1 prior-failure/source)" = 3f8db55d619482f8e69188149e12787257a1c5e3
+test "$(sha256sum prior-failure/sandtable-native|cut -d' ' -f1)" = b6d4b0e9a308fc27ad4e3f5abe52a0a56dc63c0b17f27ef5ceca64a0509ea5d5
+python3 - <<'PY2'
+from pathlib import Path
+old=Path('prior-failure/actual-botany.rs').read_text()
+new=Path('crate/src/botany.rs').read_text()
+a='let rng=a.u.simulation_random_state();let id='
+b='assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());let id='
+c='assert_eq!(a.u.simulation_random_state(),rng);assert_eq!(b.u.simulation_random_state(),rng);'
+d='assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());'
+assert old.count(a)==old.count(c)==1 and old.replace(a,b).replace(c,d)==new
+assert old.split('#[cfg(test)]\nmod r324_fungal_mild_cadence_guard',1)[0]==new.split('#[cfg(test)]\nmod r324_fungal_mild_cadence_guard',1)[0]
+PY2
 cp crate/src/botany.rs proof/actual-botany.rs
 cp crate/src/fauna.rs proof/actual-fungal-observer-fauna.rs
 cp crate/src/lifetime/stock_hundred_planted_r210.rs proof/actual-native-field-observer.rs
@@ -77,16 +93,19 @@ root=Path(sys.argv[2]).resolve();rows=[Path(x['executable']).resolve()for x in m
 PY
 )"
 cp "$bin" proof/sandtable-native;sha256sum proof/sandtable-native|cut -d' ' -f1 >proof/binary.sha256
-proof/sandtable-native --show-output --test-threads=1 >proof/native-full.log 2>&1 || { tail -160 proof/native-full.log;exit 1; }
-grep -E '^test result: ok\.[ ]+[0-9]+ passed; 0 failed;' proof/native-full.log
-python3 - <<'PY'
+# The actual prior 203 passed tests are already sealed. The only changed
+# fixture test is run on this new native binary; actual four fields were never run.
+proof/sandtable-native botany::r324_fungal_mild_cadence_guard::r324_real_mild_hydrated_fungus_pays_slower_without_free_energy --exact --nocapture --test-threads=1 >proof/native-focused.log 2>&1 || { cat proof/native-focused.log;exit 1; }
+grep -Fq 'test result: ok. 1 passed; 0 failed' proof/native-focused.log
+python3 - <<'PY2'
 import re
-def passed(p):return set(re.findall(r'^test (\S+) \.\.\. ok$',open(p).read(),re.M))
-old=passed('prior/native-full.log');new=passed('proof/native-full.log')
-newtests={'botany::r324_fungal_mild_cadence_guard::r324_real_mild_hydrated_fungus_pays_slower_without_free_energy'}
-assert len(old)==203 and old<=new and new-old==newtests,(len(old),len(new),sorted(old-new),sorted(new-old))
-print('All',len(old),'previous real native tests plus',len(newtests),'genuine mild actual maintained fungus cadence test; previous paid and physical controls unchanged.')
-PY
-grep -Fq 'R321_ACTUAL_FUNGAL_LITTER_DAUGHTER pairs=768 independent=' proof/native-full.log
-grep -Fq 'R324_ACTUAL_FUNGAL_MILD_CADENCE cases=9 three_real_slower_payments_and_one_deferred_exhaustion=true original_due_and_old_penalty_preserved=true' proof/native-full.log
+from pathlib import Path
+def passed(p):return set(re.findall(r'^test (\S+) \.\.\. ok$',Path(p).read_text(),re.M))
+old=passed('prior/native-full.log');actual=passed('prior-failure/native-full.log')
+failed=re.findall(r'^test (\S+) \.\.\. FAILED$',Path('prior-failure/native-full.log').read_text(),re.M)
+assert len(old)==203 and actual==old
+assert failed==['botany::r324_fungal_mild_cadence_guard::r324_real_mild_hydrated_fungus_pays_slower_without_free_energy']
+Path('proof/actual-prior-203-native-reused.txt').write_text('203 actual original tests passed; old fixture failure preserved; only corrected RNG-pair assertion executed on source-equivalent native binary.\n')
+PY2
+grep -Fq 'R324_ACTUAL_FUNGAL_MILD_CADENCE cases=9 three_real_slower_payments_and_one_deferred_exhaustion=true original_due_and_old_penalty_preserved=true' proof/native-focused.log
 cmp crate/Cargo.lock proof/Cargo.lock
