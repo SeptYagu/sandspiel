@@ -862,8 +862,25 @@ pub fn update_plant(_cell: Cell, _api: SandApi) {
     // Photosynthesis, growth and death are driven by the climate step.
 }
 
+// A smaller effective seed collision uses only an existing open lateral and
+// lower-diagonal path; the ordinary whole Seed and existing move stay intact.
+#[cfg(feature="seed-open-side-clearance")]
+fn release_blocked_seed_side(cell: Cell,api:&mut SandApi)->bool {
+    let order=if api.universe.thermal_tick%2==0{[-1,1]}else{[1,-1]};
+    for dx in order.iter().copied(){
+        let side=api.get(dx,0);let target=api.get(dx,1);
+        if matches!(side.species,Species::Empty|Species::Fungus)&&
+           matches!(target.species,Species::Empty|Species::Fungus){
+            api.move_to(dx,1,cell,true);return true;
+        }
+    }
+    false
+}
+
 pub fn update_seed(cell: Cell, mut api: SandApi) {
     let below=api.get(0,1).species;
+    #[cfg(feature="seed-open-side-clearance")]
+    if cell.species==Species::Seed&&below==Species::Seed&&release_blocked_seed_side(cell,&mut api){return;}
     #[cfg(test)] let enabled=api.universe.test_shared_bed;
     #[cfg(not(test))] let enabled=true;
     if enabled&&cell.species==Species::Seed&&below==Species::Plant {
@@ -926,3 +943,51 @@ pub fn update_acid(cell: Cell, mut api: SandApi) {
     }
 }
 
+
+#[cfg(all(test,feature="seed-open-side-clearance"))]
+mod seed_open_side_clearance_tests {
+    use super::*;
+    use crate::{lifetime::Trial,scenarios::Scenario};
+    #[test]
+    fn actual_ordinary_seed_open_side_option_preserves_real_material_and_identity(){
+        use Species::*;
+        let mut moves=0;
+        for mode in 0..=10u8{
+            let mut s=Scenario::new(5,7);s.u.seed_initial_simulation(319);
+            s.set_with(2,2,if mode==6{TreeSeed}else{Seed},30,crate::botany::pack(1,1));
+            s.set_with(2,3,if mode==5{Stone}else if mode==9{Empty}else{Seed},30,crate::botany::pack(2,1));
+            for (x,y) in [(1,2),(1,3),(3,2),(3,3)]{s.set(x,y,Wall);}
+            match mode{
+                0=>{s.set(1,2,Empty);s.set(1,3,Empty);},1=>{s.set(3,2,Empty);s.set(3,3,Empty);},
+                2|10=>{for (x,y) in [(1,2),(1,3),(3,2),(3,3)]{s.set(x,y,Empty);}},
+                3=>{s.set(1,3,Empty);s.set(3,3,Empty);},4=>{s.set(1,2,Empty);s.set(1,3,Soil);},
+                5|6=>{s.set(1,2,Empty);s.set(1,3,Empty);},
+                7=>{s.set_with(1,2,Fungus,45,crate::botany::pack(2,2));s.set_with(1,3,Fungus,44,crate::botany::pack(1,3));},
+                8=>{s.set(1,2,Empty);s.set(1,3,Water);},9=>{},_=>unreachable!(),
+            }
+            let src=s.idx(2,2);s.u.temperatures[src]=17;let left=s.idx(1,3);s.u.temperatures[left]=24;let right=s.idx(3,3);s.u.temperatures[right]=28;
+            s.u.thermal_tick=if mode==10{1}else{0};Trial::start(&mut s.u,false);
+            let id=s.u.life_trial.as_ref().unwrap().positions[src].unwrap();
+            let old_cells=s.u.cells.clone();let old_heat=s.u.temperatures.clone();let old_birth=s.u.birth.clone();
+            let old_life=s.u.life_trial.clone();let budget=s.u.ecology_stats()[25..=26].to_vec();let rng=s.u.simulation_random_state();
+            update_seed(old_cells[src],SandApi{x:2,y:2,universe:&mut s.u});
+            assert_eq!(&s.u.ecology_stats()[25..=26],budget.as_slice());assert_eq!(s.u.simulation_random_state(),rng);
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            if matches!(mode,0|1|2|7|10){
+                moves+=1;let dst=if mode==1||mode==10{right}else{left};let side=dst-1;
+                let a=old_cells[src];let b=s.u.cells[dst];let prior=old_cells[dst];let left=s.u.cells[src];
+                assert_eq!((b.species,b.ra,b.rb),(a.species,a.ra,a.rb));assert_eq!((left.species,left.ra,left.rb),(prior.species,prior.ra,prior.rb));
+                assert_eq!(s.u.cells[side],old_cells[side]);assert_eq!(s.u.cells[src+1],old_cells[src+1]);
+                assert_eq!((s.u.temperatures[dst],s.u.temperatures[src]),(old_heat[src],old_heat[dst]));
+                assert_eq!(s.u.birth[dst],old_birth[src]);
+                let tr=s.u.life_trial.as_ref().unwrap();assert_eq!(tr.positions[dst],Some(id));assert_eq!(tr.positions[src],old_life.as_ref().unwrap().positions[dst]);
+                assert_eq!(tr.positions[src+1],old_life.as_ref().unwrap().positions[src+1]);
+            }else if mode==9{
+                assert_eq!(s.u.life_trial.as_ref().unwrap().positions[src+1],Some(id));
+            }else{
+                assert_eq!(s.u.cells,old_cells);assert_eq!(s.u.temperatures,old_heat);assert_eq!(s.u.birth,old_birth);assert_eq!(s.u.life_trial,old_life);
+            }
+        }
+        assert_eq!(moves,5);println!("ACTUAL_SEED_OPEN_SIDE_OPTION cases=11 true_side_transfers=5 material_lineage_heat_rng_preserved=true");
+    }
+}
