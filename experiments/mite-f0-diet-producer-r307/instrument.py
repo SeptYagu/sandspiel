@@ -88,3 +88,8 @@ ch(b,'                u.grass_seed_birth_observation.record(u.simulation_ticks,f
 ch(b,'#[cfg(all(test,feature="fertile-crown-seed"))]\nmod ripe_head_chute_tests {','#[cfg(test)]\nmod ripe_head_chute_tests {')
 ch(b,'            let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);',
    '            q.u.habitat.f0_crown=true;\n            let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);')
+
+# The original crown guard reads the existing true birth stamp accessor.
+# In the matched native test binary that guard exists even without the
+# product feature; expose the same read-only test accessor only here.
+ch(l,'    #[cfg(feature="fertile-crown-seed")]\n    pub(super) fn birth_tick(&self)->u32 { self.birth }','    #[cfg(any(test,feature="fertile-crown-seed"))]\n    pub(super) fn birth_tick(&self)->u32 { self.birth }')
