@@ -41,6 +41,8 @@ pub(super) struct Individual {
 }
 
 impl Individual {
+    #[cfg(feature="fertile-crown-seed")]
+    pub(super) fn birth_tick(&self)->u32 { self.birth }
     fn new(species:Species,parent:Option<usize>,birth:u32)->Self {
         Self {endpoint:None,species:organism(species),parent,arrival:false,residual_tree_origin:None,birth,finish:None,last_brood:None,matured:false,parts:[0;3]}
     }
