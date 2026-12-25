@@ -1,0 +1,114 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -103,6 +103,40 @@
+     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
+     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
+ }
++// Research only: use the same true connected wet soil neighborhood used
++// by shallow-water reach, but only for a fully depleted direct mineral
++// contact. Preserve one real mineral in the secondary soil. No water or
++// energy is created, no existing transport or direct uptake is replaced.
++#[cfg(test)]
++thread_local!{static R329_SECONDARY_N:std::cell::RefCell<Option<Vec<serde_json::Value>>>=const{std::cell::RefCell::new(None)};}
++#[cfg(test)]
++pub(super) fn r329_secondary_n_begin(){R329_SECONDARY_N.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
++#[cfg(test)]
++pub(super) fn r329_secondary_n_finish()->Vec<serde_json::Value>{R329_SECONDARY_N.with(|r|r.borrow_mut().take().expect("actual experiment active"))}
++#[cfg(test)]
++fn r329_secondary_root_spare_n(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
++    if !R329_SECONDARY_N.with(|r|r.borrow().is_some()){return;}
++    let c=u.cells[i];assert_eq!(c.species,Species::Plant);
++    if water(c.rb)==0||nutrient(c.rb)!=0{return;}
++    let edges=near(x,y,w,h);
++    // Even warm dry immediate Soil N is eligible with real tissue water
++    // in the existing ordinary root pass. Do not compete with it.
++    if edges.iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.temperatures[j]>0&&u.cells[j].ra>0){return;}
++    let route=edges[..3].iter().flatten().copied().filter(|&j|u.cells[j].species==Species::Soil&&u.cells[j].ra==0&&u.cells[j].rb>0&&u.temperatures[j]>0)
++        .find_map(|j|near(j/h,j%h,w,h)[..3].iter().flatten().copied().find(|&k|u.cells[k].species==Species::Soil&&u.cells[k].ra>=2&&u.cells[k].rb>0&&u.temperatures[k]>0).map(|k|(j,k)));
++    let Some((j,k))=route else{return;};
++    let middle=u.cells[j];let donor=u.cells[k];let t=u.simulation_ticks;
++    let id=u.life_trial.as_ref().unwrap().positions[i].expect("actual directly rooted living Plant");
++    let rng=u.simulation_random_state();
++    u.cells[k].ra-=1;u.cells[i].rb=pack(water(c.rb),1);
++    u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
++    let after=u.cells[i];let paid=u.cells[k];
++    assert_eq!((after.species,after.ra,water(after.rb),after.clock),(c.species,c.ra,water(c.rb),c.clock));
++    assert_eq!(nutrient(after.rb),1);assert_eq!((paid.species,paid.rb,paid.clock),(donor.species,donor.rb,donor.clock));assert_eq!(paid.ra+1,donor.ra);assert!(paid.ra>=1);
++    assert_eq!(u.cells[j],middle);assert_eq!(u.simulation_random_state(),rng);
++    R329_SECONDARY_N.with(|r|r.borrow_mut().as_mut().unwrap().push(serde_json::json!({"actualTick":t,"actualRootOwner":id,"root":i,"rootBefore":c,"rootAfter":after,"immediateSoil":j,"immediateBeforeAfter":middle,"immediateHeat":u.temperatures[j],"secondarySoil":k,"secondaryBefore":donor,"secondaryAfter":paid,"secondaryHeat":u.temperatures[k],"actualRootBirthStamp":u.birth[i],"actualTransferredMineral":1,"actualTransferredWater":0,"actualTransferredEnergy":0,"actualRandomStateUnchanged":true})));
++}
++
+ pub fn transport(u:&mut Universe) {
+     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
+     transport_at(u,&plants);
+@@ -180,6 +214,7 @@
+             }
+             u.cells[i].rb=pack(a,b);
+         }
++        #[cfg(test)] r329_secondary_root_spare_n(u,i,x,y,w,h);
+     }
+ }
+ fn fungus_water_source(u:&Universe,j:usize)->bool {
+@@ -1371,3 +1406,43 @@
+ mod quarter_storage;
+ #[cfg(test)]
+ mod quarter_physical_dry_key;
++
++
++#[cfg(test)]
++mod r329_secondary_root_spare_mineral_guard{
++    use super::*;
++    use crate::{scenarios::Scenario,lifetime::Trial};
++    fn fixture(mode:u8)->Scenario{
++        use Species::*;let mut s=Scenario::new(7,7);s.u.seed_initial_simulation(329);
++        for x in 0..7{for y in 0..7{s.set(x,y,Wall);}}
++        s.set_with(3,2,Plant,77,pack(if mode==10||mode==12{0}else{6},u8::from(mode==7)));
++        s.set_with(3,3,Soil,if mode==8{1}else{0},if mode==4||mode==12{0}else{2});
++        s.set_with(3,4,Soil,if mode==1{1}else if mode==2{0}else{5},if mode==3{0}else{2});
++        if mode==9{s.set(3,3,Wall);s.set_with(2,2,Soil,0,2);}
++        if mode==11{s.set_with(2,2,Soil,0,2);s.set_with(1,2,Soil,3,2);}
++        s.u.temperatures.fill(23);
++        if mode==5{let k=s.idx(3,4);s.u.temperatures[k]=0;}
++        if mode==6{let k=s.idx(3,3);s.u.temperatures[k]=0;}
++        let i=s.idx(3,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);s
++    }
++    #[test]
++    fn r329_actual_secondary_root_spare_soil_mineral_paid_one_and_neutral_original(){
++        let(mut positive,mut neutral)=(0,0);
++        for mode in 0..13u8{
++            let(mut a,mut b)=(fixture(mode),fixture(mode));let i=a.idx(3,2);let j=a.idx(3,3);let k=a.idx(3,4);
++            let ledger=a.u.ecology_stats()[25..=26].to_vec();let rng=a.u.simulation_random_state();
++            transport(&mut a.u);r329_secondary_n_begin();transport(&mut b.u);let receipts=r329_secondary_n_finish();
++            for s in [&a,&b]{assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());assert_eq!(s.u.simulation_random_state(),rng);s.u.life_trial.as_ref().unwrap().audit(&s.u);}
++            assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);assert_eq!(a.u.life_trial,b.u.life_trial);
++            if matches!(mode,0|10|11){
++                positive+=1;assert_eq!(receipts.len(),1);
++                assert_eq!(receipts[0]["root"],serde_json::json!(i));assert_eq!(receipts[0]["immediateSoil"],serde_json::json!(j));assert_eq!(receipts[0]["secondarySoil"],serde_json::json!(k));
++                assert_eq!((a.u.cells[i].ra,water(a.u.cells[i].rb),nutrient(a.u.cells[i].rb)),(b.u.cells[i].ra,water(b.u.cells[i].rb),0));
++                assert_eq!(nutrient(b.u.cells[i].rb),1);assert_eq!(a.u.cells[k].ra,b.u.cells[k].ra+1);assert_eq!(a.u.cells[j],b.u.cells[j]);
++                for pos in 0..a.u.cells.len(){if pos!=i&&pos!=k{assert_eq!(a.u.cells[pos],b.u.cells[pos]);}}
++            }else{neutral+=1;assert!(receipts.is_empty());assert_eq!(a.u.cells,b.u.cells);}
++        }
++        assert_eq!((positive,neutral),(3,10));
++        println!("R329_ACTUAL_SECONDARY_ROOT_SPARE_MINERAL cases=13 actual_paid=3 original_neutral=10 same_root_age_no_matter_or_rng_creation=true");
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -186,6 +186,7 @@
+     if mode=="four-detour"||mode=="one-detour"||mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_detour(&mut s.u);}
+     if mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
+     if mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_wet_destination(&mut s.u);}
++    crate::botany::r329_secondary_n_begin();
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+@@ -255,7 +256,7 @@
+         Some(json!([i,p,r.birth,r.finish,own_age7.get(&i)]))
+     }).collect();
+     let report=json!({"case":label,"arm":arm,"opening":m,"normalAge":true,"untreated":!packed&&mode=="one","r316":crate::shared_bed::collision_report(&s.u),
+-        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"actualRootReserveSnapshotDays":actual_root_reserve_days,"initialSeeds":initial,
++        "identicalBrushPlacementSHA":placement,"budget":budget,"days":days,"actualRootReserveSnapshotDays":actual_root_reserve_days,"actualSecondaryRootMineralReceipts":crate::botany::r329_secondary_n_finish(),"initialSeeds":initial,
+         "originalParents":parents,"newRealDirectSeeds":births,"realGerminatedDirectChildren":children});
+     fs::write(env::var("R210_RESULT").unwrap(),serde_json::to_vec(&report).unwrap()).unwrap();
+ }
