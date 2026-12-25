@@ -1,4 +1,4 @@
-name: R315 true lower mite demand, isolated and on paid litter complement
+name: R315b exact compiled lower-demands evidence reuse and four unrun ordinary fields
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,30 +9,34 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  native-build:
+  verified-native:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r315-proof, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
+        with: {ref: "${{ github.sha }}", path: .r315-proof, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r313-native-build, path: old-build, run-id: 51791959289, github-token: '${{ github.token }}'}
-      - name: Exact source, all prior native defaults and true mild hydrated maintenance payment controls
-        run: bash .r315-proof/experiments/mite-metabolic-demand-r315/build.sh
-      - name: Preserve compiler, actual paired guard and neutral observation
+        with: {name: r315-native-build, path: original-build, run-id: 51802326493, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r313-native-build, path: old-native, run-id: 51791959289, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r313-f0-grassland, path: old-grass, run-id: 51791959289, github-token: '${{ github.token }}'}
+      - name: Reuse exact successful original 201 native and 384 controls, run only missing real generator neutrality
+        run: bash .r315-proof/experiments/mite-metabolic-demand-r315/reuse-verified-native.sh
+      - name: Preserve exact archived binary and independent true neutral replay
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r315-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r315-verified-native, path: proof, if-no-files-found: error, retention-days: 30}
   actual-new-fields:
-    needs: native-build
+    needs: verified-native
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -51,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r315-native-build, path: build}
+        with: {name: r315-verified-native, path: build}
       - uses: actions/download-artifact@v4
         with: {name: 'r306b-founder-${{ matrix.environment }}', path: old, run-id: 51773305860, github-token: '${{ github.token }}'}
       - uses: actions/download-artifact@v4
@@ -73,7 +77,7 @@ jobs:
         if: always()
         with: {name: 'r315-f0-${{ matrix.environment }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
   native-summary:
-    needs: [native-build,actual-new-fields]
+    needs: [verified-native,actual-new-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -84,5 +88,20 @@ jobs:
       - run: |
           mkdir -p result
           python3 experiments/mite-metabolic-demand-r315/review.py summary raw result
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          d=Path('raw');q=Path('result/summary.json');v=json.loads(q.read_bytes())
+          paths=sorted(d.glob('r315-f0-*'));assert len(paths)==4
+          for p in paths:
+              x=(p/'replay-source').read_text().splitlines()
+              assert x==[os.environ['GITHUB_SHA'],'8d0ee7c0cb76b328d956937e78e9f3b52950b5c6','51802326493','1236da6fbe5981c9d21f7101b90f6a40b5ac96becd70c7fd68bd6bef322cff6b']
+              assert (p/'binary.sha256').read_text().strip()==x[-1]
+              assert (p/'source').read_text().splitlines()==[x[1],'5cb81060dec156b9c3192f00fdd579b1a1d6621c','826e480b79b182483c8b572a928661675d4957f6']
+              assert (p/'actual-neutral-receipt.txt').read_text().strip()=='MITE_WINDOW_NEUTRAL ad697a95eed60f05d5f69c3014c42c9cc5f7a56df527170bb57d77440d0c6006 real_windows=400'
+          v.update({'actualIndependentWorkflowHead':os.environ['GITHUB_SHA'],'actualCompiledSource':'8d0ee7c0cb76b328d956937e78e9f3b52950b5c6','actualOriginalFailureRun':51802326493,
+                    'actualOriginalBinaryReusedNotRecompiled':True,'actualOriginal201NativeRetained':True,'actualNewFourPreviouslyUnrun':True})
+          q.write_text(json.dumps(v,indent=2,sort_keys=True)+'\n')
+          PY
       - uses: actions/upload-artifact@v4
         with: {name: r315-summary, path: result/summary.json, retention-days: 30}
