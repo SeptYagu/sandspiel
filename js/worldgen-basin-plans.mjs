@@ -330,3 +330,27 @@ export function planFiniteBasinSeedbeds(base,size,S,{temperatureOffset=0,targetW
  const result=prioritizeSeedbedsFromReference(plan.openings.balanced,plan.metrics.balancedPaid,size,S,temperatureOffset,targetWater);
  return {baseTerrain:plan.baseTerrain,...result};
 }
+
+/** Versioned wet-meadow opening, derived from the measured R274 nearwet arm.
+ * The caller adopts it explicitly. Only finite initial water and mineral
+ * stores of existing Soil change; terrain, seeds and heat do not move. */
+export function planWetShoreMeadow(base,size,S){
+  const plan=planPoolBed(base,size,S);
+  const w=plan.opening, {height,waterMask,cells,ledger}=w;
+  const hasPond=waterMask.some(Boolean);
+  let minerals=0,water=0;
+  if(hasPond){
+    const seeded=x=>x>=0&&x<size&&!waterMask[x]&&cells[4*(x*size+height[x]-1)]===S.Seed;
+    for(let x=0;x<size;x++){
+      if(waterMask[x]||![x-1,x,x+1].some(seeded))continue;
+      for(let dy=0;dy<3&&height[x]+dy<size;dy++){
+        const i=4*(x*size+height[x]+dy);
+        if(cells[i]!==S.Soil||cells[i+2]===0||cells[i+1]>=9)continue;
+        minerals+=9-cells[i+1];water+=6-cells[i+2];
+        cells[i+1]=9;cells[i+2]=6;
+      }
+    }
+  }
+  ledger.minerals+=minerals;ledger.soilWater+=water;
+  return {opening:w,addedPoolWater:plan.addedWater,addedPocketWater:water,addedMinerals:minerals};
+}

@@ -2,24 +2,33 @@
 // Loading a saved world still restores actual physical snapshots.
 import {generateWorld as generateV1} from "./worldgen.mjs";
 import {openingSeason, optionalOpeningSeason} from "./opening-season.mjs";
+import {planWetShoreMeadow} from "./worldgen-basin-plans.mjs";
 export const DEFAULT_RECIPE_VERSION = 1;
 
 export function generateFromRecipe(size, recipe, species) {
-  if (![1,2,3].includes(recipe?.version)) throw new RangeError("Unsupported terrain recipe version");
+  if (![1,2,3,4].includes(recipe?.version)) throw new RangeError("Unsupported terrain recipe version");
   if (recipe.version===2&&!optionalOpeningSeason(recipe.startSeason))
     throw new RangeError("Unsupported terrain recipe version or opening season");
   if (recipe.version===1&&Object.hasOwn(recipe,"startSeason"))
     throw new RangeError("Version 1 has no opening season setting");
-  if (recipe.version===3 ? recipe.noStartingSeeds!==true || !openingSeason(recipe.startSeason)
-    : Object.hasOwn(recipe,"noStartingSeeds")) throw new RangeError("Invalid seed-free opening recipe");
-  const world = generateV1(size, recipe.seed, recipe.environment, species);
+  if (recipe.version===4){
+    if(recipe.wetShore!==true||recipe.environment!=="grassland"||!openingSeason(recipe.startSeason)||
+      (Object.hasOwn(recipe,"noStartingSeeds")&&recipe.noStartingSeeds!==true))
+      throw new RangeError("Invalid wet meadow recipe");
+  }else{
+    if(Object.hasOwn(recipe,"wetShore"))throw new RangeError("Unsupported wet meadow recipe");
+    if (recipe.version===3 ? recipe.noStartingSeeds!==true || !openingSeason(recipe.startSeason)
+      : Object.hasOwn(recipe,"noStartingSeeds")) throw new RangeError("Invalid seed-free opening recipe");
+  }
+  let world = generateV1(size, recipe.seed, recipe.environment, species);
+  if(recipe.version===4)world={...planWetShoreMeadow(world,size,species).opening,terrain:world.terrain};
   // simulationSeed controls later evolution, not the initial terrain.
   if (Object.hasOwn(recipe, "simulationSeed")) {
     if (!Number.isInteger(recipe.simulationSeed) || recipe.simulationSeed < 0 || recipe.simulationSeed > 0xffffffff)
       throw new RangeError("Invalid simulation seed");
     world.terrain.simulationSeed = recipe.simulationSeed;
   }
-  if (recipe.version===3) {
+  if (recipe.noStartingSeeds===true) {
     // V1 only initializes seed particles at the soil surface. They are
     // omitted in this new recipe without changing the terrain kernel.
     let omitted=0;
@@ -38,7 +47,8 @@ export function generateFromRecipe(size, recipe, species) {
     if(heatOffset!==0) for(let i=0;i<world.heat.length;i++)world.heat[i]+=heatOffset;
     world.openingTicks=tick;
     world.terrain={...world.terrain,version:recipe.version,startSeason:recipe.startSeason,
-      ...(recipe.version===3?{noStartingSeeds:true}:{})};
+      ...(recipe.noStartingSeeds===true?{noStartingSeeds:true}:{}),
+      ...(recipe.version===4?{wetShore:true}:{})};
   }
   return world;
 }
@@ -53,9 +63,11 @@ export function parseEvolutionSeed(value) {
   return Number(text);
 }
 
-export function generateNewWorld(size,seed,environment,species,startSeason="spring",simulationSeed,noStartingSeeds=false) {
-  if(typeof noStartingSeeds!=="boolean") throw new RangeError("Invalid starting seed option");
-  const recipe=noStartingSeeds
+export function generateNewWorld(size,seed,environment,species,startSeason="spring",simulationSeed,noStartingSeeds=false,wetShore=false) {
+  if(typeof noStartingSeeds!=="boolean"||typeof wetShore!=="boolean") throw new RangeError("Invalid opening option");
+  const recipe=wetShore
+    ? {version:4,seed,environment,startSeason,wetShore:true,...(noStartingSeeds?{noStartingSeeds:true}:{})}
+    : noStartingSeeds
     ? {version:3,seed,environment,startSeason,noStartingSeeds:true}
     : startSeason==="spring"
     ? {version:DEFAULT_RECIPE_VERSION,seed,environment}

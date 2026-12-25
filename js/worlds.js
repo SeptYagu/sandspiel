@@ -554,7 +554,7 @@ function openingTerrain(size,options) {
   catch { throw Error(tr(
     "Enter an evolution seed from 0 to 4294967295, or leave it blank.",
     "演化种子请输入 0 到 4294967295 之间的整数，或留空。")); }
-  return generateWorld(size,typed||id(),options.environment,Species,options.startSeason ?? "spring",evolutionSeed,options.noStartingSeeds ?? false);
+  return generateWorld(size,typed||id(),options.environment,Species,options.startSeason ?? "spring",evolutionSeed,options.noStartingSeeds ?? false,options.wetShore ?? false);
 }
 // A failed renderer must not run world creation, draft migration or autosave.
 // Recovery reads the committed pair. Older records are upgraded in a scratch

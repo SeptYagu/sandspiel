@@ -29,3 +29,4 @@ for(const size of [300,450]) for(const environment of ['grassland','wetland','mo
 await import("./map00-replay.mjs");
 await import('./worldgen-basin-plans.mjs');
 await import('./worldgen-seedbed-plans.mjs');
+await import('./worldgen-wet-shore.mjs');

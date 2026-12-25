@@ -243,4 +243,5 @@ module.exports=async function(browser,url){
         heatSHA:h(Buffer.from(pristine.snapshot.heat,"base64"))}));
     }finally {await context.close();}
   }
+  await require("./world-wet-shore-browser.cjs")(browser,url);
 };
