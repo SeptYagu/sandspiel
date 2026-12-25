@@ -1,4 +1,4 @@
-name: R297 hydrated visible root seat on actual resting nutritive litter
+name: R297b exact prior and candidate drought material diagnosis without publication
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,86 +9,49 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  build:
+  drought:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.100.1'}
-      - name: Exact previous R296 plus hydrated/resting native controls, full native regression
-        run: bash experiments/hydrated-resting-litter-root-r297/build.sh
-      - name: Preserve genuine actual original product and native evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r297-build, path: proof, if-no-files-found: error, retention-days: 30}
-  field:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r296-field-grass-u-default, old_run: 51713325646}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r296-field-grass-u-holdout, old_run: 51713325646}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r296-field-external-grass-u, old_run: 51713325646}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r296-field-lake-s-default, old_run: 51713325646}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r296-field-lake-s-holdout, old_run: 51713325646}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r296-field-external-lake-s, old_run: 51713325646}
+          - {mode: old, source: f07b68c2e1d9bbc10fb193e2148ec5ed0c1eb057, botany: 975fe7ceb13708415b5b0989aa87c36497d0b985}
+          - {mode: new, source: 7bf54175661eeaeaf5ec30178f5b7c223b7862e6, botany: 3fa2c54b61fad0a718bc5fd1da612c00bb2ef05b}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: startsWith(matrix.key, 'external-')
-        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: "!startsWith(matrix.key, 'external-')"
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with: {name: r297-build, path: build}
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.old }}
-          path: old
-          run-id: ${{ matrix.old_run }}
-          github-token: ${{ github.token }}
-      - name: One true ordinary 100-seed field with original exact native ordinary controls
+        with: {ref: '${{ matrix.source }}', path: .exact, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - name: Exact unchanged source and original fixture, test-only complete material diagnosis
         env:
-          KEY: ${{ matrix.key }}
-          CASE: ${{ matrix.case }}
-          ARM: ${{ matrix.arm }}
-        run: bash experiments/hydrated-resting-litter-root-r297/field.sh
-      - name: Preserve exact original native outputs
+          MODE: ${{ matrix.mode }}
+          EXACT_SOURCE: ${{ matrix.source }}
+          EXACT_BOTANY: ${{ matrix.botany }}
+        run: bash experiments/drought-material-diagnostic-r297b/run.sh
+      - name: Preserve actual diagnostic source, original fixture and complete physical records
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r297-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
-  summarize:
-    needs: [build,field]
+        with: {name: 'r297b-drought-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
+  report:
+    needs: drought
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r297-field-*', path: raw, merge-multiple: false}
+        with: {name: r297b-drought-old, path: old}
+      - uses: actions/download-artifact@v4
+        with: {name: r297b-drought-new, path: new}
       - run: |
           mkdir -p result
-          python3 experiments/hydrated-resting-litter-root-r297/compare.py summary raw result
+          python3 experiments/drought-material-diagnostic-r297b/compare.py old new result/summary.json
       - uses: actions/upload-artifact@v4
-        with: {name: r297-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r297b-drought-summary, path: result/summary.json, retention-days: 30}
