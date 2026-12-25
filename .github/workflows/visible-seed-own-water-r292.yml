@@ -1,4 +1,4 @@
-name: R309 portable actual quarter seed physical key and storage
+name: R310 actual surplus producer mineral priority and separate clustered seed fallback
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -10,87 +10,79 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native-build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: {ref: b9e55346f127148a42388e19d25cf4448476baf7, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r309-proof, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r310-proof, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.100.1'}
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r306-build, path: previous, run-id: 51770312475, github-token: '${{ github.token }}'}
-      - name: Exact original 215 successful native tests and new physical seed bank/key regressions
-        run: bash .r309-proof/experiments/quarter-physical-dry-storage-r309/build.sh
-      - name: Preserve genuine actual original product and native evidence
+        with: {name: r308-native-build, path: old-build, run-id: 51780663775, github-token: '${{ github.token }}'}
+      - name: Exact source, all prior native defaults and paired surplus mineral appetite fixture
+        run: bash .r310-proof/experiments/mite-f0-surplus-mineral-priority-r310/build.sh
+      - name: Preserve original compiler and actual proof
         if: always()
         run: |
           mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r309-build, path: proof, if-no-files-found: error, retention-days: 30}
-  native-field:
+        with: {name: r310-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  actual-new-fields:
     needs: native-build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {key: grass-u-default, case: grass-u, arm: default, old: r306-field-grass-u-default, old_run: 51770312475}
-          - {key: grass-u-holdout, case: grass-u, arm: holdout, old: r306-field-grass-u-holdout, old_run: 51770312475}
-          - {key: external-grass-u, case: grass-u, arm: default, old: r306-field-external-grass-u, old_run: 51770312475}
-          - {key: lake-s-default, case: lake-s, arm: default, old: r306-field-lake-s-default, old_run: 51770312475}
-          - {key: lake-s-holdout, case: lake-s, arm: holdout, old: r306-field-lake-s-holdout, old_run: 51770312475}
-          - {key: external-lake-s, case: lake-s, arm: default, old: r306-field-external-lake-s, old_run: 51770312475}
+          - {environment: grassland, seed: f0-meadow-01, arm: surplus-foliage}
+          - {environment: grassland, seed: f0-meadow-01, arm: surplus-cluster}
+          - {environment: wetland, seed: f0-meadow-02, arm: surplus-foliage}
+          - {environment: wetland, seed: f0-meadow-02, arm: surplus-cluster}
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: startsWith(matrix.key, 'external-')
-        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
-      - uses: actions/checkout@v4
-        if: "!startsWith(matrix.key, 'external-')"
-        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+        with: {ref: "${{ github.sha }}", path: .r310-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r309-build, path: build}
+        with: {name: r310-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.old }}
-          path: old
-          run-id: ${{ matrix.old_run }}
-          github-token: ${{ github.token }}
-      - name: Actual dry physical key and sparse checkpoint versus six immutable R306 fields
+        with: {name: 'r306b-founder-${{ matrix.environment }}', path: old, run-id: 51773305860, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r307-f0-${{ matrix.environment }}-crown-wet', path: prior-combo, run-id: 51778504697, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r308-f0-${{ matrix.environment }}', path: prior-r308, run-id: 51780663775, github-token: '${{ github.token }}'}
+      - name: One new real surplus-producer appetite arm versus immutable historical controls
         env:
-          KEY: ${{ matrix.key }}
-          CASE: ${{ matrix.case }}
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
           ARM: ${{ matrix.arm }}
-        run: bash experiments/quarter-physical-dry-storage-r309/field.sh
-      - name: Preserve exact original native outputs
+        run: bash .r310-proof/experiments/mite-f0-surplus-mineral-priority-r310/run-field.sh
+      - name: Preserve actual paid choice receipts and entire F0 outcomes
         if: always()
         run: |
           mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r309-field-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'r310-f0-${{ matrix.environment }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
   native-summary:
-    needs: [native-build,native-field]
-    runs-on: ubuntu-24.04
+    needs: [native-build,actual-new-fields]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r309-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r310-f0-*', path: raw, merge-multiple: false}
       - run: |
           mkdir -p result
-          python3 experiments/quarter-physical-dry-storage-r309/compare.py summary raw result
+          python3 experiments/mite-f0-surplus-mineral-priority-r310/review.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r309-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r310-summary, path: result/summary.json, retention-days: 30}

@@ -1,0 +1,28 @@
+{
+  "grassland": {
+    "members": {
+      "binary.sha256": "e99e0444c21562983af3b86c4a3a53abf72bc68496889c7eb6531d5c6ee483ea",
+      "evidence.sha256": "dbea07ad77ae9ed6acb05314b0a4f1a4e63b399795afc035ac2a144d05cc959b",
+      "native.log": "3fefc4b87450c10ab01b7469006c8c320780ee87826dd8ab949cc3bafffc7fca",
+      "neutral.log": "199d017faecbb66a44752f28c57b420f1408a001926844321d6d11f9f71b4660",
+      "opening.json": "3d4c4ed4f795aa52871c23f8d00f9b617a774a7d6fde43794b76d23c2683dd6f",
+      "source": "9466e608122696fe6a81d0807469383461d74d7e3844fdcd9395d7525a758dc5",
+      "summary.json": "c359ff539114dd1410a3583048e6513ba5522bad6c6abf3a84147c4023e9f291",
+      "window.json": "107e4881a287adaa48dd4493b04d7a846000b0679aa860b0a09ed6b9e1129794"
+    },
+    "zipSHA256": "41b095a89a438e267fd1c96b8c708493dcfc8e326e8effa5dfabf9a2871f58a9"
+  },
+  "wetland": {
+    "members": {
+      "binary.sha256": "e99e0444c21562983af3b86c4a3a53abf72bc68496889c7eb6531d5c6ee483ea",
+      "evidence.sha256": "a2732dc34abb67829cb144bb3a8b955831678ca6dfc2345b501a003a5142b1a0",
+      "native.log": "8170e4ad6601a669126cf163bea6c34d78b5821bda1f431696c5c06c6382a9c1",
+      "neutral.log": "1ac00f50621cd7921f1ead735dff8ac5b1d16381abf410ac91edd690ba76c3fa",
+      "opening.json": "c34fed8d1ac4a150919ab148708cee84f05a5bf337600569276c8615a79a1eb5",
+      "source": "9466e608122696fe6a81d0807469383461d74d7e3844fdcd9395d7525a758dc5",
+      "summary.json": "1a71fb6577eecc9be3e11136f249a4d063c5eeb782edd7386e5b6393009af3b3",
+      "window.json": "866c5b5db6401b240e6588d2a412c8c0fb03fede4733893d03e3b8ff8fb8150e"
+    },
+    "zipSHA256": "98a33650529056366fd03b41aa31f439eb2093f6ce1718fcdfc025b97294c3db"
+  }
+}
