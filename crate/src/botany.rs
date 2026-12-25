@@ -635,15 +635,23 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                     if let Some(j)=ns.iter().flatten().copied().find(|&j|fungus_can_colonize_litter(u,j)) {
                         let p=u.cells[j].ra;
                         let (cw,cn)=(water(p),nutrient(p));
+                        // The already eligible existing litter is used once.
+                        // Opt-in independent daughters receive 10 more actual
+                        // energy paid by the mature parent (post-pay >=35E).
+                        // Combined energy and real W/N are unchanged.
+                        #[cfg(feature="paid-fungal-litter-daughter")]
+                        let independent=matches!(stage,Stage::Mature)&&e>=55;
+                        #[cfg(not(feature="paid-fungal-litter-daughter"))]
+                        let independent=false;
+                        let cost=if independent{20}else{10};let child_e=if independent{30}else{20};
                         if cw==0 {wt-=1;}
-                        // Mycelium entering the neighboring substrate is
-                        // the same colony, not a reset of its lifespan.
+                        // Ordinary vegetative tissue keeps its actual colony age.
                         #[cfg(test)]
-                        super::lifetime::grow(u,i,j,Species::Fungus,false);
-                        u.birth[j]=u.birth[i];
+                        super::lifetime::grow(u,i,j,Species::Fungus,independent);
+                        if independent{lifecycle::born(u,j);}else{u.birth[j]=u.birth[i];}
                         u.marks.write(j);
-                        u.cells[j]=new_cell(Species::Fungus,20,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
-                        u.temperatures[j]=t;e-=10;
+                        u.cells[j]=new_cell(Species::Fungus,child_e,pack(cw.max(1),cn-1),u.generation.wrapping_add(1));
+                        u.temperatures[j]=t;e-=cost;
                     }
                 }
                 // Slow in-place digestion advances decay without removing the
@@ -931,7 +939,7 @@ mod tests {    use super::*;
 
     #[test]
     fn mycelium_preserves_colony_age_and_dormancy_does_not_rejuvenate() {
-        let mut samples=0;
+        #[cfg(feature="paid-fungal-litter-daughter")] { super::actual_paid_fungal_litter_option_dormancy_and_assigned_expiry(); } #[cfg(not(feature="paid-fungal-litter-daughter"))] { let mut samples=0;
         for seed in 0..96 {
             let mut u=Universe::new(4,4);
             u.seed_initial_simulation(seed);
@@ -956,7 +964,7 @@ mod tests {    use super::*;
             assert_eq!(u.cells[litter].species,Species::Organic);
             assert_eq!(totals(&u),ledger);
         }
-        assert!(samples>0);
+        assert!(samples>0); }
     }
 
     #[test]
@@ -1355,3 +1363,121 @@ mod spent_litter_seat_tests {
 mod quarter_storage;
 #[cfg(test)]
 mod quarter_physical_dry_key;
+
+#[cfg(all(test,feature="paid-fungal-litter-daughter"))]
+mod paid_fungal_litter_option_tests{
+    use super::*;
+    use crate::{lifetime::Trial,scenarios::Scenario};
+    #[test]
+    fn actual_paid_fungal_litter_option_only_mature_real_independent_daughters(){
+        let mut independent=[0u32;8];let mut vegetative=[0u32;8];
+        for seed in 1..=96u32{for mode in 0..8u8{
+            use Species::*;let mut s=Scenario::new(5,5);s.u.seed_initial_simulation(seed);
+            for x in 0..5{for y in 0..5{s.set(x,y,Wall);}}
+            s.set_with(2,2,Fungus,if mode==3{50}else{95},pack(2,0));
+            s.set_with(1,2,if mode==7{Soil}else{Organic},if mode==7{3}else{pack(if mode==6{0}else{1},if mode==4{0}else if mode==6{1}else{2})},0);
+            s.u.temperatures.fill(18);let j=s.idx(1,2);if mode==5{s.u.temperatures[j]=0;}
+            let i=s.idx(2,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);
+            let age=match mode{1=>1,2=>20,_=>3};s.u.restore_simulation_ticks(age*lifecycle::TICKS_PER_PHASE);
+            assert!(match mode{1=>matches!(lifecycle::stage_at(&s.u,i),Stage::Young),2=>matches!(lifecycle::stage_at(&s.u,i),Stage::Old),_=>matches!(lifecycle::stage_at(&s.u,i),Stage::Mature)});
+            let material=s.u.ecology_stats()[25..=26].to_vec();let before=s.u.cells[i];let p=s.u.cells[j];
+            let phase=(s.u.simulation_ticks/8)as usize;let owner=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();let stamp=s.u.birth[i];
+            step_cell(&mut s.u,2,2,LIGHT_MIN);
+            assert_eq!(&s.u.ecology_stats()[25..=26],material.as_slice());let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
+            if s.u.cells[j].species==Fungus{
+                assert_eq!(p.species,Organic);let child=tr.positions[j].unwrap();let after=s.u.cells[i];let c=s.u.cells[j];
+                assert_eq!(water(before.rb)+water(p.ra),water(after.rb)+water(c.rb));
+                assert_eq!(nutrient(c.rb)+1,nutrient(p.ra));
+                let fixed_cost=u8::from((phase+i)%2==0)+u8::from(mode==2);
+                assert_eq!(after.ra+c.ra,before.ra-fixed_cost+10);
+                assert_eq!(tr.positions[i],Some(owner));assert_eq!(s.u.birth[i],stamp);
+                if mode==0||mode==6{
+                    independent[mode as usize]+=1;assert_ne!(child,owner);assert_eq!(tr.records[child].parent,Some(owner));
+                    assert_eq!(s.u.birth[j],lifecycle::stamp(s.u.simulation_ticks));assert_eq!(c.ra,30);assert!(after.ra>=35);
+                }else{
+                    vegetative[mode as usize]+=1;assert_eq!(child,owner);assert_eq!(s.u.birth[j],stamp);assert_eq!(c.ra,20);
+                }
+            }
+        }}
+        assert_eq!(independent,[22,0,0,0,0,0,22,0]);assert_eq!(vegetative,[0,22,22,22,0,0,0,0]);
+        println!("ACTUAL_PAID_FUNGAL_LITTER_OPTION cases=768 true_independent={:?} vegetative={:?} material_and_energy_closed=true",independent,vegetative);
+    }
+}
+
+// Supplemental actual ON semantics for the sole originally failing
+// mature-litter inherited-stamp assertion; the production source is unaltered.
+#[cfg(all(test,feature="paid-fungal-litter-daughter"))]
+fn actual_paid_fungal_litter_option_dormancy_and_assigned_expiry(){
+    use crate::lifetime::Trial;
+    use Species::*;
+    let mut samples=[0u32;2];
+    for age in [1u32,4u32]{
+        for seed in 0..96{
+            let mut u=Universe::new(4,4);u.seed_initial_simulation(seed);
+            let i=5;let j=9;
+            u.cells[i]=new_cell(Fungus,95,pack(1,0),0);
+            u.cells[j]=new_cell(Organic,pack(2,4),0,0);
+            lifecycle::born(&mut u,i);Trial::start(&mut u,false);
+            let founder=u.life_trial.as_ref().unwrap().positions[i].unwrap();
+            let original_stamp=u.birth[i];
+            let parent_limit=lifecycle::assigned_limit_ticks(Fungus,0);
+            let birth_tick=age*lifecycle::TICKS_PER_PHASE;
+            u.restore_simulation_ticks(birth_tick);
+            assert!(if age==1{matches!(lifecycle::stage_at(&u,i),Stage::Young)}else{matches!(lifecycle::stage_at(&u,i),Stage::Mature)});
+            let ledger=u.ecology_stats()[25..=26].to_vec();
+            let base_cost=u8::from(!u.generous_ecology()||((u.simulation_ticks/8)as usize+i)%2==0);
+            step_cell(&mut u,1,1,LIGHT_MIN);
+            assert_eq!(&u.ecology_stats()[25..=26],ledger.as_slice());
+            if u.cells[j].species!=Fungus{continue;}
+            let child=u.life_trial.as_ref().unwrap().positions[j].unwrap();
+            assert_eq!(u.life_trial.as_ref().unwrap().positions[i],Some(founder));
+            assert_eq!(u.birth[i],original_stamp);
+            assert_eq!(u.cells[i].ra+u.cells[j].ra,105-base_cost);
+            assert_eq!(nutrient(u.cells[j].rb)+1,4);
+            samples[if age==4{1}else{0}]+=1;
+            let child_stamp=u.birth[j];
+            if age==1{
+                assert_eq!(child,founder);
+                assert_eq!(child_stamp,original_stamp);
+                assert_eq!(u.cells[j].ra,20);
+            }else{
+                assert_ne!(child,founder);
+                assert_eq!(u.life_trial.as_ref().unwrap().records[child].parent,Some(founder));
+                assert_eq!(child_stamp,lifecycle::stamp(birth_tick));
+                assert_eq!(u.cells[j].ra,30);
+            }
+            u.temperatures[j]=0;
+            u.restore_simulation_ticks(parent_limit);
+            u.generation=u.generation.wrapping_add(2);
+            assert!(matches!(lifecycle::stage_at(&u,i),Stage::Expired));
+            if age==1{assert!(matches!(lifecycle::stage_at(&u,j),Stage::Expired));}
+            else{assert!(!matches!(lifecycle::stage_at(&u,j),Stage::Expired));}
+            step_cell(&mut u,1,1,0);step_cell(&mut u,2,1,0);
+            assert_eq!(u.cells[i].species,Organic);
+            assert_eq!(&u.ecology_stats()[25..=26],ledger.as_slice());
+            u.life_trial.as_ref().unwrap().audit(&u);
+            if age==1{
+                assert_eq!(u.cells[j].species,Organic);
+                assert_eq!(u.life_trial.as_ref().unwrap().records[founder].finish,Some((parent_limit,Outcome::Expired)));
+            }else{
+                assert_eq!(u.cells[j].species,Fungus);
+                assert_eq!(u.birth[j],child_stamp);
+                assert_eq!(u.life_trial.as_ref().unwrap().positions[j],Some(child));
+                assert_eq!(u.life_trial.as_ref().unwrap().records[founder].finish,Some((parent_limit,Outcome::Expired)));
+                assert!(u.life_trial.as_ref().unwrap().records[child].finish.is_none());
+                let child_limit=birth_tick+lifecycle::assigned_limit_ticks(Fungus,birth_tick);
+                assert!(child_limit>parent_limit);
+                u.restore_simulation_ticks(child_limit);
+                u.generation=u.generation.wrapping_add(2);
+                assert!(matches!(lifecycle::stage_at(&u,j),Stage::Expired));
+                step_cell(&mut u,2,1,0);
+                assert_eq!(u.cells[j].species,Organic);
+                assert_eq!(u.life_trial.as_ref().unwrap().records[child].finish,Some((child_limit,Outcome::Expired)));
+                assert_eq!(&u.ecology_stats()[25..=26],ledger.as_slice());
+                u.life_trial.as_ref().unwrap().audit(&u);
+            }
+        }
+    }
+    assert!(samples.iter().all(|&n|n>0));
+    println!("R325B_ACTUAL_OPTION_DORMANCY_AND_ASSIGNED_EXPIRY cases=192 vegetative_same_age={} paid_independent_own_age={} material_closed=true",samples[0],samples[1]);
+}

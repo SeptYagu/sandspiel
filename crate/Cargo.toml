@@ -26,6 +26,8 @@ mite-sated-wet-foraging = []
 mite-mild-hydrated-maintenance = []
 # Explicit opt-in intact grass Seed can use an existing clear side route around a blocking seed.
 seed-open-side-clearance = []
+# Explicit opt-in: a mature fungus may genuinely pay for an independent daughter on already eligible litter.
+paid-fungal-litter-daughter = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
