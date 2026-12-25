@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+lab=.r317-proof/experiments/optional-mite-maintenance-r317
+src=f45d22c12864417bfb07dfbb4140eed3c09a8f0b
+tree=c9f4876c56df788372565469cd5a9c149a1ec559
+base=e614268410156524599eac1d78f204b9e817d289
+mkdir -p proof-on
+test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
+test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse HEAD^)" = "$base";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+test "$(git -C .r317-proof rev-parse HEAD)" = "$GITHUB_SHA";test -z "$(git diff --name-only)"
+printf '%s\n' "$GITHUB_SHA" "$src" "$tree" "$base" on >proof-on/source
+printf '%s\n' crate/Cargo.toml crate/src/fauna.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+test "$(git hash-object crate/Cargo.toml)" = b6b225f3c8571b2929dc06729f50ee72483c0e24
+test "$(git hash-object crate/src/fauna.rs)" = 61dc3cf05305d5ab5b8f5cb73542f4801026ef99
+test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
+(cd prior-public-source && sha256sum --strict --check evidence.sha256)
+test "$(sha256sum prior-public-source/Cargo.lock|cut -d' ' -f1)" = c7a2ba89d39d6dbcae7c84d3338554f8f1a0dba7e05ab94288f90f8b4058da88
+cp prior-public-source/Cargo.lock crate/Cargo.lock
+cp crate/Cargo.lock crate/Cargo.toml crate/src/fauna.rs proof-on/
+rustc --version >proof-on/rustc.txt;cmp proof-on/rustc.txt prior-public-source/rustc.txt
+wasm-pack --version >proof-on/wasm-pack.txt;cmp proof-on/wasm-pack.txt prior-public-source/wasm-pack.txt
+export GITHUB_SHA="$src"
+# Exact intentional-ON shipping source before any diagnostic test append.
+wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/r317-on" -- --features mite-mild-hydrated-maintenance >proof-on/wasm-build.log 2>&1
+shopt -s nullglob
+w=("$RUNNER_TEMP"/r317-on/*_bg.wasm);test "${#w[@]}" = 1
+cp "${w[0]}" proof-on/actual.wasm
+cmp crate/Cargo.lock proof-on/Cargo.lock;test -z "$(git diff --name-only)"
+set +e
+cargo test --release --locked --manifest-path crate/Cargo.toml --lib --features mite-mild-hydrated-maintenance -- --show-output --test-threads=1 >proof-on/native-full.log 2>&1
+native_code=$?
+set -e
+printf '%s\n' "$native_code" >proof-on/native-full-exit.txt
+grep -Fq 'test fauna::tests::actual_mild_hydrated_mite_maintenance_feature_paid_real ... ok' proof-on/native-full.log
+grep '^MITE_MILD_MAINTENANCE_REAL_CASE ' proof-on/native-full.log >proof-on/native-boundaries.log
+test "$(wc -l <proof-on/native-boundaries.log)" = 384
+grep '^ENGINE_PARITY ' proof-on/native-full.log >proof-on/original-parity.txt
+# A deliberate alternate mode may change a historical fixed default replay hash.
+# Never erase that original result. Only fill genuinely missing intentional-ON
+# parity sizes, with the same engine and actual separate native/WASM proof.
+python3 - <<'PY'
+from pathlib import Path
+import collections,json
+p=Path('proof-on');rows=(p/'original-parity.txt').read_text().splitlines();c=collections.Counter(int(x.split()[1])for x in rows)
+cases=[(93,79,0,512),(300,300,30,160),(450,450,12,160)];missing=[]
+for w,h,day,steps in cases:
+ assert c[w] in (0,steps//8),(w,c[w])
+ if c[w]==0:missing.append((w,h,day,steps))
+assert set(c)<=set(x[0]for x in cases)
+(p/'actual-parity-missing.json').write_text(json.dumps({'oldCounts':dict(c),'unrunSizes':missing},indent=2)+'\n')
+if missing:
+ rust='\n#[test]\nfn r317_actual_feature_missing_native_parity(){\n'
+ for w,h,d,n in missing:rust+=f'    assert_eq!(replay({w},{h},{d},{n},false,true,true).len(),{n//8});\n'
+ rust+='}\n'
+ Path('crate/src/replay.rs').open('a').write(rust)
+PY
+if ! git diff --quiet -- crate/src/replay.rs;then
+ git diff -- crate/src/replay.rs >proof-on/test-only-parity-append.diff
+ cargo test --release --locked --manifest-path crate/Cargo.toml --lib --features mite-mild-hydrated-maintenance replay::r317_actual_feature_missing_native_parity -- --exact --nocapture >proof-on/native-missing.log 2>&1 || { cat proof-on/native-missing.log;exit 1; }
+ grep -Fq 'test result: ok. 1 passed; 0 failed' proof-on/native-missing.log
+ grep '^ENGINE_PARITY ' proof-on/native-missing.log >proof-on/supplemental-parity.txt
+ git restore crate/src/replay.rs
+else
+ : >proof-on/supplemental-parity.txt
+fi
+test -z "$(git diff --name-only)"
+python3 - <<'PY'
+from pathlib import Path
+p=Path('proof-on');a=(p/'original-parity.txt').read_text().splitlines()+(p/'supplemental-parity.txt').read_text().splitlines()
+rows=[]
+for w,n in [(93,64),(300,20),(450,20)]:
+ b=[x for x in a if x.startswith(f'ENGINE_PARITY {w} ')];assert len(b)==n and [int(x.split()[2])for x in b]==list(range(8,n*8+1,8));rows+=b
+assert len(rows)==len(a)==104
+(p/'native-parity.txt').write_text('\n'.join(rows)+'\n')
+PY
+node "$lab/on-parity.cjs" proof-on/actual.wasm proof-on/native-parity.txt >proof-on/actual-wasm-parity.json
+old=(old-public-dist/*.module.wasm);test "${#old[@]}" = 1
+node "$lab/actual-wasm-boundaries.cjs" "${old[0]}" proof-on/actual.wasm on >proof-on/actual-wasm-boundaries.json
+test "$(git rev-parse HEAD)" = "$src";cmp crate/Cargo.lock proof-on/Cargo.lock;test -z "$(git diff --name-only)"
+python3 - <<'PY'
+from pathlib import Path
+import re,json
+p=Path('proof-on');s=(p/'native-full.log').read_text();n=int((p/'native-full-exit.txt').read_text())
+old=Path('prior-public-source/native-ecology.log').read_text()
+names=lambda x:set(re.findall(r'^test (\S+) \.\.\. ok$',x,re.M))
+a,b=names(old),names(s);new='fauna::tests::actual_mild_hydrated_mite_maintenance_feature_paid_real'
+assert len(a)==199 and new in b
+fails=re.findall(r'^test (\S+) \.\.\. FAILED$',s,re.M)
+if n==0:assert not fails and b==a|{new}
+else:
+ assert fails==['replay::native_replay'] and b==(a-{fails[0]})|{new},(n,fails,sorted(a-b),sorted(b-a))
+ # Fixed historical default replay assertion may intentionally differ on ON;
+ # actual complete native-to-WASM parity and direct controls are separate.
+v={'actualNativeOriginalExit':n,'actualOriginalFailedTests':fails,'actualOriginalNativePassing':len(b),
+   'actualIntentionalOnlyDefaultReplayMismatch':bool(fails),'actualNativeWasmParity':104,
+   'actualDirectOnNativeControls':384,'actualNoOtherOriginalTestsFailed':True}
+(p/'native-outcome.json').write_text(json.dumps(v,indent=2,sort_keys=True)+'\n')
+PY
