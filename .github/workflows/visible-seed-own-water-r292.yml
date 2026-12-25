@@ -1,4 +1,4 @@
-name: R300b immutable six-field evidence summary normalization only
+name: R301 independent real meal capacity and food priorities for producers
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,29 +9,95 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  immutable-summary:
+  native-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.1'}
+      - uses: actions/download-artifact@v4
+        with: {name: r300-build, path: previous, run-id: 51733417493, github-token: '${{ github.token }}'}
+      - name: Exact original 207 successful native tests and new actual meal guards
+        run: bash experiments/mite-capacity-appetite-r301/build.sh
+      - name: Preserve genuine actual original product and native evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r301-build, path: proof, if-no-files-found: error, retention-days: 30}
+  native-field:
+    needs: native-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: capacity, key: grass-u-default, case: grass-u, arm: default, old: r300-field-grass-u-default, old_run: 51733417493}
+          - {mode: priority, key: grass-u-default, case: grass-u, arm: default, old: r300-field-grass-u-default, old_run: 51733417493}
+          - {mode: capacity, key: grass-u-holdout, case: grass-u, arm: holdout, old: r300-field-grass-u-holdout, old_run: 51733417493}
+          - {mode: priority, key: grass-u-holdout, case: grass-u, arm: holdout, old: r300-field-grass-u-holdout, old_run: 51733417493}
+          - {mode: capacity, key: external-grass-u, case: grass-u, arm: default, old: r300-field-external-grass-u, old_run: 51733417493}
+          - {mode: priority, key: external-grass-u, case: grass-u, arm: default, old: r300-field-external-grass-u, old_run: 51733417493}
+          - {mode: capacity, key: lake-s-default, case: lake-s, arm: default, old: r300-field-lake-s-default, old_run: 51733417493}
+          - {mode: priority, key: lake-s-default, case: lake-s, arm: default, old: r300-field-lake-s-default, old_run: 51733417493}
+          - {mode: capacity, key: lake-s-holdout, case: lake-s, arm: holdout, old: r300-field-lake-s-holdout, old_run: 51733417493}
+          - {mode: priority, key: lake-s-holdout, case: lake-s, arm: holdout, old: r300-field-lake-s-holdout, old_run: 51733417493}
+          - {mode: capacity, key: external-lake-s, case: lake-s, arm: default, old: r300-field-external-lake-s, old_run: 51733417493}
+          - {mode: priority, key: external-lake-s, case: lake-s, arm: default, old: r300-field-external-lake-s, old_run: 51733417493}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: 61683be02216b2d00d6deaad335c28002828450e, path: .engine, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: startsWith(matrix.key, 'external-')
+        with: {ref: c3b520de05b51662b4a6b60e9843114d9cc4e216, path: .prior259, persist-credentials: false}
+      - uses: actions/checkout@v4
+        if: "!startsWith(matrix.key, 'external-')"
+        with: {ref: 682eb0e396ea8cbeb9fe4e0112adeb4a33de9a97, path: .prior210, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r301-build, path: build}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.old }}
+          path: old
+          run-id: ${{ matrix.old_run }}
+          github-token: ${{ github.token }}
+      - name: Two distinct true 100-founder interventions each vs immutable R300 physical control
+        env:
+          KEY: ${{ matrix.key }}
+          MODE: ${{ matrix.mode }}
+          CASE: ${{ matrix.case }}
+          ARM: ${{ matrix.arm }}
+        run: bash experiments/mite-capacity-appetite-r301/field.sh
+      - name: Preserve exact original native outputs
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum > evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r301-field-${{ matrix.mode }}-${{ matrix.key }}', path: proof, if-no-files-found: error, retention-days: 30}
+  native-summary:
+    needs: [native-build,native-field]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 2, persist-credentials: false}
-      - name: Exact same research ordinary parent, evidence only
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
-          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = c6d7e70904c6857d60147c0bc3341e5d424c88f1
-          test "$(git hash-object experiments/paid-quarter-current-root-r300/compare.py)" = b1689e73f1cb33dd7b7cfe763f5b144955594958
-          test "$(git hash-object experiments/paid-quarter-current-root-r300/audit.py)" = a24dd245a21edc44645c3bb443f62a86b427233f
-          printf '%s\n' .github/workflows/visible-seed-own-water-r292.yml experiments/paid-quarter-r300b/PREREG.md experiments/paid-quarter-r300b/prior-lock.json experiments/paid-quarter-r300b/replay.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+        with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r300-field-*', path: immutable, merge-multiple: false, run-id: 51733417493, github-token: '${{ github.token }}'}
-      - name: Recheck original six immutable native fields and correct only JSON integer key comparison
-        run: |
-          set -euo pipefail
-          mkdir -p proof
-          python3 experiments/paid-quarter-r300b/replay.py immutable proof
+        with: {pattern: 'r301-field-*', path: raw, merge-multiple: false}
+      - run: |
+          mkdir -p result
+          python3 experiments/mite-capacity-appetite-r301/compare.py summary raw result
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r300b-immutable-six-field-summary, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r301-summary, path: result/summary.json, retention-days: 30}
