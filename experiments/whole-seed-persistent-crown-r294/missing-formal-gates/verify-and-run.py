@@ -6,13 +6,13 @@ from pathlib import Path
 from datetime import datetime,timezone
 root=Path.cwd();p=root/'experiments/whole-seed-persistent-crown-r294/missing-formal-gates';proof=root/'proof';s=root/'.exact-source';proof.mkdir(exist_ok=True)
 source='8956b80ef63b25a28d56d2c345ff95e5d166c5b1';tree='d90d88551bb9bcb2d82befb007393e1e4b59a28e';parent='01f8c764a9173f761471e63532b999fafbbb6e50'
-researchParent='a386e23d587fd3a7c092a3257c74ce82543e5604';researchTree='7932c3d3ce8e44535ad5a4a5b5a9863f3870c6ab'
+researchParent='16aee861608214a18445196c43541b704d67c655';researchTree='04b996bec3b01d4c676f2d122720bb296cf126cc'
 H=lambda b:hashlib.sha256(b).hexdigest()
 def git(*args,cwd=root):return subprocess.check_output(['git',*args],cwd=cwd,text=True).strip()
 assert os.environ['GITHUB_REPOSITORY']=='SeptYagu/sandspiel' and os.environ['GITHUB_REF']=='refs/heads/dot/test-visible-seed-own-water-r292'
 assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA'] and git('rev-parse','HEAD^')==researchParent and git('rev-parse','HEAD^^{tree}')==researchTree
 assert git('rev-parse','HEAD',cwd=s)==source and git('rev-parse','HEAD^{tree}',cwd=s)==tree and git('rev-parse','HEAD^',cwd=s)==parent
-allowed=['.github/workflows/visible-seed-own-water-r292.yml']+[f'experiments/whole-seed-persistent-crown-r294/missing-formal-gates/{n}'for n in ['PREREG.md','remaining-gates.json','prior-proof-lock.json','verify-and-run.py']]
+allowed=[f'experiments/whole-seed-persistent-crown-r294/missing-formal-gates/{n}'for n in ['PREREG.md','verify-and-run.py']]
 assert git('diff','--name-only','HEAD^','HEAD').splitlines()==sorted(allowed)
 for f,h in {'crate/Cargo.toml':'da0ffafe377948f2bf9a09a385d940e4739d2e4a','crate/src/botany.rs':'6b209108893616e51355844171ee7edfe9ac6f1d','crate/src/lifetime.rs':'7db64f242ab86fe99ab4f25fad1bfa9be9e28801','crate/src/lib.rs':'28eb8e2a7c4b2f9fff2b55ad94d6393591e25407','.github/workflows/uz801-release.yml':'26267c49aa72e5fab9d9df69f7fe6de040e46ea1'}.items():assert git('hash-object',f,cwd=s)==h
 L=json.loads((p/'prior-proof-lock.json').read_bytes())
@@ -45,7 +45,17 @@ for g in gates:
 (proof/'remaining-gates.json').write_bytes((p/'remaining-gates.json').read_bytes())
 (proof/'prior-proof-lock.json').write_bytes((p/'prior-proof-lock.json').read_bytes())
 lock=(old/'Cargo.lock').read_bytes();(s/'crate/Cargo.lock').write_bytes(lock);(proof/'Cargo.lock').write_bytes(lock)
-dirty=git('diff','--name-only',cwd=s);(proof/'tracked-before.txt').write_text(dirty+'\n');assert dirty==''  # generated lock is ignored, tracked source unchanged
+# The original pnpm install --no-frozen-lockfile actually generates a changed
+# tracked dependency lock. Preserve both versions and the original setup
+# result; do not restore or conceal it, and permit no other tracked changes.
+dirty=git('diff','--name-only',cwd=s);(proof/'tracked-before.txt').write_text(dirty+'\n')
+assert set(dirty.splitlines())<={'pnpm-lock.yaml'}
+committed_pnpm=subprocess.check_output(['git','show','HEAD:pnpm-lock.yaml'],cwd=s)
+assert hashlib.sha1(f'blob {len(committed_pnpm)}\0'.encode()+committed_pnpm).hexdigest()=='5ccd130423657edbc2cd0f2cf354e327137cb5ec'
+actual_pnpm=(s/'pnpm-lock.yaml').read_bytes();assert ('pnpm-lock.yaml'in dirty.splitlines())==(actual_pnpm!=committed_pnpm)
+(proof/'committed-pnpm-lock.yaml').write_bytes(committed_pnpm)
+(proof/'actual-resolved-pnpm-lock.yaml').write_bytes(actual_pnpm)
+(proof/'actual-pnpm-lock.diff').write_bytes(subprocess.check_output(['git','diff','--','pnpm-lock.yaml'],cwd=s))
 env=dict(os.environ,GITHUB_SHA=source)
 for cmd,name in [(['rustc','--version'],'rustc.txt'),(['node','--version'],'node.txt'),(['pnpm','--version'],'pnpm.txt')]:
  (proof/name).write_bytes(subprocess.check_output(cmd,cwd=s,env=env))
@@ -64,8 +74,8 @@ for i,g in enumerate(gates,1):
   ret=proc.wait()
  cases.append({'name':g['name'],'exactOriginalCommand':g['run'],'workingDirectory':g.get('working-directory','.'),'originalPrerequisite':g.get('if'),'actualExitCode':ret,'startedUTC':begun,'seconds':round(time.monotonic()-t,3),'logSHA':H(log.read_bytes())})
  print('ORIGINAL_MISSING_GATE_END',i,ret,flush=True)
-dirty=git('diff','--name-only',cwd=s);sourceStillExact=dirty=='';lockStillExact=(s/'crate/Cargo.lock').read_bytes()==lock
+dirty=git('diff','--name-only',cwd=s);sourceStillExact=set(dirty.splitlines())<={'pnpm-lock.yaml'};lockStillExact=(s/'crate/Cargo.lock').read_bytes()==lock;pnpmStillExact=(s/'pnpm-lock.yaml').read_bytes()==actual_pnpm
 (proof/'tracked-after.txt').write_text(dirty+'\n')
-summary={'workflowHead':os.environ['GITHUB_SHA'],'exactSource':source,'exactTree':tree,'actualPreviousFormalPreflightRun':51698656239,'actualPreviousCorrectedWitnessRun':51702786411,'existingOriginalPrerequisitesAreSuccessfulAndHashVerified':True,'allNineMissingOriginalGatesExecuted':len(cases)==9,'newReleaseBuild':False,'noDeployment':True,'trackedSourceUnchanged':sourceStillExact,'priorGeneratedCargoLockUnchanged':lockStillExact,'cases':cases}
+summary={'workflowHead':os.environ['GITHUB_SHA'],'exactSource':source,'exactTree':tree,'actualPreviousFormalPreflightRun':51698656239,'actualPreviousCorrectedWitnessRun':51702786411,'existingOriginalPrerequisitesAreSuccessfulAndHashVerified':True,'allNineMissingOriginalGatesExecuted':len(cases)==9,'newReleaseBuild':False,'noDeployment':True,'trackedSourceOtherThanOriginalSetupGeneratedPnpmLockUnchanged':sourceStillExact,'priorGeneratedCargoLockUnchanged':lockStillExact,'actualResolvedPnpmLockUnchangedDuringGates':pnpmStillExact,'committedPnpmLockSHA256':H(committed_pnpm),'actualResolvedPnpmLockSHA256':H(actual_pnpm),'cases':cases}
 (proof/'summary.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
-assert sourceStillExact and lockStillExact and all(x['actualExitCode']==0 for x in cases)
+assert sourceStillExact and lockStillExact and pnpmStillExact and all(x['actualExitCode']==0 for x in cases)
