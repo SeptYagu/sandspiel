@@ -1233,7 +1233,7 @@ mod ripe_head_chute_tests {
                     assert_eq!((q.u.temperatures[target],q.u.birth[target]),(old_heat,old_stamp));
                 } else {assert_eq!(t.positions[src],Some(old));}
             }
-            if born{let id=t.positions[i].unwrap();assert_ne!(Some(id),old);assert_eq!(t.records[id].parent,Some(owner));assert_eq!(t.records[id].birth,tick);assert_eq!(q.u.grass_seed_birth_observation()[2],births[2]+1);}
+            if born{let id=t.positions[i].unwrap();assert_ne!(Some(id),old);assert_eq!(t.records[id].parent,Some(owner));assert_eq!(t.records[id].birth_tick(),tick);assert_eq!(q.u.birth[i],lifecycle::stamp(tick));assert_eq!(q.u.grass_seed_birth_observation()[2],births[2]+1);}
             else{assert_eq!(q.u.grass_seed_birth_observation(),births);}
         }
     }
