@@ -50,9 +50,6 @@ fn near(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;4] {
 pub fn grass_root_water(u:&Universe,x:usize,y:usize)->i32 {
     let (w,h)=(u.width as usize,u.height as usize);
     if x>=w||y>=h||u.cells[x*h+y].species!=Species::Plant {return -1;}
-    grass_root_water_near(u,x,y,w,h)
-}
-fn grass_root_water_near(u:&Universe,x:usize,y:usize,w:usize,h:usize)->i32 {
     let warm_soil=|i:usize|u.cells[i].species==Species::Soil&&u.temperatures[i]>0;
     let mut visited=[usize::MAX;16];
     let mut len=0;
@@ -261,16 +258,13 @@ fn grass_seed_site(u:&Universe,i:usize,y:usize,suitable:bool,visible:bool)->Seed
     // available dry-bed mineral, where existing physical survival is proven.
     // Zero still reaches the separate NoMinerals diagnosis below; never
     // makes a germination possible. No water is manufactured from dry soil.
-    // At its last unit of water, existing grass photosynthesis has the
-    // lower DRY_CEILING. Require real reachable pore water for that thin
-    // additional seed reserve, using the same root neighbourhood as the
-    // existing readout and shallow uptake. Ordinary wet germination and
-    // its true payment are untouched, and no water moves at this check.
-    let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&y>0&&
-        matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud)&&{
-            let own=water(u.cells[i].rb);let h=u.height as usize;
-            own>0&&(minerals==0||own>1||grass_root_water_near(u,i/h,y,u.width as usize,h)>0)
-        };
+    // Other stock wet
+    // germination and its true payment remain identical.
+    #[cfg(feature="carried-visible-seed")]
+    let carried=stored==0&&visible&&bed.species==Species::Soil&&minerals<=1&&water(u.cells[i].rb)>0&&y>0&&
+        matches!(u.cells[i-1].species,Species::Empty|Species::Gas|Species::Steam|Species::Cloud);
+    #[cfg(not(feature="carried-visible-seed"))]
+    let carried={let _=visible;false};
     if u.temperatures[j]<=0 {SeedSite::Temperature}
     else if stored==0&&!carried {SeedSite::Dry}
     else if minerals==0 {SeedSite::NoMinerals}
@@ -313,6 +307,52 @@ pub(super) fn visible_seed_condition_map(u:&Universe)->Vec<u8> {
     }).collect()
 }
 
+// At the next genuinely admitted ripe head, a pre-existing seed may descend
+// through a contiguous air chute. The first physical bed must still have a
+// real mineral left after the old seed's ordinary one-unit germination payment.
+fn ripe_head_chute(u:&Universe,src:usize,dx:i32)->Option<(usize,usize)> {
+    use Species::*;
+    let h=u.height as usize;let x=src/h;let sx=x.checked_add_signed(dx as isize)?;
+    if sx>=u.width as usize{return None;}
+    let j=sx*h+src%h;if u.cells[j].species!=Empty{return None;}
+    let(mut k,limit)=(j,(sx+1)*h);
+    while k<limit&&u.cells[k].species==Empty {
+        if u.shared_bed.has_claim(k){return None;}
+        k+=1;
+    }
+    if k>=limit||k<j+2||u.shared_bed.has_claim(k){return None;}
+    let bed=u.cells[k];let wet=match bed.species {
+        Soil=>bed.ra>0&&bed.rb>0,
+        Organic=>water(bed.ra)>0&&nutrient(bed.ra)>0,
+        _=>false,
+    };
+    let warm=|t:i16|(TEMP_MIN..=TEMP_MAX).contains(&t);
+    (wet&&warm(u.temperatures[k-1])&&warm(u.temperatures[k])).then_some((j,k))
+}
+fn ripe_head_open(u:&mut Universe,i:usize,x:usize)->bool {
+    use Species::*;let src=i-1;let cap=u.cells[src];
+    if matches!(cap.species,Empty|Steam|Cloud|Gas){return true;}
+    if cap.species!=Seed||lifecycle::age(u.simulation_ticks,u.birth[src])==0||
+        [i,src,i+1].iter().any(|&j|u.shared_bed.has_claim(j)){return false;}
+    let sign=if (x+(u.simulation_ticks/8)as usize)%2==0{1}else{-1};
+    let Some((dx,(_gap,bed)))=[sign,-sign].iter().copied().find_map(|dx|ripe_head_chute(u,src,dx).map(|g|(dx,g)))else{return false;};
+    // Keep the original physical route order. After the ordinary one-unit
+    // germination debit, a growing plant needs real mineral in its direct root
+    // contacts. Prefer the first bed's remainder, but also admit a last unit
+    // when the real landing cell has adjacent warm nutrient-bearing Soil.
+    // Existing transport, not this guard, performs the actual later debit.
+    let soil=u.cells[bed];let mineral=if soil.species==Soil{soil.ra}else{nutrient(soil.ra)};
+    let h=u.height as usize;
+    let side=if mineral>=2 {None}else{
+        near((bed-1)/h,(bed-1)%h,u.width as usize,h)[1..3].iter().flatten().copied()
+            .find(|&j|u.cells[j].species==Soil&&u.cells[j].ra>0&&u.temperatures[j]>0)
+    };
+    if mineral<2&&side.is_none(){return false;}
+    let y=(src%u.height as usize)as i32;
+    super::SandApi{x:x as i32,y,universe:u}.move_to(dx,0,cap,false);
+    true
+}
+
 pub fn step_cell(u:&mut Universe,x:usize,y:usize,light:u8) {
     step_cell_impl(u,x,y,light,true);
 }
@@ -347,8 +387,10 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 let j=i+1;
                 // Loaded seeds may already carry the maximum legal
                 // reserves. Leave any excess in the bed.
-                let stored=if u.cells[j].species==Species::Soil{u.cells[j].rb}else{water(u.cells[j].ra)};
-                let dw=u8::from(water(c.rb)<MAX_WATER&&stored>0);
+                #[cfg(feature="carried-visible-seed")]
+                let dw={let stored=if u.cells[j].species==Species::Soil{u.cells[j].rb}else{water(u.cells[j].ra)};u8::from(water(c.rb)<MAX_WATER&&stored>0)};
+                #[cfg(not(feature="carried-visible-seed"))]
+                let dw=u8::from(water(c.rb)<MAX_WATER);
                 let dn=u8::from(nutrient(c.rb)<MAX_RESERVE);
                 if u.cells[j].species==Species::Soil {
                     u.cells[j].rb-=dw;u.cells[j].ra-=dn;
@@ -434,10 +476,9 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // meadows from ever renewing. Leave the stalk rooted below.
             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
                 u.cells[i+1].species==Species::Plant &&
-                matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas) &&
                 // Stagger seed heads across the patch so some shoots
                 // keep photosynthesizing while others ripen.
-                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 {
+                (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 && ripe_head_open(u,i,x) {
                 #[cfg(test)]
                 super::lifetime::seed_head(u,i);
                 lifecycle::born(u,i);
@@ -1105,7 +1146,7 @@ mod tests {    use super::*;
 #[allow(dead_code)]
 mod seed_packet_payment;
 
-#[cfg(test)]
+#[cfg(all(test,feature="carried-visible-seed"))]
 mod visible_own_water_tests{
     use super::*;
     use crate::{lifetime::Trial,scenarios::Scenario};
@@ -1114,21 +1155,15 @@ mod visible_own_water_tests{
         // Ordinary visible dry soil; cold, dry ownless, no minerals, dry
         // Organic, covered seed and parked seed negative controls;
         // ordinary actual wet payment remains exactly the original. A dry
-        // multi-mineral bed stays blocked. One own water now needs real
-        // warm shallow root support; two can still establish unaided.
-        for kind in 0..=13{
+        // multi-mineral bed now keeps its original blocked path.
+        for kind in 0..=8{
             let mut s=Scenario::new(7,7);let i=s.idx(3,2);let j=i+1;
-            let own=if kind==1{0}else if kind==6||kind==10{2}else{1};
-            s.set_with(3,2,Species::Seed,30,pack(own,0));
+            s.set_with(3,2,Species::Seed,30,pack(u8::from(kind!=1),0));
             if kind==4{s.set_with(3,3,Species::Organic,pack(0,1),27);}else{s.set_with(3,3,Species::Soil,if kind==8{2}else{u8::from(kind!=3)},u8::from(kind==7));}
             if kind==5{s.set_with(3,1,Species::Organic,pack(0,1),27);}
-            if kind==0||kind==13{s.set_with(4,2,Species::Soil,0,1);}
-            if kind==11||kind==12{s.set_with(3,4,Species::Soil,0,1);}
             s.u.temperatures.fill(18);if kind==2{s.u.temperatures[j]=0;}
-            if kind==12{let k=s.idx(3,4);s.u.temperatures[k]=0;}else if kind==13{let k=s.idx(4,2);s.u.temperatures[k]=0;}
-            s.u.test_root_contiguous_reach=true;
             Trial::start(&mut s.u,false);let sid=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();s.u.restore_simulation_ticks(9600);
-            let before=s.u.ecology_stats();let expected=match kind{0|6|7|10|11=>SeedSite::Ready,1|4|5|8|9|12|13=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
+            let before=s.u.ecology_stats();let expected=match kind{0|6|7=>SeedSite::Ready,1|4|5|8=>SeedSite::Dry,2=>SeedSite::Temperature,3=>SeedSite::NoMinerals,_=>unreachable!()};
             assert_eq!(visible_grass_seed_condition(&s.u,i) as u8,expected as u8);
             let statuses=s.u.grass_seed_conditions();
             assert_eq!(statuses[expected as usize],1);
@@ -1144,22 +1179,62 @@ mod visible_own_water_tests{
                 if s.u.cells[i].species!=Species::Seed{break;}
             }
             let after=s.u.ecology_stats();assert_eq!(&before[25..=26],&after[25..=26]);let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
-            if matches!(kind,0|7|10|11){
+            if kind==0||kind==7{
                 assert_eq!(s.u.cells[i].species,Species::Plant);assert_eq!(s.u.cells[i].ra,55);
-                assert_eq!(s.u.cells[i].rb,pack(own+u8::from(kind==7),1));
+                assert_eq!(s.u.cells[i].rb,pack(1+u8::from(kind==7),1));
                 assert_eq!((s.u.cells[j].ra,s.u.cells[j].rb),(0,0));
                 let child=t.positions[i].unwrap();assert_eq!(t.records[child].parent,Some(sid));assert_eq!(t.records[sid].finish,Some((9600,Outcome::Germinated)));
                 assert_eq!(&s.u.grass_germination_observation()[2..],&[1,0]);
-                if kind==0||kind==11 {
-                    let k=if kind==0{s.idx(4,2)}else{s.idx(3,4)};
-                    assert_eq!(s.u.cells[k].rb,1);assert_eq!(water(s.u.cells[i].rb),1);
-                    transport(&mut s.u);
-                    assert_eq!((s.u.cells[k].rb,water(s.u.cells[i].rb)),(0,2));
-                    assert_eq!(&s.u.ecology_stats()[25..=26],&before[25..=26]);
-                }
             }else{
                 assert_eq!(s.u.cells[i].species,Species::Seed);assert_eq!(t.positions[i],Some(sid));assert_eq!(s.u.grass_germination_observation(),observed);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod ripe_head_chute_tests {
+    use super::*;
+    use crate::{lifetime::{self,Trial},scenarios::Scenario};
+    use Species::*;
+    #[test]
+    fn actual_old_crown_seed_moves_only_into_fertile_chute_and_true_new_seed_is_paid(){
+        const DAY:u32=crate::climate::DAY_TICKS;
+        for mode in 0..16 {
+            let(x,y)=(4usize,2usize);let mut q=Scenario::new(9,6);let i=q.idx(x,y);let low=i+1;let src=i-1;
+            q.u.seed_initial_simulation(103);q.set_with(x,y+1,Plant,50,0);q.set_with(x,y+2,Soil,4,2);
+            q.set(x-1,y-1,Wall);
+            let bed=if matches!(mode,1|10|14){Organic}else{Soil};let n=if mode==4{0}else if mode>=9{1}else{4};let w=if mode==3{0}else{2};
+            q.set_with(x+1,5,bed,if bed==Organic{pack(w,n)}else{n},if bed==Organic{0}else{w});
+            if mode==2{q.set(x+1,3,Wall);}if mode==7{q.set(x,y-1,Stone);}
+            if matches!(mode,11|12|13|14){q.set_with(x+2,4,Soil,u8::from(mode!=13),1);}
+            if mode==15{q.set_with(x+2,4,Organic,pack(1,1),20);}
+            q.u.temperatures.fill(18);Trial::start(&mut q.u,false);lifecycle::born(&mut q.u,low);
+            lifetime::grow(&mut q.u,low,i,Plant,false);q.set_with(x,y,Plant,95,pack(2,0));q.u.birth[i]=q.u.birth[low];
+            let owner=q.u.life_trial.as_ref().unwrap().positions[low].unwrap();
+            let tick=(8*DAY..9*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap();
+            if mode==6{q.u.restore_simulation_ticks(tick);}
+            if mode!=7&&mode!=8{lifetime::grow(&mut q.u,i,src,Seed,true);q.set_with(x,y-1,Seed,26,pack(2,1));lifecycle::born(&mut q.u,src);}
+            q.u.temperatures.fill(18);if mode==5{let j=q.idx(x+1,4);q.u.temperatures[j]=0;}
+            if mode==12{let j=q.idx(x+2,4);q.u.temperatures[j]=0;}
+            let old=q.u.life_trial.as_ref().unwrap().positions[src];let oc=q.u.cells[src];let old_heat=q.u.temperatures[src];let old_stamp=q.u.birth[src];
+            let target=q.idx(x+1,y-1);let land=q.idx(x+1,5);let land_cell=q.u.cells[land];
+            q.u.restore_simulation_ticks(tick);q.u.marks.clear();q.u.generation=q.u.generation.wrapping_add(2);assert!(matches!(lifecycle::stage_at(&q.u,i),Stage::Mature));
+            let side=q.idx(x+2,4);let side_cell=q.u.cells[side];
+            let before=q.u.ecology_stats()[25..=26].to_vec();let births=q.u.grass_seed_birth_observation();step_cell(&mut q.u,x,y,100);
+            assert_eq!(q.u.cells[side],side_cell);
+            let t=q.u.life_trial.as_ref().unwrap();t.audit(&q.u);let moved=mode<2||matches!(mode,11|14);let born=moved||mode==8;
+            assert_eq!(q.u.cells[i].species==Seed,born,"mode {mode}");assert_eq!(&q.u.ecology_stats()[25..=26],before.as_slice());
+            assert_eq!(q.u.cells[land],land_cell);assert_eq!(t.positions[low],Some(owner));assert!(t.records[owner].finish.is_none());
+            if let Some(old)=old {
+                assert!(t.records[old].finish.is_none());assert_eq!(t.records[old].parent,Some(owner));
+                if moved {
+                    assert_eq!(t.positions[target],Some(old));assert_eq!(t.positions[src],None);assert_eq!((q.u.cells[target].species,q.u.cells[target].ra,q.u.cells[target].rb),(Seed,oc.ra,oc.rb));
+                    assert_eq!((q.u.temperatures[target],q.u.birth[target]),(old_heat,old_stamp));
+                } else {assert_eq!(t.positions[src],Some(old));}
+            }
+            if born{let id=t.positions[i].unwrap();assert_ne!(Some(id),old);assert_eq!(t.records[id].parent,Some(owner));assert_eq!(t.records[id].birth,tick);assert_eq!(q.u.grass_seed_birth_observation()[2],births[2]+1);}
+            else{assert_eq!(q.u.grass_seed_birth_observation(),births);}
         }
     }
 }
