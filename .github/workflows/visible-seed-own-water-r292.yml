@@ -1,4 +1,4 @@
-name: Sandspiel R358 exact final default paid fertile grass arrival preflight and original candidate physical equivalence
+name: Sandspiel R358b exact current paid fertile arrival and true complete water ledger with original legacy comparator
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,104 +9,39 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r357-final-native:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 90e80063b939cf5e95f2aa19f6f16497f1e9bde8, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r357-final, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with: {name: r357-native, path: prior-native, run-id: 51922365083, github-token: '${{ github.token }}'}
-      - name: Compile exact default source with read-only test observation append
-        run: bash .r357-final/experiments/paid-fertile-seed-default-r358/build.sh
-      - name: Preserve exact source and actual compilation
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r357-final-native, path: proof, if-no-files-found: error, retention-days: 30}
-  r357-final-fields:
-    needs: r357-final-native
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {environment: grassland, recipe: default}
-          - {environment: grassland, recipe: seed-free}
-          - {environment: wetland, recipe: default}
-          - {environment: wetland, recipe: seed-free}
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 90e80063b939cf5e95f2aa19f6f16497f1e9bde8, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r357-final, persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r357-final-native, path: build}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r357-natural-${{ matrix.environment }}-${{ matrix.recipe }}', path: prior, run-id: 51922365083, github-token: '${{ github.token }}'}
-      - name: Exact final default candidate only, original measured candidate comparison no baseline rerun
-        env:
-          ENVIRONMENT: ${{ matrix.environment }}
-          RECIPE: ${{ matrix.recipe }}
-        run: bash .r357-final/experiments/paid-fertile-seed-default-r358/run-field.sh
-      - name: Preserve exact final physical identity comparison or failure
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'r357-final-field-${{ matrix.environment }}-${{ matrix.recipe }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r357-final-summary:
-    needs: [r357-final-native,r357-final-fields]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r357-final-field-*', path: raw, merge-multiple: false}
-      - run: python3 experiments/paid-fertile-seed-default-r358/summary.py raw result
-      - uses: actions/upload-artifact@v4
-        with: {name: r357-final-physical-summary, path: result/summary.json, retention-days: 30}
-  r357-exact-default-preflight:
+  r358b-exact-current-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: 90e80063b939cf5e95f2aa19f6f16497f1e9bde8
+      VERIFIED_SOURCE: 487829c2306577b865e9ca0add3657da7ddad113
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 90e80063b939cf5e95f2aa19f6f16497f1e9bde8, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r357-final, persist-credentials: false}
-      - name: Exact sole producer establishment source-only change, no publication
+        with: {ref: "${{ github.sha }}", path: .r358b-proof, persist-credentials: false}
+      - name: Exact final current-profile producer source and test-only full water ledger, no publication
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
           test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
           test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git -C .r357-final rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .r358b-proof rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = 25501d760297072fd4c5821b811e2c76031cff00
-          test "$(git rev-parse 'HEAD^{tree}')" = 51eeb67980ed35cc649139d29fdb610363377f13
+          test "$(git rev-parse 'HEAD^{tree}')" = d2a11a3681add01af0df8e35a6458ed5f7cf8156
           test "$(git rev-parse 'HEAD^^{tree}')" = d7022cbf9930ddd079772b86b8db9671f0bb124d
-          test "$(git diff --name-only HEAD^ HEAD)" = crate/src/colonization.rs
-          test "$(git hash-object crate/src/colonization.rs)" = 2c5b49aeacd7c960232734ddda1e6ea7d8694c04
+          printf '%s\n' crate/src/colonization.rs crate/src/soil.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
+          test "$(git hash-object crate/src/soil.rs)" = da2ab7b80f44cd7769d1e86d970dcaf735cbb035
+          test "$(git hash-object crate/src/lib.rs)" = 28eb8e2a7c4b2f9fff2b55ad94d6393591e25407
+          test "$(git hash-object crate/src/colonization.rs)" = 695fe9506cf8ba3e4e8432a974dd84552d6eec7e
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           mkdir -p proof-formal
           printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
           cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
-          cp crate/Cargo.toml crate/src/colonization.rs proof-formal/
+          cp crate/Cargo.toml crate/src/colonization.rs crate/src/soil.rs crate/src/lib.rs proof-formal/
           git show HEAD^:crate/src/colonization.rs >proof-formal/base-colonization.rs
+          git show HEAD^:crate/src/soil.rs >proof-formal/base-soil.rs
           git show HEAD^:crate/Cargo.toml >proof-formal/base-Cargo.toml
           cmp proof-formal/Cargo.toml proof-formal/base-Cargo.toml
       - uses: actions/setup-node@v4
@@ -192,7 +127,8 @@ jobs:
         if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
-          cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
+          set -o pipefail
+          cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture | tee proof-formal/generous-profile.log
       - name: Compare predator encounters at matched search ranges
         if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
         run: |
@@ -218,7 +154,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r357-exact-default-life-${{ env.VERIFIED_SOURCE }}
+          name: r358b-exact-current-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -926,7 +862,11 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with: {name: r350-exact-off-life-25501d760297072fd4c5821b811e2c76031cff00, path: prior-life, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - name: Exact final source, actual unchanged original tests and measured intentional ecology changes
+      - uses: actions/download-artifact@v4
+        with: {name: r357-exact-default-preflight, path: prior-failed, run-id: 51923714418, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r357-final-physical-summary, path: prior-physical, run-id: 51923714418, github-token: '${{ github.token }}'}
+      - name: Exact final source, true old and current profile receipts, complete water actual and intended ecology changes
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
           set -euo pipefail
@@ -935,7 +875,8 @@ jobs:
           grep -Fq "$VERIFIED_SOURCE" dist/index.html
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/src/colonization.rs)" = 2c5b49aeacd7c960232734ddda1e6ea7d8694c04
+          test "$(git hash-object crate/src/colonization.rs)" = 695fe9506cf8ba3e4e8432a974dd84552d6eec7e
+          test "$(git hash-object crate/src/soil.rs)" = da2ab7b80f44cd7769d1e86d970dcaf735cbb035
           cmp crate/Cargo.toml proof-formal/base-Cargo.toml
           cmp crate/Cargo.lock prior-proof/Cargo.lock
           cp crate/Cargo.lock proof-formal/Cargo.lock
@@ -944,7 +885,7 @@ jobs:
           wasm-pack --version >proof-formal/wasm-pack.txt
           cp dist/build-commit.txt proof-formal/actual-build-commit.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
-          python3 .r357-final/experiments/paid-fertile-seed-default-r358/formal-proof.py "$RUNNER_TEMP/life"
+          python3 .r358b-proof/experiments/paid-fertile-profile-r358b/formal-proof.py "$RUNNER_TEMP/life"
       - name: Preserve actual exact final source and all official gating results
         if: always()
         run: |
@@ -953,7 +894,7 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r357-exact-default-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r358b-exact-current-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r357-exact-default-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r358b-exact-current-dist, path: dist, if-no-files-found: error, retention-days: 30}
