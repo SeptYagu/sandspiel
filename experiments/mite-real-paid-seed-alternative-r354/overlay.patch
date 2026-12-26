@@ -1,0 +1,167 @@
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -73,6 +73,26 @@
+     let bite=24u8.min(100u8.saturating_sub(a.ra)).min(b.ra-22);
+     (bite>0&&a.ra+bite>=72).then_some(bite)
+ }
++// Research-only appetite ranking: observe the *actual* selected food after
++// known shared-bed projection. A live partial donor is eligible only if its
++// genuine mineral payment covers the selected seed's whole mineral receipt.
++#[cfg(test)]
++fn r354_seed_choice(u:&Universe,j:usize)->Option<(Cell,Option<usize>,bool)>{
++    let b=super::shared_bed::actual_f0_food_cell(u,j);
++    if matches!(b.species,Species::Seed|Species::TreeSeed){
++        let (_,owner)=super::shared_bed::actual_f0_food_origin(u,j);
++        Some((b,owner,u.cells[j].species==Species::Plant))
++    }else{None}
++}
++#[cfg(test)]
++fn r354_living_partial_mineral(u:&Universe,a:Cell,j:usize)->Option<u8>{
++    let b=u.cells[j];
++    if !u.test_partial_leaf_grazing||!matches!(b.species,Species::Plant|Species::TreeLeaf)||r354_seed_choice(u,j).is_some(){return None;}
++    let small=u.habitat.r348_paid_low_plant_graze&&u.generous_ecology()&&r348_paid_low_plant_bite(a,b).is_some();
++    if b.ra<46&&!small{return None;}
++    let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
++    (dn>0).then_some(dn)
++}
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+@@ -419,6 +439,7 @@
+     #[cfg(test)]
+     let meal_limit=if !generous || u.habitat.early_kill {79}else{meal_limit};
+     let hungry=u.cells[i].ra<=meal_limit;
++    #[cfg(test)] let mut r354_food_override=None;
+     // Keep actual deficient animals and the complete original birth process.
+     // After adequate energy, mineral and hydration, compare no extra chase/
+     // adjacent grazing during the already-modelled near brood window versus
+@@ -428,7 +449,7 @@
+         let due=(u.birth[i].saturating_sub(1)as u32*37*8)%period;
+         let wait=(due+period-u.simulation_ticks%period)%period;
+         let mode=u.habitat.r351_ready_mode;
+-        let resource_ready=mode!=0&&hungry&&generous&&c.species==Species::Mite&&mature&&(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)&&a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0&&(matches!(mode,2|4|6)||wait<=672);
++        let resource_ready=mode!=0&&hungry&&generous&&c.species==Species::Mite&&mature&&(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)&&a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0&&(matches!(mode,2|4|6|8)||wait<=672);
+         // One real mineral funds only the original next brood. Leave this
+         // animal's appetite available when no spare mineral reserve remains.
+         // Keep true due-tick brood opportunity priority. Modes 1/2 remain
+@@ -437,7 +458,24 @@
+         // Only the actual first original native-food choice is inspected.
+         // Do not replace the old random order or suppress a different
+         // non-seed meal merely because a seed is also nearby.
+-        let seed_priority=mode>=5&&one_mineral_restore&&adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|food(c.species,u.cells[j].species)).map_or(false,|j|matches!(u.cells[j].species,Species::Seed|Species::TreeSeed));
++        let seed_priority=matches!(mode,5|6)&&one_mineral_restore&&adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|food(c.species,u.cells[j].species)).map_or(false,|j|matches!(u.cells[j].species,Species::Seed|Species::TreeSeed));
++        if mode==8&&one_mineral_restore {
++            if let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|food(c.species,u.cells[j].species)){
++                if let Some((seed,seed_id,shared))=r354_seed_choice(u,j){
++                    let paid=(nutrient(seed.rb)+1).min(MAX_RESERVE-nutrient(a.rb));
++                    let alt=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).filter(|&k|k!=j).find(|&k|r354_living_partial_mineral(u,a,k).is_some_and(|n|n>=paid));
++                    if let Some(k)=alt{
++                        r354_food_override=Some(k);
++                        if u.habitat.mite_window_observer.is_some(){
++                            assert!(!u.habitat.f0_mineral);
++                            let owner=u.life_trial.as_ref().unwrap().positions[i].expect("actual mite owner");
++                            let row=serde_json::json!({"actualTick":u.simulation_ticks,"actualMite":owner,"actualMitePosition":i,"actualMiteBefore":a,"actualBirthStamp":u.birth[i],"actualTemperature":t,"actualAdultReady":mature,"actualDistanceToNextBroodWindow":wait,"actualSelectedSeedPosition":j,"actualSelectedSeedBefore":seed,"actualSelectedSeedOwner":seed_id.expect("actual selected seed owner"),"actualSelectedSeedWasShared":shared,"actualVisibleSelectedSiteBefore":u.cells[j],"actualAlternativePosition":k,"actualAlternativeBefore":u.cells[k],"actualSelectedSeedMineralPayment":paid,"actualAlternativeMineralPayment":r354_living_partial_mineral(u,a,k).unwrap(),"actualNoMealPaidByThisReceipt":true});
++                            u.habitat.r354_seed_alternatives.push(row);
++                        }
++                    }
++                }
++            }
++        }
+         let restore_single=one_mineral_restore&&!seed_priority;
+         let ready=resource_ready&&!restore_single;
+         if (ready||restore_single)&&u.habitat.mite_window_observer.is_some(){
+@@ -474,6 +512,7 @@
+         for (dx,dy) in adjacent() {
+             if let Some(j)=index(u,x+dx,y+dy) {
+                 #[cfg(test)] if mineral_choice.is_some_and(|k|k!=j){continue;}
++                #[cfg(test)] if r354_food_override.is_some_and(|k|k!=j){continue;}
+                 if food(c.species,u.cells[j].species) {
+                     #[cfg(test)] mite_window_observation::meal_before(u,f0,i,j,x,y,mature);
+                     let shared=super::shared_bed::consume(u,i,j);if !shared{eat(u,i,j);}
+@@ -1844,3 +1883,54 @@
+     assert_eq!((preserved,neutral),(240,816));assert_eq!(mixed_seed+mixed_plant,96);assert!(mixed_seed>0&&mixed_plant>0);
+     println!("R353_ACTUAL_SELECTED_SEED_APPETITE triples=1152 actual_seed_preserved=240 unchanged_other=816 actual_mixed_seed_first={mixed_seed} actual_mixed_plant_first_unchanged={mixed_plant} true_material_identity_and_neutral_rng_closed=true");
+ }
++
++#[cfg(test)]
++#[test]
++fn r354_actual_same_paid_mineral_alternative_to_true_seed(){
++    fn fixture(seed:u32,kind:u8,mode:u8)->(Universe,usize,usize,usize){
++        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.generation=2;u.temperatures.fill(if kind==11{2}else{20});u.cells.fill(cell(Species::Wall,0,0,0));
++        u.habitat.f0_wet=true;u.habitat.r348_paid_low_plant_graze=true;u.habitat.r351_ready_mode=mode;
++        let i=u.get_index(4,4);let j=u.get_index(3,4);let k=u.get_index(5,4);
++        u.cells[i]=cell(Species::Mite,75,pack(1,u8::from(kind!=8)),0);lifecycle::born(&mut u,i);
++        let hidden=matches!(kind,1|10);let food=if kind==12{Species::TreeSeed}else if kind==6{Species::Plant}else{Species::Seed};
++        let fn0=u8::from(kind==2);
++        if hidden{
++            let q=u.get_index(3,3);let top=u.get_index(3,2);let bed=u.get_index(3,5);
++            u.cells[top]=EMPTY_CELL;u.cells[bed]=cell(Species::Soil,2,2,0);
++            u.cells[j]=cell(Species::Plant,70,pack(2,1),0);lifecycle::born(&mut u,j);
++            u.cells[q]=cell(Species::Seed,30,pack(2,0),0);lifecycle::born(&mut u,q);
++        }else{u.cells[j]=cell(food,if kind==6{70}else{30},pack(2,fn0),0);lifecycle::born(&mut u,j);}
++        if kind==5{u.cells[k]=EMPTY_CELL;}
++        else if kind==10{u.cells[k]=cell(Species::Seed,30,pack(2,0),0);lifecycle::born(&mut u,k);}
++        else{
++            u.cells[k]=cell(Species::Plant,if kind==4{22}else if kind==9{30}else{70},pack(2,u8::from(kind!=3)),0);lifecycle::born(&mut u,k);
++        }
++        super::lifetime::Trial::start(&mut u,false);
++        if hidden{let q=u.get_index(3,3);let initial=u.ecology_stats()[25..=26].to_vec();let id=u.life_trial.as_ref().unwrap().positions[q];assert!(super::shared_bed::try_park(&mut u,q));assert_eq!(r354_seed_choice(&u,j).unwrap().1,id);assert_eq!(&u.ecology_stats()[25..=26],initial.as_slice());}
++        u.simulation_ticks=if kind==7{9600}else{10200};
++        (u,i,j,k)
++    }
++    fn same(a:&Universe,b:&Universe){
++        assert_eq!(a.cells,b.cells);assert_eq!(a.birth,b.birth);assert_eq!(a.temperatures,b.temperatures);
++        assert_eq!(a.life_trial,b.life_trial);assert_eq!(a.shared_bed.checkpoint(),b.shared_bed.checkpoint());
++        assert_eq!(a.simulation_random_state(),b.simulation_random_state());
++    }
++    let mut positives=[0u32;13];let mut neutral=0u32;
++    for seed in 1..=64u32{for kind in 0..13u8{
++        let(mut prior,i,j,k)=fixture(seed,kind,4);let(mut candidate,_,_,_)=fixture(seed,kind,8);
++        let initial=r354_seed_choice(&prior,j);let donor=prior.cells[k];let donor_owner=prior.life_trial.as_ref().unwrap().positions[k];let matter=prior.ecology_stats()[25..=26].to_vec();
++        update(&mut prior,4,4);update(&mut candidate,4,4);
++        for u in [&prior,&candidate]{assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());u.life_trial.as_ref().unwrap().audit(u);}
++        let old_consumed=initial.is_some()&&r354_seed_choice(&prior,j).is_none();
++        if matches!(kind,0|1|9|12)&&old_consumed{
++            positives[kind as usize]+=1;
++            assert_eq!(r354_seed_choice(&candidate,j),initial);
++            assert_eq!(candidate.cells[k].species,Species::Plant);assert!(candidate.cells[k].ra<donor.ra&&candidate.cells[k].ra>=22);
++            assert_eq!(candidate.life_trial.as_ref().unwrap().positions[k],donor_owner);
++            assert_eq!(nutrient(prior.cells[i].rb),2);assert_eq!(nutrient(candidate.cells[i].rb),2);assert_eq!(nutrient(candidate.cells[k].rb)+1,nutrient(donor.rb));
++            assert_eq!(prior.simulation_random_state(),candidate.simulation_random_state());
++        }else{neutral+=1;same(&prior,&candidate);}
++    }}
++    assert!([0usize,1,9,12].iter().all(|&i|positives[i]>0));let n:u32=positives.iter().sum();assert_eq!(n+neutral,832);
++    println!("R354_ACTUAL_TRUE_SEED_LIVING_ALTERNATIVE pairs=832 actual_visible={} actual_shared={} actual_low_living={} actual_tree_seed={} actual_neutral={neutral} real_same_paid_mineral_identity_rng_closed=true",positives[0],positives[1],positives[9],positives[12]);
++}
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -592,6 +592,7 @@
+     pub r352_single_n_adjacent:Vec<serde_json::Value>,
+     pub r353_seed_priority_first:Option<serde_json::Value>,
+     pub r353_seed_priority_rows:Vec<serde_json::Value>,
++    pub r354_seed_alternatives:Vec<serde_json::Value>,
+     pub pause_pursuit:bool,
+     pub measure_hunger:bool,
+     pub retain_water:Option<[bool;2]>,
+diff --git a/crate/src/lifetime/mite_founder_window_diagnosis.rs b/crate/src/lifetime/mite_founder_window_diagnosis.rs
+--- a/crate/src/lifetime/mite_founder_window_diagnosis.rs
++++ b/crate/src/lifetime/mite_founder_window_diagnosis.rs
+@@ -171,7 +171,7 @@
+     // Only now, after exact ordinary warmup and actual founder opening,
+     // activate one predeclared real behavior. All arms used stock physics so far.
+     let arm=env::var("MITE_F0_ARM").unwrap();
+-    match arm.as_str(){"control"=>(),"crown"=>s.u.habitat.f0_crown=true,"crown-wet"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;},"crown-wet-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;},"surplus-foliage"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=1;},"surplus-cluster"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=2;},"crown-wet-litter"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;},"crown-wet-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-early"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;},"crown-wet-litter-early-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-detrital-energy"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=1;},"crown-wet-litter-near-detrital-energy-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=1;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=2;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near-spare"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=3;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=4;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near-spare-seed-priority"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=5;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare-seed-priority"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=6;},_=>panic!("unknown arm")}
++    match arm.as_str(){"control"=>(),"crown"=>s.u.habitat.f0_crown=true,"crown-wet"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;},"crown-wet-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;},"surplus-foliage"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=1;},"surplus-cluster"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=2;},"crown-wet-litter"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;},"crown-wet-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-early"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;},"crown-wet-litter-early-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-detrital-energy"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=1;},"crown-wet-litter-near-detrital-energy-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=1;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=2;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near-spare"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=3;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=4;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-near-spare-seed-priority"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=5;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare-seed-priority"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=6;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare-seed-alternative"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;s.u.habitat.r348_paid_low_plant_graze=true;s.u.habitat.r351_ready_mode=8;},_=>panic!("unknown arm")}
+     let founders=ids.iter().copied().collect::<BTreeSet<_>>();
+     let ledger=s.u.ecology_stats()[25..=26].to_vec();
+     inspect(&s,&founders,start,0);
+@@ -197,6 +197,6 @@
+        serde_json::json!({"id":id,"birth":r.birth,"end":end,"death":cause,"direct":count,"actualLifeAccount":account,"actualEndpointReserves":actual,"expectedFromRealTransactions":expected})
+     }).collect::<Vec<_>>();
+     println!("MITE_F0_RESULT arm={arm} terrain={environment} seed={seed} founders={} direct={n} pass10x={}",founders.len(),n>=1000);
+-    let out=serde_json::json!({"environment":environment,"seed":seed,"normalAge":true,"openingTick":start,"founders":parents,"direct":n,"actualWindowRows":screen.rows,"finalLedger":ledger,"arm":arm,"actualCrownReleases":screen.crown_releases,"actualWetTargetsSuppressedNotMeals":screen.wet_targets_suppressed,"actualMineralChoices":fauna::mite_window_observation::mineral_report(screen),"actualLitterSupplements":screen.litter_supplements,"actualR351ReadyAppetiteSkips":s.u.habitat.r351_ready_skips,"actualR351FirstReadyOverride":s.u.habitat.r351_ready_first,"actualR352FirstSingleMineralAppetiteRestored":s.u.habitat.r352_single_n_first,"actualR352SingleMineralAdjacentPotentialRestored":s.u.habitat.r352_single_n_adjacent,"actualR353FirstSeedPriorityProtected":s.u.habitat.r353_seed_priority_first,"actualR353SeedPriorityPotentialProtected":s.u.habitat.r353_seed_priority_rows,"actualMiteDiscountReceipts":screen.mite_discount_rows,"actualAllMiteMealReceipts":screen.all_mite_meals,"actualMineralOnlyAdjacentLitterAvailability":fauna::mite_window_observation::r318_litter_report(screen),"actualFarLitterRefusals":fauna::mite_window_observation::r334_litter_near_report(screen),"actualDetritalAlternativeExposureNotMeals":fauna::mite_window_observation::r337_actual_detrital_report(screen)});
++    let out=serde_json::json!({"environment":environment,"seed":seed,"normalAge":true,"openingTick":start,"founders":parents,"direct":n,"actualWindowRows":screen.rows,"finalLedger":ledger,"arm":arm,"actualCrownReleases":screen.crown_releases,"actualWetTargetsSuppressedNotMeals":screen.wet_targets_suppressed,"actualMineralChoices":fauna::mite_window_observation::mineral_report(screen),"actualLitterSupplements":screen.litter_supplements,"actualR351ReadyAppetiteSkips":s.u.habitat.r351_ready_skips,"actualR351FirstReadyOverride":s.u.habitat.r351_ready_first,"actualR352FirstSingleMineralAppetiteRestored":s.u.habitat.r352_single_n_first,"actualR352SingleMineralAdjacentPotentialRestored":s.u.habitat.r352_single_n_adjacent,"actualR353FirstSeedPriorityProtected":s.u.habitat.r353_seed_priority_first,"actualR353SeedPriorityPotentialProtected":s.u.habitat.r353_seed_priority_rows,"actualR354TrueSeedAlternatives":s.u.habitat.r354_seed_alternatives,"actualMiteDiscountReceipts":screen.mite_discount_rows,"actualAllMiteMealReceipts":screen.all_mite_meals,"actualMineralOnlyAdjacentLitterAvailability":fauna::mite_window_observation::r318_litter_report(screen),"actualFarLitterRefusals":fauna::mite_window_observation::r334_litter_near_report(screen),"actualDetritalAlternativeExposureNotMeals":fauna::mite_window_observation::r337_actual_detrital_report(screen)});
+     fs::write(env::var("MITE_F0_RESULT").unwrap(),serde_json::to_vec(&out).unwrap()).unwrap();
+ }
