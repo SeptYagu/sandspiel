@@ -65,6 +65,10 @@ scalar-wind = []
 # Retain column traversal but disable thermal grouping for exact replay.
 scalar-thermal = []
 
+# Optional same original paid mild-cold natural-sheltered mite brood.
+# Default remains the original cold behavior; exact payment and windows retained.
+mite-mild-sheltered-paid-brood = []
+
 [dependencies]
 cfg-if = "0.1.7"
 wasm-bindgen = "0.2"

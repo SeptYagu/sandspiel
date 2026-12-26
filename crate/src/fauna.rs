@@ -321,6 +321,39 @@ fn winter_bed(s:Species)->bool {
         Species::Fungus|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf)
 }
 
+// A separately measured mild-cold brood may use only an actual naturally
+// sheltered empty destination. No resource credit or extra reproduction
+// window; parent still pays the original one mineral, energy and water share.
+#[cfg(feature="mite-mild-sheltered-paid-brood")]
+fn mild_sheltered_empty_target(u:&Universe,x:i32,y:i32)->Option<usize>{
+    let k=index(u,x,y)?;
+    if u.cells[k].species!=Species::Empty||!(-4..=45).contains(&u.temperatures[k])||
+        !winter_bed(species(u,x,y+1))||ADJ.iter().any(|&(dx,dy)|hazard(species(u,x+dx,y+dy))){return None;}
+    Some(k)
+}
+#[cfg(feature="mite-mild-sheltered-paid-brood")]
+fn mild_sheltered_target_count(u:&Universe,x:i32,y:i32)->usize{
+    ADJ.iter().filter_map(|&(dx,dy)|mild_sheltered_empty_target(u,x+dx,y+dy)).count()
+}
+#[cfg(feature="mite-mild-sheltered-paid-brood")]
+fn mild_sheltered_target(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize>{
+    ADJ.iter().cycle().skip(offset).take(8).find_map(|&(dx,dy)|mild_sheltered_empty_target(u,x+dx,y+dy))
+}
+#[cfg(feature="mite-mild-sheltered-paid-brood")]
+fn paid_mild_sheltered_brood(u:&mut Universe,i:usize,j:usize){
+    #[cfg(test)]
+    let before=(u.cells[i],u.birth[i],u.temperatures[i],u.life_trial.as_ref().and_then(|t|t.positions[i]));
+    reproduce(u,i,j);
+    #[cfg(test)]
+    {
+        let (a,birth,temp,parent)=before;let p=u.cells[i];let c=u.cells[j];
+        let share=u8::from(water(a.rb)>=2);
+        assert_eq!((p.ra,p.rb,c.ra,c.rb),(a.ra-36,pack(water(a.rb)-share,nutrient(a.rb)-1),35,pack(share,0)));
+        assert_eq!((p.species,c.species,u.birth[i],u.birth[j],u.temperatures[i],u.temperatures[j]),(Species::Mite,Species::Mite,birth,lifecycle::stamp(u.simulation_ticks),temp,temp));
+        if let Some(t)=u.life_trial.as_ref(){let child=t.positions[j].unwrap();assert_eq!(t.positions[i],parent);assert_eq!(t.records[child].parent,parent);assert_eq!(crate::lifetime::r361_birth_tick(&t.records[child]),u.simulation_ticks);}
+    }
+}
+
 fn update(u:&mut Universe,x:i32,y:i32) {
     let i=u.get_index(x,y);let c=u.cells[i];
     if !is_animal(c.species)||u.marks.skip(i,c.clock,u.generation){return;}
@@ -407,7 +440,23 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     }
     // No hunting, drinking, brood or venting until the bed is lost or
     // the animal warms up. Expiry, hazards and exhaustion still apply.
-    if resting {return;}
+    #[cfg(feature="mite-mild-sheltered-paid-brood")]
+    let mild_cold_mature=generous&&mature&&c.species==Species::Mite&&(-4..=2).contains(&t);
+    if resting {
+        #[cfg(feature="mite-mild-sheltered-paid-brood")]
+        if mild_cold_mature&&brood_window(c.species,u.birth[i],u.simulation_ticks){
+            let a=u.cells[i];let ready=a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0;
+            if ready&&mild_sheltered_target_count(u,x,y)>0{
+                let offset=u.rng.gen_range(0u32..8)as usize;
+                let odds=u.brood_interval(2);
+                if u.rng.gen_range(0..odds)==0{
+                    let j=mild_sheltered_target(u,x,y,offset).expect("previously checked mild natural shelter");
+                    paid_mild_sheltered_brood(u,i,j);
+                }
+            }
+        }
+        return;
+    }
     // skip() accepts usize, but sampling usize consumes a different
     // random stream on a native 64-bit runner than in wasm32.
     let offset=u.rng.gen_range(0u32..8) as usize;
@@ -482,7 +531,12 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
     }
     let a=u.cells[i];
-    let ready=mature && (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t) &&
+    #[cfg(feature="mite-mild-sheltered-paid-brood")]
+    let active_cold_ready=mild_cold_mature&&brood_window(c.species,u.birth[i],u.simulation_ticks)&&
+        a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0&&mild_sheltered_target_count(u,x,y)>0;
+    #[cfg(not(feature="mite-mild-sheltered-paid-brood"))]
+    let active_cold_ready=false;
+    let ready=mature && ((super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)||active_cold_ready) &&
         a.ra>=(if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
     // Preserve the historical profile's unpaced reproduction alongside
     // its old energy costs. Compare pacing alone in the unpaced trial.
@@ -500,6 +554,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
     // spell. Keep the same cohort spacing and the full cost per offspring.
     let odds=if c.species==Species::Mite {2} else {3};
     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
+        #[cfg(feature="mite-mild-sheltered-paid-brood")]
+        if active_cold_ready{
+            let j=mild_sheltered_target(u,x,y,offset).expect("previously checked mild natural shelter");
+            paid_mild_sheltered_brood(u,i,j);return;
+        }
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
             .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
@@ -1182,4 +1241,65 @@ fn actual_paid_low_plant_graze_boundary_and_identity(){
         if u.cells[j].species==Species::Plant&&u.cells[j].ra<45{actual+=1;assert!(u.cells[j].ra>=22&&u.cells[i].ra>=72&&water(u.cells[i].rb)>0&&nutrient(u.cells[i].rb)>0);}
     }
     assert_eq!(actual,48);println!("ACTUAL_PAID_LOW_PLANT_OPTION pairs=624 actual_paid=192 original=432 actual_native_movement=48 material_and_identity_closed=true");
+}
+
+#[cfg(test)]
+#[test]
+fn r392_actual_optional_mild_sheltered_paid_brood_boundary(){
+    use crate::{scenarios::Scenario,lifetime::Trial,climate::DAY_TICKS};
+    let enabled=cfg!(feature="mite-mild-sheltered-paid-brood");
+    let(mut resting_paid,mut active_paid,mut rows)=(0u32,0u32,Vec::new());
+    for rng in 1..=32u32{for mode in 0..14u8{
+        let mut s=Scenario::new(7,7);let i=s.idx(2,2);let j=s.idx(3,2);
+        s.u.seed_initial_simulation(rng);s.u.test_generous_ecology=mode!=11;s.u.cells.fill(cell(Species::Wall,0,0,0));
+        let actor=if mode==12{Species::Predator}else{Species::Mite};
+        let(e,w,n)=match mode{4=>(71,2,2),5=>(90,0,2),6=>(90,2,0),_=>(90,2,2)};
+        s.set_with(2,2,actor,e,pack(w,n));s.set_with(3,2,Species::Empty,0,0);
+        if mode!=1{s.set_with(2,3,Species::Soil,4,3);}
+        if mode!=9{s.set_with(3,3,Species::Soil,4,3);}
+        if mode==13{s.set_with(4,2,Species::Acid,80,0);}
+        s.u.temperatures.fill(if mode==2{18}else{-3});
+        if mode==3{s.u.temperatures[i]=-5;}if mode==10{s.u.temperatures[j]=-5;}
+        Trial::start(&mut s.u,false);let parent=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();lifecycle::born(&mut s.u,i);
+        let tick=if mode==7{DAY_TICKS/8}else if mode==8{DAY_TICKS+8}else{DAY_TICKS};
+        s.u.restore_simulation_ticks(tick);s.u.generation=s.u.generation.wrapping_add(1);s.u.marks.clear();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"ledger":u.ecology_stats()[25..=26]});
+        let before=snap(&s.u);update(&mut s.u,2,2);let after=snap(&s.u);assert_eq!(before["ledger"],after["ledger"]);
+        let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
+        let children=t.records.iter().enumerate().filter(|(_,a)|a.parent==Some(parent)).map(|(i,_)|i).collect::<Vec<_>>();
+        if mode<2{
+            assert!(children.len()<=1);
+            if !children.is_empty(){
+                assert!(enabled);assert_eq!(t.positions[j],Some(children[0]));assert_eq!(t.positions[i],Some(parent));
+                assert_eq!(crate::lifetime::r361_birth_tick(&t.records[children[0]]),tick);
+                if mode==0{resting_paid+=1;}else{active_paid+=1;}
+            }
+        }
+        rows.push(serde_json::json!({"rng":rng,"mode":mode,"actualParent":parent,"actualChildren":children,"before":before,"after":after}));
+    }}
+    assert_eq!((resting_paid,active_paid),if enabled{(19,16)}else{(0,0)});
+    if let Ok(p)=std::env::var("R392_NATIVE_RECEIPT"){std::fs::write(p,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("R392_ACTUAL_OPTIONAL_MILD_SHELTERED_BROOD enabled={} restingPaid={} activePaid={} allActualControls=448 originalCostAndIdentity=true",enabled,resting_paid,active_paid);
+}
+
+#[cfg(test)]
+#[test]
+fn r392_actual_mild_sheltered_full_engine_native_witness(){
+    let snap=|u:&Universe|serde_json::json!({"tick":u.simulation_ticks,"cells":u.cells.iter().flat_map(|c|[c.species as u8,c.ra,c.rb,c.clock]).collect::<Vec<_>>(),
+        "birth":u.birth,"heat":u.temperatures,"burns":u.burns.iter().flat_map(|v|[v.dx,v.dy,v.pressure,v.density]).collect::<Vec<_>>(),"weather":u.weather_checkpoint(),"rng":u.simulation_random_state(),"stats":u.ecology_stats(),"actualSharedBed":u.shared_bed_checkpoint()});
+    for seed in 1..=32u32{for mode in 0..10u8{
+        let n=9usize;let i=4*n+4;let j=3*n+4;
+        let mut u=Universe::new(n as i32,n as i32);u.reset();u.restore_simulation_random_state(seed,0,2);u.confirm_calm_wind();
+        let tick=(if mode==9{8}else{9600})-1;u.restore_simulation_ticks(tick);u.test_shared_bed=true;
+        u.cells.fill(cell(Species::Wall,0,0,0));u.birth.fill(0);u.temperatures.fill(if mode==2{18}else if mode==3{-10}else{-3});
+        let (e,w,m)=match mode{4=>(65,2,1),5=>(90,0,1),6=>(90,2,0),_=>(90,2,1)};
+        u.cells[i]=cell(Species::Mite,e,pack(w,m),0);u.birth[i]=1;
+        u.cells[j]=EMPTY_CELL;
+        if mode!=1{u.cells[i+1]=cell(Species::Soil,4,3,0);}
+        if mode!=7{u.cells[j+1]=cell(Species::Soil,4,3,0);}
+        if mode==8{u.cells[j-n]=cell(Species::Acid,80,0,0);}
+        let before=snap(&u);u.tick();let after=snap(&u);assert_eq!(u.simulation_ticks,tick+1);
+        assert_eq!(before["stats"][25],after["stats"][25]);assert_eq!(before["stats"][26],after["stats"][26]);
+        println!("R392_MILD_BROOD_FULL_ENGINE {}",serde_json::json!({"seed":seed,"mode":mode,"index":i,"target":j,"before":before,"after":after}));
+    }}
 }
