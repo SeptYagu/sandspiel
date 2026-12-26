@@ -1075,8 +1075,8 @@ fn r373_actual_direct_vertical_growth_and_replacement_transfer(){
         let mut s=Scenario::new(9,9);let x=4usize;let y=4usize;let parent=s.idx(x,y);let head=s.idx(x,y-1);
         s.u.seed_initial_simulation(seed);
         s.set_with(x,y,Plant,60,botany::pack(2,1));
-        s.set_with(x,y-1,Soil,4,3);
-        s.set_with(x,y+1,Soil,4,3);
+        s.set_with(x,y-1,Species::Soil,4,3);
+        s.set_with(x,y+1,Species::Soil,4,3);
         s.set_with(x+1,y-1,Plant,55,0); // actual distinct independent owner, same birth stamp
         s.u.temperatures.fill(18);
         Trial::start(&mut s.u,false);
