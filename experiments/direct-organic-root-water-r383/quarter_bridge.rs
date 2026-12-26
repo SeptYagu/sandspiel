@@ -18,7 +18,7 @@ pub(crate) struct Kernel {
     pub(crate) r381_young_settle:bool, // independent real isolated young root recontact arm
     pub(crate) r383_organic_root_water:bool, // independent direct real stored litter water only
     pub(crate) r383_actual_organic_root_water_units:u64,
-    r383_organic_root_water_rows:Vec<(u32,usize,usize,Option<usize>,u8,u8,u8,u8,u8,u8,u8,i16,bool,bool)>,
+    r383_organic_root_water_rows:Vec<(u32,usize,usize,Option<usize>,u8,u8,u8,u8,u8,u8,u8,(i16,bool,bool))>,
     r381_actual_settlement_rows:Vec<(u32,usize,Option<usize>,Cell,Cell,u16,i16)>,
     r379_whole_direct_g1_meals:Vec<serde_json::Value>,
     pub(crate) conserve_paid_head_energy:bool,
@@ -666,7 +666,7 @@ pub(crate) fn r383_record_organic_root_water(u:&mut Universe,i:usize,j:usize,bef
     let fungal=ns.iter().flatten().copied().any(|v|u.cells[v].species==Species::Fungus);
     let owner=u.life_trial.as_ref().and_then(|t|t.positions[i]);
     let k=&mut u.test_quarters;k.r383_actual_organic_root_water_units+=1;
-    k.r383_organic_root_water_rows.push((u.simulation_ticks,i,j,owner,water(before_plant.rb),water(plant.rb),water(before_litter.ra),water(litter.ra),nutrient(plant.rb),nutrient(litter.ra),litter.rb,u.temperatures[j],other_wet,fungal));
+    k.r383_organic_root_water_rows.push((u.simulation_ticks,i,j,owner,water(before_plant.rb),water(plant.rb),water(before_litter.ra),water(litter.ra),nutrient(plant.rb),nutrient(litter.ra),litter.rb,(u.temperatures[j],other_wet,fungal)));
 }
 pub(crate) fn r383_organic_root_water_receipts(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;assert_eq!(k.r383_organic_root_water_rows.len()as u64,k.r383_actual_organic_root_water_units);
@@ -678,5 +678,10 @@ pub(crate) fn r383_organic_root_water_receipts(u:&Universe)->serde_json::Value{
         let seed_birth=p.and_then(|s|if t.records[s].species==Species::Seed{Some(crate::lifetime::r361_birth_tick(&t.records[s]))}else{None});
         serde_json::json!({"actualRecipient":id,"actualPaidWaterUnits":units,"actualBirth":crate::lifetime::r361_birth_tick(q),"actualParent":p,"actualSeedSourcePlant":source,"actualSeedBirth":seed_birth,"actualFinish":q.finish})
     }).collect::<Vec<_>>();
-    serde_json::json!({"actualOrganicRootWaterEnabled":k.r383_organic_root_water,"actualPaidWaterUnits":k.r383_actual_organic_root_water_units,"actualAllWaterPaymentRows":k.r383_organic_root_water_rows,"rowOrder":["tick","plantCell","organicDonorCell","independentTrueOwnerAudit","plantWaterBefore","plantWaterAfter","donorWaterBefore","donorWaterAfter","plantMineralsUnchanged","donorMineralsUnchanged","donorDecayUnchanged","donorTemperature","adjacentWetSoilOrFreeWaterAtReceipt","adjacentFungusAtReceipt"],"actualWaterByTrueOwner":rows,"ownerAuditDoesNotSelectUptakeOrClaimSurvival":true})
+    // Rust Debug supports tuple arity at most 12. Only the observer's
+    // storage is nested; preserve every original flat receipt field.
+    let payment_rows=k.r383_organic_root_water_rows.iter().map(|r|
+        serde_json::json!([r.0,r.1,r.2,r.3,r.4,r.5,r.6,r.7,r.8,r.9,r.10,r.11.0,r.11.1,r.11.2])
+    ).collect::<Vec<_>>();
+    serde_json::json!({"actualOrganicRootWaterEnabled":k.r383_organic_root_water,"actualPaidWaterUnits":k.r383_actual_organic_root_water_units,"actualAllWaterPaymentRows":payment_rows,"rowOrder":["tick","plantCell","organicDonorCell","independentTrueOwnerAudit","plantWaterBefore","plantWaterAfter","donorWaterBefore","donorWaterAfter","plantMineralsUnchanged","donorMineralsUnchanged","donorDecayUnchanged","donorTemperature","adjacentWetSoilOrFreeWaterAtReceipt","adjacentFungusAtReceipt"],"actualWaterByTrueOwner":rows,"ownerAuditDoesNotSelectUptakeOrClaimSurvival":true})
 }
