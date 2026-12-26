@@ -1,4 +1,4 @@
-name: Sandspiel R372 exact upper-slot paid energy remainder and two independent real producer fields
+name: Sandspiel R373 actual operation-only vertical-owner proof in two fresh ordinary geographies
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,7 +9,7 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r372-native:
+  r373-native:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -20,9 +20,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r370-native, path: prior, run-id: 51965510692, github-token: '${{ github.token }}'}
-      - name: Actual upper and lower paid energy tradeoff against even allocation, original default and same material
-        run: bash .next-proof/experiments/quarter-upper-energy-r372/build.sh
+        with: {name: r372-native, path: prior, run-id: 51978576357, github-token: '${{ github.token }}'}
+      - name: Actual passive-only edge proof controls with real growth brush transfer and shared projection
+        run: bash .next-proof/experiments/direct-vertical-proof-r373/build.sh
       - name: Preserve actual native controls and failures
         if: always()
         run: |
@@ -30,49 +30,47 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r372-native, path: proof, if-no-files-found: error, retention-days: 30}
-  r372-fields:
-    needs: r372-native
+        with: {name: r373-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r373-fields:
+    needs: r373-native
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {seed: r360-grass-founder-034, mode: upper-paid-head-energy}
-          - {seed: r360-wet-shore-founder-052, mode: upper-paid-head-energy}
+        profile: [grass,wet]
+        mode: [legacy-quarter-first,upper-paid-need]
     steps:
       - uses: actions/checkout@v4
         with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r372-native, path: build}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r370-field-paid-head-energy-conserved-${{ matrix.seed }}', path: baseline, run-id: 51965510692, github-token: '${{ github.token }}'}
-      - name: Actual same sealed R370 opening and equal-paid-energy comparison; sole upper-slot remainder distribution
+        with: {name: r373-native, path: build}
+      - name: Fresh preregistered geometry-only openers, true 100 normal-age F0 and independent edge proof
         env:
           MODE: ${{ matrix.mode }}
-        run: bash .next-proof/experiments/quarter-upper-energy-r372/run-field.sh
-      - name: Preserve actual field and failures independently
+          PROFILE: ${{ matrix.profile }}
+        run: bash .next-proof/experiments/direct-vertical-proof-r373/run-field.sh
+      - name: Preserve actual field or explicit geometry failure with evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r372-field-${{ matrix.mode }}-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r372-summary:
-    needs: [r372-native,r372-fields]
+        with: {name: 'r373-field-${{ matrix.mode }}-${{ matrix.profile }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r373-summary:
+    needs: [r373-native,r373-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r372-field-*', path: raw, merge-multiple: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r370-field-paid-head-energy-conserved-*', path: baseline, run-id: 51965510692, github-token: '${{ github.token }}', merge-multiple: false}
-      - run: python3 experiments/quarter-upper-energy-r372/review.py summary raw baseline result
+        with: {pattern: 'r373-field-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/direct-vertical-proof-r373/review.py summary raw result
       - uses: actions/upload-artifact@v4
-        with: {name: r372-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r373-summary, path: result/summary.json, retention-days: 30}
