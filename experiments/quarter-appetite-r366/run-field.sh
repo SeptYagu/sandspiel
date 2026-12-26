@@ -11,7 +11,7 @@ test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$
 test "$(head -1 build/source)" = "$GITHUB_SHA";test "$(sed -n '2p' build/source)" = "$src";test "$(sed -n '3p' build/source)" = "$tree"
 test "$(head -1 baseline/source)" = b46c254cb4f71d7861210bead1244a2f5bd63e22;test "$(sed -n '2p' baseline/source)" = "$src";test "$(sed -n '3p' baseline/source)" = "$tree"
 test "$(sha256sum build/sandtable-native|cut -d' ' -f1)" = "$(cat build/binary.sha256)"
-grep -Fq 'R366_APPETITE_ONLY actualContexts=256 quarterMeals=160 wellFedWithheld=64 ordinaryFoodFirst=32 realDrinkInstead=32 detritalPayments=0 trueDryAlternativeRouteControl=32 noRouteControl=32' build/appetite-native.log
+grep -Fq 'R366_APPETITE_ONLY actualContexts=288 quarterMeals=192 wellFedWithheld=64 ordinaryFoodFirst=32 realDrinkInstead=32 detritalPayments=0 trueDryForcedFallAlternativeRouteControl=32 noRouteControl=32 lateralDonorForcedFallNegative=32' build/appetite-native.log
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source;cp build/binary.sha256 proof/
 cp baseline/opening.json proof/opening.json
 cp baseline/comparison.json proof/original-r361-comparison.json;cp baseline/evidence.sha256 proof/original-r361-evidence.sha256
