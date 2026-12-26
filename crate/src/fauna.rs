@@ -35,6 +35,25 @@ fn food(s:Species,t:Species)->bool {
         Species::Predator=>t==Species::Mite,_=>false
     }
 }
+#[cfg(feature="mite-paid-detrital-energy")]
+fn paid_detrital_energy(u:&mut Universe,i:usize,x:i32,y:i32,offset:usize)->bool{
+    let a=u.cells[i];
+    if !u.generous_ecology()||a.species!=Species::Mite||a.ra>=72{return false;}
+    let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
+    if adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).any(|j|food(Species::Mite,u.cells[j].species)){return false;}
+    if water(a.rb)==0&&adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).any(|j|drinkable(u,j)){return false;}
+    let Some(j)=adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy))
+        .find(|&j|{let b=u.cells[j];b.species==Species::Organic&&u.temperatures[j]>0&&b.rb<=super::soil::DECAY_DONE-4})else{return false;};
+    let b=u.cells[j];let n=nutrient(b.ra);let own=nutrient(a.rb);
+    // Same actual four-unit unfinished organic decay cost as fungal digestion.
+    // Optional spare N is separately paid by the real source's stored reserve.
+    let take_n=u8::from(cfg!(feature="mite-paid-detrital-spare-mineral")&&own==0&&n>=2);
+    u.cells[j].rb=b.rb+4;
+    u.cells[j].ra=pack(water(b.ra),n-take_n);
+    u.cells[i].ra=a.ra+8;
+    u.cells[i].rb=pack(water(a.rb),own+take_n);
+    true
+}
 fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
 fn cell(s:Species,e:u8,p:u8,g:u8)->Cell {Cell{species:s,ra:e,rb:p,clock:g}}
 fn index(u:&Universe,x:i32,y:i32)->Option<usize> {
@@ -415,6 +434,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 }
             }
         }
+        #[cfg(feature="mite-paid-detrital-energy")]
+        if paid_detrital_energy(u,i,x,y,offset){return;}
     }
     if water(u.cells[i].rb)<2 {
         for (dx,dy) in adjacent() {

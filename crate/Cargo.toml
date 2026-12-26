@@ -24,6 +24,10 @@ grazing-capacity-conservation = []
 mite-sated-wet-foraging = []
 # Explicit opt-in: alternate existing mild hydrated Mite maintenance payments cost one less.
 mite-mild-hydrated-maintenance = []
+# Independent opt-in for energy earned by paying real unfinished organic decay.
+mite-paid-detrital-energy = []
+# Separately opt into a single real spare mineral transfer on that paid meal.
+mite-paid-detrital-spare-mineral = ["mite-paid-detrital-energy"]
 # Explicit opt-in intact grass Seed can use an existing clear side route around a blocking seed.
 seed-open-side-clearance = []
 # Independent paid wet soil access for an established, mineral-empty root; shipping defaults unchanged.
