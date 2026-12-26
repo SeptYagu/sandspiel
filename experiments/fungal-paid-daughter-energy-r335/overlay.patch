@@ -1,0 +1,119 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -644,7 +644,14 @@
+                         #[cfg(test)] let independent=u.test_fungal_litter_brood&&matches!(stage,Stage::Mature)&&e>=55;
+                         #[cfg(not(test))] let independent=false;
+                         #[cfg(test)] let (old_e,old_w,old_litter,old_parent_stamp)=(e,wt,u.cells[j],u.birth[i]);
+-                        let cost=if independent{20}else{10};let child_e=if independent{30}else{20};
++                        // Test-only exact transfer from an already eligible
++                        // independent mature parent's own remaining reserve.
++                        // Leave the original 35E parent floor and real water;
++                        // no additional litter, water, mineral or random draw.
++                        #[cfg(test)]
++                        let extra=if u.test_fungal_litter_extra_energy&&independent&&e>=63&&wt>u8::from(cw==0){8}else{0};
++                        #[cfg(not(test))] let extra=0;
++                        let cost=if independent{20+extra}else{10};let child_e=if independent{30+extra}else{20};
+                         if cw==0 {wt-=1;}
+                         #[cfg(test)]
+                         super::lifetime::grow(u,i,j,Species::Fungus,independent);
+@@ -663,12 +670,12 @@
+                             assert_eq!(u.birth[i],old_parent_stamp);
+                             if independent{
+                                 assert_ne!(child,owner);assert_eq!(trial.records[child].parent,Some(owner));
+-                                assert_eq!(u.birth[j],lifecycle::stamp(u.simulation_ticks));assert_eq!(cost,20);assert!(e>=35);
++                                assert_eq!(u.birth[j],lifecycle::stamp(u.simulation_ticks));assert_eq!(cost,20+extra);assert!(e>=35);if extra>0{assert_eq!(extra,8);assert!(wt>0);}
+                             }else{assert_eq!(child,owner);assert_eq!(u.birth[j],old_parent_stamp);assert_eq!(cost,10);}
+                             u.fungal_litter_receipts.push(serde_json::json!({"actualTick":u.simulation_ticks,"actualParent":owner,"actualChild":child,"actualIndependentDaughter":independent,
+                                 "actualParentMature":matches!(stage,Stage::Mature),"actualParentStage":match stage{Stage::Young=>0,Stage::Mature=>1,Stage::Old=>2,Stage::Expired=>3},
+                                 "actualParentPosition":i,"actualLitterPosition":j,"actualLitterBefore":old_litter,
+-                                "actualParentEnergyBeforePaidColonization":old_e,"actualParentEnergyAfterPaidColonization":e,"actualEnergyDebit":cost,
++                                "actualParentEnergyBeforePaidColonization":old_e,"actualParentEnergyAfterPaidColonization":e,"actualEnergyDebit":cost,"actualExtraPaidDaughterEnergy":extra,
+                                 "actualParentWaterBefore":old_w,"actualParentWaterAfter":wt,"actualParentStoredMineralUnchanged":nt,
+                                 "actualChildCell":u.cells[j],"actualParentBirthStamp":old_parent_stamp,"actualChildBirthStamp":u.birth[j],"actualNewLifeIdentity":independent}));
+                         }
+@@ -1431,3 +1438,57 @@
+         println!("R321_ACTUAL_FUNGAL_LITTER_DAUGHTER pairs=768 independent={:?} vegetative={:?}",actual,vegetative);
+     }
+ }
++
++#[cfg(test)]
++mod r335_fungal_extra_daughter_energy_guard{
++    use super::*;
++    use crate::{lifetime::Trial,scenarios::Scenario};
++    fn fixture(seed:u32,mode:u8,enabled:bool)->Scenario{
++        use Species::*;
++        let mut s=Scenario::new(5,5);s.u.seed_initial_simulation(seed);
++        for x in 0..5{for y in 0..5{s.set(x,y,Wall);}}
++        let e=match mode{1=>63,2=>62,5=>54,_=>95};
++        let w=if mode==3{1}else{2};
++        s.set_with(2,2,Fungus,e,pack(w,0));
++        s.set_with(1,2,Organic,pack(if matches!(mode,3|4){0}else{1},2),0);
++        s.u.temperatures.fill(18);
++        let i=s.idx(2,2);lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);
++        let age=if mode==6{1}else if mode==7{20}else{3};
++        let t=age*lifecycle::TICKS_PER_PHASE;let phase=(t/8)as usize;
++        let delta=(1+2-(phase+i)%2)%2;s.u.restore_simulation_ticks(t+8*delta as u32);
++        assert_eq!(((s.u.simulation_ticks/8)as usize+i)%2,1);
++        s.u.test_fungal_litter_brood=true;s.u.test_fungal_litter_extra_energy=enabled;s
++    }
++    #[test]
++    fn actual_extra_paid_energy_never_creates_a_new_fungal_birth_or_material(){
++        let mut extra=[0u32;8];let mut neutral=[0u32;8];
++        for seed in 1..=96u32{for mode in 0..8u8{
++            let(mut a,mut b)=(fixture(seed,mode,false),fixture(seed,mode,true));
++            let i=a.idx(2,2);let j=a.idx(1,2);let budget=a.u.ecology_stats()[25..=26].to_vec();
++            step_cell(&mut a.u,2,2,LIGHT_MIN);step_cell(&mut b.u,2,2,LIGHT_MIN);
++            assert_eq!(&a.u.ecology_stats()[25..=26],budget.as_slice());assert_eq!(&b.u.ecology_stats()[25..=26],budget.as_slice());
++            a.u.life_trial.as_ref().unwrap().audit(&a.u);b.u.life_trial.as_ref().unwrap().audit(&b.u);
++            assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());assert_eq!(a.u.birth,b.u.birth);
++            assert_eq!(a.u.temperatures,b.u.temperatures);assert_eq!(a.u.life_trial,b.u.life_trial);
++            assert_eq!(a.u.fungal_litter_receipts.len(),b.u.fungal_litter_receipts.len());
++            if let Some(r)=b.u.fungal_litter_receipts.first(){
++                let q=a.u.fungal_litter_receipts.first().unwrap();
++                assert_eq!(r["actualParent"],q["actualParent"]);assert_eq!(r["actualChild"],q["actualChild"]);
++                assert_eq!(r["actualIndependentDaughter"],q["actualIndependentDaughter"]);
++                if r["actualExtraPaidDaughterEnergy"]==8{
++                    assert!(matches!(mode,0|1|4));extra[mode as usize]+=1;
++                    assert_eq!(r["actualEnergyDebit"],28);assert_eq!(r["actualIndependentDaughter"],true);
++                    assert_eq!(a.u.cells[i].ra,b.u.cells[i].ra+8);assert_eq!(b.u.cells[j].ra,a.u.cells[j].ra+8);
++                    assert!(b.u.cells[i].ra>=35&&water(b.u.cells[i].rb)>0);
++                    assert_eq!(a.u.cells[i].rb,b.u.cells[i].rb);assert_eq!(a.u.cells[j].rb,b.u.cells[j].rb);
++                    for k in 0..a.u.cells.len(){if k!=i&&k!=j{assert_eq!(a.u.cells[k],b.u.cells[k]);}}
++                }else{
++                    neutral[mode as usize]+=1;assert_eq!(a.u.cells,b.u.cells);assert_eq!(q,r);
++                }
++            }else{assert_eq!(a.u.cells,b.u.cells);neutral[mode as usize]+=1;}
++        }}
++        for m in [0,1,4]{assert!(extra[m]>0);}
++        for m in [2,3,5,6,7]{assert_eq!(extra[m],0);assert_eq!(neutral[m],96);}
++        println!("R335_ACTUAL_EXTRA_PAID_FUNGAL_DAUGHTER_ENERGY cases=768 paid={:?} neutral={:?} true_lineage_and_material_rng_same=true",extra,neutral);
++    }
++}
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -167,6 +167,7 @@
+     let packed=match env::var("R316_MODE").unwrap().as_str(){"one"=>false,"four"=>true,_=>panic!("unknown actual pocket count")};
+     crate::shared_bed::collision_begin(&mut s.u,packed);
+     s.u.test_fungal_litter_brood=true;
++    s.u.test_fungal_litter_extra_energy=true;
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -150,6 +150,7 @@
+     #[cfg(test)] test_seed_collision: shared_bed::CollisionObservation,
+     #[cfg(test)] test_fungal_litter_brood:bool,
+     #[cfg(test)] fungal_litter_receipts:Vec<serde_json::Value>,
++    #[cfg(test)] test_fungal_litter_extra_energy:bool,
+     birth_observation: birth_observation::BirthObservation,
+     colony_arrivals: colonization::ArrivalObservation,
+     water_flow: water_flow_observation::Observation,
+@@ -1065,6 +1066,7 @@
+             #[cfg(test)] test_seed_collision:Default::default(),
+             #[cfg(test)] test_fungal_litter_brood:false,
+             #[cfg(test)] fungal_litter_receipts:Vec::new(),
++            #[cfg(test)] test_fungal_litter_extra_energy:false,
+             birth_observation: Default::default(),
+             grass_observation: Default::default(),
+             grass_seed_birth_observation: Default::default(),

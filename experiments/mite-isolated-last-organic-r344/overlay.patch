@@ -1,0 +1,123 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -1266,11 +1266,19 @@
+     if a.species!=Species::Mite||!mature||!(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)||
+        a.ra<72||water(a.rb)==0||nutrient(a.rb)>0||(!u.habitat.f0_litter_early&&!original_due){return;}
+     if !ADJ.iter().any(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy)&&species(u,x+dx,y+dy)==Species::Empty){return;}
+-    let Some(j)=ADJ.iter().cycle().skip(offset).take(8).filter_map(|&(dx,dy)|index(u,x+dx,y+dy))
+-        .find(|&j|u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>=2)else{return;};
++    let candidates=||ADJ.iter().cycle().skip(offset).take(8).filter_map(|&(dx,dy)|index(u,x+dx,y+dy));
++    let spare=candidates().find(|&j|u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)>=2);
+     let period=super::climate::DAY_TICKS/8;
+     let due=(u.birth[i].saturating_sub(1) as u32*37*8)%period;
+     let wait=(due+period-u.simulation_ticks%period)%period;
++    // Keep the original spare payment first; only the newly studied N-empty
++    // near-brood opportunity can use a real lone mineral in remote litter.
++    // Living rooted or green and fungal producers directly contacting the
++    // actual donor are protected. Other old mineral routes remain untouched.
++    let donor=spare.or_else(||if u.habitat.r344_isolated_last_n&&u.habitat.f0_litter_near_due&&wait<=MAINTENANCE_STRIDE*8 {
++        candidates().find(|&j|u.cells[j].species==Species::Organic&&nutrient(u.cells[j].ra)==1&&!r344_local_producer_contact(u,j))
++    }else{None});
++    let Some(j)=donor else{return;};
+     if u.habitat.f0_litter_near_due&&wait>MAINTENANCE_STRIDE*8{
+         mite_window_observation::r334_litter_refused(u,i,j,wait);
+         return;
+@@ -1556,3 +1564,45 @@
+     assert_eq!(a.cells[j].rb,b.cells[j].rb+4);assert_eq!(a.cells[i].ra,b.cells[i].ra+8);assert_eq!(a.cells[i].rb,b.cells[i].rb);assert_eq!(a.birth,b.birth);
+     println!("R339_ACTUAL_PAID_DETRITAL_ENERGY cases=672 paid=288 real_spare_n=144 neutral=384 decay_and_wn_closed=true native_full_update_real=true");
+ }
++
++#[cfg(test)]
++fn r344_neighbor_cells(u:&Universe,j:usize)->[Option<(usize,Cell)>;4]{
++    let (x,y)=((j/u.height as usize)as i32,(j%u.height as usize)as i32);
++    [(0,-1),(0,1),(-1,0),(1,0)].map(|(dx,dy)|index(u,x+dx,y+dy).map(|k|(k,u.cells[k])))
++}
++#[cfg(test)]
++fn r344_local_producer_contact(u:&Universe,j:usize)->bool{
++    r344_neighbor_cells(u,j).iter().flatten().any(|&(_,c)|matches!(c.species,Species::Plant|Species::Seed|Species::TreeSeed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf|Species::Fungus))
++}
++#[cfg(test)]
++#[test]
++fn r344_actual_isolated_lone_litter_n_only_near_paid_reproduction(){
++    fn fixture(seed:u32,kind:u8,enabled:bool)->(Universe,usize,usize,usize){
++        let mut u=Universe::new(9,9);u.habitat.f0_litter=true;u.habitat.f0_litter_early=true;u.habitat.f0_litter_near_due=true;u.habitat.r344_isolated_last_n=enabled;
++        u.generation=2;u.seed_initial_simulation(seed);u.temperatures.fill(20);u.cells.fill(cell(Species::Wall,0,0,0));
++        let i=u.get_index(4,4);let j=u.get_index(3,3);let k=u.get_index(5,3);
++        u.cells[i]=cell(Species::Mite,if kind==9{71}else{90},pack(if kind==8{0}else{2},u8::from(kind==10)),0);lifecycle::born(&mut u,i);
++        u.cells[j]=cell(Species::Organic,pack(1,if kind==11{0}else{1}),27,0);
++        if kind==3{u.cells[k]=cell(Species::Organic,pack(1,2),27,0);}
++        if kind!=7{let v=u.get_index(5,4);u.cells[v]=EMPTY_CELL;}
++        if matches!(kind,4|5|6|12|13){let p=u.get_index(2,3);u.cells[p]=cell(match kind{4=>Species::Plant,5=>Species::Seed,6=>Species::TreeLeaf,12=>Species::Fungus,_=>Species::TreeRoot},60,pack(1,1),0);lifecycle::born(&mut u,p);}
++        u.simulation_ticks=match kind{1=>10128,2=>10120,_=>9600};(u,i,j,k)
++    }
++    for seed in 1..=48u32{for kind in 0..14u8{
++        let(mut a,i,j,k)=fixture(seed,kind,false);let(mut b,_,_,_)=fixture(seed,kind,true);
++        let cells=a.cells.clone();let matter=a.ecology_stats()[25..=26].to_vec();let rng=a.simulation_random_state();let birth=a.birth.clone();let heat=a.temperatures.clone();
++        f0_litter_mineral(&mut a,i,4,4,(seed%8)as usize,true,20);f0_litter_mineral(&mut b,i,4,4,(seed%8)as usize,true,20);
++        for u in [&a,&b]{assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());assert_eq!(u.simulation_random_state(),rng);assert_eq!(u.birth,birth);assert_eq!(u.temperatures,heat);}
++        if matches!(kind,0|1){assert_eq!(a.cells,cells);assert_eq!(nutrient(b.cells[j].ra),0);assert_eq!(b.cells[i].rb,pack(water(cells[i].rb),1));assert_eq!(b.cells[i].ra,cells[i].ra);assert_eq!(b.cells[j].rb,cells[j].rb);assert_eq!(water(b.cells[j].ra),water(cells[j].ra));}
++        else if kind==3{assert_eq!(a.cells,b.cells);assert_eq!(nutrient(b.cells[k].ra),1);assert_eq!(b.cells[j],cells[j]);}
++        else{assert_eq!(a.cells,b.cells);assert_eq!(b.cells,cells);}
++        for p in 0..cells.len(){if p!=i&&p!=j&&p!=k{assert_eq!(a.cells[p],cells[p]);assert_eq!(b.cells[p],cells[p]);}}
++    }}
++    let mut actual_full=0;
++    for seed in 1..=48u32{
++        let(mut a,_,j,_)=fixture(seed,0,false);let(mut b,_,_,_)=fixture(seed,0,true);let matter=a.ecology_stats()[25..=26].to_vec();update(&mut a,4,4);update(&mut b,4,4);
++        assert_eq!(nutrient(a.cells[j].ra),1);assert!(nutrient(b.cells[j].ra)<=1);actual_full+=u32::from(nutrient(b.cells[j].ra)==0);assert_eq!(&a.ecology_stats()[25..=26],matter.as_slice());assert_eq!(&b.ecology_stats()[25..=26],matter.as_slice());
++    }
++    assert!(actual_full>0);println!("R344 actual distinct full native paid fixtures={}",actual_full);
++    println!("R344_ACTUAL_ISOLATED_LAST_ORGANIC_N pairs=672 new_true_last_n=96 original_spare_same=48 neutral=528 direct_material_heat_birth_rng_preserved=true actual_native_full_update_paid=true");
++}
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -583,6 +583,7 @@
+     pub f0_litter_early:bool,
+     pub f0_litter_near_due:bool,
+     pub r339_detrital_mode:u8,
++    pub r344_isolated_last_n:bool,
+     pub pause_pursuit:bool,
+     pub measure_hunger:bool,
+     pub retain_water:Option<[bool;2]>,
+--- a/crate/src/fauna/mite_window_observation.rs
++++ b/crate/src/fauna/mite_window_observation.rs
+@@ -285,14 +285,17 @@
+     let aa=u.cells[i];let bb=u.cells[j];
+     assert_eq!(aa.species,Species::Mite);assert_eq!(bb.species,Species::Organic);
+     assert_eq!((aa.ra,water(aa.rb)),(a.ra,water(a.rb)));assert_eq!(nutrient(aa.rb),nutrient(a.rb)+1);
+-    assert_eq!((bb.rb,water(bb.ra),bb.clock),(b.rb,water(b.ra),b.clock));assert_eq!(nutrient(bb.ra)+1,nutrient(b.ra));assert!(nutrient(bb.ra)>=1);
++    assert_eq!((bb.rb,water(bb.ra),bb.clock),(b.rb,water(b.ra),b.clock));assert_eq!(nutrient(bb.ra)+1,nutrient(b.ra));let is_last=nutrient(bb.ra)==0;
++    let neighbors=if is_last{assert!(u.habitat.r344_isolated_last_n&&nutrient(b.ra)==1&&!r344_local_producer_contact(u,j));Some(r344_neighbor_cells(u,j))}else{None};
+     if u.habitat.mite_window_observer.is_none(){return;}
+     let id=u.life_trial.as_ref().unwrap().positions[i].unwrap();let tick=u.simulation_ticks;let birth_stamp=u.birth[i];
+     let s=u.habitat.mite_window_observer.as_mut().unwrap();let f0=s.founders.contains(&id);
+     if f0{s.accounts.get_mut(&id).unwrap().litter_mineral+=1;}
+-    s.litter_supplements.push(json!({"actualMite":id,"actualF0":f0,"actualTick":tick,"actualBirthStamp":birth_stamp,"actualOriginalBroodWindowDue":original_due,"actualSupportedVacancyAtTransfer":true,"miteCell":i,"litterCell":j,
++    let mut row=json!({"actualMite":id,"actualF0":f0,"actualTick":tick,"actualBirthStamp":birth_stamp,"actualOriginalBroodWindowDue":original_due,"actualSupportedVacancyAtTransfer":true,"miteCell":i,"litterCell":j,
+         "actualMiteBefore":a,"actualMiteAfter":aa,"actualLitterBefore":b,"actualLitterAfter":bb,
+-        "actualEnergyGain":0,"actualWaterGain":0,"actualMineralGain":1,"actualRNGUnchangedDuringTransfer":true}));
++        "actualEnergyGain":0,"actualWaterGain":0,"actualMineralGain":1,"actualRNGUnchangedDuringTransfer":true});
++    if let Some(neighbors)=neighbors{row["actualPaidR344LastMineral"]=json!(true);row["actualR344DonorCardinalNeighbors"]=json!(neighbors);}
++    s.litter_supplements.push(row);
+ }
+ 
+ #[cfg(test)]
+--- a/crate/src/lifetime/mite_founder_window_diagnosis.rs
++++ b/crate/src/lifetime/mite_founder_window_diagnosis.rs
+@@ -23,7 +23,7 @@
+     assert_eq!(s.u.habitat.budget,fauna::SEARCH_LIMIT);
+     assert!(!s.u.habitat.closed && !s.u.habitat.early_kill && !s.u.habitat.unpaced &&
+         s.u.habitat.mite_window_observer.is_none() &&
+-        !s.u.habitat.growth && !s.u.habitat.brood && !s.u.habitat.prey_brood && !s.u.habitat.f0_crown && !s.u.habitat.f0_wet && !s.u.habitat.f0_mineral && s.u.habitat.f0_mineral_policy==0 && !s.u.habitat.f0_litter && !s.u.habitat.f0_litter_early && !s.u.habitat.f0_litter_near_due && !s.u.habitat.f0_metabolic_discount && s.u.habitat.r339_detrital_mode==0);
++        !s.u.habitat.growth && !s.u.habitat.brood && !s.u.habitat.prey_brood && !s.u.habitat.f0_crown && !s.u.habitat.f0_wet && !s.u.habitat.f0_mineral && s.u.habitat.f0_mineral_policy==0 && !s.u.habitat.f0_litter && !s.u.habitat.f0_litter_early && !s.u.habitat.f0_litter_near_due && !s.u.habitat.f0_metabolic_discount && s.u.habitat.r339_detrital_mode==0 && !s.u.habitat.r344_isolated_last_n);
+     assert!(s.u.habitat.retain_water.is_none() && s.u.habitat.winter.is_none());
+     assert_eq!(w.heat.len(),w.size*w.size);
+     assert_eq!(w.cells.len(),4*w.heat.len());
+@@ -171,7 +171,7 @@
+     // Only now, after exact ordinary warmup and actual founder opening,
+     // activate one predeclared real behavior. All arms used stock physics so far.
+     let arm=env::var("MITE_F0_ARM").unwrap();
+-    match arm.as_str(){"control"=>(),"crown"=>s.u.habitat.f0_crown=true,"crown-wet"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;},"crown-wet-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;},"surplus-foliage"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=1;},"surplus-cluster"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=2;},"crown-wet-litter"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;},"crown-wet-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-early"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;},"crown-wet-litter-early-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-detrital-energy"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=1;},"crown-wet-litter-near-detrital-energy-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;},_=>panic!("unknown arm")}
++    match arm.as_str(){"control"=>(),"crown"=>s.u.habitat.f0_crown=true,"crown-wet"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;},"crown-wet-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;},"surplus-foliage"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=1;},"surplus-cluster"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_mineral=true;s.u.habitat.f0_mineral_policy=2;},"crown-wet-litter"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;},"crown-wet-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-early"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;},"crown-wet-litter-early-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-demand"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;},"crown-wet-litter-near-detrital-energy"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=1;},"crown-wet-litter-near-detrital-energy-mineral"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;},"crown-wet-litter-near-detrital-energy-mineral-isolated-last"=>{s.u.habitat.f0_crown=true;s.u.habitat.f0_wet=true;s.u.habitat.f0_litter=true;s.u.habitat.f0_litter_early=true;s.u.habitat.f0_litter_near_due=true;s.u.habitat.f0_metabolic_discount=true;s.u.habitat.r339_detrital_mode=2;s.u.habitat.r344_isolated_last_n=true;},_=>panic!("unknown arm")}
+     let founders=ids.iter().copied().collect::<BTreeSet<_>>();
+     let ledger=s.u.ecology_stats()[25..=26].to_vec();
+     inspect(&s,&founders,start,0);

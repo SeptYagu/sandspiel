@@ -9,10 +9,10 @@ b="""   assert r['actualDetritalDecayProgressDebit']==4 and r['actualDetritalDer
    replaced=r.get('actualReplacedNativeProducerBefore');contact=r.get('actualProtectedProducerContact',[])
    assert r['actualNoNativeFoodAdjacent']==(replaced is None)
    if replaced is not None:
-    pos,c=replaced;assert c['species'] in ('Plant','Seed','TreeSeed','TreeLeaf') and r['actualDetritalMode']==1
+    pos,producer_cell=replaced;assert producer_cell['species'] in ('Plant','Seed','TreeSeed','TreeLeaf') and r['actualDetritalMode']==1
     assert 0<max(abs(pos//300-r['actualMitePosition']//300),abs(pos%300-r['actualMitePosition']%300))<=1
-   for pos,c in contact:
-    assert c['species'] in ('Plant','Seed') and r['actualDetritalMode']==2
+   for pos,producer_cell in contact:
+    assert producer_cell['species'] in ('Plant','Seed') and r['actualDetritalMode']==2
     assert abs(pos//300-r['actualFoodPosition']//300)+abs(pos%300-r['actualFoodPosition']%300)==1
    if 'actualExtraMineralWouldBePaidWithoutGuard' in r:assert r['actualExtraMineralWouldBePaidWithoutGuard']==(r['actualDetritalMode']==2 and a[2]==0 and pb['ra']>>4>=2)"""
 assert s.count(a)==1;s=s.replace(a,b)
