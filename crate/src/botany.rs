@@ -106,7 +106,17 @@ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
 #[cfg(feature="established-root-secondary-mineral")]
 fn established_secondary_root_mineral(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
     let c=u.cells[i];
-    if water(c.rb)==0||nutrient(c.rb)!=0||matches!(lifecycle::stage_at(u,i),Stage::Young){return;}
+    if water(c.rb)==0||nutrient(c.rb)!=0{return;}
+    if matches!(lifecycle::stage_at(u,i),Stage::Young){
+        #[cfg(not(feature="established-root-secondary-mineral-young-reserve"))]
+        return;
+        #[cfg(feature="established-root-secondary-mineral-young-reserve")]
+        {
+            let age=lifecycle::age(u.simulation_ticks,u.birth[i]);
+            let seed_energy=if u.generous_ecology(){77}else{85};
+            if age==0||c.ra>=seed_energy{return;}
+        }
+    }
     let edges=near(x,y,w,h);
     // Preserve ordinary direct access, even from warm soil currently dry.
     if edges.iter().flatten().any(|&j|u.cells[j].species==Species::Soil&&u.temperatures[j]>0&&u.cells[j].ra>0){return;}

@@ -32,6 +32,8 @@ mite-paid-detrital-spare-mineral = ["mite-paid-detrital-energy"]
 seed-open-side-clearance = []
 # Independent paid wet soil access for an established, mineral-empty root; shipping defaults unchanged.
 established-root-secondary-mineral = []
+# Independent opt-in for later young roots only below the existing seed-energy threshold.
+established-root-secondary-mineral-young-reserve = ["established-root-secondary-mineral"]
 # Explicit opt-in: a mature fungus may genuinely pay for an independent daughter on already eligible litter.
 paid-fungal-litter-daughter = []
 # Build a separate comparison module for the cloud-only WASM replay.
