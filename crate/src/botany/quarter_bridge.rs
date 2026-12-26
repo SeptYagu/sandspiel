@@ -1,7 +1,7 @@
 //! R361 research-only bridge of the already retained physical four-grain Bank.
 //! Bank physical storage is independent of observer identities. No change to
 //! default runtime, saves, or ordinary cell physics when this witness is absent.
-use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::funded_quarter_packet,quarter_physical_dry_key::physical_local_key};
+use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::funded_quarter_packet_policy,quarter_physical_dry_key::physical_local_key};
 use super::*;
 use crate::{soil,EMPTY_CELL};
 use rand::Rng;
@@ -12,6 +12,7 @@ struct Identity { id:usize,parent:usize }
 #[derive(Clone,Debug,Default)]
 pub(crate) struct Kernel {
     pub(crate) mode:u8, // 0 disabled, 2 ordinary historical W2+; 1 also actual W1 allocation
+    pub(crate) conserve_paid_head_energy:bool, // verified experiment only; original false default
     bank:Bank,
     ids:BTreeMap<Pos,Identity>,
     pub(crate) packets:u64,
@@ -141,7 +142,7 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     if y+1>=h||u.cells[i].species!=Species::Plant||u.cells[i+1].species!=Species::Plant||
         u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
     let Some(parent)=crate::lifetime::r361_real_terminal_parent(u,i)else{return false;};
-    let Some(f)=funded_quarter_packet(w,n,e,u.simulation_ticks,i)else{return false;};
+    let Some(f)=funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)else{return false;};
     let ps=slots(i,h);let g=std::array::from_fn(|j|Grain{born:u.simulation_ticks,water:f.water[j],energy:f.energy[j]});
     if !u.test_quarters.bank.insert_paid_packet(i,u.width as usize,h,g){return false;}
     let ids=crate::lifetime::r361_allocate_quarters(u,i,parent);
@@ -277,5 +278,45 @@ mod tests{
         }
         println!("R361_PHYSICAL actualPaidRoots={roots} actualQuarterMeals={meals} actualMineralRecombined={returned}");
         assert_eq!((roots,meals,returned),(32,32,32));
+    }
+    #[test]
+    fn r370_same_real_quarter_root_and_meal_paid_energy_only(){
+        let(mut packets,mut roots,mut meals)=(0usize,0usize,0usize);
+        for seed in 1..=32u32{
+            let(mut a,i,_,mite)=fixture(seed,3,0,90,false);let(mut b,j,_,mite_b)=fixture(seed,3,0,90,false);
+            assert_eq!((i,mite),(j,mite_b));
+            a.u.test_quarters.mode=2;b.u.test_quarters.mode=2;b.u.test_quarters.conserve_paid_head_energy=true;
+            let ledger=stock_plus_quarters(&a.u);assert_eq!(stock_plus_quarters(&b.u),ledger);
+            assert!(offer(&mut a.u,i,3,0,90)&&offer(&mut b.u,i,3,0,90));
+            assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+            assert_eq!(a.u.test_quarters.ids,b.u.test_quarters.ids);
+            let ps=slots(i,a.h);
+            for p in ps{
+                let x=a.u.test_quarters.bank.grains[&p];let y=b.u.test_quarters.bank.grains[&p];
+                assert_eq!((x.born,x.water),(y.born,y.water));assert_eq!(x.energy,19);assert!((22..=23).contains(&y.energy));
+            }
+            assert_eq!(b.u.test_quarters.bank.grains.values().map(|g|g.energy).sum::<u8>(),90);
+            packets+=1;
+            let q=(14,9);let land=grid(q,a.h);let bed=land+1;let source=ps[0];let eaten=ps[1];
+            let mut ka=mem::take(&mut a.u.test_quarters);let mut kb=mem::take(&mut b.u.test_quarters);
+            ka.move_one(&a.u,source,q);kb.move_one(&b.u,source,q);assert_eq!(ka.ids[&q],kb.ids[&q]);
+            let ga=ka.bank.grains[&q];let gb=kb.bank.grains[&q];
+            let mut rooted=false;for _ in 0..128{
+                let x=ka.settle(&mut a.u,q,ga);let y=kb.settle(&mut b.u,q,gb);assert_eq!(x,y);assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+                if x{rooted=true;break;}
+            }
+            assert!(rooted);assert_eq!(a.u.cells[bed],b.u.cells[bed]);
+            assert_eq!((a.u.cells[bed].ra,a.u.cells[bed].rb),(3,3));
+            assert_eq!((a.u.cells[land].species,a.u.cells[land].ra,a.u.cells[land].rb),(Plant,ga.energy,pack(ga.water+1,0)));
+            assert_eq!((b.u.cells[land].species,b.u.cells[land].ra,b.u.cells[land].rb),(Plant,gb.energy,pack(gb.water+1,0)));
+            roots+=1;
+            let pre=a.u.cells[mite];assert_eq!(pre,b.u.cells[mite]);
+            assert!(ka.bite(&mut a.u,mite,eaten)&&kb.bite(&mut b.u,mite,eaten));
+            assert_eq!(a.u.cells[mite],b.u.cells[mite]);assert_eq!(a.u.cells[mite].ra,pre.ra+7);meals+=1;
+            a.u.test_quarters=ka;b.u.test_quarters=kb;
+            for u in [&a.u,&b.u]{assert_eq!(stock_plus_quarters(u),ledger);u.life_trial.as_ref().unwrap().audit(u);}
+        }
+        assert_eq!((packets,roots,meals),(32,32,32));
+        println!("R370_NATIVE_PAIRED_PAID_ENERGY actualPackets={packets} trueRootEnergyIncrease={roots} sameActualMiteMeal={meals} sameRngAndRealWaterMineral=true");
     }
 }
