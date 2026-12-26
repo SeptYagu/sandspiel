@@ -37,7 +37,7 @@ observer='// Pure passive read following an actual quarter water meal.'
 assert old.count(marker)==old.count(observer)==new.count(marker)==new.count(observer)==1
 assert old.split(observer)[1]==new.split(observer)[1], 'passive observer not changed'
 prefix=old.split(marker)[0]
-replacement=prefix+new
+replacement=prefix+new[new.index(marker):]
 assert replacement.split(marker)[0]==prefix
 p.write_text(replacement)
 Path('proof/actual-fixture-only-change.diff').write_text(''.join(difflib.unified_diff(old.splitlines(keepends=True),replacement.splitlines(keepends=True),fromfile='prior-r366b-fauna.rs',tofile='new-fixture-fauna.rs')))
