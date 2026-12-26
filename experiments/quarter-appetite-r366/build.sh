@@ -40,14 +40,14 @@ export CARGO_TARGET_DIR="$(mktemp -d "$RUNNER_TEMP/r366-native-XXXXXXXX")/target
 if ! cargo test --release --locked --manifest-path crate/Cargo.toml --lib --no-run --message-format=json >proof/build.messages.jsonl 2>proof/build.log;then
  python3 - <<'PY'
 import json
-for l in open('proof/on-build.messages.jsonl'):
+for l in open('proof/build.messages.jsonl'):
  try:x=json.loads(l)
  except json.JSONDecodeError:continue
  if x.get('reason')=='compiler-message':print(x['message'].get('rendered')or x['message'].get('message'))
 PY
  cat proof/build.log;exit 101
 fi
-bin="$(python3 - proof/on-build.messages.jsonl "$CARGO_TARGET_DIR" <<'PY'
+bin="$(python3 - proof/build.messages.jsonl "$CARGO_TARGET_DIR" <<'PY'
 import json,sys
 from pathlib import Path
 root=Path(sys.argv[2]).resolve();rows=[Path(x['executable']).resolve()for x in map(json.loads,open(sys.argv[1]))if x.get('reason')=='compiler-artifact'and x.get('executable')and x.get('target',{}).get('name')=='sandtable'and x.get('profile',{}).get('test')is True];assert len(rows)==1 and rows[0].is_file()and rows[0].is_relative_to(root);print(rows[0])
