@@ -1070,7 +1070,7 @@ mod r364_appetite_field;
 #[test]
 fn r373_actual_direct_vertical_growth_and_replacement_transfer(){
     use crate::{scenarios::Scenario,SandApi};
-    let(mut grown,mut painted,mut swapped)=(0u32,0u32,0u32);
+    let(mut grown,mut painted,mut swapped,mut blocked)=(0u32,0u32,0u32,0u32);
     fn fixture(seed:u32,observer:bool)->(Scenario,usize,usize){
         let mut s=Scenario::new(9,9);let x=4usize;let y=4usize;let parent=s.idx(x,y);let head=s.idx(x,y-1);
         s.u.seed_initial_simulation(seed);
@@ -1095,7 +1095,21 @@ fn r373_actual_direct_vertical_growth_and_replacement_transfer(){
         assert_eq!(t.positions[parent],t.positions[head]);
         assert_eq!(b.u.birth[parent],b.u.birth[head]);
         if mode==1{
-            a.u.paint(4,3,1,Plant);b.u.paint(4,3,1,Plant);
+            // Original occupied same-type brush is a genuine blocked no-op.
+            for s in [&mut a,&mut b]{
+                let cells=s.u.cells.clone();let birth=s.u.birth.clone();let temp=s.u.temperatures.clone();
+                let rng=s.u.simulation_random_state();let identities=serde_json::to_vec(s.u.life_trial.as_ref().unwrap()).unwrap();
+                s.u.paint(4,3,1,Plant);
+                assert_eq!(s.u.cells,cells);assert_eq!(s.u.birth,birth);assert_eq!(s.u.temperatures,temp);
+                assert_eq!(s.u.simulation_random_state(),rng);assert_eq!(serde_json::to_vec(s.u.life_trial.as_ref().unwrap()).unwrap(),identities);
+            }
+            let t=b.u.life_trial.as_ref().unwrap();assert_eq!(t.r373_direct_vertical_marked(head),Some(true));assert_eq!(t.positions[parent],t.positions[head]);blocked+=1;
+            // The original user brush must erase the occupied cell before a real new Plant is painted.
+            for s in [&mut a,&mut b]{
+                s.u.paint(4,3,1,Species::Empty);assert_eq!(s.u.cells[head].species,Species::Empty);
+                if let Some(marked)=s.u.life_trial.as_ref().unwrap().r373_direct_vertical_marked(head){assert!(!marked);}
+                s.u.paint(4,3,1,Plant);
+            }
             let t=b.u.life_trial.as_ref().unwrap();assert_eq!(t.r373_direct_vertical_marked(head),Some(false));assert_ne!(t.positions[parent],t.positions[head]);
             assert_eq!(b.u.birth[parent],b.u.birth[head]);painted+=1;
         }else if mode==2{
@@ -1113,6 +1127,7 @@ fn r373_actual_direct_vertical_growth_and_replacement_transfer(){
         a.u.life_trial.as_ref().unwrap().audit(&a.u);b.u.life_trial.as_ref().unwrap().audit(&b.u);
         assert!(r373_actual_vertical_snapshot(&b.u)["actualInvalidTrueOwnerEdges"].as_array().unwrap().is_empty());
     }}
-    assert_eq!((grown,painted,swapped),(32,32,32));
+    assert_eq!((grown,painted,swapped,blocked),(32,32,32,32));
+    println!("R373_BLOCKED_BRUSH actualNoopPreserved={blocked}");
     println!("R373_ACTUAL_OPERATION_EDGE parityContexts=96 trueVertical={grown} sameStampIndependentBrushCleared={painted} sameSpeciesSameStampSwapCleared={swapped} noPhysicalOrRngChange=true");
 }
