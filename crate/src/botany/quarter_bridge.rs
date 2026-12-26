@@ -1,7 +1,7 @@
 //! R361 research-only bridge of the already retained physical four-grain Bank.
 //! Bank physical storage is independent of observer identities. No change to
 //! default runtime, saves, or ordinary cell physics when this witness is absent.
-use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::funded_quarter_packet_policy,quarter_physical_dry_key::physical_local_key};
+use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::{funded_quarter_packet_policy,funded_quarter_packet_upper_surplus,funded_quarter_packet_upper_wet_one},quarter_physical_dry_key::physical_local_key};
 use super::*;
 use crate::{soil,EMPTY_CELL};
 use rand::Rng;
@@ -13,6 +13,9 @@ struct Identity { id:usize,parent:usize }
 pub(crate) struct Kernel {
     pub(crate) mode:u8, // 0 disabled, 2 ordinary historical W2+; 1 also actual W1 allocation
     pub(crate) conserve_paid_head_energy:bool, // verified experiment only; original false default
+    pub(crate) prefer_upper_paid_head_energy:bool, // verified test-only option; false default
+    pub(crate) r374_require_operation_edge:bool, // independent actual proof option; false default
+    pub(crate) r374_prefer_wet_upper_one:bool, // already-paid mixed upper E1; false default
     bank:Bank,
     ids:BTreeMap<Pos,Identity>,
     pub(crate) packets:u64,
@@ -141,8 +144,20 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     let h=u.height as usize;let y=i%h;
     if y+1>=h||u.cells[i].species!=Species::Plant||u.cells[i+1].species!=Species::Plant||
         u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
-    let Some(parent)=crate::lifetime::r361_real_terminal_parent(u,i)else{return false;};
-    let Some(f)=funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)else{return false;};
+    let parent=crate::lifetime::r361_real_terminal_parent(u,i);
+    let choice=if u.test_quarters.r374_prefer_wet_upper_one{
+        funded_quarter_packet_upper_wet_one(w,n,e,u.simulation_ticks,i)
+    }else if u.test_quarters.prefer_upper_paid_head_energy{
+        funded_quarter_packet_upper_surplus(w,n,e,u.simulation_ticks,i)
+    }else{funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)};
+    let Some(f)=choice else{return false;};
+    if u.test_quarters.r374_require_operation_edge{
+        // Physical eligibility of the optional test bridge is only the
+        // actual conservative operation mark; true owner audits and accounts.
+        if u.life_trial.as_ref().unwrap().r373_direct_vertical_marked(i)!=Some(true){return false;}
+        assert!(parent.is_some(),"R374 operation proof falsely marked unrelated real owners");
+    }
+    let Some(parent)=parent else{return false;};
     let ps=slots(i,h);let g=std::array::from_fn(|j|Grain{born:u.simulation_ticks,water:f.water[j],energy:f.energy[j]});
     if !u.test_quarters.bank.insert_paid_packet(i,u.width as usize,h,g){return false;}
     let ids=crate::lifetime::r361_allocate_quarters(u,i,parent);
@@ -201,16 +216,112 @@ mod tests{
     use Species::*;
     const DAY:u32=crate::climate::DAY_TICKS;
     fn fixture(seed:u32,w:u8,n:u8,e:u8,separate:bool)->(Scenario,usize,usize,usize){
+        fixture_proof(seed,w,n,e,separate,false)
+    }
+    fn fixture_proof(seed:u32,w:u8,n:u8,e:u8,separate:bool,listen_before_growth:bool)->(Scenario,usize,usize,usize){
         let mut s=Scenario::new(10,9);let(x,y)=(4usize,2usize);let i=s.idx(x,y);let low=i+1;let m=s.idx(x-1,y);
         s.u.seed_initial_simulation(seed);s.set_with(x,y+1,Plant,55,pack(1,0));
         s.set_with(x,y+2,Soil,4,3);s.set_with(x-1,y,Mite,60,pack(1,1));
         s.set_with(7,5,Soil,4,4);s.u.temperatures.fill(18);
-        if separate{s.set_with(x,y,Plant,e,pack(w,n));Trial::start(&mut s.u,false);}
-        else{Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,low);lifetime::grow(&mut s.u,low,i,Plant,false);s.set_with(x,y,Plant,e,pack(w,n));s.u.birth[i]=s.u.birth[low];}
+        if separate{s.set_with(x,y,Plant,e,pack(w,n));Trial::start(&mut s.u,false);
+            if listen_before_growth{
+                // Two truly independent known-age plants created at tick0.
+                // Old unknown birth=0 is not a known same-age mature plant.
+                lifecycle::born(&mut s.u,low);lifecycle::born(&mut s.u,i);
+                s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);
+            }
+        }
+        else{Trial::start(&mut s.u,false);
+            if listen_before_growth{s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);}
+            lifecycle::born(&mut s.u,low);lifetime::grow(&mut s.u,low,i,Plant,false);s.set_with(x,y,Plant,e,pack(w,n));s.u.birth[i]=s.u.birth[low];}
         s.u.temperatures.fill(18);
         let tick=(8*DAY..9*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap();
         s.u.restore_simulation_ticks(tick);s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
         (s,i,low,m)
+    }
+    #[test]
+    fn r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback(){
+        let(mut marked_paid,mut true_unmarked,mut distinct,mut fallback,mut unknown_young)=(0u32,0u32,0u32,0u32,0u32);
+        for seed in 1..=32u32{
+            // Retain the original unknown-age separate fixture as a real
+            // negative, not an eligible mature fallback context.
+            let (mut z,i,low,_)=fixture(seed,2,0,95,true);
+            assert_eq!((z.u.birth[i],z.u.birth[low]),(0,0));
+            assert!(matches!(lifecycle::stage_at(&z.u,i),Stage::Young));
+            z.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(z.h);
+            z.u.test_quarters.mode=2;z.u.test_quarters.r374_require_operation_edge=true;
+            let stock=stock_plus_quarters(&z.u);let owner=z.u.life_trial.as_ref().unwrap().positions[i].unwrap();
+            step_cell(&mut z.u,4,2,100);
+            assert_eq!(z.u.cells[i].species,Plant);assert_eq!(z.u.birth[i],lifecycle::stamp(z.u.simulation_ticks));
+            assert!(matches!(lifecycle::stage_at(&z.u,i),Stage::Young));
+            assert_eq!(z.u.life_trial.as_ref().unwrap().positions[i],Some(owner));assert_eq!(z.u.test_quarters.packets,0);
+            assert_eq!(stock_plus_quarters(&z.u),stock);z.u.life_trial.as_ref().unwrap().audit(&z.u);unknown_young+=1;
+            for k in 0..3u8{
+            let separate=k==2;let listen=k!=1;
+            let(mut a,i,low,_)=fixture_proof(seed,2,0,95,separate,listen);
+            let(mut b,j,_,_)=fixture_proof(seed,2,0,95,separate,listen);assert_eq!(i,j);
+            if !listen {for s in [&mut a,&mut b]{s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);}}
+            for s in [&mut a,&mut b]{s.u.test_quarters.mode=2;s.u.test_quarters.prefer_upper_paid_head_energy=true;s.u.test_quarters.conserve_paid_head_energy=true;}
+            b.u.test_quarters.r374_require_operation_edge=true;
+            let ta=b.u.life_trial.as_ref().unwrap();assert_eq!(ta.r373_direct_vertical_marked(i),Some(k==0));
+            assert_eq!(ta.positions[i]==ta.positions[low],!separate);assert_eq!(b.u.birth[i],b.u.birth[low]);
+            assert_eq!(b.u.birth[i],lifecycle::stamp(0));assert!(matches!(lifecycle::stage_at(&b.u,i),Stage::Mature));
+            assert!(matches!(lifecycle::stage_at(&a.u,i),Stage::Mature),"known-age mature input mode {k} seed {seed}");
+            let stock=stock_plus_quarters(&a.u);assert_eq!(stock,stock_plus_quarters(&b.u));
+            let before=b.u.cells.clone();let old_trial=b.u.life_trial.clone();let random=b.u.simulation_random_state();
+            assert_eq!(offer(&mut a.u,i,2,0,95),!separate);
+            assert_eq!(offer(&mut b.u,i,2,0,95),k==0);
+            if k==0{
+                assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.test_quarters.bank,b.u.test_quarters.bank);assert_eq!(a.u.test_quarters.ids,b.u.test_quarters.ids);
+                assert_eq!(a.u.life_trial,b.u.life_trial);marked_paid+=1;
+            }else{
+                assert_eq!(b.u.cells,before);assert_eq!(b.u.life_trial,old_trial);assert_eq!(b.u.test_quarters.packets,0);
+                assert_eq!(b.u.test_quarters.bank,Bank::default());if separate{distinct+=1;}else{true_unmarked+=1;}
+                // Actual normal mature step, not an artificial seed put.
+                let head_owner=b.u.life_trial.as_ref().unwrap().positions[i].unwrap();
+                step_cell(&mut b.u,4,2,100);assert_eq!(b.u.cells[i].species,Seed);
+                let child=b.u.life_trial.as_ref().unwrap().positions[i].unwrap();assert_eq!(b.u.life_trial.as_ref().unwrap().records[child].parent,Some(head_owner));
+                assert_eq!(b.u.test_quarters.packets,0);fallback+=1;
+            }
+            for s in [&a,&b]{assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);}
+            assert_eq!(a.u.simulation_random_state(),random);
+            if k==0{assert_eq!(b.u.simulation_random_state(),random);}
+        }}
+        assert_eq!((marked_paid,true_unmarked,distinct,fallback,unknown_young),(32,32,32,64,32));
+        println!("R374_ACTUAL_PROOF_GATE paidMarked=32 unmarkedTrueDenied=32 independentSameStampDenied=32 actualCoarseFallback=64 actualUnknownAgeYoungNoSeed=32");
+    }
+    #[test]
+    fn r374_actual_wet_upper_one_paid_root_and_meal(){
+        let(mut changed,mut roots,mut meals)=(0usize,0usize,0usize);
+        for seed in 1..=32u32{
+            // Use actual paid W2, W3 and all upper-W neutral W4.
+            for w in [2u8,3,4]{
+                let(mut a,i,_,mite)=fixture(seed,w,0,90,false);let(mut b,_,_,_)=fixture(seed,w,0,90,false);
+                for s in [&mut a,&mut b]{s.u.test_quarters.mode=2;s.u.test_quarters.conserve_paid_head_energy=true;s.u.test_quarters.prefer_upper_paid_head_energy=true;}
+                b.u.test_quarters.r374_prefer_wet_upper_one=true;
+                let stock=stock_plus_quarters(&a.u);assert_eq!(stock_plus_quarters(&b.u),stock);
+                assert!(offer(&mut a.u,i,w,0,90)&&offer(&mut b.u,i,w,0,90));
+                let ps=slots(i,a.h);assert_eq!(a.u.test_quarters.ids,b.u.test_quarters.ids);assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+                let old=ps.map(|p|a.u.test_quarters.bank.grains[&p]);let new=ps.map(|p|b.u.test_quarters.bank.grains[&p]);
+                assert_eq!(old.map(|g|(g.water,g.born)),new.map(|g|(g.water,g.born)));
+                assert_eq!(old.iter().map(|g|g.energy).sum::<u8>(),90);assert_eq!(new.iter().map(|g|g.energy).sum::<u8>(),90);
+                if old[0].water!=old[1].water {
+                    let wet=if old[0].water==1{0}else{1};let dry=1-wet;
+                    assert_eq!((new[wet].energy,new[dry].energy),(old[wet].energy+1,old[dry].energy-1));assert!(new[dry].energy>=19);changed+=1;
+                    let q=(14,9);let land=grid(q,a.h);let bed=land+1;
+                    let mut ka=mem::take(&mut a.u.test_quarters);let mut kb=mem::take(&mut b.u.test_quarters);
+                    ka.move_one(&a.u,ps[wet],q);kb.move_one(&b.u,ps[wet],q);
+                    let mut rooted=false;for _ in 0..128{
+                        let x=ka.settle(&mut a.u,q,old[wet]);let y=kb.settle(&mut b.u,q,new[wet]);assert_eq!(x,y);assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());if x{rooted=true;break;}
+                    };assert!(rooted);assert_eq!(b.u.cells[land].ra,a.u.cells[land].ra+1);assert_eq!(a.u.cells[bed],b.u.cells[bed]);assert_eq!(a.u.cells[land].rb,b.u.cells[land].rb);roots+=1;
+                    assert!(ka.bite(&mut a.u,mite,ps[dry])&&kb.bite(&mut b.u,mite,ps[dry]));assert_eq!(a.u.cells[mite],b.u.cells[mite]);meals+=1;
+                    a.u.test_quarters=ka;b.u.test_quarters=kb;
+                }else{assert_eq!(old,new);}
+                for s in [&a,&b]{assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);}
+            }
+        }
+        assert_eq!((changed,roots,meals),(32,32,32));
+        println!("R374_ACTUAL_WET_ONE actualMixedPackets={changed} paidRootEplus1={roots} identicalActualMiteMeals={meals} totalPairs=96");
     }
     #[test]
     fn actual_paid_packet_current_terminal_bridge_and_neutrals(){
@@ -318,5 +429,44 @@ mod tests{
         }
         assert_eq!((packets,roots,meals),(32,32,32));
         println!("R370_NATIVE_PAIRED_PAID_ENERGY actualPackets={packets} trueRootEnergyIncrease={roots} sameActualMiteMeal={meals} sameRngAndRealWaterMineral=true");
+    }
+    #[test]
+    fn r372_actual_upper_and_lower_root_tradeoff_same_paid_packet(){
+        let(mut packets,mut high,mut low,mut meals)=(0usize,0usize,0usize,0usize);
+        for seed in 1..=32u32{for slot in [0usize,2usize]{
+            let(mut a,i,_,mite)=fixture(seed,3,0,90,false);let(mut b,j,_,mite_b)=fixture(seed,3,0,90,false);
+            assert_eq!((i,mite),(j,mite_b));
+            a.u.test_quarters.mode=2;b.u.test_quarters.mode=2;
+            a.u.test_quarters.conserve_paid_head_energy=true;b.u.test_quarters.conserve_paid_head_energy=true;b.u.test_quarters.prefer_upper_paid_head_energy=true;
+            let ledger=stock_plus_quarters(&a.u);assert_eq!(stock_plus_quarters(&b.u),ledger);
+            assert!(offer(&mut a.u,i,3,0,90)&&offer(&mut b.u,i,3,0,90));
+            assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+            assert_eq!(a.u.test_quarters.ids,b.u.test_quarters.ids);let ps=slots(i,a.h);
+            for (k,p) in ps.iter().copied().enumerate(){
+                let x=a.u.test_quarters.bank.grains[&p];let y=b.u.test_quarters.bank.grains[&p];
+                assert_eq!((x.born,x.water),(y.born,y.water));assert!((22..=23).contains(&x.energy));
+                assert_eq!(y.energy,if k<2{26}else{19});
+            }
+            for u in [&a.u,&b.u]{assert_eq!(u.test_quarters.bank.grains.values().map(|g|g.energy).sum::<u8>(),90);}
+            packets+=1;
+            let q=(14,9);let land=grid(q,a.h);let bed=land+1;let source=ps[slot];let eaten=ps[1];
+            let mut ka=mem::take(&mut a.u.test_quarters);let mut kb=mem::take(&mut b.u.test_quarters);
+            ka.move_one(&a.u,source,q);kb.move_one(&b.u,source,q);assert_eq!(ka.ids[&q],kb.ids[&q]);
+            let ga=ka.bank.grains[&q];let gb=kb.bank.grains[&q];
+            let mut rooted=false;for _ in 0..128{
+                let x=ka.settle(&mut a.u,q,ga);let y=kb.settle(&mut b.u,q,gb);assert_eq!(x,y);assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+                if x{rooted=true;break;}
+            }
+            assert!(rooted);assert_eq!(a.u.cells[bed],b.u.cells[bed]);assert_eq!((a.u.cells[bed].ra,a.u.cells[bed].rb),(3,3));
+            assert_eq!((a.u.cells[land].species,a.u.cells[land].ra,a.u.cells[land].rb),(Plant,ga.energy,pack(ga.water+1,0)));
+            assert_eq!((b.u.cells[land].species,b.u.cells[land].ra,b.u.cells[land].rb),(Plant,gb.energy,pack(gb.water+1,0)));
+            if slot<2{assert!(gb.energy>ga.energy);high+=1;}else{assert!(gb.energy<ga.energy&&gb.energy==19);low+=1;}
+            let pre=a.u.cells[mite];assert_eq!(pre,b.u.cells[mite]);
+            assert!(ka.bite(&mut a.u,mite,eaten)&&kb.bite(&mut b.u,mite,eaten));assert_eq!(a.u.cells[mite],b.u.cells[mite]);assert_eq!(a.u.cells[mite].ra,pre.ra+7);meals+=1;
+            a.u.test_quarters=ka;b.u.test_quarters=kb;
+            for u in [&a.u,&b.u]{assert_eq!(stock_plus_quarters(u),ledger);u.life_trial.as_ref().unwrap().audit(u);}
+        }}
+        assert_eq!((packets,high,low,meals),(64,32,32,64));
+        println!("R372_PAIRED_PAID_UPPER packets={packets} actualUpperRootHigherThanEven={high} actualLowerRootLowerThanEvenButLegacy19={low} identicalActualMiteMeals={meals} sameRngWaterMineral=true");
     }
 }

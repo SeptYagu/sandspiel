@@ -19,6 +19,26 @@ pub(super) fn funded_quarter_packet(w:u8,n:u8,e:u8,tick:u32,index:usize)->Option
 // Conserving already paid unused energy only changes grain E, never its W/N,
 // position, eligibility, or number. Default remains the original E19 rule.
 pub(super) fn funded_quarter_packet_policy(w:u8,n:u8,e:u8,tick:u32,index:usize,conserve_paid_energy:bool)->Option<PacketFunding> {
+    funded_quarter_packet_allocation(w,n,e,tick,index,if conserve_paid_energy{PaidEnergy::Even}else{PaidEnergy::Legacy})
+}
+#[derive(Clone,Copy)]
+enum PaidEnergy { Legacy, Even, Upper }
+pub(super) fn funded_quarter_packet_upper_surplus(w:u8,n:u8,e:u8,tick:u32,index:usize)->Option<PacketFunding>{
+    funded_quarter_packet_allocation(w,n,e,tick,index,PaidEnergy::Upper)
+}
+// Narrow paid-energy policy: only a genuinely wet upper slot in the same
+// already-paid mixed upper pair gets one E from its dry upper sibling,
+// and the dry share never drops below original E19. W1 allocation, dry/dry,
+// wet/wet and all denied packets remain exactly the previous upper policy.
+pub(super) fn funded_quarter_packet_upper_wet_one(w:u8,n:u8,e:u8,tick:u32,index:usize)->Option<PacketFunding>{
+    let mut f=funded_quarter_packet_upper_surplus(w,n,e,tick,index)?;
+    if w>=2&&f.water[0]!=f.water[1] {
+        let wet=if f.water[0]==1{0}else{1};let dry=1-wet;
+        if f.energy[dry]>19 {f.energy[dry]-=1;f.energy[wet]+=1;}
+    }
+    Some(f)
+}
+fn funded_quarter_packet_allocation(w:u8,n:u8,e:u8,tick:u32,index:usize,policy:PaidEnergy)->Option<PacketFunding>{
     // R243's normal partially hydrated head keeps four real E19 starts;
     // R261's W1 head instead divides its actual energy into minimum E12 shares.
     let one_share=w==1&&e>=4*12;
@@ -26,9 +46,14 @@ pub(super) fn funded_quarter_packet_policy(w:u8,n:u8,e:u8,tick:u32,index:usize,c
     let turn=(tick/8) as usize%4+index%4;
     let in_turn=|j:usize|(j+4-turn%4)%4;
     let water=std::array::from_fn(|j|u8::from(in_turn(j)<usize::from(w.min(4))));
-    let share_energy=one_share||conserve_paid_energy;
-    let energy=std::array::from_fn(|j|if share_energy{e/4+u8::from(in_turn(j)<usize::from(e%4))}else{19});
-    Some(PacketFunding{water,energy,residual_water:w-w.min(4),unused_energy:if share_energy{0}else{e-4*19}})
+    let share_energy=one_share||matches!(policy,PaidEnergy::Even);
+    let upper= !one_share&&matches!(policy,PaidEnergy::Upper);
+    let energy=std::array::from_fn(|j|{
+        if share_energy{e/4+u8::from(in_turn(j)<usize::from(e%4))}
+        else if upper&&j<2{let extra=e-4*19;19+extra/2+u8::from(extra%2!=0&&in_turn(j)<in_turn(1-j))}
+        else{19}
+    });
+    Some(PacketFunding{water,energy,residual_water:w-w.min(4),unused_energy:if share_energy||upper{0}else{e-4*19}})
 }
 
 #[cfg(test)]
@@ -69,6 +94,47 @@ mod tests {
         }}}}
         assert_eq!((same,conserved,denied),(232,480,4944));
         println!("R370_EXACT_ENERGY_ALLOCATION neutral={same} paidSurplus={conserved} denied={denied} total={}",same+conserved+denied);
+    }
+    #[test]
+    fn r372_same_paid_upper_slot_surplus_without_lower_below_legacy(){
+        let(mut neutral,mut upper,mut denied)=(0usize,0usize,0usize);
+        for w in 0u8..=6{for e in 0u8..=100{for n in 0..=1{for turn in 0..4{
+            let old=funded_quarter_packet(w,n,e,0,turn);
+            let equal=funded_quarter_packet_policy(w,n,e,0,turn,true);
+            let new=funded_quarter_packet_upper_surplus(w,n,e,0,turn);
+            assert_eq!(old.is_some(),new.is_some());assert_eq!(equal.is_some(),new.is_some());
+            if let(Some(a),Some(b),Some(c))=(old,equal,new){
+                conserve(w,e,a);conserve(w,e,b);conserve(w,e,c);
+                assert_eq!((a.water,a.residual_water),(c.water,c.residual_water));assert_eq!(b.water,c.water);
+                assert_eq!(c.unused_energy,0);assert_eq!(c.energy.iter().sum::<u8>(),e);
+                assert!(a.energy.iter().zip(&c.energy).all(|(x,y)|y>=x));
+                if a.unused_energy==0{assert_eq!(a,b);assert_eq!(a,c);neutral+=1;}
+                else{assert_eq!((c.energy[2],c.energy[3]),(19,19));assert!((c.energy[0]).abs_diff(c.energy[1])<=1);upper+=1;}
+            }else{denied+=1;}
+        }}}}
+        assert_eq!((neutral,upper,denied),(232,480,4944));
+        println!("R372_REAL_UPPER_PAID_ALLOCATION neutral={neutral} paidUpper={upper} denied={denied} total={}",neutral+upper+denied);
+    }
+    #[test]
+    fn r374_real_paid_upper_wet_one_allocation(){
+        let(mut same,mut altered,mut denied)=(0usize,0usize,0usize);
+        for w in 0u8..=6{for e in 0u8..=100{for n in 0..=1{for turn in 0..4{
+            let a=funded_quarter_packet_upper_surplus(w,n,e,0,turn);
+            let b=funded_quarter_packet_upper_wet_one(w,n,e,0,turn);assert_eq!(a.is_some(),b.is_some());
+            if let(Some(a),Some(b))=(a,b){
+                conserve(w,e,a);conserve(w,e,b);assert_eq!((a.water,a.residual_water,a.unused_energy),(b.water,b.residual_water,b.unused_energy));
+                if w>=2&&a.water[0]!=a.water[1]{
+                    let wet=if a.water[0]==1{0}else{1};let dry=1-wet;
+                    if a.energy[dry]>19 {
+                        assert_eq!(b.energy[wet],a.energy[wet]+1);assert_eq!(b.energy[dry],a.energy[dry]-1);assert!(b.energy[dry]>=19);
+                        assert_eq!(&b.energy[2..],&a.energy[2..]);altered+=1;continue;
+                    }
+                }
+                assert_eq!(a,b);same+=1;
+            }else{denied+=1;}
+        }}}}
+        assert_eq!((same,altered,denied),(620,92,4944));
+        println!("R374_WET_ONE neutral={same} paidMixedOne={altered} denied={denied} total={}",same+altered+denied);
     }
     #[test]
     fn paid_bounds_and_remainders_are_exact(){

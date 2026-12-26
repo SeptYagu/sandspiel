@@ -7,12 +7,12 @@ struct Claim{cell:Cell,temp:i16,birth:u16,#[cfg(test)] id:Option<usize>}
 const MAX_SLOTS:usize=8192;
 #[derive(Default,Clone)]
 pub(crate) struct Bank{slots:BTreeMap<usize,Claim>}
-fn pop(u:&mut Universe,i:usize)->Claim {
+fn pop(u:&mut Universe,i:usize)->Claim { #[cfg(test)] if let Some(t)=&mut u.life_trial{t.r373_invalidate_direct_vertical(i);}
     let c=Claim{cell:u.cells[i],temp:u.temperatures[i],birth:u.birth[i],
         #[cfg(test)] id:u.life_trial.as_mut().and_then(|t|t.positions[i].take())};
     u.cells[i]=EMPTY_CELL;u.birth[i]=0;c
 }
-fn put(u:&mut Universe,i:usize,c:Claim){
+fn put(u:&mut Universe,i:usize,c:Claim){ #[cfg(test)] if let Some(t)=&mut u.life_trial{t.r373_invalidate_direct_vertical(i);}
     assert_eq!(u.cells[i].species,Empty);
     #[cfg(test)]
     if let Some(t)=&mut u.life_trial{assert!(t.positions[i].is_none());t.positions[i]=c.id;}
@@ -349,4 +349,30 @@ fn shared_bed_native_cost(){
         println!("SHARED_PRODUCTION_CPU {}",serde_json::json!({"scene":scene,"size":450,"steps":96,"pairs":pairs}));
     }
 }
+}
+
+#[cfg(test)]
+#[test]
+fn r373_actual_shared_projection_prunes_conservative_edge_without_material_change(){
+    use crate::{scenarios::Scenario,lifetime::Trial};
+    let(mut controls,mut owner_preserved)=(0u32,0u32);
+    for seed in 1..=32u32{
+        let mut s=Scenario::new(9,9);let x=4usize;let y=4usize;let parent=s.idx(x,y);let head=s.idx(x,y-1);
+        s.u.seed_initial_simulation(seed);s.set_with(x,y,Plant,60,botany::pack(2,1));s.set_with(x,y-1,Soil,4,3);
+        s.set_with(x,y+1,Soil,4,3);s.u.temperatures.fill(18);
+        Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,parent);s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);
+        let ledger=s.u.ecology_stats()[25..=26].to_vec();let mut w=2;let mut n=1;let mut e=60;
+        assert!(crate::sprout::extend(&mut s.u,parent,y,&mut w,&mut n,&mut e));s.u.cells[parent].ra=e;s.u.cells[parent].rb=botany::pack(w,n);
+        assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());
+        let t=s.u.life_trial.as_ref().unwrap();assert_eq!(t.r373_direct_vertical_marked(head),Some(true));let owner=t.positions[parent];
+        let cells=s.u.cells.clone();let temp=s.u.temperatures.clone();let birth=s.u.birth.clone();let rng=s.u.simulation_random_state();
+        // Actual shared-bed projection primitives, restored byte-for-byte;
+        // invalidating is conservative even when the same real owner returns.
+        let host=pop(&mut s.u,parent);put(&mut s.u,parent,host);
+        assert_eq!(s.u.cells,cells);assert_eq!(s.u.temperatures,temp);assert_eq!(s.u.birth,birth);assert_eq!(s.u.simulation_random_state(),rng);
+        let t=s.u.life_trial.as_ref().unwrap();assert_eq!(t.r373_direct_vertical_marked(head),Some(false));assert_eq!(t.positions[parent],owner);assert_eq!(t.positions[head],owner);
+        assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());t.audit(&s.u);
+        controls+=1;owner_preserved+=1;
+    }
+    assert_eq!((controls,owner_preserved),(32,32));println!("R373_SHARED_PROJECTION actualProjectionPrimitivePairs={controls} sameOwnerPreservedButProofConservativelyCleared={owner_preserved}");
 }
