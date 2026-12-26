@@ -37,17 +37,19 @@ fn draw(position:u64,tick:u32,i:usize)->u32 {
 struct Patch {
     litter:u8, grass:u8, leaves:u8, stems:u8,
     seeds:u8, trees:u8, fungi:u8, mites:u8, predators:u8,
+    fertile_wet:u8,
 }
 
-fn patch(u:&Universe,x:i32,y:i32)->Patch {
+fn patch(u:&Universe,x:i32,y:i32,check_fertile:bool)->Patch {
     let mut p=Patch::default();
     for dx in -4i32..=4 {
         if x+dx<0 || x+dx>=u.width {continue;}
         let span=4-dx.abs();
         for b in (y-span).max(0)..=(y+span).min(u.height-1) {
-            let c=u.cells[u.get_index(x+dx,b)];
+            let pos=u.get_index(x+dx,b);let c=u.cells[pos];
             match c.species {
                 Organic if nutrient(c.ra)>0=>p.litter+=1,
+                Soil if check_fertile&&c.ra>=2&&c.rb>0&&u.temperatures[pos]>0=>p.fertile_wet+=1,
                 Plant if c.ra>=40=>p.grass+=1,
                 TreeLeaf if c.ra>=20=>p.leaves+=1,
                 TreeStem=>p.stems+=1,
@@ -90,10 +92,15 @@ fn establish(u:&mut Universe,i:usize,roll:u32) {
     if y==0 || u.cells[i-1].species!=Empty || !(5..=37).contains(&u.temperatures[i-1]) {return;}
     let base=u.cells[i].species;
     if !matches!(base,Organic|Soil|Plant|TreeLeaf|TreeStem) || u.temperatures[i]<=0 {return;}
-    let p=patch(u,(i/h) as i32,y as i32);
     let ground=matches!(base,Organic|Soil);
+    // Keep the historical test-only original profile as an actual comparator.
+    // Gameplay always uses generous_ecology(); no new gameplay setting.
+    let p=patch(u,(i/h) as i32,y as i32,ground&&roll%4==0&&u.generous_ecology());
     let s=match roll%4 {
-        0 if ground && p.litter>=3 && p.seeds==0 && p.grass<4=>Seed,
+        // A sparse bare, fertile and hydrated bed can support a paid
+        // independent grass arrival before any plants have made litter.
+        // The original litter route, arrival odds, blockers and payment stay.
+        0 if ground && (p.litter>=3 || p.fertile_wet>=4) && p.seeds==0 && p.grass<4=>Seed,
         1 if ground && p.litter>=3 && p.fungi<2=>Fungus,
         2 if base==Soil && p.grass>=4 && p.trees==0 && p.stems==0=>TreeSeed,
         3 if p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
@@ -311,4 +318,41 @@ mod tests {
         }
         println!("ARRIVAL_ORIGINAL_FIVE_NATIVE count_after_real_commit no_paint_or_parent no_fake_restore");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn r357_fertile_seed_arrival_paid_default_boundaries(){
+    use super::lifetime::Trial;
+    fn fixture(kind:u8,seed:u32)->(Universe,usize){
+        let mut u=Universe::new(11,8);u.seed_initial_simulation(seed);u.temperatures.fill(20);
+        let i=u.get_index(5,5);
+        u.cells[i]=Cell{species:if kind==10{Organic}else{Soil},ra:if kind==10{pack(4,4)}else if kind==7{1}else{4},rb:if kind==10{0}else{4},clock:0};
+        let offsets:[i32;4]=[-2,-1,1,2];let count=if kind==1{2}else if matches!(kind,7|10){4}else{3};
+        for &dx in offsets.iter().take(count){let j=u.get_index(5+dx,5);u.cells[j]=Cell{species:if kind==8{Organic}else{Soil},ra:if kind==8{pack(3,3)}else{4},rb:if kind==8||kind==2{0}else{4},clock:0};if kind==3{u.temperatures[j]=0;}}
+        if kind==4{u.cells[i-1]=Cell{species:Wall,ra:0,rb:0,clock:0};}
+        if kind==5{let j=u.get_index(6,4);u.cells[j]=Cell{species:Seed,ra:25,rb:0,clock:0};lifecycle::born(&mut u,j);}
+        if kind==6{for dx in offsets{let j=u.get_index(5+dx,3);u.cells[j]=Cell{species:Plant,ra:70,rb:pack(2,1),clock:0};lifecycle::born(&mut u,j);}}
+        if kind==9{let j=u.get_index(6,4);u.cells[j]=Cell{species:Fire,ra:100,rb:0,clock:0};}
+        if kind==11{u.temperatures[i-1]=4;}
+        Trial::start(&mut u,false);(u,i)
+    }
+    let mut counts=[[0u32;3];2];
+    for generous in [false,true]{for seed in 1..=32u32{for kind in 0..12u8{
+        let(mut u,i)=fixture(kind,seed);u.test_generous_ecology=generous;let matter=u.ecology_stats()[25..=26].to_vec();let rng=u.simulation_random_state();let donor=u.cells[i];let before=u.cells.clone();let old_birth=u.birth.clone();let before_temp=u.temperatures.clone();let old_trial=u.life_trial.clone();
+        let begin=u.natural_colony_arrivals();let grass=u.grass_seed_birth_observation();let animals=u.animal_birth_observation();
+        establish(&mut u,i,0);
+        assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());assert_eq!(u.simulation_random_state(),rng);u.life_trial.as_ref().unwrap().audit(&u);
+        assert_eq!(u.grass_seed_birth_observation(),grass);assert_eq!(u.animal_birth_observation(),animals);assert_eq!(u.temperatures,before_temp);
+        if kind==8||(generous&&matches!(kind,0|10)){
+            counts[generous as usize][usize::from(kind==8)]+=1;
+            assert_eq!(u.cells[i-1].species,Seed);let got=u.cells[i];
+            if donor.species==Soil{assert_eq!(got.ra+1,donor.ra);assert_eq!(got.rb,donor.rb);}else{assert_eq!(nutrient(got.ra)+1,nutrient(donor.ra));assert_eq!(water(got.ra),water(donor.ra));assert_eq!(got.rb,donor.rb);}
+            assert_eq!(u.cells[i-1].rb,0);let t=u.life_trial.as_ref().unwrap();let id=t.positions[i-1].unwrap();assert_eq!(t.records[id].parent,None);assert_eq!(t.surviving_founders(Seed),0);
+            let mut wanted=begin;wanted[2]+=1;assert_eq!(u.natural_colony_arrivals(),wanted);
+            for (j,c) in before.iter().enumerate(){if j!=i&&j!=i-1{assert_eq!(u.cells[j],*c);assert_eq!(u.birth[j],old_birth[j]);}}
+        }else{counts[generous as usize][2]+=1;assert_eq!(u.cells,before);assert_eq!(u.birth,old_birth);assert_eq!(u.life_trial,old_trial);assert_eq!(u.natural_colony_arrivals(),begin);}
+    }}}
+    assert_eq!(counts,[[0,32,352],[64,32,288]]);
+    println!("R358B_PAID_CURRENT_FERTILE_ARRIVAL fixtures_per_profile=384 old_fertile=0 old_litter=32 old_neutral=352 current_fertile=64 current_litter=32 current_neutral=288 structural_mineral_no_birth_no_rng=true");
 }

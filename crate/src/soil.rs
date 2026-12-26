@@ -265,24 +265,50 @@ mod tests {
     #[test]
     fn rainfall_and_groundwater_long_run_mass_balance() {
         let (w,h)=(24usize,32usize);
-        let mut u=Universe::new(w as i32,h as i32);
-        for wind in u.winds.iter_mut() { *wind=Wind {dx:126,dy:126,pressure:0,density:0}; }
-        for x in 0..w {
-            for y in 24..h {u.cells[x*h+y]=cell(Species::Soil,4,0);}
-            // Deep rainfall: enough water to recharge several soil layers.
-            for y in 8..24 {u.cells[x*h+y]=cell(Species::Water,110,0);}
+        // Keep the original water-only experiment without natural immigration,
+        // and run the same physical fixture with the actual shipping ecology.
+        // Its complete modeled water includes plants and litter; the old
+        // hydrology subtotal is still checked against its exact compartments.
+        for closed in [true,false] {
+            let mut u=Universe::new(w as i32,h as i32);
+            u.habitat.closed=closed;
+            for wind in u.winds.iter_mut() { *wind=Wind {dx:126,dy:126,pressure:0,density:0}; }
+            for x in 0..w {
+                for y in 24..h {u.cells[x*h+y]=cell(Species::Soil,4,0);}
+                for y in 8..24 {u.cells[x*h+y]=cell(Species::Water,110,0);}
+            }
+            let total=water_total(&u);
+            let modeled=u.ecology_stats()[25..=26].to_vec();
+            assert_eq!(modeled[0]as usize,total);
+            let mut wet=false;
+            let mut deep=false;
+            let mut vapor=false;
+            let mut first_biological=None;
+            for _ in 0..1600 {
+                u.tick();
+                wet |= u.cells.iter().any(|c|c.species==Species::Soil&&c.rb>0);
+                deep |= (0..w).any(|x|u.cells[x*h+28].rb>0 && u.cells[x*h+28].species==Species::Soil);
+                vapor |= u.cells.iter().any(|c|c.species==Species::Steam);
+                assert_eq!(&u.ecology_stats()[25..=26],modeled.as_slice());
+                let compartments=u.ecology_water_ledger();
+                assert_eq!(compartments.iter().sum::<u32>(),modeled[0]);
+                let physical=water_total(&u);
+                assert_eq!(compartments[..6].iter().sum::<u32>()as usize,physical);
+                assert_eq!(physical+(compartments[6]+compartments[7])as usize,total);
+                if closed {assert_eq!(physical,total);}
+                else if first_biological.is_none()&&physical!=total {
+                    assert!(compartments[6]+compartments[7]>0);
+                    first_biological=Some((u.simulation_ticks,physical,compartments,u.natural_colony_arrivals()));
+                }
+            }
+            assert!(wet && deep && vapor,"wet={} deep={} vapor={} closed={}",wet,deep,vapor,closed);
+            if !closed {
+                let (tick,physical,compartments,arrivals)=first_biological.expect("the actual fertile-ground arrival scenario must expose the earlier subtotal discrepancy");
+                println!("R358B_HYDROLOGY actual_first_biological_tick={} original_partial={} full={} compartments={:?} natural_arrivals={:?}",tick,physical,total,compartments,arrivals);
+            }else{
+                assert_eq!(u.natural_colony_arrivals()[2],0);
+                println!("R358B_HYDROLOGY isolated_original_1600_ticks_match_total={}",total);
+            }
         }
-        let total=water_total(&u);
-        let mut wet=false;
-        let mut deep=false;
-        let mut vapor=false;
-        for _ in 0..1600 {
-            u.tick();
-            wet |= u.cells.iter().any(|c|c.species==Species::Soil&&c.rb>0);
-            deep |= (0..w).any(|x|u.cells[x*h+28].rb>0 && u.cells[x*h+28].species==Species::Soil);
-            vapor |= u.cells.iter().any(|c|c.species==Species::Steam);
-            assert_eq!(water_total(&u),total);
-        }
-        assert!(wet && deep && vapor,"wet={} deep={} vapor={}",wet,deep,vapor);
     }
 }
