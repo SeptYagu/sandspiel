@@ -186,26 +186,36 @@ mod tests {
         use super::super::lifecycle;
         let start=climate::DAY_TICKS*30-climate::DAY_TICKS/2;
         let end=start+climate::DAYS_PER_SEASON*climate::DAY_TICKS;
-        for role in [Plant,TreeRoot,TreeStem,TreeLeaf] {
-            let mut s=Scenario::new(1,1);
-            s.set_with(0,0,role,80,pack(2,1));
-            s.u.temperatures[0]=-5;
-            let birth=lifecycle::stamp(start-6*climate::DAY_TICKS);
-            s.u.birth[0]=birth;
-            // Isolate respiration from transport, predation and weather.
-            for tick in (start..end).step_by(8) {
-                s.u.simulation_ticks=tick;
-                let sun=climate::daylight(tick);
-                if role==Plant {botany::step_cell(&mut s.u,0,0,sun);}
-                else {woodland::step(&mut s.u,0,0,sun);}
-            }
-            let c=s.u.cells[0];
-            assert_eq!((c.species,c.ra,c.rb,s.u.birth[0]),(role,40,pack(2,1),birth));
-            s.u.temperatures[0]=20;
-            s.u.simulation_ticks=climate::YEAR_TICKS;
-            if role==Plant {
-                botany::step_cell(&mut s.u,0,0,100);
-                assert!(s.u.cells[0].ra>40);
+        // The conservative profile and every established tree tissue keep
+        // the original four reserves per cold day. Hydrated mature grass in
+        // the opt-in generous profile pays one reserve per real cold day.
+        // With the shipping option OFF every tissue keeps the original cost.
+        assert_eq!(climate::DAYS_PER_SEASON,10);
+        for generous in [false,true] {
+            for role in [Plant,TreeRoot,TreeStem,TreeLeaf] {
+                let mut s=Scenario::new(1,1);
+                s.u.test_generous_ecology=generous;
+                s.set_with(0,0,role,80,pack(2,1));
+                s.u.temperatures[0]=-5;
+                let birth=lifecycle::stamp(start-6*climate::DAY_TICKS);
+                s.u.birth[0]=birth;
+                // Isolate respiration from transport, predation and weather.
+                for tick in (start..end).step_by(8) {
+                    s.u.simulation_ticks=tick;
+                    let sun=climate::daylight(tick);
+                    if role==Plant {botany::step_cell(&mut s.u,0,0,sun);}
+                    else {woodland::step(&mut s.u,0,0,sun);}
+                }
+                let c=s.u.cells[0];
+                let expected=if cfg!(feature="hydrated-mature-cold-rest")&&generous&&role==Plant {70}else{40};
+                assert_eq!((c.species,c.ra,c.rb,s.u.birth[0]),(role,expected,pack(2,1),birth),
+                    "full winter paid reserves: generous={generous} role={role:?}");
+                s.u.temperatures[0]=20;
+                s.u.simulation_ticks=climate::YEAR_TICKS;
+                if role==Plant {
+                    botany::step_cell(&mut s.u,0,0,100);
+                    assert!(s.u.cells[0].ra>expected);
+                }
             }
         }
     }

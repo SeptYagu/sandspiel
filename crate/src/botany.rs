@@ -487,7 +487,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // dusk and dawn instead of only the fully dark half-cycle.
             let lit=light>=LIGHT_MIN;
             let maintenance=if cold_dormant && !matches!(stage,Stage::Young) {
-                lifecycle::dormant_cost(&stage,phase as u32)
+                #[cfg(feature="hydrated-mature-cold-rest")] {if generous&&a>0&&matches!(stage,Stage::Mature) {u8::from(phase%((super::climate::DAY_TICKS/8)as usize)==0)}else{lifecycle::dormant_cost(&stage,phase as u32)}} #[cfg(not(feature="hydrated-mature-cold-rest"))] {lifecycle::dormant_cost(&stage,phase as u32)}
             } else {
                 let cost=if cold_dormant {u8::from(phase%32==0)}
                     else if !suitable {4}
@@ -1559,4 +1559,64 @@ fn actual_paid_fungal_litter_option_dormancy_and_assigned_expiry(){
     }
     assert!(samples.iter().all(|&n|n>0));
     println!("R325B_ACTUAL_OPTION_DORMANCY_AND_ASSIGNED_EXPIRY cases=192 vegetative_same_age={} paid_independent_own_age={} material_closed=true",samples[0],samples[1]);
+}
+
+#[cfg(test)]
+#[test]
+fn r384_actual_opt_in_generous_hydrated_mature_cold_paid_rest_only(){
+    use crate::{scenarios::Scenario,lifetime::Trial,climate::DAY_TICKS};
+    let(mut positive,mut negative)=(0u32,0u32);
+    for seed in 1..=16u32{for mode in 0..8u8{
+        let(temp,w,start,steps)=match mode{
+            0=>(2i16,2u8,4*DAY_TICKS,4*DAY_TICKS/8),
+            1=>(-5,3,4*DAY_TICKS,4*DAY_TICKS/8),
+            2=>(2,0,4*DAY_TICKS,DAY_TICKS/8),
+            3=>(2,2,30*DAY_TICKS,DAY_TICKS/8),
+            4=>(2,2,0,DAY_TICKS/32),
+            5=>(18,2,4*DAY_TICKS,DAY_TICKS/8),
+            6=>(-13,2,4*DAY_TICKS,1),
+            _=>(2,2,lifecycle::assigned_limit_ticks(Species::Plant,0),1),
+        };
+        let mut a=Scenario::new(9,9);let mut b=Scenario::new(9,9);
+        a.u.test_generous_ecology=false;b.u.test_generous_ecology=true;
+        let i=a.idx(4,4);
+        for s in [&mut a,&mut b]{
+            s.u.seed_initial_simulation(seed);
+            s.set_with(4,4,Species::Plant,53,pack(w,0));
+            s.set_with(4,5,Species::Soil,4,3);
+            s.u.temperatures.fill(temp);
+            Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,i);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();
+            for k in 0..steps {
+                s.u.restore_simulation_ticks(start+(k+1)*8);
+                s.u.generation=s.u.generation.wrapping_add(1);s.u.marks.clear();
+                step_cell(&mut s.u,4,4,0);
+            }
+            assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+        }
+        assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);
+        assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+        assert_eq!(serde_json::to_vec(a.u.life_trial.as_ref().unwrap()).unwrap(),serde_json::to_vec(b.u.life_trial.as_ref().unwrap()).unwrap());
+        if mode<2 {
+            assert_eq!(a.u.cells[i].species,Species::Plant);assert_eq!(b.u.cells[i].species,Species::Plant);
+            #[cfg(feature="hydrated-mature-cold-rest")]
+            {
+                assert_eq!((a.u.cells[i].ra,b.u.cells[i].ra),(37,49));
+                assert_eq!(a.u.cells[i].rb,b.u.cells[i].rb);
+                // Exactly 12 already-held reserves not respired; one real E
+                // is still charged each cold day and no resource is generated.
+                a.u.cells[i].ra=b.u.cells[i].ra;positive+=1;
+            }
+            #[cfg(not(feature="hydrated-mature-cold-rest"))]
+            {assert_eq!((a.u.cells[i].ra,b.u.cells[i].ra),(37,37));negative+=1;}
+        }else{
+            if mode==6||mode==7{assert_eq!(a.u.cells[i].species,Species::Organic);}
+            negative+=1;
+        }
+        assert_eq!(a.u.cells,b.u.cells);
+    }}
+    let enabled=cfg!(feature="hydrated-mature-cold-rest");
+    assert_eq!((positive,negative),if enabled {(32,96)}else{(0,128)});
+    println!("R384_REAL_OPTIONAL_GENEROUS_HYDRATED_COLD featureEnabled={} actualChangedRestedPaidFourDay={} actualUnchangedControls={} unchangedWaterMineralIdentityRng=true",enabled,positive,negative);
 }

@@ -42,6 +42,9 @@ established-root-secondary-mineral-young-reserve = ["established-root-secondary-
 paid-fungal-litter-daughter = []
 # Independently retain the already paid daughter only from an actual parent energy/water surplus.
 paid-fungal-litter-daughter-extra-energy = ["paid-fungal-litter-daughter"]
+# Explicit opt-in hydrated mature generous grass cold reserve; default remains unchanged.
+# Measured broader seed-pressure regressions prevent enabling it by default.
+hydrated-mature-cold-rest = []
 # Build a separate comparison module for the cloud-only WASM replay.
 scalar-particles = []
 # Keep grouping but check settled sand and water one cell at a time in CI.
