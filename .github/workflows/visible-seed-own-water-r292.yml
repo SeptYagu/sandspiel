@@ -1,4 +1,4 @@
-name: Sandspiel R353c sealed review and independent R354 real alternative / R355 wet mineral
+name: Sandspiel R355b correct only actual wet mineral native test import and run unstarted fields
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,102 +9,6 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r353c-evidence-only:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, path: .physical-exact, persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r353-f0-*', path: raw-new, merge-multiple: false, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r352-f0-*', path: raw-old, merge-multiple: false, run-id: 51908134260, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r352-summary, path: prior-summary, run-id: 51908134260, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r353-native-build, path: actual-native, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - name: Review four already-completed original actual fields and prior exact receipts, no native or world rerun
-        run: |
-          set -euo pipefail
-          test "$(git -C .physical-exact rev-parse HEAD)" = 5cb81060dec156b9c3192f00fdd579b1a1d6621c
-          python3 experiments/mite-selected-seed-priority-r353c-review/review.py raw-new raw-old prior-summary actual-native .physical-exact result
-      - uses: actions/upload-artifact@v4
-        with: {name: r353c-evidence-only-summary, path: result, retention-days: 30}
-  r354-native-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r354-proof, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with: {name: r353-native-build, path: prior, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r353-native-build, path: previous-native, run-id: 51911432970, github-token: '${{ github.token }}'}
-      - name: Exact independent new real material native fixture and original native identities
-        run: bash .r354-proof/experiments/mite-real-paid-seed-alternative-r354/build.sh
-      - name: Seal actual native source and original failure or success
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: r354-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r354-fields:
-    needs: r354-native-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {environment: grassland, seed: f0-meadow-01}
-          - {environment: wetland, seed: f0-meadow-02}
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r354-proof, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - uses: actions/download-artifact@v4
-        with: {name: r354-native-build, path: build}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r352-f0-${{ matrix.environment }}-ready-broad-spare', path: prior, run-id: 51908134260, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r353-f0-${{ matrix.environment }}-ready-broad-spare-seed-priority', path: prior-r353, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - name: New true normal-age 100-founder field on exact earlier ordinary opening
-        env:
-          ENVIRONMENT: ${{ matrix.environment }}
-          SEED: ${{ matrix.seed }}
-          ARM: crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-broad-spare-seed-alternative
-        run: bash .r354-proof/experiments/mite-real-paid-seed-alternative-r354/run-field.sh
-      - name: Preserve actual field and real material/identity receipts
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'r354-f0-${{ matrix.environment }}-broad-true-seed-alternative', path: proof, if-no-files-found: error, retention-days: 30}
-  r354-summary:
-    needs: [r354-native-build,r354-fields]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'r354-f0-*', path: raw, merge-multiple: false}
-      - run: python3 experiments/mite-real-paid-seed-alternative-r354/review.py summary raw result
-      - uses: actions/upload-artifact@v4
-        with: {name: r354-summary, path: result/summary.json, retention-days: 30}
   r355-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -119,8 +23,10 @@ jobs:
         with: {name: r353-native-build, path: prior, run-id: 51913157780, github-token: '${{ github.token }}'}
       - uses: actions/download-artifact@v4
         with: {name: r353-native-build, path: previous-native, run-id: 51911432970, github-token: '${{ github.token }}'}
-      - name: Exact independent new real material native fixture and original native identities
-        run: bash .r355-proof/experiments/soil-upward-wet-mineral-r355/build.sh
+      - uses: actions/download-artifact@v4
+        with: {name: r355-native-build, path: failed-r355, run-id: 51919996283, github-token: '${{ github.token }}'}
+      - name: Rebuild only the previously failed R355 test fixture import with unchanged actual physical rule
+        run: bash .r355-proof/experiments/soil-upward-wet-mineral-r355b/build.sh
       - name: Seal actual native source and original failure or success
         if: always()
         run: |
