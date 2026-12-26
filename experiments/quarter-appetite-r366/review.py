@@ -1,0 +1,139 @@
+from pathlib import Path
+import sys,json,hashlib
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def read(p):return json.loads(p.read_bytes())
+def seal(p):
+ for l in(p/'evidence.sha256').read_text().splitlines():
+  h,n=l.split(None,1);assert sha(p/n.removeprefix('./'))==h
+def validate(r):
+ f=r['actualQuarterBridgeFinalEvidence'];packets=f['actualAllPacketFundingRows'];ends=f['actualAllQuarterFinishRows'];roots=f['actualAllRootedChildReceipts'];meals=f['actualAllActualQuarterMealReceipts'];live=f['actualFinalIndependentPhysicalOwnerSlots'];words=f['actualFinalPhysicalCheckpointWords']
+ mode=r['actualMode'];floor=2
+ ids={};fromf0=0
+ for tick,cell,parent,children,w,e,res_w,unused,head_w,head_n,head_e in packets:
+  assert len(children)==len(w)==len(e)==4 and len(set(children))==4 and children==list(range(children[0],children[0]+4))
+  assert 0<=parent<children[0] and 0<=cell<450*450 and head_n==0 and head_w>=floor and sum(w)+res_w==head_w and sum(e)+unused==head_e
+  assert all(v in [0,1]for v in w) and all(v>=12 for v in e)
+  if head_w==1:raise AssertionError('all three candidate arms fixed W2 policy')
+  else:assert head_w>=2 and head_e>=76 and e==[19]*4
+  for child in children:
+   assert child not in ids;ids[child]=(parent,tick)
+   fromf0+=int(parent<100 and tick<r['actualNormalF0AssignedLifeLimitTicks'])
+ terminals={};positions={}
+ for id,parent,tick,cause,p,w in ends:
+  assert id in ids and ids[id][0]==parent and ids[id][1]<=tick and id not in terminals
+  assert 0<=p[0]<900 and 0<=p[1]<900 and w in [0,1]
+  terminals[id]=(tick,cause)
+ for p,id,parent in live:
+  assert id in ids and ids[id][0]==parent and id not in terminals and id not in positions.values()
+  assert 0<=p[0]<900 and 0<=p[1]<900 and tuple(p)not in positions
+  positions[tuple(p)]=id
+ assert len(terminals)+len(positions)==len(ids)
+ assert len(words)%5==0
+ physical=set();quarter=0;water=0;last=-1
+ for index,meta,born,husk_q,husk_w in zip(*(iter(words),)*5):
+  assert last<index<4*450*450;last=index
+  if meta:
+   assert meta>>16==1 and (meta>>8)&255 in [0,1] and 12<=meta&255<=100
+   p=(index//900,index%900);physical.add(p);assert ids[positions[p]][1]==born
+   quarter+=1;water+=(meta>>8)&255
+  else:assert born==0 and (husk_q or husk_w)
+  quarter+=husk_q;water+=husk_w
+ assert physical==set(positions) and quarter%4==0
+ rootids=set();mealids=set()
+ for id,child,tick,land,bed,a,b in roots:
+  assert terminals[id]==(tick,'Germinated') and id not in rootids and child>id and bed==land+1
+  assert a['species']==b['species']=='Soil' and a['ra']==b['ra']+1 and a['rb']==b['rb']+1 and a['clock']==b['clock']
+  rootids.add(id)
+ for id,tick,cell,a,b,dw,donor_e in meals:
+  assert terminals[id]==(tick,'Eaten') and id not in mealids and a['species']==b['species']=='Mite' and dw in [0,1] and donor_e>=12
+  assert (b['rb']&15)-(a['rb']&15)==dw and b['rb']>>4==a['rb']>>4 and b['ra']==min(100,a['ra']+7)
+  mealids.add(id)
+ assert rootids=={i for i,(t,c)in terminals.items()if c=='Germinated'} and mealids=={i for i,(t,c)in terminals.items()if c=='Eaten'}
+ d=r['actualDaily'][-1];k=d['actualQuarterPhysicalReceipt']
+ assert [len(packets),len(ids),len(positions),len(roots),len(meals),quarter,water]==[k['actualPaidPackets'],k['actualIndependentPhysicalGrainBirths'],k['actualLiveGrains'],k['actualGerminations'],k['actualMiteQuarterMeals'],k['actualQuarterMineralInLayer'],k['actualWaterInLayer']]
+ assert fromf0<=d['actualTrueFounderDirectGrassSeedsWithinNormalAssignedLife']
+ return {'actualPackets':len(packets),'actualIndependentlyPaidPhysicalSeeds':len(ids),'actualTrueF0QuarterSeedsWithinNormalLife':fromf0,'actualQuarterGerminated':len(roots),'actualTrueQuarterMiteMeals':len(meals),'actualQuarterMineralReturned':k['actualQuarterMineralReturned'],'actualQuarterLiving':len(positions),'actualQuarterPhysicalIdentityReceiptComplete':True}
+
+def appetite(r):
+ f=r['actualFullAppetiteEvidence'];a=f['actualAllRealDetritalPayments'];withheld=f['actualAllDistinctWithheldSeedIDs'];last=r['actualDaily'][-1]['actualPaidAppetiteReceipt'];ids={i for row in r['actualQuarterBridgeFinalEvidence']['actualAllPacketFundingRows']for i in row[3]}
+ assert len(withheld)==len(set(withheld)) and set(withheld)<=ids
+ adjacent=0
+ for owner,tick,j,m0,m1,o0,o1,near in a:
+  assert owner>=0 and tick<=42*9600 and 0<=j<450*450 and m0['species']==m1['species']=='Mite' and o0['species']==o1['species']=='Organic'
+  assert m0['ra']<72 and m1['ra']==m0['ra']+8 and m0['rb']==m1['rb'] and o1['ra']==o0['ra'] and o1['rb']==o0['rb']+4 and o0['rb']<=92
+  adjacent+=int(near)
+ assert [len(a),adjacent,len(withheld),f['actualRepeatedRawRejections']]==[last['actualDetritalEOnlyPayments'],last['actualDetritalPaymentsWithPhysicalAdjacentQuarter'],last['actualDistinctLiveSeedIDsEncounteredAndWithheldAtLeastOnce'],last['actualRepeatedWellFedQuarterRejections']]
+ assert last['notTheNumberOfSavedSeeds']
+ return last
+
+def owner_shadow(r):
+ f=r['actualOwnerShadow'];rows=f['actualRawFundedHeadEligibilityAttempts'];assert f['physicalAndRngPolicyUnchanged'] and f['sameStampIsNotAnIdentityProof']
+ paid=0;falsepositive=[];false_negative=[];distinct=set()
+ for tick,head,a,b,sa,sb,strict,n,occupied,w,m,e in rows:
+  assert 0<=tick<=42*9600 and 0<=head<450*450-1 and a is not None and b is not None
+  assert 0<=sa<=65535 and 0<=sb<=65535 and 0<=n<=4096 and 0<=occupied<=4 and w>=2 and m==0 and e>=76
+  assert (strict==a and a==b) if strict is not None else a!=b
+  # Actual existing physical packet capacity criteria, after pure funding.
+  if n+4>4096 or occupied:continue
+  distinct.add((a,head))
+  if strict is not None:paid+=1
+  if sa==sb and strict is None:falsepositive.append((tick,head,a,b))
+  if sa!=sb and strict is not None:false_negative.append((tick,head,a,b))
+ assert paid==r['actualDaily'][-1]['actualQuarterPhysicalReceipt']['actualPaidPackets']
+ return {'actualFundedAttempts':len(rows),'actualPhysicallySpaceEligibleOwnerHeadPairs':len(distinct),'actualStrictPaid':paid,'actualCoarseSameStampFalseEligibleAttempts':len(falsepositive),'actualDistinctFalseEligibleOwnerHeadPairs':len({(a,h)for t,h,a,b in falsepositive}),'actualCoarseDifferentStampFalseNegativeAttempts':len(false_negative),'actualDistinctFalseNegativeOwnerHeadPairs':len({(a,h)for t,h,a,b in false_negative}),'notActualChangedPolicyOutcomes':True}
+
+
+def water_routes(r):
+ f=r['actualWaterRouteShadow'];assert f['alternativeOneMoveAdjacentDrinkableIsHypothetical'] and f['exposedExistingWaterTargetNotRouteProof'] and f['noExtraRngOrWaterOrActualMovement']
+ raw=f['actualRecordedSatedDryPaidQuarterMeals'];actual={id:(tick,i,a,b) for id,tick,i,a,b,dw,_ in r['actualQuarterBridgeFinalEvidence']['actualAllActualQuarterMealReceipts'] if a['ra']>=72 and a['rb']&15==0 and dw>0}
+ assert len(raw)==len(actual) and set(a[0]for a in raw)==set(actual)
+ one=0;exposed=0;distinct=set();soil=0;water=0
+ for id,tick,i,a,b,falling,target,pairs in raw:
+  assert actual[id]==(tick,i,a,b) and b['rb']&15==1
+  x,y=divmod(i,450)
+  exposed+=int(target is not None)
+  if target is not None:assert 0<=target<450*450 and 0<sum(abs(v-w)for v,w in zip(divmod(target,450),(x,y)))<=4
+  one+=int(bool(pairs));has_soil=False;has_water=False
+  for dest,donor,source,temp in pairs:
+   tx,ty=divmod(dest,450);dx,dy=divmod(donor,450)
+   assert max(abs(x-tx),abs(y-ty))==1 and max(abs(dx-tx),abs(dy-ty))==1
+   if falling:assert (tx,ty)==(x,y+1)
+   assert source['species']=='Water' or source['species']=='Soil' and source['rb']>0 and temp>0
+   has_soil|=source['species']=='Soil';has_water|=source['species']=='Water';distinct.add(donor)
+  soil+=int(has_soil);water+=int(has_water)
+ return {'actualSatedDryPaidQuarterMeals':len(raw),'actualMealsWithPreexistingExposedWaterTargetAtMostManhattan4':exposed,'actualMealsWithHypotheticalLegalOneMoveAdjacentDrinkable':one,'actualMealsWithHypotheticalOneMoveWetSoil':soil,'actualMealsWithHypotheticalOneMoveWater':water,'actualDistinctObservedPotentialDonorCells':len(distinct),'notActualAlternativeWaterTransferOrSeedsSaved':True}
+
+def field(p,b):
+ r=read(p/'result.json');old=read(b/'result.json');q=read(b/'comparison.json');ds=r['actualDaily'];od=old['actualDaily']
+ assert old['actualMode']=='wet2-paid' and r['actualMode']=='appetite-only-need' and not r['actualOnlyExistingPaidDetritalEnergyFeature'] and r['actualNoDetritalEnergyFeature']
+ assert r['actualExactOpeningSHA256']==old['actualExactOpeningSHA256']==q['actualOpeningSHA']==sha(p/'opening.json')==sha(b/'opening.json')
+ assert r['actualSeed']==old['actualSeed']==q['actualSeed'] and r['actual100DirectPlantPaletteFounders'] and r['actualNormalAge'] and r['actualNoFurtherPaintOrSyntheticNutrition']
+ assert r['actualInitialCombinedWaterQuarterMinerals']==old['actualInitialCombinedWaterQuarterMinerals'] and r['actualNormalF0AssignedLifeLimitTicks']==old['actualNormalF0AssignedLifeLimitTicks']
+ ledger=r['actualInitialCombinedWaterQuarterMinerals']
+ assert len(ds)==len(od)==43 and ds[0]['actualCompleteCombinedPhysicalIdentitySHA']==od[0]['actualCompleteCombinedPhysicalIdentitySHA'] and ds[0]['actualFounderLiving']==100
+ for day,d in enumerate(ds):
+  assert d['actualDay']==day and d['actualTick']==day*9600 and d['actualCombinedWaterQuarterMinerals']==ledger
+  k=d['actualQuarterPhysicalReceipt'];g=d['actualPaidAppetiteReceipt'];coarse=d['actualCoarseMaterialLedger']
+  assert [coarse[0]+k['actualWaterInLayer'],4*coarse[1]+k['actualQuarterMineralInLayer']]==ledger and k['actualIndependentPhysicalGrainBirths']==4*k['actualPaidPackets']
+  assert len(d['actualTrueDirectSeedByFounder'])==100 and sum(d['actualTrueDirectSeedByFounder'])==d['actualTrueFounderDirectGrassSeedsWithinNormalAssignedLife'] and d['actualFounderLiving']+sum(d['actualFounderEndCauses'].values())==100
+  assert d['actualDirectG1RootedEdible']<=d['actualDirectG1Rooted']<=d['actualDirectG1Plants']<=d['actualTrueDirectSeedsGerminated']
+  if day:
+   before=ds[day-1]['actualPaidAppetiteReceipt'];assert all(g[x]>=before[x]for x in ['actualDetritalEOnlyPayments','actualDetritalPaymentsWithPhysicalAdjacentQuarter','actualDistinctLiveSeedIDsEncounteredAndWithheldAtLeastOnce','actualRepeatedWellFedQuarterRejections'])
+  if g['actualDetritalEOnlyPayments']==0 and g['actualRepeatedWellFedQuarterRejections']==0:
+   assert d['actualCompleteCombinedPhysicalIdentitySHA']==od[day]['actualCompleteCombinedPhysicalIdentitySHA']
+ evidence=validate(r);real=appetite(r);v=ds[-1];z=od[-1]
+ assert real['actualDetritalEOnlyPayments']==real['actualDetritalPaymentsWithPhysicalAdjacentQuarter']==0
+ keys=['actualTrueFounderDirectGrassSeedsWithinNormalAssignedLife','actual100FounderObservedTicks','actualFounderLiving','actualFounderEndCauses','actualTrueDirectSeedsGerminated','actualTrueDirectSeedsEaten','actualDirectG1Plants','actualDirectG1Rooted','actualDirectG1RootedEdible','actualAllRootedMatureFoodCells','actualMiteTrueBirths','actualPredatorTrueBirths','actualActualMiteMealCount','actualAllTrueParentGrassSeeds','actualNaturalArrivals']
+ metrics={k:[z[k],v[k]]for k in keys}
+ metrics['actualLateRootedEdibleGrassCellDays']=[sum(d['actualAllRootedMatureFoodCells']for d in rs[15:])for rs in [od,ds]]
+ return {'actualMode':r['actualMode'],'actualSeed':r['actualSeed'],'actualOpeningSHA':r['actualExactOpeningSHA256'],'actualSource':(p/'source').read_text().splitlines(),'actualBinary':(p/'binary.sha256').read_text().strip(),'actualPriorR361W2SameOpening':True,'actualPriorR361W2Evidence':q['actualPaidQuarterEvidence'],'actualCurrentPaidQuarterEvidence':evidence,'actualCurrentPaidAppetiteEvidence':real,'actualPassiveOwnerEligibilityEvidence':owner_shadow(r),'actualPassiveWaterOpportunityEvidence':water_routes(r),'actualR361CandidateMetrics':metrics,'actualWithinNormalDirectF0Target':v['actualTrueFounderDirectGrassSeedsWithinNormalAssignedLife']>=1000,'actualNoR361BaselineReplayOrDefaultRelease':True}
+if sys.argv[1]=='field':
+ p,b=map(Path,sys.argv[2:]);seal(b);(p/'comparison.json').write_text(json.dumps(field(p,b),sort_keys=True,indent=2)+'\n')
+elif sys.argv[1]=='summary':
+ raw,baseline,out=map(Path,sys.argv[2:]);out.mkdir(exist_ok=True);rows=[]
+ for p in sorted(raw.iterdir()):
+  seal(p);r=read(p/'result.json');b=baseline/('r361-field-wet2-paid-'+r['actualSeed']);seal(b);q=field(p,b);assert q==read(p/'comparison.json');rows.append(q)
+ assert {(r['actualSeed'],r['actualMode'])for r in rows}=={(a,b)for a in ['r360-grass-founder-034','r360-wet-shore-founder-052']for b in ['appetite-only-need']}
+ assert len({tuple(r['actualSource'])for r in rows})==1 and len({r['actualBinary']for r in rows})==1
+ (out/'summary.json').write_text(json.dumps({'actualTwoNewAppetiteOnlyFields':rows,'actualOldR361W2NoRerun':True,'actualNeitherOptionalDetritalEnergyNorMineralFeature':True,'actualNotNumberOfSavedSeedsFromRepeatedRejections':True,'noDefaultOrPublication':True},sort_keys=True,indent=2)+'\n')
+else:raise SystemExit('mode')
