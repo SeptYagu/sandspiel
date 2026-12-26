@@ -32,6 +32,8 @@ mite-paid-detrital-energy = []
 mite-paid-detrital-spare-mineral = ["mite-paid-detrital-energy"]
 # Explicit opt-in intact grass Seed can use an existing clear side route around a blocking seed.
 seed-open-side-clearance = []
+# Independent opt-in for a real upward mineral unit in the existing wet capillary pass.
+soil-wet-upward-mineral = []
 # Independent paid wet soil access for an established, mineral-empty root; shipping defaults unchanged.
 established-root-secondary-mineral = []
 # Independent opt-in for later young roots only below the existing seed-energy threshold.

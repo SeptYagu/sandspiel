@@ -151,6 +151,16 @@ pub(super) fn step_rows(u:&mut Universe,rows:std::ops::Range<usize>) {
                     u.cells[i].rb += 1;
                     u.cells[below].rb -= 1;
                 }
+                // The existing top-down capillary pass also offers an independent,
+                // explicitly enabled slow mineral exchange between wet soil cells.
+                // Each actual unit rises at most one cell per pass; both cells
+                // remain hydrated. A subtraction avoids u8 saturation at high N.
+                #[cfg(feature="soil-wet-upward-mineral")]
+                if u.cells[i].rb>0 && u.cells[below].rb>0 &&
+                    u.cells[below].ra.saturating_sub(u.cells[i].ra)>=2 {
+                    u.cells[i].ra+=1;
+                    u.cells[below].ra-=1;
+                }
             }
         }
     }
@@ -311,4 +321,45 @@ mod tests {
             }
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn r355_optional_wet_vertical_paid_boundaries(){
+    use super::{botany,lifecycle};
+    let enabled=cfg!(feature="soil-wet-upward-mineral");
+    let(mut legal,mut unchanged,mut actual_transfers,mut paid_root)=(0u32,0u32,0u32,0u32);
+    for seed in 1..=32u32{for kind in 0..15u8{
+        let mut u=Universe::new(3,7);u.seed_initial_simulation(seed);u.temperatures.fill(20);u.cells.fill(Cell{species:Species::Wall,ra:0,rb:0,clock:0});
+        let p=u.get_index(1,2);let a=u.get_index(1,3);let b=u.get_index(1,4);
+        let c=|s,ra,rb|Cell{species:s,ra,rb,clock:0};
+        u.cells[p]=c(Species::Plant,55,botany::pack(1,0));lifecycle::born(&mut u,p);
+        u.cells[a]=c(Species::Soil,match kind{5=>4,6=>5,10=>1,12=>253,13=>254,14=>255,_=>0},match kind{1=>0,2=>1,9=>6,_=>2});
+        u.cells[b]=c(if kind==7{Species::Stone}else{Species::Soil},match kind{6=>0,10=>3,12|13|14=>255,_=>5},match kind{1=>1,2=>0,9=>6,_=>2});
+        if kind==3{u.temperatures[b]=0;}if kind==4{u.temperatures[a]=0;}
+        if kind==8{u.cells[b+1]=c(Species::Soil,8,2);}
+        u.thermal_tick=if kind==11{8}else{0};
+        let matter=u.ecology_stats()[25..=26].to_vec();let rng=u.simulation_random_state();let birth=u.birth.clone();let temp=u.temperatures.clone();let before=u.cells.clone();
+        step(&mut u);
+        assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());assert_eq!(u.simulation_random_state(),rng);assert_eq!(u.birth,birth);assert_eq!(u.temperatures,temp);
+        let payable=matches!(kind,0|8|9|10|12);
+        let moved=if enabled&&payable{if kind==8{2}else{1}}else{0};
+        if payable{legal+=1;}else{unchanged+=1;}
+        actual_transfers+=moved;
+        for (i,x) in u.cells.iter().enumerate(){
+            let expected=if enabled&&payable&&i==a{before[i].ra+1}else if enabled&&payable&&((kind==8&&i==b+1)||(kind!=8&&i==b)){before[i].ra-1}else{before[i].ra};
+            assert_eq!(x.ra,expected,"real mineral stock in fixture {kind} at index {i}");
+            assert_eq!((x.species,x.clock),(before[i].species,before[i].clock));
+        }
+        let soil_after=[u.cells[a],u.cells[b],u.cells[b+1]];
+        if kind==0{
+            let root_w=botany::water(u.cells[p].rb);botany::transport_at(&mut u,&[p]);
+            assert_eq!(botany::nutrient(u.cells[p].rb),u8::from(enabled));assert_eq!(botany::water(u.cells[p].rb),root_w+1);
+            assert_eq!(u.cells[a].ra,0);assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());paid_root+=u32::from(enabled);
+        }
+        println!("R355_OPTIONAL_MODE_ROW {}",serde_json::json!({"seed":seed,"fixture":kind,"enabled":enabled,"payable":payable,"actualTransfers":moved,"soilBefore":[before[a],before[b],before[b+1]],"soilAfter":soil_after,"rootAfter":u.cells[p],"ledger":matter,"rng":rng}));
+    }}
+    assert_eq!((legal,unchanged),(160,320));
+    assert_eq!((actual_transfers,paid_root),if enabled{(192,32)}else{(0,0)});
+    println!("R355_OPTIONAL_WET_MINERAL_MODE enabled={enabled} cases=480 eligible=160 unchanged=320 real_transfers={actual_transfers} real_root_uptakes={paid_root}");
 }

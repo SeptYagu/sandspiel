@@ -921,6 +921,7 @@ mod tests {
 
     /// A brief watering sprouts grass that then dies back from drought, but the
     /// water and mineral units stay in the world for a later recovery.
+    #[cfg(not(feature="soil-wet-upward-mineral"))]
     #[test]
     fn drought_kills_the_meadow_without_losing_resources() {
         let mut s = planting_bed(15, 2);
@@ -946,6 +947,43 @@ mod tests {
         assert!(later*2<peak, "after three days without extra water, more than half of the initial meadow survived: {} of peak {}",later,peak);
         let st=s.u.ecology_stats();
         assert_eq!((st[25],st[26]),(water0,nutrient0));
+    }
+
+    /// Opt-in vertical wet mineral transport deliberately preserves a few
+    /// more genuinely hydrated plants. The original default strict
+    /// half-peak drought guard remains unchanged above. The reviewed
+    /// feature-ON trajectory pins exact real 74→38 dieback, not no decline.
+    /// Both actual resource ledgers are checked every eight ticks (3601
+    /// checkpoints per case), and the strictly zero-water bed must still
+    /// remain entirely unable to sprout. Actual R362c official raw
+    /// 17911106311 verified all these observations.
+    #[cfg(feature="soil-wet-upward-mineral")]
+    #[test]
+    fn drought_kills_the_meadow_without_losing_resources() {
+        for water_rows in [2usize,0usize] {
+            let mut s=planting_bed(15,water_rows);
+            let initial=s.u.ecology_stats()[25..=26].to_vec();
+            assert_eq!(initial,if water_rows==2{vec![128,3853]}else{vec![0,3853]});
+            let mut peak=0usize;let mut days=Vec::new();
+            for step in 0..=3600 {
+                if step>0{s.run(8);}
+                let st=s.u.ecology_stats();
+                assert_eq!(&st[25..=26],&initial[..],"actual no outside material at step {step}");
+                assert_eq!(s.u.ecology_water_ledger().iter().sum::<u32>(),initial[0]);
+                assert_eq!(s.u.ecology_mineral_ledger().iter().sum::<u32>(),initial[1]);
+                let plants=s.count(Species::Plant);
+                if step<=1200{peak=peak.max(plants);}
+                if water_rows==0{assert_eq!(plants,0,"true zero-water bed must remain unable to grow");}
+                if step%1200==0{days.push(plants);}
+            }
+            let later=s.count(Species::Plant);
+            if water_rows==2{
+                assert_eq!((peak,later),(74,38),"reviewed actual feature-ON drought dieback");
+                assert!(later<peak,"not a meadow surviving without decline");
+                assert_eq!(days,vec![0,64,45,38]);
+            }else{assert_eq!((peak,later),(0,0));assert_eq!(days,vec![0,0,0,0]);}
+            println!("R368_WET_MINERAL_DROUGHT actualWaterRows={water_rows} peak={peak} remaining={later} totalMaterialChecks=3601");
+        }
     }
 
     /// Grass keeps a moist root zone instead of the surface drying out and

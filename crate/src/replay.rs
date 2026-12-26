@@ -3,6 +3,7 @@
 use super::{Species::*, Universe};
 use sha2::{Digest,Sha256};
 
+#[cfg(not(feature="soil-wet-upward-mineral"))]
 #[test]
 fn native_replay() {
     // The winter 300 end pins include the cold-rest debit change at step 120.
@@ -46,6 +47,63 @@ fn native_replay() {
         let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
         assert_eq!((i+1)*8,first);
         assert!(previous[i].1>current[i].1,"expected a deferred kill on {} at {}",w,first);
+    }
+}
+
+
+// The opt-in paid vertical mineral transport intentionally changes physical
+// trajectories. Its pins below are the actual independently reproduced ON
+// native/WASM states and ledgers from official R362c run 51945051042,
+// artifact 17911106311, not a new expected default. The entire original
+// default native_replay function above and all its prior assertions remain.
+#[cfg(feature="soil-wet-upward-mineral")]
+#[test]
+fn native_replay() {
+    for (w,h,day,steps,first,hydration,legacy,prefix,meal_hash,ledger,hydrated_end,hydrated_ledger) in [
+        (93,79,0,512,72,24,
+         "acb604a7ed682a2d98401958c13e56f05ad854a91605e74370c94d7c09612126",
+         "a9615f1c485676b265d277df8d768c47f3092d45af2b18573b88b465b7b7c845",
+         "cdf792efa5d467dab6eb057ded00be1a4761470d6bd54af8be0536f8662593f0",
+         "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11",
+         "0485215831b839ef8c22bd77bde859c2da16f3cd853d0d60317a47210bc7e39a",
+         "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"),
+        (300,300,30,160,80,16,
+         "09b65279dcca4fc6888a50dbaacaa461d027fa76f84959784367908eac48b2fb",
+         "0b2ec52ba3fd69f47a5efb76f1ed3d5819f0c273c03a8ae0c5faf1ec8bc378b0",
+         "999bcdc54973fdc6f8e8cb4d05c89ea90568e3d345ce2535e1e3134b4497215a",
+         "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+         "faa9ee24ad858e6df58c79099865636cfaade7cc51ccf72c818428b452cff7fb",
+         "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"),
+        (450,450,12,160,48,16,
+         "c1e735944eeb144f5e2cfb6249d7f8e1d0c8e17be6319030458f3b0bd2bd5f2d",
+         "16ecc393e344b9259e728b45e344bf97128dfb57857dd7426bcda4817ea6eaf6",
+         "9e061859fb68c7ee39dda11f348382556c40eb0fe9e645f56340855c2baeeac5",
+         "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c",
+         "e6e8239e3e03acfa5f486fba9dfe5653ecb90b5cacbd091b72b244dda0ed143c",
+         "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"),
+    ] {
+        let previous=replay(w,h,day,steps,true,false,false);
+        let current=replay(w,h,day,steps,false,false,false);
+        let hydrated=replay(w,h,day,steps,false,true,true);
+        assert_eq!(hydrated.len(),(steps/8) as usize);
+        if w==93 {
+            let closed=replay(w,h,day,steps,false,true,false);
+            assert_eq!(closed.last().unwrap().0,"6312b8a553620d4c92df78ec27c8839bbaecbd4b536fe14393c7aa293d2a68e7");
+            assert_eq!(closed.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0),Some(4));
+            assert!(closed.iter().zip(&hydrated).all(|(a,b)|a.2==b.2));
+        }
+        let changed=current.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0);
+        assert_eq!(changed.map(|i|(i+1)*8),Some(hydration));
+        assert_eq!(current[3].0,prefix);
+        assert_eq!(current.last().unwrap().2,ledger);
+        assert_eq!(current.last().unwrap().0,meal_hash,"feature ON pre-hydration replay {w}");
+        assert_eq!(previous.last().unwrap().0,legacy,"feature ON pre-meal replay {w}");
+        assert_eq!(hydrated.last().unwrap().0,hydrated_end,"feature ON actual hydrated physical replay {w}");
+        assert_eq!(hydrated.last().unwrap().2,hydrated_ledger);
+        let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
+        assert_eq!((i+1)*8,first);
+        assert!(previous[i].1>current[i].1,"expected a deferred kill on {w} at {first}");
+        assert_eq!([previous[i].1,current[i].1],[1,0]);
     }
 }
 
