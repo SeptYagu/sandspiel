@@ -669,7 +669,14 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                         let independent=matches!(stage,Stage::Mature)&&e>=55;
                         #[cfg(not(feature="paid-fungal-litter-daughter"))]
                         let independent=false;
-                        let cost=if independent{20}else{10};let child_e=if independent{30}else{20};
+                        // Opt in separately: the already admitted mature daughter
+                        // receives eight more real E only if the parent still pays
+                        // from its own reserve and retains the original 35E and W.
+                        #[cfg(feature="paid-fungal-litter-daughter-extra-energy")]
+                        let extra=if independent&&e>=63&&wt>u8::from(cw==0){8}else{0};
+                        #[cfg(not(feature="paid-fungal-litter-daughter-extra-energy"))]
+                        let extra=0;
+                        let cost=if independent{20+extra}else{10};let child_e=if independent{30+extra}else{20};
                         if cw==0 {wt-=1;}
                         // Ordinary vegetative tissue keeps its actual colony age.
                         #[cfg(test)]
@@ -1419,7 +1426,7 @@ mod paid_fungal_litter_option_tests{
                 assert_eq!(tr.positions[i],Some(owner));assert_eq!(s.u.birth[i],stamp);
                 if mode==0||mode==6{
                     independent[mode as usize]+=1;assert_ne!(child,owner);assert_eq!(tr.records[child].parent,Some(owner));
-                    assert_eq!(s.u.birth[j],lifecycle::stamp(s.u.simulation_ticks));assert_eq!(c.ra,30);assert!(after.ra>=35);
+                    assert_eq!(s.u.birth[j],lifecycle::stamp(s.u.simulation_ticks));assert_eq!(c.ra,if cfg!(feature="paid-fungal-litter-daughter-extra-energy"){38}else{30});assert!(after.ra>=35);
                 }else{
                     vegetative[mode as usize]+=1;assert_eq!(child,owner);assert_eq!(s.u.birth[j],stamp);assert_eq!(c.ra,20);
                 }
@@ -1428,6 +1435,43 @@ mod paid_fungal_litter_option_tests{
         assert_eq!(independent,[22,0,0,0,0,0,22,0]);assert_eq!(vegetative,[0,22,22,22,0,0,0,0]);
         println!("ACTUAL_PAID_FUNGAL_LITTER_OPTION cases=768 true_independent={:?} vegetative={:?} material_and_energy_closed=true",independent,vegetative);
     }
+
+    // The new optional reserve is an additional real payment, not a new
+    // birth or a change in the parent's minimum or the old feature.
+    #[cfg(feature="paid-fungal-litter-daughter-extra-energy")]
+    #[test]
+    fn actual_extra_parent_energy_boundary_preserves_real_daughter_lineage(){
+        let(mut extra,mut original,mut vegetative)=([0u32;8],[0u32;8],[0u32;8]);
+        for seed in 1..=96u32{for mode in 0..8u8{
+            use Species::*;let mut s=Scenario::new(5,5);s.u.seed_initial_simulation(seed);
+            for x in 0..5{for y in 0..5{s.set(x,y,Wall);}}
+            let e=match mode{1=>63,2=>62,5=>54,_=>95};let w=if mode==3{1}else{2};
+            s.set_with(2,2,Fungus,e,pack(w,0));s.set_with(1,2,Organic,pack(if matches!(mode,3|4){0}else{1},2),0);
+            s.u.temperatures.fill(18);let i=s.idx(2,2);let j=s.idx(1,2);
+            lifecycle::born(&mut s.u,i);Trial::start(&mut s.u,false);let owner=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();let stamp=s.u.birth[i];
+            let age=if mode==6{1}else if mode==7{20}else{3};let t=age*lifecycle::TICKS_PER_PHASE;
+            let phase=(t/8)as usize;let delta=(1+2-(phase+i)%2)%2;s.u.restore_simulation_ticks(t+8*delta as u32);
+            assert_eq!(((s.u.simulation_ticks/8)as usize+i)%2,1);
+            let ledger=s.u.ecology_stats()[25..=26].to_vec();let parent=s.u.cells[i];let litter=s.u.cells[j];
+            step_cell(&mut s.u,2,2,LIGHT_MIN);assert_eq!(&s.u.ecology_stats()[25..=26],ledger.as_slice());let tr=s.u.life_trial.as_ref().unwrap();tr.audit(&s.u);
+            if s.u.cells[j].species!=Fungus{continue;}
+            let child=tr.positions[j].unwrap();let a=s.u.cells[i];let b=s.u.cells[j];assert_eq!(tr.positions[i],Some(owner));assert_eq!(s.u.birth[i],stamp);
+            assert_eq!(water(parent.rb)+water(litter.ra),water(a.rb)+water(b.rb));assert_eq!(nutrient(b.rb)+1,nutrient(litter.ra));
+            assert_eq!(a.ra+b.ra,parent.ra+10-u8::from(mode==7));
+            if matches!(mode,0|1|4){
+                extra[mode as usize]+=1;assert_eq!(b.ra,38);assert!(a.ra>=35&&water(a.rb)>0);
+                assert_ne!(child,owner);assert_eq!(tr.records[child].parent,Some(owner));assert_eq!(s.u.birth[j],lifecycle::stamp(s.u.simulation_ticks));
+            }else if matches!(mode,2|3){
+                original[mode as usize]+=1;assert_eq!(b.ra,30);assert_ne!(child,owner);assert_eq!(tr.records[child].parent,Some(owner));
+                assert_eq!(s.u.birth[j],lifecycle::stamp(s.u.simulation_ticks));if mode==3{assert_eq!(water(a.rb),0);}
+            }else{
+                vegetative[mode as usize]+=1;assert_eq!(b.ra,20);assert_eq!(child,owner);assert_eq!(s.u.birth[j],stamp);
+            }
+        }}
+        assert_eq!(extra,[22,22,0,0,22,0,0,0]);assert_eq!(original,[0,0,22,24,0,0,0,0]);assert!(vegetative[..5].iter().all(|&v|v==0)&&vegetative[5..].iter().all(|&v|v>0));
+        println!("R349_ACTUAL_EXTRA_FUNGAL_PARENT_ENERGY_BOUNDARY extra={:?} original={:?} vegetative={:?} true_material_and_identity=true",extra,original,vegetative);
+    }
+
 }
 
 // Supplemental actual ON semantics for the sole originally failing
@@ -1470,7 +1514,7 @@ fn actual_paid_fungal_litter_option_dormancy_and_assigned_expiry(){
                 assert_ne!(child,founder);
                 assert_eq!(u.life_trial.as_ref().unwrap().records[child].parent,Some(founder));
                 assert_eq!(child_stamp,lifecycle::stamp(birth_tick));
-                assert_eq!(u.cells[j].ra,30);
+                assert_eq!(u.cells[j].ra,if cfg!(feature="paid-fungal-litter-daughter-extra-energy"){38}else{30});
             }
             u.temperatures[j]=0;
             u.restore_simulation_ticks(parent_limit);
