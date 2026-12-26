@@ -1,0 +1,175 @@
+diff --git a/crate/src/soil.rs b/crate/src/soil.rs
+--- a/crate/src/soil.rs
++++ b/crate/src/soil.rs
+@@ -151,6 +151,23 @@
+                     u.cells[i].rb += 1;
+                     u.cells[below].rb -= 1;
+                 }
++                #[cfg(test)]
++                if u.habitat.r359_upward_wet_mineral&&u.cells[i].rb>0&&u.cells[below].rb>0&&u.cells[below].ra.saturating_sub(u.cells[i].ra)>=2 {
++                    let a=u.cells[i];let b=u.cells[below];
++                    u.cells[i].ra+=1;u.cells[below].ra-=1;
++                    u.habitat.r359_upward_transfers+=1;
++                    if a.ra==0 {
++                        u.habitat.r359_upward_into_zero+=1;
++                        let neighbors=[if y>0{Some(i-1)}else{None},if x>0{Some(i-h)}else{None},if x+1<w{Some(i+h)}else{None}];
++                        let contacts=neighbors.iter().flatten().copied().filter(|&k|u.cells[k].species==Species::Plant&&super::botany::water(u.cells[k].rb)>0&&super::botany::nutrient(u.cells[k].rb)==0).count();
++                        if contacts>0 {
++                            u.habitat.r359_upward_root_contacts+=1;
++                            if u.habitat.r359_first_root_contact.is_none(){
++                                u.habitat.r359_first_root_contact=Some(serde_json::json!({"actualTick":u.simulation_ticks,"actualUpperIndex":i,"actualLowerIndex":below,"actualUpperBefore":a,"actualLowerBefore":b,"actualUpperAfter":u.cells[i],"actualLowerAfter":u.cells[below],"actualUpperTemperature":u.temperatures[i],"actualLowerTemperature":u.temperatures[below],"actualHostedHydratedZeroNPlantContacts":contacts}));
++                            }
++                        }
++                    }
++                }
+             }
+         }
+     }
+@@ -312,3 +329,43 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn r359_upward_mineral_exact_paid_and_neutral(){
++    use super::{botany,lifecycle};
++    fn make(kind:u8,seed:u32,enabled:bool)->(Universe,usize,usize,usize){
++        let mut u=Universe::new(3,7);u.seed_initial_simulation(seed);u.temperatures.fill(20);u.cells.fill(Cell{species:Species::Wall,ra:0,rb:0,clock:0});
++        let p=u.get_index(1,2);let a=u.get_index(1,3);let b=u.get_index(1,4);
++        let c=|s,ra,rb|Cell{species:s,ra,rb,clock:0};
++        u.cells[p]=c(Species::Plant,55,botany::pack(1,0));lifecycle::born(&mut u,p);
++        u.cells[a]=c(Species::Soil,match kind{5=>4,6=>5,10=>1,12=>253,13=>254,14=>255,_=>0},match kind{1=>0,2=>1,9=>6,_=>2});
++        u.cells[b]=c(if kind==7{Species::Stone}else{Species::Soil},match kind{6=>0,10=>3,12|13|14=>255,_=>5},match kind{1=>1,2=>0,9=>6,_=>2});
++        if kind==3{u.temperatures[b]=0;}if kind==4{u.temperatures[a]=0;}if kind==8{u.cells[b+1]=c(Species::Soil,8,2);}
++        u.thermal_tick=if kind==11{8}else{0};u.habitat.r359_upward_wet_mineral=enabled;(u,p,a,b)
++    }
++    let(mut paid,mut neutral,mut transfers,mut uptake)=(0u32,0u32,0u64,0u32);
++    for seed in 1..=32u32{for kind in 0..15u8{
++        let(mut off,p,a,b)=make(kind,seed,false);let(mut on,_,_,_)=make(kind,seed,true);let matter=off.ecology_stats()[25..=26].to_vec();
++        step(&mut off);step(&mut on);
++        assert_eq!(&off.ecology_stats()[25..=26],matter.as_slice());assert_eq!(&on.ecology_stats()[25..=26],matter.as_slice());
++        assert_eq!(off.birth,on.birth);assert_eq!(off.temperatures,on.temperatures);assert_eq!(off.simulation_random_state(),on.simulation_random_state());
++        for (x,y)in off.cells.iter().zip(&on.cells){assert_eq!((x.species,x.rb,x.clock),(y.species,y.rb,y.clock));}
++        if matches!(kind,0|8|9|10|12){
++            paid+=1;transfers+=on.habitat.r359_upward_transfers;
++            assert_eq!(on.cells[a].ra,off.cells[a].ra+1);
++            assert_eq!(off.cells[b].ra,on.cells[b].ra+u8::from(kind!=8));assert_eq!(on.habitat.r359_upward_transfers,if kind==8{2}else{1});
++            if kind==8{assert_eq!(off.cells[b+1].ra,on.cells[b+1].ra+1);}
++            if kind==0{
++                assert_eq!(on.habitat.r359_upward_root_contacts,1);
++                botany::transport_at(&mut off,&[p]);botany::transport_at(&mut on,&[p]);
++                assert_eq!(botany::nutrient(off.cells[p].rb),0);assert_eq!(botany::nutrient(on.cells[p].rb),1);
++                assert_eq!(off.cells[a].ra,on.cells[a].ra);assert_eq!(botany::water(off.cells[p].rb),botany::water(on.cells[p].rb));
++                assert_eq!(&off.ecology_stats()[25..=26],matter.as_slice());assert_eq!(&on.ecology_stats()[25..=26],matter.as_slice());uptake+=1;
++            }
++        }else{neutral+=1;assert_eq!(off.cells,on.cells);assert_eq!(on.habitat.r359_upward_transfers,0);}
++        assert_eq!(off.habitat.r359_upward_transfers,0);
++    }}
++    assert_eq!((paid,neutral,transfers,uptake),(160,320,192,32));
++    println!("R359_ACTUAL_UPWARD_MINERAL fixtures=480 paid=160 neutral=320 transfer_units=192 actual_root_uptake=32");
++}
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -6,6 +6,7 @@
+ use super::{Cell,lifecycle::Outcome};
+ use serde::{Serialize,Deserialize};
+ mod checkpoint;
++mod r359_wet_mineral_food;
+ mod satiety;
+ mod fungus_cold_rest;
+ 
+@@ -576,6 +577,14 @@
+     pub retain_water:Option<[bool;2]>,
+     pub winter:Option<[bool;2]>,
+     pub closed:bool,
++    // Independent CI-only physical mineral and actual meal receipt counters.
++    pub r359_upward_wet_mineral:bool,
++    pub r359_upward_transfers:u64,
++    pub r359_upward_into_zero:u64,
++    pub r359_upward_root_contacts:u64,
++    pub r359_first_root_contact:Option<serde_json::Value>,
++    pub r359_measure_meals:bool,
++    pub r359_mite_meals:[[u64;8];29],
+     // Per species: drinks, vapor releases, maintenance payments, dry payments.
+     pub water_flux:[[u32;4];2],
+     pub roam_grass:bool,
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -91,6 +91,28 @@
+     let bite=24u8.min(100u8.saturating_sub(a.ra)).min(b.ra-22);
+     (bite>0&&a.ra+bite>=72).then_some(bite)
+ }
++#[cfg(test)]
++fn r359_actual_mite_meal(u:&mut Universe,i:usize,j:usize,a:Cell,b:Cell,partial:bool){
++    if !u.habitat.r359_measure_meals||a.species!=Species::Mite{return;}
++    let aa=u.cells[i];let bb=u.cells[j];
++    assert!(matches!(b.species,Species::Plant|Species::Seed|Species::TreeSeed|Species::Fungus|Species::TreeLeaf));
++    assert_eq!(aa.species,Species::Mite);
++    let (left_w,left_n,energy_removed)=if partial{
++        assert_eq!(b.species,bb.species);assert!(bb.ra<=b.ra);
++        (water(bb.rb),nutrient(bb.rb)+1,b.ra-bb.ra)
++    }else{
++        assert!(matches!(bb.species,Species::Empty|Species::Organic));
++        (water(bb.ra),nutrient(bb.ra),b.ra)
++    };
++    assert_eq!(water(a.rb)as u16+water(b.rb)as u16,water(aa.rb)as u16+left_w as u16);
++    assert_eq!(nutrient(a.rb)as u16+nutrient(b.rb)as u16+1,nutrient(aa.rb)as u16+left_n as u16);
++    assert!(aa.ra>=a.ra&&water(aa.rb)>=water(a.rb)&&nutrient(aa.rb)>=nutrient(a.rb));
++    let row=&mut u.habitat.r359_mite_meals[b.species as usize];
++    row[0]+=1;row[1]+=u64::from(partial);row[2]+=u64::from(!partial);
++    row[3]+=(aa.ra-a.ra)as u64;row[4]+=energy_removed as u64;
++    row[5]+=(water(aa.rb)-water(a.rb))as u64;row[6]+=(nutrient(aa.rb)-nutrient(a.rb))as u64;
++    row[7]+=left_n as u64;
++}
+ // Food is converted into reserves; overflow remains as litter.
+ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
+     let a=u.cells[i];let b=u.cells[j];
+@@ -121,6 +143,7 @@
+         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
+         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
+         u.cells[j].ra=b.ra-bite;
++        #[cfg(test)] r359_actual_mite_meal(u,i,j,a,b,true);
+         return;
+     }
+     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
+@@ -141,6 +164,7 @@
+     lifecycle::clear(u,j);
+     u.cells[j]=if left==0 {EMPTY_CELL}else{cell(Species::Organic,left,0,u.generation)};
+     if left==0 {u.temperatures[j]=super::thermal::AMBIENT;}
++    #[cfg(test)] r359_actual_mite_meal(u,i,j,a,b,false);
+ }
+ // Reproduction is costly. Give each adult cohort one opportunity per
+ // interval instead of rolling again on every eight-tick movement update.
+@@ -1179,3 +1203,29 @@
+     }
+     assert_eq!(actual,48);println!("ACTUAL_PAID_LOW_PLANT_OPTION pairs=624 actual_paid=192 original=432 actual_native_movement=48 material_and_identity_closed=true");
+ }
++
++#[cfg(test)]
++#[test]
++fn r359_actual_mite_meal_receipts_are_passive(){
++    let mut count=0u32;
++    for seed in 1..=32u32 {for (food,e)in [(Species::Plant,72u8),(Species::Plant,40),(Species::TreeLeaf,72),(Species::TreeLeaf,35),(Species::Seed,25),(Species::TreeSeed,25),(Species::Fungus,30)]{
++        let make=|on|{
++            let mut u=Universe::new(5,5);u.seed_initial_simulation(seed);u.temperatures.fill(20);
++            let i=u.get_index(2,2);let j=u.get_index(3,2);
++            u.cells[i]=Cell{species:Species::Mite,ra:55,rb:pack(1,1),clock:0};
++            u.cells[j]=Cell{species:food,ra:e,rb:pack(2,2),clock:0};
++            lifecycle::born(&mut u,i);lifecycle::born(&mut u,j);
++            if food!=Species::TreeLeaf {super::lifetime::Trial::start(&mut u,false);}
++            u.habitat.r359_measure_meals=on;(u,i,j)
++        };
++        let(mut a,i,j)=make(false);let(mut b,_,_)=make(true);let matter=a.ecology_stats()[25..=26].to_vec();
++        eat(&mut a,i,j);eat(&mut b,i,j);
++        assert_eq!(a.cells,b.cells);assert_eq!(a.birth,b.birth);assert_eq!(a.temperatures,b.temperatures);assert_eq!(a.life_trial,b.life_trial);assert_eq!(a.simulation_random_state(),b.simulation_random_state());
++        assert_eq!(&a.ecology_stats()[25..=26],matter.as_slice());assert_eq!(&b.ecology_stats()[25..=26],matter.as_slice());
++        let row=b.habitat.r359_mite_meals[food as usize];let partial=matches!(food,Species::Plant|Species::TreeLeaf)&&e>=46;
++        assert_eq!((row[0],row[1],row[2]),(1,u64::from(partial),u64::from(!partial)));
++        assert_eq!(a.habitat.r359_mite_meals.iter().map(|x|x[0]).sum::<u64>(),0);count+=1;
++    }}
++    assert_eq!(count,224);
++    println!("R359_ACTUAL_MEALS passive_224_true_bites_same_physics_rng_material_160_actual_lineage_fixtures");
++}

@@ -1,4 +1,4 @@
-name: Sandspiel R358c exact existing successful final-source build evidence, dynamic true individual limits
+name: Sandspiel R359 ordinary 16-day wet mineral food receipts and R360 true 100 normal Plant founder crown modes
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,29 +9,251 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r358c-existing-actual-final-evidence:
+  r359-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
+      - run: bash .next-proof/experiments/wet-mineral-food-r359/build.sh
+      - name: Actual source, paid native and passive food observation evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r359-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r359-fields:
+    needs: r359-native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: r359-holdout-grass-031, recipe: default}
+          - {environment: grassland, seed: r359-holdout-grass-031, recipe: seed-free}
+          - {environment: wetland, seed: r359-holdout-wet-029, recipe: default}
+          - {environment: wetland, seed: r359-holdout-wet-029, recipe: seed-free}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r359-native, path: build}
+      - name: Actual new holdout 16-day ordinary pair
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          RECIPE: ${{ matrix.recipe }}
+        run: bash .next-proof/experiments/wet-mineral-food-r359/run-field.sh
+      - name: Preserve each real pair and failure
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r359-natural-${{ matrix.environment }}-${{ matrix.recipe }}',path: proof,if-no-files-found: error,retention-days: 30}
+  r359-summary:
+    needs: [r359-native,r359-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r358b-exact-current-preflight, path: proof-formal, run-id: 51925057469, github-token: '${{ github.token }}'}
+        with: {pattern: 'r359-natural-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/wet-mineral-food-r359/review.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r359-summary, path: result/summary.json, retention-days: 30}
+  r360-native-default:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r358b-exact-current-life-487829c2306577b865e9ca0add3657da7ddad113, path: new-life, run-id: 51925057469, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r350c-exact-off-preflight, path: prior-proof, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r350-exact-off-life-25501d760297072fd4c5821b811e2c76031cff00, path: prior-life, run-id: 51913157780, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r357-exact-default-preflight, path: prior-failed, run-id: 51923714418, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r357-final-physical-summary, path: prior-physical, run-id: 51923714418, github-token: '${{ github.token }}'}
-      - name: Existing sealed original actual Build and native/browser evidence; validate each world's true individual assigned limits
+        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
+      - name: Actual isolated crown-mode native compilation and exact original crown control where enabled
+        env: {MODE: default}
+        run: bash .next-proof/experiments/direct100-crown-r360/build.sh
+      - name: Preserve mode-specific source and actual original control
+        if: always()
         run: |
-          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
-          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
-          python3 experiments/paid-fertile-profile-r358b/verify-existing-r358c.py new-life
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r358c-existing-actual-final-evidence, path: result, if-no-files-found: error, retention-days: 30}
+        with: {name: r360-native-default,path: proof,if-no-files-found: error,retention-days: 30}
+  r360-fields-default:
+    needs: r360-native-default
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: r360-grass-founder-034}
+          - {environment: grassland, seed: r360-wet-shore-founder-052}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r360-native-default, path: build}
+      - name: Actual initial 100 distinct living Plant founders normal age and measured genuine direct output
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          MODE: default
+        run: bash .next-proof/experiments/direct100-crown-r360/run-field.sh
+      - name: Preserve actual fields and failures separately
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r360-field-default-${{ matrix.seed }}',path: proof,if-no-files-found: error,retention-days: 30}
+  r360-native-broad-crown:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
+      - name: Actual isolated crown-mode native compilation and exact original crown control where enabled
+        env: {MODE: broad-crown}
+        run: bash .next-proof/experiments/direct100-crown-r360/build.sh
+      - name: Preserve mode-specific source and actual original control
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r360-native-broad-crown,path: proof,if-no-files-found: error,retention-days: 30}
+  r360-fields-broad-crown:
+    needs: r360-native-broad-crown
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: r360-grass-founder-034}
+          - {environment: grassland, seed: r360-wet-shore-founder-052}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r360-native-broad-crown, path: build}
+      - name: Actual initial 100 distinct living Plant founders normal age and measured genuine direct output
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          MODE: broad-crown
+        run: bash .next-proof/experiments/direct100-crown-r360/run-field.sh
+      - name: Preserve actual fields and failures separately
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r360-field-broad-crown-${{ matrix.seed }}',path: proof,if-no-files-found: error,retention-days: 30}
+  r360-native-wet-cap-wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
+      - name: Actual isolated crown-mode native compilation and exact original crown control where enabled
+        env: {MODE: wet-cap-wait}
+        run: bash .next-proof/experiments/direct100-crown-r360/build.sh
+      - name: Preserve mode-specific source and actual original control
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r360-native-wet-cap-wait,path: proof,if-no-files-found: error,retention-days: 30}
+  r360-fields-wet-cap-wait:
+    needs: r360-native-wet-cap-wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: r360-grass-founder-034}
+          - {environment: grassland, seed: r360-wet-shore-founder-052}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r360-native-wet-cap-wait, path: build}
+      - name: Actual initial 100 distinct living Plant founders normal age and measured genuine direct output
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          MODE: wet-cap-wait
+        run: bash .next-proof/experiments/direct100-crown-r360/run-field.sh
+      - name: Preserve actual fields and failures separately
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r360-field-wet-cap-wait-${{ matrix.seed }}',path: proof,if-no-files-found: error,retention-days: 30}
+  r360-summary:
+    needs: [r360-fields-default,r360-fields-broad-crown,r360-fields-wet-cap-wait]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r360-field-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/direct100-crown-r360/review.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r360-summary, path: result/summary.json, retention-days: 30}

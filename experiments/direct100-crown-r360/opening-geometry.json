@@ -1,0 +1,27 @@
+{
+  "originalPredeclaredGrass450": {
+    "seed": "r360-grass-founder-034",
+    "recipe": 3,
+    "legalSpacing3": 110,
+    "startingSeeds": 0
+  },
+  "originalPredeclaredWetland450": {
+    "seed": "r360-wet-founder-052",
+    "recipe": 3,
+    "legalSpacing3": 39,
+    "startingSeeds": 0,
+    "notSuitableFor100Fixture": true
+  },
+  "unsupportedSizes": [
+    600,
+    900
+  ],
+  "selectedExistingWetShore450": {
+    "seed": "r360-wet-shore-founder-052",
+    "environment": "grassland",
+    "recipe": 4,
+    "legalSpacing3": 118,
+    "startingSeeds": 0
+  },
+  "onlyExactCurrentPureGeneratorNoEcologySimulated": true
+}
