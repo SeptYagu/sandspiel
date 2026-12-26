@@ -35,11 +35,11 @@ function paid(x,y){assert.deepEqual(x.before,y.before);const a=x.after,b=y.after
 let old=Array(12).fill(0),young=Array(12).fill(0),rows=[];
 for(let seed=1;seed<=48;seed++)for(let mode=0;mode<12;mode++){
  const r=modes.map(x=>fixture(x.w,seed,mode));r.forEach((x,i)=>assert.deepEqual(x,targets[i].get(seed+'|'+mode)));
- const p=paid(r[0],r[1]),q=paid(r[1],r[2]);if(p)assert.ok([0,6].includes(mode));if(q)assert.ok([2,4,5].includes(mode));
+ const p=paid(r[0],r[1]),q=paid(r[1],r[2]);if(p)assert.ok([0,6].includes(mode));if(q){assert.ok([2,4,5,10].includes(mode));if(mode===10){const a=r[1],b=r[2],middleBefore=shape(a.before,a.middle),middleAfter=shape(a.after,a.middle),donorBefore=shape(a.before,a.donor),donorAfter=shape(a.after,a.donor);assert.equal(donorBefore[2],0);assert.equal(donorAfter[2],1);assert.equal(middleBefore[2],2);assert.equal(middleAfter[2],1);assert.equal(shape(b.after,b.donor)[2],1);assert.equal(shape(b.after,b.middle)[2],1);assert.equal(donorAfter[1],shape(b.after,b.donor)[1]+1);}}
  old[mode]+=Number(p);young[mode]+=Number(q);rows.push({seed,mode,actualOldEstablishedPaid:p,actualAdditionalYoungReservePaid:q});
 }
-for(const x of [0,6])assert.ok(old[x]>0);for(const x of [2,4,5])assert.ok(young[x]>0);
+for(const x of [0,6])assert.ok(old[x]>0);for(const x of [2,4,5,10])assert.equal(young[x],48);
 const direct=logs.map(p=>native(p,'R340_ROOT_DIRECT'));for(const v of direct)assert.equal(v.length,12);let dp=[],dq=[];
 for(let i=0;i<12;i++){if(paid(direct[0][i],direct[1][i]))dp.push(i);if(paid(direct[1][i],direct[2][i]))dq.push(i);}
-assert.deepEqual(dp,[0,6]);assert.deepEqual(dq,[2,4,5]);
-console.log(JSON.stringify({actualWasmSHAs:modes.map(x=>x.sha),actualABIIdentical:true,actualEachNativeWasmFullTicks:576,actualBaselineEstablishedPaidByMode:old,actualAdditionalYoungReservePaidByMode:young,actualDirectEstablishedPaidModes:dp,actualDirectAdditionalYoungPaidModes:dq,actualRealMaterialBirthHeatRNGClosed:true,rows},null,2));
+assert.deepEqual(dp,[0,6]);assert.deepEqual(dq,[2,4,5]);for(const mode of direct){assert.equal(shape(mode[10].before,mode[10].donor)[2],0);assert.equal(shape(mode[10].after,mode[10].donor)[2],0);assert.equal(shape(mode[10].after,mode[10].root)[2]>>4,0);}
+console.log(JSON.stringify({actualWasmSHAs:modes.map(x=>x.sha),actualABIIdentical:true,actualEachNativeWasmFullTicks:576,actualBaselineEstablishedPaidByMode:old,actualAdditionalYoungReservePaidByMode:young,actualDirectEstablishedPaidModes:dp,actualDirectAdditionalYoungPaidModes:dq,actualRealMaterialBirthHeatRNGClosed:true,actualMode10PreviouslyDryDonorReallyRewettedBothArmsBeforeNewPaidRoot:48,actualDirectDryMode10RemainsNegativeAllThree:true,rows},null,2));

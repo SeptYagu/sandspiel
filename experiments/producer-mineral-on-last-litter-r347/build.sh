@@ -6,7 +6,7 @@ tree=826e480b79b182483c8b572a928661675d4957f6
 mkdir -p proof
 test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel;test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
 test "$(git rev-parse HEAD)" = "$src";test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
-test "$(git -C .r347-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r347-proof rev-parse HEAD^)" = a701406cdb6dcfcef0eb47c0a3116724586bc359;test -z "$(git diff --name-only)"
+test "$(git -C .r347-proof rev-parse HEAD)" = "$GITHUB_SHA";test "$(git -C .r347-proof rev-parse HEAD^)" = c1f5d561c673712b718f51985380dfc88224037b;test -z "$(git diff --name-only)"
 printf '%s\n' "$GITHUB_SHA" "$src" "$tree" >proof/source
 test "$(git hash-object crate/Cargo.toml)" = 5ac1add7877c4a4396921fcf79612f8ff25e566f
 test "$(git hash-object crate/src/fauna.rs)" = 884f0bcba3d7c3d544c904dbe7b55b98d7259e63
@@ -33,8 +33,13 @@ test "$(sha256sum crate/src/fauna.rs|cut -d' ' -f1)" = a9db5d820ec0de7f6071d23bc
 test "$(sha256sum crate/src/lifetime.rs|cut -d' ' -f1)" = feed2cd29aeaed2799069b674531e316b2dcb8602dae32c1e0d9e83c37370a35
 test "$(sha256sum crate/src/fauna/mite_window_observation.rs|cut -d' ' -f1)" = 96cad3006a2be4bec049e21c9d723101210e8bf94841c73ea790bf84453b5917
 test "$(sha256sum crate/src/lifetime/mite_founder_window_diagnosis.rs|cut -d' ' -f1)" = 8a3c9b538c96b86fe76fab2ef556eb65f7d5ecd32a212e1d3baf473e65c2ab72
+# The prior R344 original overlay also modified Botany (its sealed crown/seed support).
+# Verify that exact unchanged prefix before the identical original R347 physical overlay.
+test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = d3506ee40ad835e9db66b1f2515d1cb761aabef118ee2bb72f8f2b4848b02f5a
+test "$(git hash-object crate/src/botany.rs)" = 3357d44ad5f5141e1dcce2df4b02a1970f9e912b
 git apply --check "$lab/overlay.patch";git apply "$lab/overlay.patch"
-test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = 7165e6ff59adf89eb6eb6c5f1fd484785cdb0292c7896c8a82fb830c246edd11
+test "$(sha256sum crate/src/botany.rs|cut -d' ' -f1)" = f9c30ab32c4311d0ac5ffa98f3e3af38834d03815be3e4fc16d9a64e25c0f13e
+test "$(git hash-object crate/src/botany.rs)" = 0847e5b724008a4a8dba9ed781b3a089b2721346
 test "$(sha256sum crate/src/fauna.rs|cut -d' ' -f1)" = a9db5d820ec0de7f6071d23bcfb161d8d7b6744151f87c85c9083753027a985b
 test "$(sha256sum crate/src/lifetime.rs|cut -d' ' -f1)" = 40bd3d6b4c058fbcb85d68d3065582a97a975613f93c609ac0d46155984ad8b4
 test "$(sha256sum crate/src/fauna/mite_window_observation.rs|cut -d' ' -f1)" = 96cad3006a2be4bec049e21c9d723101210e8bf94841c73ea790bf84453b5917
