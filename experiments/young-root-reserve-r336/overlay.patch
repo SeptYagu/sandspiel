@@ -1,0 +1,92 @@
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -113,7 +113,7 @@
+ pub(super) fn r329_secondary_n_begin(){R329_SECONDARY_N.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
+ #[cfg(test)]
+ #[derive(Default)]
+-struct R330YoungRootRejects{count:u64,owners:std::collections::BTreeSet<usize>,first:Option<serde_json::Value>,birth_phase_only:bool}
++struct R330YoungRootRejects{count:u64,owners:std::collections::BTreeSet<usize>,first:Option<serde_json::Value>,birth_phase_only:bool,low_energy_later_only:bool,high_later_count:u64,high_later_owners:std::collections::BTreeSet<usize>,first_high_later:Option<serde_json::Value>}
+ #[cfg(test)]
+ thread_local!{static R330_NONYOUNG_ROOT:std::cell::RefCell<Option<R330YoungRootRejects>>=const{std::cell::RefCell::new(None)};}
+ #[cfg(test)]
+@@ -121,9 +121,11 @@
+ #[cfg(test)]
+ pub(super) fn r333_birth_phase_root_begin(){R330_NONYOUNG_ROOT.with(|r|assert!(r.borrow_mut().replace(R330YoungRootRejects{birth_phase_only:true,..R330YoungRootRejects::default()}).is_none()));}
+ #[cfg(test)]
++pub(super) fn r336_low_energy_later_root_begin(){R330_NONYOUNG_ROOT.with(|r|assert!(r.borrow_mut().replace(R330YoungRootRejects{birth_phase_only:true,low_energy_later_only:true,..R330YoungRootRejects::default()}).is_none()));}
++#[cfg(test)]
+ pub(super) fn r330_nonyoung_root_finish()->serde_json::Value{
+     let a=R330_NONYOUNG_ROOT.with(|r|r.borrow_mut().take().unwrap());
+-    serde_json::json!({"actualRepeatedYoungEligibleRouteRefusalsNotTransfers":a.count,"actualDistinctYoungRootOwnersRefused":a.owners.len(),"actualFirstPreviouslyEligibleYoungRouteRefused":a.first})
++    serde_json::json!({"actualRepeatedYoungEligibleRouteRefusalsNotTransfers":a.count,"actualDistinctYoungRootOwnersRefused":a.owners.len(),"actualFirstPreviouslyEligibleYoungRouteRefused":a.first,"actualHighEnergyLaterRepeatedRefusals":a.high_later_count,"actualHighEnergyLaterDistinctOwners":a.high_later_owners.len(),"actualFirstHighEnergyLaterRefusal":a.first_high_later})
+ }
+ #[cfg(test)]
+ pub(super) fn r329_secondary_n_finish()->Vec<serde_json::Value>{R329_SECONDARY_N.with(|r|r.borrow_mut().take().expect("actual experiment active"))}
+@@ -145,10 +147,20 @@
+     // paid secondary access after the existing young stage. Ordinary direct
+     // uptake and germination are unchanged, as are all previous non-young paths.
+     let age=lifecycle::age(u.simulation_ticks,u.birth[i]);
+-    let blocked=R330_NONYOUNG_ROOT.with(|r|r.borrow().as_ref().is_some_and(|q|if q.birth_phase_only{age==0}else{matches!(lifecycle::stage_at(u,i),Stage::Young)}));
++    let young=matches!(lifecycle::stage_at(u,i),Stage::Young);
++    // The established default seed-energy threshold is an existing native
++    // boundary, not a new ecology parameter. Restrict the newly admitted
++    // juvenile route to true lower-energy reserves, retain mature routes.
++    let seed_energy=if u.generous_ecology(){77}else{85};
++    let high_later=R330_NONYOUNG_ROOT.with(|r|r.borrow().as_ref().is_some_and(|q|q.low_energy_later_only&&age>0&&young&&c.ra>=seed_energy));
++    let blocked=high_later||R330_NONYOUNG_ROOT.with(|r|r.borrow().as_ref().is_some_and(|q|if q.birth_phase_only{age==0}else{young}));
+     if blocked{
+         R330_NONYOUNG_ROOT.with(|r|{
+             let mut q=r.borrow_mut();let q=q.as_mut().unwrap();q.count+=1;q.owners.insert(id);
++            if high_later{
++                q.high_later_count+=1;q.high_later_owners.insert(id);
++                if q.first_high_later.is_none(){q.first_high_later=Some(serde_json::json!({"actualTick":t,"actualRootOwner":id,"root":i,"rootBefore":c,"immediateSoil":j,"immediateBeforeAfter":middle,"immediateHeat":u.temperatures[j],"secondarySoil":k,"secondaryBefore":donor,"secondaryHeat":u.temperatures[k],"actualRootBirthStamp":u.birth[i],"actualAgePhase":age,"actualExistingSeedEnergyThreshold":seed_energy}));}
++            }
+             if q.first.is_none(){q.first=Some(serde_json::json!({"actualTick":t,"actualRootOwner":id,"root":i,"rootBefore":c,"immediateSoil":j,"immediateBeforeAfter":middle,"immediateHeat":u.temperatures[j],"secondarySoil":k,"secondaryBefore":donor,"secondaryHeat":u.temperatures[k],"actualRootBirthStamp":u.birth[i],"actualExistingYoungStage":true}));}
+         });
+         return;
+@@ -1474,6 +1486,34 @@
+ 
+ 
+     #[test]
++    fn r336_actual_later_young_extra_mineral_only_below_existing_seed_energy(){
++        let(mut withheld,mut lower,mut unchanged)=(0,0,0);
++        for mode in 0..8u8{
++            let layout=if mode==7{1}else{0};
++            let age=match mode{0=>0,1|2|3=>1,4=>2,5=>3,6|7=>4,_=>unreachable!()}*lifecycle::TICKS_PER_PHASE;
++            let energy=match mode{1=>77,2=>81,3=>76,4=>63,5=>74,_=>81};
++            let(mut a,mut b)=(fixture(layout),fixture(layout));let i=a.idx(3,2);
++            for s in [&mut a,&mut b]{s.u.restore_simulation_ticks(age);s.u.cells[i].ra=energy;}
++            let mat=a.u.ecology_stats()[25..=26].to_vec();let rng=a.u.simulation_random_state();
++            r329_secondary_n_begin();r333_birth_phase_root_begin();transport(&mut a.u);let oldskip=r330_nonyoung_root_finish();let old=r329_secondary_n_finish();
++            r329_secondary_n_begin();r336_low_energy_later_root_begin();transport(&mut b.u);let skip=r330_nonyoung_root_finish();let new=r329_secondary_n_finish();
++            for s in [&a,&b]{assert_eq!(&s.u.ecology_stats()[25..=26],mat.as_slice());assert_eq!(s.u.simulation_random_state(),rng);s.u.life_trial.as_ref().unwrap().audit(&s.u);}
++            assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.life_trial,b.u.life_trial);
++            if matches!(mode,1|2){
++                withheld+=1;assert_eq!(old.len(),1);assert!(new.is_empty());
++                assert_eq!(skip["actualHighEnergyLaterRepeatedRefusals"],1);assert_eq!(oldskip["actualHighEnergyLaterRepeatedRefusals"],0);
++                assert_eq!(nutrient(a.u.cells[i].rb),1);assert_eq!(nutrient(b.u.cells[i].rb),0);
++            }else{
++                assert_eq!(a.u.cells,b.u.cells);assert_eq!(old,new);
++                if matches!(mode,3|4|5){lower+=1;assert_eq!(new.len(),1);}else{unchanged+=1;}
++                assert_eq!(skip["actualHighEnergyLaterRepeatedRefusals"],0);
++            }
++        }
++        assert_eq!((withheld,lower,unchanged),(2,3,3));
++        println!("R336_ACTUAL_LATER_YOUNG_RESERVE cases=8 existing_high_energy_refused=2 real_lower_energy_paid=3 original_other=3 same_material_identity_rng=true");
++    }
++
++    #[test]
+     fn r333_actual_newborn_phase_only_refuses_extra_root_mineral(){
+         let(mut kept,mut restored,mut neutral)=(0,0,0);
+         for mode in 0..7u8{
+--- a/crate/src/lifetime/stock_hundred_planted_r210.rs
++++ b/crate/src/lifetime/stock_hundred_planted_r210.rs
+@@ -187,7 +187,7 @@
+     if mode=="one-full-bed-detour"||mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_detour(&mut s.u);}
+     if mode=="one-full-bed-wet"{crate::shared_bed::collision_enable_full_bed_wet_destination(&mut s.u);}
+     crate::botany::r329_secondary_n_begin();
+-    crate::botany::r333_birth_phase_root_begin();
++    crate::botany::r336_low_energy_later_root_begin();
+     let start=s.u.simulation_ticks;
+     let planted:BTreeSet<_>=roster.iter().copied().collect();
+     REAL_MEALS.with(|p|*p.borrow_mut()=Some([0;6]));

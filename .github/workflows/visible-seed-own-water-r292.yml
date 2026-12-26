@@ -1,4 +1,4 @@
-name: Sandspiel research R332b actual lock exact proof
+name: Sandspiel research R334 and R336 actual refinements with independent passive R337
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -6,44 +6,159 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: sandspiel-research-visible-seed-own-water-r292
+  group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r332b-actual-lock-exact-proof:
+  r334-native-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: {ref: f6f528be9814a575b52d2a64096af95e4aefc302, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '26dbb6e1b7664ad53bda84ccddbb37ea78d86c88', path: .r332-old, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r332b-proof, fetch-depth: 2, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
+        with: {ref: '${{ github.sha }}', path: .r334-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
-      - uses: actions/cache@v4
-        id: wasm-pack-cache
-        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
-      - name: Install exact original wasm-pack if absent
-        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.15.1 --locked
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r332-exact-off-preflight, path: prior-source, run-id: 51861075586, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r332-exact-modes, path: prior-mode, run-id: 51861075586, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r325c-exact-final-off-preflight, path: prior-old-source, run-id: 51840955474, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r325c-exact-final-off-dist, path: prior-old-dist, run-id: 51840955474, github-token: '${{ github.token }}'}
-      - name: Actual same lock old and new exact sources, original sealed binary and genuine native WASM modes
-        run: bash .r332b-proof/experiments/optional-established-root-r332b/modes.sh
-      - name: Preserve actual complete results and failures
+        with: {name: r331-native-build, path: prior, run-id: 51855592831, github-token: '${{ github.token }}'}
+      - name: Exact prior actual R331b source; old native203 controls and real near due boundary
+        run: bash .r334-proof/experiments/mite-near-brood-mineral-r334/build.sh
+      - name: Preserve actual source and native evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r332b-actual-lock-exact-proof, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r334-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r334-fields:
+    needs: r334-native-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {environment: grassland, seed: f0-meadow-01}
+          - {environment: wetland, seed: f0-meadow-02}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r334-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r334-native-build, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r331-f0-${{ matrix.environment }}-early-demand', path: prior, run-id: 51855592831, github-token: '${{ github.token }}'}
+      - name: Only two new actual near-window normal100 F0 fields, same lower demand and preserved prior broad controls
+        env:
+          ENVIRONMENT: ${{ matrix.environment }}
+          SEED: ${{ matrix.seed }}
+          ARM: crown-wet-litter-near-demand
+        run: bash .r334-proof/experiments/mite-near-brood-mineral-r334/run-field.sh
+      - name: Preserve authentic actual all resource accounts and first-generation outcomes
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r334-f0-${{ matrix.environment }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r334-summary:
+    needs: [r334-native-build,r334-fields]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r334-f0-*', path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r331-summary, path: previous, run-id: 51855592831, github-token: '${{ github.token }}'}
+      - run: python3 experiments/mite-near-brood-mineral-r334/review.py summary raw previous result
+      - uses: actions/upload-artifact@v4
+        with: {name: r334-summary, path: result/summary.json, retention-days: 30}
+  r337-independent-passive-detrital-summary:
+    needs: r334-fields
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r334-f0-*', path: raw, merge-multiple: false}
+      - name: Independent actual passive alternate food adjacency counts, no new meal
+        run: python3 experiments/mite-near-brood-mineral-r334/detrital-review.py raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r337-independent-passive-detrital-summary, path: result/summary.json, retention-days: 30}
+  r336-native-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r336-proof, fetch-depth: 2, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r333-native-build, path: prior, run-id: 51861075586, github-token: '${{ github.token }}'}
+      - name: Exact previous actual R333 source and true young reserve threshold physical controls
+        run: bash .r336-proof/experiments/young-root-reserve-r336/build.sh
+      - name: Preserve exact native receipts, original overlay and compiler
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r336-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r336-fields:
+    needs: r336-native-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [lake-s]
+        arm: [replicate-a]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: e614268410156524599eac1d78f204b9e817d289, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r336-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with: {name: r336-native-build, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r333-field-${{ matrix.label }}-${{ matrix.arm }}', path: prior, run-id: 51861075586, github-token: '${{ github.token }}'}
+      - name: Only one affected ordinary lake A; genuine prior high-energy young payment refinement
+        env:
+          LABEL: ${{ matrix.label }}
+          ARM: ${{ matrix.arm }}
+        run: bash .r336-proof/experiments/young-root-reserve-r336/field.sh
+      - name: Preserve all original actual lineage and material receipts even if negative
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r336-field-${{ matrix.label }}-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r336-summary:
+    needs: [r336-native-build,r336-fields]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: r336-field-*, path: raw, merge-multiple: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r333-summary, path: previous, run-id: 51861075586, github-token: '${{ github.token }}'}
+      - run: python3 experiments/young-root-reserve-r336/review.py summary raw previous result
+      - uses: actions/upload-artifact@v4
+        with: {name: r336-summary, path: result/summary.json, retention-days: 30}
