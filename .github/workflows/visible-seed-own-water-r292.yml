@@ -1,4 +1,4 @@
-name: Sandspiel R382b exact intentional public cold-rest source qualification without publication
+name: Sandspiel R384 cold option qualification with independent R383 producer-water and R385 seed-appetite fields
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,45 +9,47 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r382b-exact-default-preflight:
+  r384-exact-off-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: 5548cfa0c9e2468d8f2d7223b7e242eab40bb03d
+      VERIFIED_SOURCE: 856939f53c9e388851dd743586259f86b1d3da93
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 5548cfa0c9e2468d8f2d7223b7e242eab40bb03d, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 856939f53c9e388851dd743586259f86b1d3da93, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r382-proof, persist-credentials: false}
-      - name: Exact final intentional hydrated mature generous cold payment source, conservative profile unchanged
+        with: {ref: "${{ github.sha }}", path: .r384-proof, persist-credentials: false}
+      - name: Exact final optional retained cold source, no shipping activation
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
           test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
           test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git -C .r382-proof rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .r384-proof rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = 7785737819c4df3d0ac164e7c6e971bc114be69f
-          test "$(git rev-parse 'HEAD^{tree}')" = a406be65fa053baa8ffe9f685da7236da2fa176c
+          test "$(git rev-parse 'HEAD^{tree}')" = 34ac21234dfd32a794f59ce3eb1ad71fbb17bfb2
           test "$(git rev-parse 'HEAD^^{tree}')" = a2cf3b7d0cbc84e2a7eeb6ab7aad953ca1910e39
-          printf '%s\n' crate/src/botany.rs crate/src/sprout.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
+          printf '%s\n' crate/Cargo.toml crate/src/botany.rs crate/src/sprout.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
           test "$(git hash-object crate/src/botany/quarter_bridge.rs)" = e959601a554e68d31096a74614cbb78de7c258ee
           test "$(git hash-object crate/src/botany/seed_packet_payment.rs)" = 9e3c2ef8afc21acc7acbfb00c69624b5c5195869
-          test "$(git hash-object crate/Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
+          test "$(git hash-object crate/Cargo.toml)" = 78a83e118b5415057132cec544706e94f947ecbd
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           mkdir -p proof-formal
           printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
           cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
           test "$(git hash-object crate/src/lifetime.rs)" = da3f318f7717edf11690fb30ae1b90594504962a
           test "$(git hash-object crate/src/shared_bed.rs)" = 4b9a1cdae6081dca3c8350a4a36f294c410bc9ca
-          test "$(git hash-object crate/src/botany.rs)" = b35274e325a7238f2979b225d13ba260bb8ee27c
+          test "$(git hash-object crate/src/botany.rs)" = 31fb7542bd415be46864545720be5a4d1ce141e9
           git show HEAD^:crate/src/botany.rs >proof-formal/base-botany.rs
           cp crate/src/botany.rs proof-formal/
-          test "$(git hash-object crate/src/sprout.rs)" = cc7b37831c96fbe0c6a2a47709e352ed1443ad14
+          test "$(git hash-object crate/src/sprout.rs)" = 45698d7d2794d93ff072dfa90be6ebdab3a32b1a
           git show HEAD^:crate/src/sprout.rs >proof-formal/base-sprout.rs
           test "$(git hash-object proof-formal/base-sprout.rs)" = faba9e5155f6ae8cb6dfc97328bee69979ff3399
           cp crate/src/sprout.rs proof-formal/
+          git show HEAD^:crate/Cargo.toml >proof-formal/base-Cargo.toml
+          test "$(git hash-object proof-formal/base-Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
           cp crate/Cargo.toml crate/src/botany/quarter_bridge.rs crate/src/botany/seed_packet_payment.rs crate/src/lifetime.rs crate/src/shared_bed.rs proof-formal/
           git show HEAD^:crate/src/botany/quarter_bridge.rs >proof-formal/base-quarter_bridge.rs
           git show HEAD^:crate/src/botany/seed_packet_payment.rs >proof-formal/base-seed_packet_payment.rs
@@ -77,19 +79,6 @@ jobs:
           wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
       - uses: actions/download-artifact@v4
         with: {name: r378-exact-default-preflight, path: prior-proof, run-id: 52000690881, github-token: '${{ github.token }}'}
-      - uses: actions/download-artifact@v4
-        with: {name: r382-exact-default-preflight, path: prior-r382-failure, run-id: 52011187638, github-token: '${{ github.token }}'}
-      - name: Preserve exact original R382 full winter fixture failure
-        run: |
-          set -euo pipefail
-          (cd prior-r382-failure && sha256sum --strict --check evidence.sha256)
-          test "$(sha256sum prior-r382-failure/evidence.sha256|cut -d' ' -f1)" = 1357d6cd52e39f5ac2ebc31435b48bc438bb1b06835eb98d62d925e85f5bd6ee
-          test "$(sha256sum prior-r382-failure/native-ecology.log|cut -d' ' -f1)" = a8e1618a6b12b53d795f73558e107f02f50e0c87748a1a3720b96a3c58d6ad75
-          cmp prior-r382-failure/botany.rs proof-formal/botany.rs
-          grep -F 'test sprout::tests::established_tissues_pay_for_a_full_winter_without_rejuvenation ... FAILED' prior-r382-failure/native-ecology.log >proof-formal/original-r382-winter-failure.txt
-          grep -F 'left: (Plant, 70, 18, 189)' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
-          grep -F 'right: (Plant, 40, 18, 189)' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
-          grep -F 'test result: FAILED. 215 passed; 1 failed; 21 ignored;' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
       - name: Exact prior default lock and current source baseline
         run: |
           set -euo pipefail
@@ -99,7 +88,15 @@ jobs:
           test "$(sed -n '3p' prior-proof/source)" = a2cf3b7d0cbc84e2a7eeb6ab7aad953ca1910e39
           test "$(sha256sum prior-proof/Cargo.lock|cut -d' ' -f1)" = a70fee1f7582c1e1be6b099a11bc65d85bbaedac690da15b8034f067a23befdd
           cp prior-proof/Cargo.lock crate/Cargo.lock
-          cmp proof-formal/Cargo.toml prior-proof/Cargo.toml
+          cmp proof-formal/base-Cargo.toml prior-proof/Cargo.toml
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          a=tomllib.loads(Path('proof-formal/base-Cargo.toml').read_text())
+          b=tomllib.loads(Path('proof-formal/Cargo.toml').read_text())
+          assert b['features'].pop('hydrated-mature-cold-rest')==[] and b==a
+          assert b['features']['default']==['console_error_panic_hook']
+          PY
           cmp proof-formal/exact-original-release.yml prior-proof/exact-original-release.yml
       - name: Install web dependencies
         run: |
@@ -176,7 +173,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r382b-exact-default-life-${{ env.VERIFIED_SOURCE }}
+          name: r384-exact-off-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -890,7 +887,7 @@ jobs:
         with: {name: r380-summary, path: r380-comparison, run-id: 52009177254, github-token: '${{ github.token }}'}
       - uses: actions/checkout@v4
         with: {ref: 9e28587696150a251434fbe1af06f9361d144611, path: baseline-dist, persist-credentials: false}
-      - name: Exact final intended cold source, actual new WASM and unchanged public interface, 40 initial chains and actual LIFE differences
+      - name: Exact final OFF source, unchanged shipping WASM and 280 real complete states with original gates
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
           set -euo pipefail
@@ -900,10 +897,10 @@ jobs:
           grep -Fq "$VERIFIED_SOURCE" dist/index.html
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
+          test "$(git hash-object crate/Cargo.toml)" = 78a83e118b5415057132cec544706e94f947ecbd
           test "$(git hash-object crate/src/botany/seed_packet_payment.rs)" = 9e3c2ef8afc21acc7acbfb00c69624b5c5195869
           test "$(git hash-object crate/src/botany/quarter_bridge.rs)" = e959601a554e68d31096a74614cbb78de7c258ee
-          test "$(git hash-object crate/src/botany.rs)" = b35274e325a7238f2979b225d13ba260bb8ee27c
+          test "$(git hash-object crate/src/botany.rs)" = 31fb7542bd415be46864545720be5a4d1ce141e9
           cmp crate/Cargo.lock prior-proof/Cargo.lock
           cp crate/Cargo.lock proof-formal/Cargo.lock
           cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log
@@ -914,7 +911,7 @@ jobs:
           mapfile -t wasm < <(find dist -type f -name '*.module.wasm')
           test "${#wasm[@]}" = 1
           cp "${wasm[0]}" proof-formal/candidate.wasm
-          python3 .r382-proof/experiments/public-hydrated-cold-source-r382/formal-proof.py "$RUNNER_TEMP/life"
+          python3 .r384-proof/experiments/optional-hydrated-cold-rest-r384/off-proof.py "$RUNNER_TEMP/life"
       - name: Preserve exact actual source and all original gating results
         if: always()
         run: |
@@ -923,7 +920,163 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r382b-exact-default-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r384-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r382b-exact-default-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r384-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
+  r384-exact-on-mode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 856939f53c9e388851dd743586259f86b1d3da93, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r384-mode-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - name: Restore cloud WASM packaging tool
+        id: wasm-pack-cache
+        uses: actions/cache@v4
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install wasm-pack
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+      - uses: actions/download-artifact@v4
+        with: {name: r382b-exact-default-preflight, path: prior-cold, run-id: 52012821173, github-token: '${{ github.token }}'}
+      - name: Genuine exact opt-in paid cold native and WASM parity, prior actual cold runtime read-only comparison
+        run: bash .r384-mode-proof/experiments/optional-hydrated-cold-rest-r384/on-mode.sh
+      - name: Preserve genuine opt-in source, controls and every failure
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r384-exact-on, path: proof, if-no-files-found: error, retention-days: 30}
+  r383-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r381-native, path: prior, run-id: 52009177254, github-token: '${{ github.token }}'}
+      - name: Actual warm direct Organic real water transfer only after existing Soil, and exact negatives
+        run: bash .next-proof/experiments/direct-organic-root-water-r383/build.sh
+      - name: Preserve actual native controls and failures
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r383-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r383-fields:
+    needs: r383-native
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [grass,wet]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r383-native, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r381-field-upper-operation-graph-cold-reserve-young-settle-${{ matrix.profile }}', path: old, run-id: 52009177254, github-token: '${{ github.token }}'}
+      - name: Actual new direct Organic real stored water factor, same sealed R381 opening and true G1 continuity
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: bash .next-proof/experiments/direct-organic-root-water-r383/run-field.sh
+      - name: Preserve actual field or failure
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r383-field-upper-operation-graph-cold-reserve-young-settle-organic-water-${{ matrix.profile }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r383-summary:
+    needs: r383-fields
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r383-field-upper-operation-graph-cold-reserve-young-settle-organic-water-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/direct-organic-root-water-r383/review.py summary raw result upper-operation-graph-cold-reserve-young-settle-organic-water
+      - uses: actions/upload-artifact@v4
+        with: {name: r383-summary, path: result/summary.json, retention-days: 30}
+  r385-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 5548cfa0c9e2468d8f2d7223b7e242eab40bb03d, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r385-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with: {name: r382b-exact-default-preflight, path: prior-cold, run-id: 52012821173, github-token: '${{ github.token }}'}
+      - name: Real ordinary appetite ready visible and actual parked seed controls, original ecology otherwise
+        run: bash .r385-proof/experiments/winter-ready-seed-appetite-r385/build.sh
+      - name: Preserve genuine native controls and failures
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r385-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r385-fields:
+    needs: r385-native
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [13,14,15,17,18]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r385-native, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: r382b-exact-default-life-5548cfa0c9e2468d8f2d7223b7e242eab40bb03d, path: prior-life, run-id: 52012821173, github-token: '${{ github.token }}'}
+      - name: Exact sealed winter opening, real ready mite grass seed appetite and actual G1 turnover
+        env:
+          SEED: ${{ matrix.seed }}
+        run: bash experiments/winter-ready-seed-appetite-r385/run-field.sh
+      - name: Preserve actual new field and failures
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r385-field-winter-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r385-summary:
+    needs: r385-fields
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r385-field-winter-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/winter-ready-seed-appetite-r385/review.py summary raw result
+      - uses: actions/upload-artifact@v4
+        with: {name: r385-summary, path: result/summary.json, retention-days: 30}
