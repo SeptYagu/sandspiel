@@ -1,4 +1,4 @@
-name: Sandspiel R361 actual current paid quarter bank bridge and independent exact R362 wet mineral option qualification
+name: Sandspiel R365 exact test-only paid quarter bridge source qualification, R362b separate mode investigation, R364 actual appetite preference
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,42 +9,44 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r362-exact-off-preflight:
+  r365-exact-default-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: 9e82b34603d8d1a3c6c59276a8072363b79a1c71
+      VERIFIED_SOURCE: 876c2b07183b7ec603aeaa2df254afd6cce87a31
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 9e82b34603d8d1a3c6c59276a8072363b79a1c71, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 876c2b07183b7ec603aeaa2df254afd6cce87a31, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r362-proof, persist-credentials: false}
-      - name: Exact final source-only optional wet mineral, existing default unchanged, no publication
+        with: {ref: "${{ github.sha }}", path: .r365-proof, persist-credentials: false}
+      - name: Exact six directly observed test-only source files; existing public default disabled, no publication
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
           test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
           test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git -C .r362-proof rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .r365-proof rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = 487829c2306577b865e9ca0add3657da7ddad113
-          test "$(git rev-parse 'HEAD^{tree}')" = 9368e1352c46e11f51b6ff4ac2ea6359af85951b
+          test "$(git rev-parse 'HEAD^{tree}')" = 20bafaf431f5ed95394b76344680b51128e7e05f
           test "$(git rev-parse 'HEAD^^{tree}')" = d2a11a3681add01af0df8e35a6458ed5f7cf8156
-          printf '%s\n' crate/Cargo.toml crate/src/soil.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
-          test "$(git hash-object crate/Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
-          test "$(git hash-object crate/src/soil.rs)" = 79fa6f88ab8e722b0b9087b2265b001ea9d00ffa
+          printf '%s\n' crate/src/botany.rs crate/src/botany/quarter_bridge.rs crate/src/fauna.rs crate/src/lib.rs crate/src/lifetime.rs crate/src/lifetime/r361_quarter_field.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
+          test "$(git hash-object crate/src/lib.rs)" = 447d431697786f8ea43892fb9fe13acd1435f5d4
+          test "$(git hash-object crate/src/botany.rs)" = 08ce1bf17f11e753e3e129266396d8f5dca47437
+          test "$(git hash-object crate/src/fauna.rs)" = ffadd368e42c3583b48396cffe624b318435f372
+          test "$(git hash-object crate/src/lifetime.rs)" = bc3e020a00f501543970995650772cb7c1d61884
+          test "$(git hash-object crate/src/botany/quarter_bridge.rs)" = 8142c9213775de9ab9aeeacbe45f52117baf84bb
+          test "$(git hash-object crate/src/lifetime/r361_quarter_field.rs)" = 1ed0ded27315057cae38d097a3ef39d1acc8eb85
+          test "$(git hash-object crate/Cargo.toml)" = a108432090c6f0e86616a882eb563db1681c91e4
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           mkdir -p proof-formal
           printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
           cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
-          cp crate/Cargo.toml crate/src/soil.rs proof-formal/
-          git show HEAD^:crate/src/soil.rs >proof-formal/base-soil.rs
+          cp crate/Cargo.toml crate/src/lib.rs crate/src/botany.rs crate/src/fauna.rs crate/src/lifetime.rs crate/src/botany/quarter_bridge.rs crate/src/lifetime/r361_quarter_field.rs proof-formal/
+          for f in lib.rs botany.rs fauna.rs lifetime.rs;do git show HEAD^:crate/src/"$f" >proof-formal/base-"$f";done
           git show HEAD^:crate/Cargo.toml >proof-formal/base-Cargo.toml
-          python3 - <<'PY'
-          import tomllib
-          f=tomllib.load(open('crate/Cargo.toml','rb'))['features'];o=tomllib.load(open('proof-formal/base-Cargo.toml','rb'))['features'];n='soil-wet-upward-mineral';assert f[n]==[] and n not in f['default'] and {k:v for k,v in f.items()if k!=n}==o
-          PY
+          cmp crate/Cargo.toml proof-formal/base-Cargo.toml
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -155,7 +157,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r362-exact-off-life-${{ env.VERIFIED_SOURCE }}
+          name: r365-exact-off-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -863,9 +865,13 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with: {name: life-reference-487829c2306577b865e9ca0add3657da7ddad113, path: prior-life, run-id: 51929847879, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r361-native, path: prior-r361-native, run-id: 51936632521, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r361-summary, path: prior-r361-summary, run-id: 51936632521, github-token: '${{ github.token }}'}
       - uses: actions/checkout@v4
         with: {ref: a1f7407054c86a75315e7f15be552050d4067b4c, path: baseline-dist, persist-credentials: false}
-      - name: Exact final default byte evidence against actual current public source, true 280 LIFE states and 7167 identities
+      - name: Exact final default physical and public parent wasm comparison; independently retain actual four true seed fields
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
           set -euo pipefail
@@ -875,8 +881,13 @@ jobs:
           grep -Fq "$VERIFIED_SOURCE" dist/index.html
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
-          test "$(git hash-object crate/src/soil.rs)" = 79fa6f88ab8e722b0b9087b2265b001ea9d00ffa
+          test "$(git hash-object crate/src/lib.rs)" = 447d431697786f8ea43892fb9fe13acd1435f5d4
+          test "$(git hash-object crate/src/botany.rs)" = 08ce1bf17f11e753e3e129266396d8f5dca47437
+          test "$(git hash-object crate/src/fauna.rs)" = ffadd368e42c3583b48396cffe624b318435f372
+          test "$(git hash-object crate/src/lifetime.rs)" = bc3e020a00f501543970995650772cb7c1d61884
+          test "$(git hash-object crate/src/botany/quarter_bridge.rs)" = 8142c9213775de9ab9aeeacbe45f52117baf84bb
+          test "$(git hash-object crate/src/lifetime/r361_quarter_field.rs)" = 1ed0ded27315057cae38d097a3ef39d1acc8eb85
+          cmp crate/Cargo.toml proof-formal/base-Cargo.toml
           cmp crate/Cargo.lock prior-proof/Cargo.lock
           cp crate/Cargo.lock proof-formal/Cargo.lock
           cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log
@@ -884,8 +895,8 @@ jobs:
           wasm-pack --version >proof-formal/wasm-pack.txt
           cp dist/build-commit.txt proof-formal/actual-build-commit.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
-          python3 .r362-proof/experiments/wet-mineral-option-r362/formal-proof.py "$RUNNER_TEMP/life"
-      - name: Preserve actual source and all original gating results
+          python3 .r365-proof/experiments/quarter-bridge-source-r365/formal-proof.py "$RUNNER_TEMP/life"
+      - name: Preserve exact default source and original gating evidence
         if: always()
         run: |
           mkdir -p proof-formal
@@ -893,55 +904,35 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r362-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r365-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r362-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
-  r362-exact-option-modes:
+        with: {name: r365-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
+  r362b-mode-diagnostic:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: {ref: 9e82b34603d8d1a3c6c59276a8072363b79a1c71, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r362-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
-      - uses: actions/cache@v4
-        id: wasm-pack-cache
-        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
-      - name: Install original wasm-pack only when absent
-        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.15.1 --locked
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
-      - name: Actual exact independent OFF ON native and compiled WASM physical maps
-        run: bash .r362-proof/experiments/wet-mineral-option-r362/modes.sh
-      - name: Preserve actual mode source and true paired receipts, not publication
+        with: {name: r362-exact-option-modes, path: failed, run-id: 51936632521, github-token: '${{ github.token }}'}
+      - name: Actual same-source missing modes and original drought, strict dry negative; no old native suite or wasm rebuild
+        run: bash .next-proof/experiments/wet-mineral-option-r362b/diagnostic.sh
+      - name: Preserve independent diagnostic and failures as evidence only
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r362-exact-option-modes, path: proof, if-no-files-found: error, retention-days: 30}
-  r362-option-summary:
-    needs: [r362-exact-off-preflight,r362-exact-option-modes]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: r362-exact-off-preflight, path: formal}
-      - uses: actions/download-artifact@v4
-        with: {name: r362-exact-option-modes, path: modes}
-      - run: python3 experiments/wet-mineral-option-r362/summary.py
-      - uses: actions/upload-artifact@v4
-        with: {name: r362-approved-option-summary, path: summary/summary.json, retention-days: 30}
-  r361-native:
+        with: {name: r362b-actual-mode-diagnostic, path: proof, if-no-files-found: error, retention-days: 30}
+  r364-native:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -952,61 +943,63 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r358b-exact-current-preflight, path: prior, run-id: 51925057469, github-token: '${{ github.token }}'}
-      - name: Actual current physically separately paid quarter bridge and original disabled native gates
-        run: bash .next-proof/experiments/quarter-paid-bridge-r361/build.sh
-      - name: Preserve actual native and failure evidence
+        with: {name: r361-native, path: prior, run-id: 51936632521, github-token: '${{ github.token }}'}
+      - name: Actual default controls plus real detrital E and true seed appetite order physiology
+        run: bash .next-proof/experiments/quarter-appetite-r364/build.sh
+      - name: Preserve actual native controls and failures
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r361-native, path: proof, if-no-files-found: error, retention-days: 30}
-  r361-fields:
-    needs: r361-native
+        with: {name: r364-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r364-fields:
+    needs: r364-native
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {seed: r360-grass-founder-034, mode: wet2-paid}
-          - {seed: r360-grass-founder-034, mode: wet1-paid}
-          - {seed: r360-wet-shore-founder-052, mode: wet2-paid}
-          - {seed: r360-wet-shore-founder-052, mode: wet1-paid}
+          - {seed: r360-grass-founder-034, mode: detrital-after}
+          - {seed: r360-grass-founder-034, mode: detrital-first}
+          - {seed: r360-grass-founder-034, mode: detrital-first-need}
+          - {seed: r360-wet-shore-founder-052, mode: detrital-after}
+          - {seed: r360-wet-shore-founder-052, mode: detrital-first}
+          - {seed: r360-wet-shore-founder-052, mode: detrital-first-need}
     steps:
       - uses: actions/checkout@v4
         with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r361-native, path: build}
+        with: {name: r364-native, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r360-field-default-${{ matrix.seed }}', path: baseline, run-id: 51933935656, github-token: '${{ github.token }}'}
-      - name: Actual normal100 real F0 independent smaller seeds; use original sealed default opening without baseline replay
+        with: {name: 'r361-field-wet2-paid-${{ matrix.seed }}', path: baseline, run-id: 51936632521, github-token: '${{ github.token }}'}
+      - name: Actual same sealed R361 W2 opening, genuine detrital and real appetite factors independently
         env:
           MODE: ${{ matrix.mode }}
-        run: bash .next-proof/experiments/quarter-paid-bridge-r361/run-field.sh
-      - name: Preserve actual fields and failures independently
+        run: bash .next-proof/experiments/quarter-appetite-r364/run-field.sh
+      - name: Preserve actual field and failures independently
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r361-field-${{ matrix.mode }}-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r361-summary:
-    needs: [r361-native,r361-fields]
+        with: {name: 'r364-field-${{ matrix.mode }}-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r364-summary:
+    needs: [r364-native,r364-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r361-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r364-field-*', path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r360-field-default-*', path: baseline, run-id: 51933935656, github-token: '${{ github.token }}', merge-multiple: false}
-      - run: python3 experiments/quarter-paid-bridge-r361/review.py summary raw baseline result
+        with: {pattern: 'r361-field-wet2-paid-*', path: baseline, run-id: 51936632521, github-token: '${{ github.token }}', merge-multiple: false}
+      - run: python3 experiments/quarter-appetite-r364/review.py summary raw baseline result
       - uses: actions/upload-artifact@v4
-        with: {name: r361-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r364-summary, path: result/summary.json, retention-days: 30}

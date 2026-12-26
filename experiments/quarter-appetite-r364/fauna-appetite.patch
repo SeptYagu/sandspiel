@@ -1,0 +1,82 @@
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -52,6 +52,7 @@
+     u.cells[j].ra=pack(water(b.ra),n-take_n);
+     u.cells[i].ra=a.ra+8;
+     u.cells[i].rb=pack(water(a.rb),own+take_n);
++    #[cfg(test)] super::botany::quarter_bridge::r364_actual_detrital_paid(u,i,j,a,b);
+     true
+ }
+ fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
+@@ -446,12 +447,17 @@
+                 }
+             }
+         }
+-        #[cfg(test)]
+-        if c.species==Species::Mite&&u.test_quarters.mode!=0{
+-            for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){if super::botany::quarter_bridge::autonomous_bite(u,i,j){return;}}}
+-        }
+-        #[cfg(feature="mite-paid-detrital-energy")]
+-        if paid_detrital_energy(u,i,x,y,offset){return;}
++        #[cfg(all(test,feature="mite-paid-detrital-energy"))]
++        let quarter_detrital_first=c.species==Species::Mite&&u.test_quarters.mode!=0&&u.test_quarters.appetite_priority>0;
++        #[cfg(all(test,feature="mite-paid-detrital-energy"))]
++        if quarter_detrital_first&&paid_detrital_energy(u,i,x,y,offset){return;}
++        #[cfg(test)]
++        if c.species==Species::Mite&&u.test_quarters.mode!=0{
++            let immediate_drink=u.test_quarters.appetite_priority>=2&&water(u.cells[i].rb)==0&&adjacent().filter_map(|(dx,dy)|index(u,x+dx,y+dy)).any(|j|drinkable(u,j));
++            for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){if super::botany::quarter_bridge::autonomous_bite(u,i,j,immediate_drink){return;}}}
++        }
++        #[cfg(feature="mite-paid-detrital-energy")]
++        if {#[cfg(test)]{!quarter_detrital_first}#[cfg(not(test))]{true}}&&paid_detrital_energy(u,i,x,y,offset){return;}
+     }
+     if water(u.cells[i].rb)<2 {
+         for (dx,dy) in adjacent() {
+@@ -1183,3 +1189,46 @@
+     }
+     assert_eq!(actual,48);println!("ACTUAL_PAID_LOW_PLANT_OPTION pairs=624 actual_paid=192 original=432 actual_native_movement=48 material_and_identity_closed=true");
+ }
++
++#[cfg(all(test,feature="mite-paid-detrital-energy",not(feature="mite-paid-detrital-spare-mineral")))]
++#[test]
++fn r364_actual_paid_quarter_appetite_and_alternative_order(){
++    use crate::{lifetime::{self,Trial},scenarios::Scenario};use Species::*;
++    let(mut quarter,mut detrital,mut withheld,mut ordinary,mut real_drink)=(0u32,0u32,0u32,0u32,0u32);
++    for seed in 1..=32u32{for k in 0..10u8{
++        let mut s=Scenario::new(9,8);let x=4usize;let y=1usize;let i=s.idx(x,y);let head=i+1;let low=i+2;let donor=s.idx(x-1,y);
++        s.u.seed_initial_simulation(seed);
++        let e=if matches!(k,3|4|5|6){79}else{60};
++        let w=if matches!(k,5|6){0}else{1};
++        s.set_with(x,y,Mite,e,pack(w,1));s.set_with(x,y+2,Plant,55,pack(1,0));s.set_with(x,y+3,Soil,4,3);
++        if matches!(k,0|1|2|3|4|5|7|9){s.set_with(x-1,y,Organic,pack(2,2),if k==7{super::soil::DECAY_DONE}else{0});}
++        if k==6{s.set_with(x-1,y,Soil,3,1);}
++        if k==9{s.set_with(x+1,y,Seed,30,pack(1,0));}
++        s.u.temperatures.fill(18);Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,i);lifecycle::born(&mut s.u,low);
++        lifetime::grow(&mut s.u,low,head,Plant,false);s.set_with(x,y+1,Plant,85,pack(2,0));s.u.birth[head]=s.u.birth[low];s.u.temperatures.fill(18);
++        s.u.restore_simulation_ticks(2*super::climate::DAY_TICKS+8);s.u.generation=s.u.generation.wrapping_add(2);s.u.marks.clear();
++        s.u.test_quarters.mode=2;s.u.test_quarters.appetite_priority=if matches!(k,0|3){0}else if matches!(k,1|7){1}else{2};
++        s.u.habitat.measure_hunger=true;let ledger=super::botany::quarter_bridge::stock_plus_quarters(&s.u);
++        assert!(super::botany::quarter_bridge::offer(&mut s.u,head,2,0,85));
++        assert_eq!(super::botany::quarter_bridge::stock_plus_quarters(&s.u),ledger);
++        let old_donor=s.u.cells[donor];let old_mite=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();
++        update(&mut s.u,x as i32,y as i32);
++        let q=super::botany::quarter_bridge::receipt(&s.u);let p=super::botany::quarter_bridge::r364_meal_receipts(&s.u);let whole=s.u.test_fauna_tally[0];
++        let want_q=matches!(k,0|3|5|7|8);let want_d=matches!(k,1|2);let want_w=matches!(k,4|6);
++        assert_eq!(q["actualMiteQuarterMeals"],serde_json::json!(u64::from(want_q)));
++        assert_eq!(p["actualDetritalEOnlyPayments"],serde_json::json!(u64::from(want_d)));
++        assert_eq!(whole,u32::from(k==9));
++        if want_q{quarter+=1;assert_eq!(q["actualLiveGrains"],3);}
++        else{assert_eq!(q["actualLiveGrains"],4);}
++        if want_d{detrital+=1;assert_eq!(p["actualDetritalPaymentsWithPhysicalAdjacentQuarter"],1);assert_eq!(s.u.cells[donor].ra,old_donor.ra);assert_eq!(s.u.cells[donor].rb,old_donor.rb+4);}
++        if want_w{withheld+=1;assert!(p["actualRepeatedWellFedQuarterRejections"].as_u64().unwrap()>0);assert_eq!(p["actualDistinctLiveSeedIDsEncounteredAndWithheldAtLeastOnce"],4);}
++        if k==5{assert_eq!(q["actualFirstPaidMiteMeal"]["realWaterTransfer"],1);}
++        if k==6{assert_eq!(s.u.habitat.water_flux[0][0],1);real_drink+=1;}
++        if k==9{ordinary+=1;}
++        assert!(s.u.life_trial.as_ref().unwrap().records[old_mite].finish.is_none());
++        assert_eq!(super::botany::quarter_bridge::stock_plus_quarters(&s.u),ledger);
++        s.u.life_trial.as_ref().unwrap().audit(&s.u);
++    }}
++    assert_eq!((quarter,detrital,withheld,ordinary,real_drink),(160,64,64,32,32));
++    println!("R364_REAL_APPETITE actualContexts=320 quarterMeals={quarter} detritalBefore={detrital} wellFedWithheld={withheld} ordinaryFoodFirst={ordinary} realDrinkInstead={real_drink}");
++}
