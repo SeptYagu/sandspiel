@@ -20,6 +20,8 @@ fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
 firm-visible-root-seat-hydrated = []
 # Explicit opt-in intact foliage capacity; the ecological default is unchanged.
 grazing-capacity-conservation = []
+# Opt in to a genuinely paid smaller low-vitality Plant meal for an already resource-ready grazer.
+mite-paid-low-plant-graze = []
 # Explicit opt-in: hydrated satiated mites do not deliberately seek food.
 mite-sated-wet-foraging = []
 # Explicit opt-in: alternate existing mild hydrated Mite maintenance payments cost one less.

@@ -82,6 +82,15 @@ fn die(u:&mut Universe,i:usize,_cause:Outcome) {
     lifecycle::clear(u,i);
     u.cells[i]=cell(Species::Organic,pack(water(c.rb),nutrient(c.rb)+1),0,u.generation);
 }
+// Keep the original surviving foliage floor (E46 minus a full 24E
+// bite) if an already mineral/water supplied grazer can reach its
+// real ordinary 72E brood threshold from a smaller genuine payment.
+#[cfg(feature="mite-paid-low-plant-graze")]
+fn paid_low_plant_bite(a:Cell,b:Cell)->Option<u8>{
+    if a.species!=Species::Mite||b.species!=Species::Plant||!(23..46).contains(&b.ra)||nutrient(a.rb)==0||(water(a.rb)==0&&water(b.rb)==0){return None;}
+    let bite=24u8.min(100u8.saturating_sub(a.ra)).min(b.ra-22);
+    (bite>0&&a.ra+bite>=72).then_some(bite)
+}
 // Food is converted into reserves; overflow remains as litter.
 pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
@@ -94,7 +103,9 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let grazes=u.test_partial_leaf_grazing;
     #[cfg(not(test))]
     let grazes=true;
-    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46 {
+    #[cfg(feature="mite-paid-low-plant-graze")] let small=if u.generous_ecology(){paid_low_plant_bite(a,b)}else{None};
+    #[cfg(not(feature="mite-paid-low-plant-graze"))] let small:Option<u8>=None;
+    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&(b.ra>=46||small.is_some()) {
         // One tile is a patch of foliage. Take a finite bite from its
         // real reserves, preserving its structural mineral and its age.
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
@@ -105,6 +116,7 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
         let bite=24u8.min(100u8.saturating_sub(a.ra));
         #[cfg(not(feature="grazing-capacity-conservation"))]
         let bite=24;
+        let bite=small.unwrap_or(bite);
         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
@@ -787,7 +799,7 @@ mod tests {
             lifecycle::born(&mut u,0);lifecycle::born(&mut u,1);
             let budget=u.ecology_stats();
             eat(&mut u,1,0);
-            assert_eq!(u.cells[1],cell(Species::Mite,100,pack(2,3),3));assert_eq!(u.cells[0],EMPTY_CELL);
+            if cfg!(feature="mite-paid-low-plant-graze")&&kind==Species::Plant&&leaf_energy==45&&partial {assert_eq!(u.cells[1],cell(Species::Mite,100,pack(2,2),3));assert_eq!(u.cells[0],cell(Species::Plant,24,pack(0,0),3));assert_eq!(u.birth[0],1);}else{assert_eq!(u.cells[1],cell(Species::Mite,100,pack(2,3),3));assert_eq!(u.cells[0],EMPTY_CELL);}
             let after=u.ecology_stats();assert_eq!(&after[25..27],&budget[25..27]);
         }
     }
@@ -932,7 +944,7 @@ mod tests {
         u.cells[0]=cell(Species::Mite,95,pack(4,14),0);
         u.cells[1]=cell(Species::Plant,45,pack(3,14),0);
         let total=totals(&u);eat(&mut u,0,1);
-        assert_eq!(u.cells[1].species,Species::Organic);assert_eq!(totals(&u),total);
+        if cfg!(feature="mite-paid-low-plant-graze"){assert_eq!(u.cells[1],cell(Species::Plant,40,pack(2,14),0));assert_eq!(u.cells[0],cell(Species::Mite,100,pack(5,14),0));}else{assert_eq!(u.cells[1].species,Species::Organic);}assert_eq!(totals(&u),total);
         reproduce(&mut u,0,2);assert_eq!(u.cells[2].species,Species::Mite);assert_eq!(u.cells[0].ra,64);
         assert_eq!(u.cells[2].ra,35,"offspring must not receive more energy than the parent spent");
         assert_eq!(totals(&u),total);
@@ -1120,4 +1132,50 @@ mod tests {
         }
     }
 
+}
+
+#[cfg(all(test,feature="mite-paid-low-plant-graze"))]
+#[test]
+fn actual_paid_low_plant_graze_boundary_and_identity(){
+    fn fixture(seed:u32,mode:u8)->(Universe,usize,usize){
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.generation=2;u.temperatures.fill(20);u.cells.fill(cell(Species::Wall,0,0,0));
+        u.test_partial_leaf_grazing=mode!=10;u.test_generous_ecology=mode!=12;
+        let i=u.get_index(4,4);let j=u.get_index(3,4);
+        let e=match mode{0=>60,1=>70,2=>64,3=>79,4=>70,5=>48,6=>68,7=>79,8=>65,9=>65,10=>65,11=>100,_=>65};
+        let food=match mode{0|4|5|6|9|10|11|12=>45,1=>32,2=>30,3=>23,7=>22,_=>46};
+        let aw=if matches!(mode,1|6){0}else{1};let bw=if mode==6{0}else{2};let an=u8::from(mode!=4);
+        u.cells[i]=cell(Species::Mite,e,pack(aw,an),0);lifecycle::born(&mut u,i);
+        u.cells[j]=cell(if mode==9{Species::Seed}else{Species::Plant},food,pack(bw,1),0);lifecycle::born(&mut u,j);
+        super::lifetime::Trial::start(&mut u,false);(u,i,j)
+    }
+    let(mut paid,mut original)=(0,0);
+    for seed in 1..=48u32{for mode in 0..13u8{
+        let(mut u,i,j)=fixture(seed,mode);let before=u.cells.clone();let matter=u.ecology_stats()[25..=26].to_vec();let rng=u.simulation_random_state();let birth=u.birth.clone();let heat=u.temperatures.clone();
+        let owner=u.life_trial.as_ref().unwrap().positions[j];eat(&mut u,i,j);
+        assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());assert_eq!(u.simulation_random_state(),rng);u.life_trial.as_ref().unwrap().audit(&u);
+        if matches!(mode,0|1|2|3){
+            paid+=1;assert_eq!(u.cells[j].species,Species::Plant);
+            let bite=paid_low_plant_bite(before[i],before[j]).unwrap();assert_eq!(u.cells[i].ra,before[i].ra+bite);assert_eq!(u.cells[j].ra,before[j].ra-bite);
+            assert!(u.cells[j].ra>=22&&u.cells[i].ra>=72&&water(u.cells[i].rb)>0&&nutrient(u.cells[i].rb)>0);assert_eq!(u.birth,birth);assert_eq!(u.temperatures,heat);
+            assert_eq!(u.life_trial.as_ref().unwrap().positions[j],owner);assert_eq!(u.cells[j].clock,before[j].clock);
+            let aw=water(before[i].rb);let bw=water(before[j].rb);let an=nutrient(before[i].rb);let bn=nutrient(before[j].rb);
+            let dw=bw.min(1).min(MAX_WATER-aw);let dn=bn.min(1).min(MAX_RESERVE-an);
+            assert_eq!(u.cells[i].rb,pack(aw+dw,an+dn));assert_eq!(u.cells[j].rb,pack(bw-dw,bn-dn));
+        }else{
+            original+=1;if mode==8{
+                assert_eq!(u.cells[j].species,Species::Plant);
+                let bite=if cfg!(feature="grazing-capacity-conservation"){24u8.min(100-before[i].ra)}else{24};
+                assert_eq!(u.cells[j].ra,before[j].ra-bite);
+                assert_eq!(u.life_trial.as_ref().unwrap().positions[j],owner);
+            }else{assert!(matches!(u.cells[j].species,Species::Organic|Species::Empty));assert!(u.life_trial.as_ref().unwrap().positions[j].is_none());}
+        }
+        for p in 0..before.len(){if p!=i&&p!=j{assert_eq!(u.cells[p],before[p]);}}
+    }}
+    assert_eq!((paid,original),(192,432));
+    let mut actual=0;for seed in 1..=48u32{
+        let(mut u,i,j)=fixture(seed,0);let matter=u.ecology_stats()[25..=26].to_vec();update(&mut u,4,4);
+        assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());u.life_trial.as_ref().unwrap().audit(&u);
+        if u.cells[j].species==Species::Plant&&u.cells[j].ra<45{actual+=1;assert!(u.cells[j].ra>=22&&u.cells[i].ra>=72&&water(u.cells[i].rb)>0&&nutrient(u.cells[i].rb)>0);}
+    }
+    assert_eq!(actual,48);println!("ACTUAL_PAID_LOW_PLANT_OPTION pairs=624 actual_paid=192 original=432 actual_native_movement=48 material_and_identity_closed=true");
 }
