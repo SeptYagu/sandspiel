@@ -1,4 +1,4 @@
-name: Sandspiel R351 resource-ready appetite and independent R349b exact option proof
+name: Sandspiel R352 single-mineral appetite restoration and independent R350 low-plant option
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,20 +9,20 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r351-native-build:
+  r352-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r351-proof, fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r352-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r348-native-build, path: prior, run-id: 51895793202, github-token: '${{ github.token }}'}
-      - name: Reconstruct actual R348 207 controls with resource-ready appetite boundaries
-        run: bash .r351-proof/experiments/mites-ready-appetite-r351/build.sh
+        with: {name: r351-native-build, path: prior, run-id: 51900504439, github-token: '${{ github.token }}'}
+      - name: Reconstruct actual R351 208 controls with one-mineral appetite restoration boundaries
+        run: bash .r352-proof/experiments/mite-spare-mineral-appetite-r352/build.sh
       - name: Preserve exact native original and supplemental source, failures included
         if: always()
         run: |
@@ -30,9 +30,9 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r351-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r351-fields:
-    needs: r351-native-build
+        with: {name: r352-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r352-fields:
+    needs: r352-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -47,19 +47,19 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r351-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r352-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r351-native-build, path: build}
+        with: {name: r352-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r348-f0-${{ matrix.environment }}-energy-mineral-small-graze', path: prior, run-id: 51895793202, github-token: '${{ github.token }}'}
-      - name: Four actual new normal100 F0 appetite fields against each identical lower-graze original
+        with: {name: 'r351-f0-${{ matrix.environment }}-ready-${{ matrix.mode }}', path: prior, run-id: 51900504439, github-token: '${{ github.token }}'}
+      - name: Four actual normal100 F0 spare-mineral appetite fields against same old appetite scope
         env:
           ENVIRONMENT: ${{ matrix.environment }}
           SEED: ${{ matrix.seed }}
-          ARM: crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-${{ matrix.mode }}
-        run: bash .r351-proof/experiments/mites-ready-appetite-r351/run-field.sh
+          ARM: crown-wet-litter-near-detrital-energy-mineral-isolated-last-small-graze-ready-${{ matrix.mode }}-spare
+        run: bash .r352-proof/experiments/mite-spare-mineral-appetite-r352/run-field.sh
       - name: Preserve actual physical source and individual payment receipts and failures
         if: always()
         run: |
@@ -67,32 +67,61 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r351-f0-${{ matrix.environment }}-ready-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r351-summary:
-    needs: [r351-native-build,r351-fields]
+        with: {name: 'r352-f0-${{ matrix.environment }}-ready-${{ matrix.mode }}-spare', path: proof, if-no-files-found: error, retention-days: 30}
+  r352-summary:
+    needs: [r352-native-build,r352-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r351-f0-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r352-f0-*', path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
-        with: {name: r348-summary, path: previous, run-id: 51895793202, github-token: '${{ github.token }}'}
-      - run: python3 experiments/mites-ready-appetite-r351/review.py summary raw previous result
+        with: {name: r351-summary, path: previous, run-id: 51900504439, github-token: '${{ github.token }}'}
+      - run: python3 experiments/mite-spare-mineral-appetite-r352/review.py summary raw previous result
       - uses: actions/upload-artifact@v4
-        with: {name: r351-summary, path: result/summary.json, retention-days: 30}
-  r349b-exact-fungal-extra-off-preflight:
+        with: {name: r352-summary, path: result/summary.json, retention-days: 30}
+  r350-current-parent-lock:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      VERIFIED_SOURCE: c3acf67369603c4abfb54e052d22bd24e3967276
-      VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: {ref: c3acf67369603c4abfb54e052d22bd24e3967276, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: .r349b-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r350-proof, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install original wasm-pack only if absent
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - uses: actions/download-artifact@v4
+        with: {name: r349b-exact-fungal-extra-targeted-modes, path: sealed, run-id: 51900504439, github-token: '${{ github.token }}'}
+      - name: Actual current published parent .109 exact WASM and one-package lock proof
+        run: bash .r350-proof/experiments/optional-paid-low-plant-r350/current-parent-lock.sh
+      - name: Preserve actual current-parent lock/WASM and all failures
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r350-current-parent-lock, path: proof, if-no-files-found: error, retention-days: 30}
+  r350-exact-low-plant-off-preflight:
+    needs: r350-current-parent-lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERIFIED_SOURCE: 99a89591abff3ac1be2bc0d9f93d0f35f8014de1
+      VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 99a89591abff3ac1be2bc0d9f93d0f35f8014de1, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: .r350-proof, persist-credentials: false}
       - name: Exact source-only current production parent; no publication
         run: |
           set -euo pipefail
@@ -100,23 +129,23 @@ jobs:
           test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
           test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
-          test "$(git -C .r349b-proof rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 438c38685edfaaf6c1bc3538d9f1dd366cd0a368
-          test "$(git rev-parse 'HEAD^{tree}')" = 0c09086ff6073b7e1f548eaa5e4ef2ae47553f04
-          test "$(git rev-parse 'HEAD^^{tree}')" = 2e8b69f6913fe5bec4702d96833b1b141d6a0d04
-          printf '%s\n' crate/Cargo.toml crate/src/botany.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          test "$(git hash-object crate/Cargo.toml)" = 5e149add6260453fd32104b26dd1437e37f78747
-          test "$(git hash-object crate/src/botany.rs)" = dcb6b94f1a0b639a3a719de506d20c758f69fdd1
+          test "$(git -C .r350-proof rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = c3acf67369603c4abfb54e052d22bd24e3967276
+          test "$(git rev-parse 'HEAD^{tree}')" = e8352f394529117145558b22cdf349ff52ae7714
+          test "$(git rev-parse 'HEAD^^{tree}')" = 0c09086ff6073b7e1f548eaa5e4ef2ae47553f04
+          printf '%s\n' crate/Cargo.toml crate/src/fauna.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git hash-object crate/Cargo.toml)" = a108432090c6f0e86616a882eb563db1681c91e4
+          test "$(git hash-object crate/src/fauna.rs)" = 18403bbb9c166c83b14ac5be7f275f2115ee8b54
           test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
           mkdir -p proof-formal
           printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
           cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
-          cp crate/Cargo.toml crate/src/botany.rs proof-formal/
-          git show HEAD^:crate/src/botany.rs >proof-formal/base-botany.rs
+          cp crate/Cargo.toml crate/src/fauna.rs proof-formal/
+          git show HEAD^:crate/src/fauna.rs >proof-formal/base-fauna.rs
           git show HEAD^:crate/Cargo.toml >proof-formal/base-Cargo.toml
           python3 - <<'PY'
           import tomllib
-          d=tomllib.load(open('crate/Cargo.toml','rb'));f=d['features'];assert f['paid-fungal-litter-daughter']==[] and f['paid-fungal-litter-daughter-extra-energy']==['paid-fungal-litter-daughter'] and not any(k in f['default']for k in ('paid-fungal-litter-daughter','paid-fungal-litter-daughter-extra-energy'))
+          d=tomllib.load(open('crate/Cargo.toml','rb'));f=d['features'];assert f['mite-paid-low-plant-graze']==[] and 'mite-paid-low-plant-graze' not in f['default']
           PY
       - uses: actions/setup-node@v4
         with:
@@ -140,15 +169,20 @@ jobs:
           export GITHUB_SHA="$VERIFIED_SOURCE"
           wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
       - uses: actions/download-artifact@v4
-        with: {name: r340-exact-young-root-modes, path: prior-mode, run-id: 51887269330, github-token: '${{ github.token }}'}
-      - name: Restore sealed real current public .108 lock (same dependency graph)
+        with: {name: r350-current-parent-lock, path: parent-lock}
+      - name: Restore actual newly resolved .109 lock that compiled the current public parent byte-exact
         run: |
           set -euo pipefail
-          (cd prior-mode && sha256sum --strict --check evidence.sha256)
-          test "$(sha256sum prior-mode/evidence.sha256|cut -d' ' -f1)" = 5e794146f9b7110720b7c15195a4c22b75f6d68150def507b6e8f52eb282cb64
-          test "$(sed -n '2p' prior-mode/source)" = 438c38685edfaaf6c1bc3538d9f1dd366cd0a368
-          test "$(sha256sum prior-mode/Cargo.lock|cut -d' ' -f1)" = d2cf484ca87533db4a73fecd7e5991ee47d6d299df2b7cc1cd541eca33ad4adf
-          cp prior-mode/Cargo.lock crate/Cargo.lock
+          (cd parent-lock && sha256sum --strict --check evidence.sha256)
+          test "$(head -1 parent-lock/source)" = "$GITHUB_SHA"
+          test "$(sed -n '2p' parent-lock/source)" = c3acf67369603c4abfb54e052d22bd24e3967276
+          test "$(sha256sum parent-lock/off.wasm|cut -d' ' -f1)" = 88a5f484c56f0f4b0daf7f27f002dc48373e080fdce285d6de6ac12aa3df03ba
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,hashlib,os
+          d=Path('parent-lock');s=json.loads((d/'summary.json').read_text());assert s['actualCurrentParentSource']=='c3acf67369603c4abfb54e052d22bd24e3967276' and s['actualResearchWorkflowHead']==os.environ['GITHUB_SHA'] and s['actualActualCurrentPublishedParentWasmByteIdentical'] and s['actualNormalizedOnlyOnePreciseRegistryPackageVersionAndChecksumWithReferences'];assert s['actualNewLockSHA']==hashlib.sha256((d/'Cargo.lock').read_bytes()).hexdigest()
+          PY
+          cp parent-lock/Cargo.lock crate/Cargo.lock
       - name: Install web dependencies
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
@@ -223,7 +257,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r349b-exact-off-life-${{ env.VERIFIED_SOURCE }}
+          name: r350-exact-off-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -930,9 +964,9 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node tests/vegetation-cover.cjs
 
       - uses: actions/download-artifact@v4
-        with: {name: r340-exact-off-preflight, path: prior-off-proof, run-id: 51887269330, github-token: '${{ github.token }}'}
+        with: {name: r349b-exact-off-preflight, path: prior-off-proof, run-id: 51900504439, github-token: '${{ github.token }}'}
       - uses: actions/download-artifact@v4
-        with: {name: r340-exact-off-life-438c38685edfaaf6c1bc3538d9f1dd366cd0a368, path: prior-off-life, run-id: 51887269330, github-token: '${{ github.token }}'}
+        with: {name: life-reference-c3acf67369603c4abfb54e052d22bd24e3967276, path: prior-off-life, run-id: 51903634420, github-token: '${{ github.token }}'}
       - name: Exact final source native names, executable default section equality and real LIFE physical equivalence
         run: |
           export GITHUB_SHA="$VERIFIED_SOURCE"
@@ -942,15 +976,15 @@ jobs:
           grep -Fq "$VERIFIED_SOURCE" dist/index.html
           git diff --name-only >proof-formal/tracked-dirty.txt
           test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
-          test "$(git hash-object crate/Cargo.toml)" = 5e149add6260453fd32104b26dd1437e37f78747
-          test "$(git hash-object crate/src/botany.rs)" = dcb6b94f1a0b639a3a719de506d20c758f69fdd1
+          test "$(git hash-object crate/Cargo.toml)" = a108432090c6f0e86616a882eb563db1681c91e4
+          test "$(git hash-object crate/src/fauna.rs)" = 18403bbb9c166c83b14ac5be7f275f2115ee8b54
           cp crate/Cargo.lock proof-formal/Cargo.lock
           cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log
           rustc --version >proof-formal/rustc.txt
           wasm-pack --version >proof-formal/wasm-pack.txt
           cp dist/build-commit.txt proof-formal/actual-build-commit.txt
           (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
-          python3 .r349b-proof/experiments/optional-fungal-extra-paid-energy-r349b/formal-proof.py "$RUNNER_TEMP/life"
+          python3 .r350-proof/experiments/optional-paid-low-plant-r350/formal-proof.py "$RUNNER_TEMP/life"
       - name: Preserve exact source and all original default witness artifacts
         if: always()
         run: |
@@ -959,18 +993,19 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r349b-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r350-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r349b-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
-  r349b-exact-fungal-extra-targeted-modes:
+        with: {name: r350-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
+  r350-exact-low-plant-modes:
+    needs: r350-current-parent-lock
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with: {ref: c3acf67369603c4abfb54e052d22bd24e3967276, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 99a89591abff3ac1be2bc0d9f93d0f35f8014de1, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r349b-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r350-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
@@ -982,14 +1017,16 @@ jobs:
         if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
         run: cargo install wasm-pack --version 0.15.1 --locked
       - uses: actions/download-artifact@v4
-        with: {name: r349-exact-fungal-extra-modes, path: old, run-id: 51895793202, github-token: '${{ github.token }}'}
-      - name: Actual corrected target assertion and exact all three previously sealed engine bytes
-        run: bash .r349b-proof/experiments/optional-fungal-extra-paid-energy-r349b/target-modes.sh
-      - name: Preserve original failure reference, corrected real native and three actual compiler receipts
+        with: {name: r350-current-parent-lock, path: parent-lock}
+      - uses: actions/download-artifact@v4
+        with: {name: r349b-exact-off-preflight, path: prior-off-proof, run-id: 51900504439, github-token: '${{ github.token }}'}
+      - name: Actual independent OFF and paid small grazing ON original native plus exact physical cross-engine proof
+        run: bash .r350-proof/experiments/optional-paid-low-plant-r350/modes.sh
+      - name: Preserve original native, actual two mode compiler, direct and engine payment receipts and failures
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r349b-exact-fungal-extra-targeted-modes, path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: r350-exact-low-plant-modes, path: proof, if-no-files-found: error, retention-days: 30}
