@@ -16,6 +16,9 @@ pub(crate) struct Kernel {
     pub(crate) prefer_upper_paid_head_energy:bool, // verified test-only option; false default
     pub(crate) r374_require_operation_edge:bool, // independent actual proof option; false default
     pub(crate) r374_prefer_wet_upper_one:bool, // already-paid mixed upper E1; false default
+    // Optional proof receipts only; defaults remain disabled in Trial.
+    r377_graph_attempts:Vec<Option<(u8,[usize;4],[Option<usize>;4])>>,
+    r377_graph_paid:Vec<(u32,usize,usize,u8)>,
     bank:Bank,
     ids:BTreeMap<Pos,Identity>,
     pub(crate) packets:u64,
@@ -151,16 +154,25 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
         funded_quarter_packet_upper_surplus(w,n,e,u.simulation_ticks,i)
     }else{funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)};
     let Some(f)=choice else{return false;};
+    let mark=u.life_trial.as_ref().unwrap().r373_direct_vertical_marked(i);
+    let graph=if mark==Some(true){None}else{u.life_trial.as_ref().unwrap().r377_graph_path(i)};
+    let audited_graph=graph.map(|(kind,path)|{
+        let t=u.life_trial.as_ref().unwrap();let owners=path.map(|j|t.positions[j]);
+        assert!(parent.is_some()&&owners.iter().all(|&o|o==parent),"actual operation graph falsely joined independent owner");
+        (kind,path,owners)
+    });
     if u.test_quarters.r374_require_operation_edge{
-        // Physical eligibility of the optional test bridge is only the
-        // actual conservative operation mark; true owner audits and accounts.
-        if u.life_trial.as_ref().unwrap().r373_direct_vertical_marked(i)!=Some(true){return false;}
+        // Direct mark or a bounded operation-derived path; independent ID
+        // audits the true owner of the paid packet, never admits a path.
+        u.test_quarters.r377_graph_attempts.push(audited_graph);
+        if mark!=Some(true)&&graph.is_none(){return false;}
         assert!(parent.is_some(),"R374 operation proof falsely marked unrelated real owners");
     }
     let Some(parent)=parent else{return false;};
     let ps=slots(i,h);let g=std::array::from_fn(|j|Grain{born:u.simulation_ticks,water:f.water[j],energy:f.energy[j]});
     if !u.test_quarters.bank.insert_paid_packet(i,u.width as usize,h,g){return false;}
     let ids=crate::lifetime::r361_allocate_quarters(u,i,parent);
+    if u.test_quarters.r374_require_operation_edge{if let Some((kind,_))=graph{u.test_quarters.r377_graph_paid.push((u.simulation_ticks,i,parent,kind));}}
     for(j,p)in ps.iter().copied().enumerate(){
         assert!(u.test_quarters.ids.insert(p,Identity{id:ids[j],parent}).is_none());
         u.grass_seed_birth_observation.record(u.simulation_ticks,false);

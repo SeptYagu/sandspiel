@@ -48,11 +48,11 @@ impl Bank{
     fn visit(&mut self,u:&mut Universe,k:usize)->bool {
         let h=u.height as usize;let y=k%h;
         if y==0||y+1>=h||u.cells[k].species!=Plant||!matches!(u.cells[k+1].species,Soil|Organic){
-            if self.expose(u,k).is_none() && self.slots.get(&k).is_some_and(|q|q.cell.species==Seed) {
+            if self.expose(u,k).is_none() && self.slots.get(&k).is_some_and(|q|q.cell.species==Seed) { #[cfg(test)] if let Some(t)=&mut u.life_trial{t.r376_begin_projection(k,0);}
                 // With no bed or ejection space, mark real detachment and conserve dead matter once.
                 let host=pop(u,k);let q=self.slots.remove(&k).unwrap();put(u,k,q);
                 botany::detached_parked_seed(u,k);
-                let dead=pop(u,k);put(u,k,host);self.slots.insert(k,dead);
+                let dead=pop(u,k);put(u,k,host); #[cfg(test)] super::lifetime::r376_end_projection(u,k,0); self.slots.insert(k,dead);
             }return false;
         }
         let Some(q)=self.slots.get(&k).copied()else{return false;};
@@ -61,14 +61,14 @@ impl Bank{
         let expiry=matches!(lifecycle::stage(Seed,u.simulation_ticks,q.birth),lifecycle::Stage::Expired);
         #[cfg(test)] let expiry=expiry&&!u.life_trial.as_ref().is_some_and(|v|v.no_expiry);
         if q.cell.species!=Seed {self.expose(u,k);return false;}
-        if !danger&&!expiry&&u.cells[k-1].species!=Empty{return false;}
+        if !danger&&!expiry&&u.cells[k-1].species!=Empty{return false;} #[cfg(test)] if let Some(t)=&mut u.life_trial{t.r376_begin_projection(k,1);}
         let host=pop(u,k);
         let mut q=self.slots.remove(&k).unwrap();
         // Thermal exchange with the current bed occurs only after attachment; the transfer
         // itself retains the seed temperature. Standard lethal-temperature logic remains active.
         q.temp=t;put(u,k,q);
         botany::step_parked_seed(u,k/h,y);
-        let next=pop(u,k);put(u,k,host);
+        let next=pop(u,k);put(u,k,host); #[cfg(test)] super::lifetime::r376_end_projection(u,k,1);
         let ready=u.cells[k-1].species==Empty;
         match next.cell.species{
             Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
@@ -162,10 +162,10 @@ pub(super) fn consume(u:&mut Universe,eater:usize,k:usize)->bool {
     if u.cells[eater].species!=Mite||u.cells[k].species!=Plant||
         !u.shared_bed.slots.get(&k).is_some_and(|q|q.cell.species==Seed){return false;}
     let mut bank=std::mem::take(&mut u.shared_bed);
-    let q=bank.slots.remove(&k).unwrap();
+    let q=bank.slots.remove(&k).unwrap(); #[cfg(test)] if let Some(t)=&mut u.life_trial{t.r376_begin_projection(k,2);}
     let host=pop(u,k);put(u,k,q);
     super::fauna::eat(u,eater,k);
-    let left=pop(u,k);put(u,k,host);
+    let left=pop(u,k);put(u,k,host); #[cfg(test)] super::lifetime::r376_end_projection(u,k,2);
     if left.cell.species==Organic {
         if k%u.height as usize>0&&u.cells[k-1].species==Empty {put(u,k-1,left);}
         else {bank.slots.insert(k,left);}
@@ -375,4 +375,69 @@ fn r373_actual_shared_projection_prunes_conservative_edge_without_material_chang
         controls+=1;owner_preserved+=1;
     }
     assert_eq!((controls,owner_preserved),(32,32));println!("R373_SHARED_PROJECTION actualProjectionPrimitivePairs={controls} sameOwnerPreservedButProofConservativelyCleared={owner_preserved}");
+}
+
+#[cfg(test)]
+#[test]
+fn r376_actual_atomic_host_roundtrips_and_true_neighbor_replacement(){
+    use crate::{scenarios::Scenario,lifetime::Trial,SandApi};
+    fn fixture(seed:u32,restore:bool)->(Scenario,usize,usize,usize){
+        let mut s=Scenario::new(9,9);let x=4usize;let y=4usize;let k=s.idx(x,y);let head=k-1;let mite=s.idx(x+1,y);
+        s.u.seed_initial_simulation(seed);s.u.test_shared_bed=true;
+        s.set_with(x,y,Plant,60,botany::pack(2,1));s.set_with(x,y-1,Seed,29,botany::pack(2,1));
+        s.set_with(x,y+1,Soil,4,3);s.set_with(x+1,y-1,Soil,4,3);s.set_with(x+1,y,Mite,30,0);
+        s.u.temperatures.fill(18);Trial::start(&mut s.u,false);
+        for i in [k,head,mite]{lifecycle::born(&mut s.u,i);}
+        s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);
+        if restore{s.u.life_trial.as_mut().unwrap().r376_enable_atomic_host_restore();}
+        let before=s.u.ecology_stats()[25..=26].to_vec();assert!(try_park(&mut s.u,head));
+        assert!(s.u.shared_bed.has_claim(k));assert_eq!(s.u.cells[head].species,Empty);
+        let c=s.u.cells[head+s.h];SandApi{x:5,y:3,universe:&mut s.u}.move_to(-1,0,c,true);
+        assert_eq!(s.u.cells[head].species,Soil);
+        let(mut w,mut n,mut e)=(2,1,60);
+        assert!(crate::sprout::extend(&mut s.u,k,y,&mut w,&mut n,&mut e));
+        s.u.cells[k].ra=e;s.u.cells[k].rb=botany::pack(w,n);s.u.marks.clear();
+        assert_eq!(&s.u.ecology_stats()[25..=26],before.as_slice());
+        let t=s.u.life_trial.as_ref().unwrap();assert_eq!(t.r373_direct_vertical_marked(head),Some(true));assert_eq!(t.positions[k],t.positions[head]);t.audit(&s.u);
+        (s,k,head,mite)
+    }
+    let(mut consumed,mut hazard,mut detached,mut changed)=(0u32,0u32,0u32,0u32);
+    for seed in 1..=32u32{for mode in 0..4u8{
+        let(mut a,k,head,mite)=fixture(seed,false);let(mut b,_,_,_)=fixture(seed,true);
+        let before=a.u.ecology_stats()[25..=26].to_vec();let old=b.u.life_trial.as_ref().unwrap().positions[k];
+        let seed_owner=b.u.shared_bed.slots[&k].id.unwrap();let mite_before=b.u.cells[mite].ra;
+        for s in [&mut a,&mut b]{
+            s.u.generation=s.u.generation.wrapping_add(2);s.u.marks.clear();
+            match mode{
+                0=>assert!(consume(&mut s.u,mite,k)),
+                1=>{s.u.temperatures[k]=60;s.u.marks.clear();step(&mut s.u);},
+                2=>{let c=s.u.cells[k+1];SandApi{x:4,y:5,universe:&mut s.u}.move_to(1,0,c,true);assert_eq!(s.u.cells[k+1].species,Empty);step(&mut s.u);},
+                _=>{
+                    // Negative test-only intervening *real* operation: same
+                    // kind/stamp brush replaces the other endpoint while
+                    // the actual host Claim is held out of the array.
+                    s.u.life_trial.as_mut().unwrap().r376_begin_projection(k,3);
+                    let host=pop(&mut s.u,k);
+                    s.u.paint(4,3,1,Empty);s.u.paint(4,3,1,Plant);
+                    put(&mut s.u,k,host);super::lifetime::r376_end_projection(&mut s.u,k,3);
+                }
+            }
+        }
+        let ta=a.u.life_trial.as_ref().unwrap();let tb=b.u.life_trial.as_ref().unwrap();
+        assert_eq!(ta.r373_direct_vertical_marked(head),Some(false));assert_eq!(tb.r373_direct_vertical_marked(head),Some(mode<3));
+        assert_eq!(tb.positions[k],old);
+        let cause=tb.records[seed_owner].finish.map(|(_,why)|why);
+        assert_eq!(cause,match mode{0=>Some(lifecycle::Outcome::Eaten),1=>Some(lifecycle::Outcome::Temperature),2=>Some(lifecycle::Outcome::Detached),_=>None});
+        if mode==0{assert!(b.u.cells[mite].ra>mite_before);}
+        if mode<3{assert_eq!(tb.positions[head],old);assert!(tb.r376_mark_restored(head));assert_eq!(&b.u.ecology_stats()[25..=26],before.as_slice());}
+        else{assert_ne!(tb.positions[head],old);assert!(!tb.r376_mark_restored(head));}
+        assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);assert_eq!(a.u.shared_bed_checkpoint(),b.u.shared_bed_checkpoint());
+        assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+        assert_eq!(serde_json::to_vec(ta).unwrap(),serde_json::to_vec(tb).unwrap());ta.audit(&a.u);tb.audit(&b.u);
+        let ev=super::lifetime::r376_projection_evidence(&b.u);assert_eq!(ev["actualAtomicProjectionTransactions"],1);let rows=ev["actualProjectionRowsWithPreviouslyMarkedEndpoints"].as_array().unwrap();assert_eq!(rows.len(),1);
+        assert_eq!(rows[0][3],serde_json::json!([true,false]));assert_eq!(rows[0][4],serde_json::json!([mode==3,false]));assert_eq!(rows[0][5],serde_json::json!([mode<3,false]));
+        match mode{0=>consumed+=1,1=>hazard+=1,2=>detached+=1,_=>changed+=1}
+    }}
+    assert_eq!((consumed,hazard,detached,changed),(32,32,32,32));
+    println!("R376_ACTUAL_ATOMIC_HOST parkedMiteConsumption=32 actualHazardProjection=32 actualDetachmentProjection=32 trueNeighborReplacementRejected=32 identicalPhysicalIdentityAndRng=true");
 }

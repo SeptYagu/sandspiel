@@ -60,18 +60,71 @@ fn counts(role:Species)->[usize;3] {
 // It sees only actual operation geometry and plant role, never identity IDs.
 // Existing exact Trial serialization omits the independent observer.
 #[derive(Clone,Debug,PartialEq,Eq)]
+struct AtomicProjectionMark {
+    host:usize,
+    kind:u8,
+    saved:[bool;2], // direct head above host, host itself as direct head
+    neighbor_changed:[bool;2],
+}
+#[derive(Clone,Debug,PartialEq,Eq)]
 struct DirectVerticalProof {
     height:usize,
     heads:std::collections::BTreeSet<usize>,
+    restore_atomic_host:bool,
+    projection:Option<AtomicProjectionMark>,
+    restored_heads:std::collections::BTreeSet<usize>,
+    graph_enabled:bool,
+    graph_edges:std::collections::BTreeSet<(usize,usize)>,
+    graph_grown:u64,
+    graph_invalidated:u64,
+    actual_projection_transactions:u64,
+    // Only transactions that really had a prior mark are recorded in detail.
+    actual_projection_rows:Vec<(u32,usize,u8,[bool;2],[bool;2],[bool;2],[Option<usize>;2])>,
 }
 impl DirectVerticalProof {
+    fn graph_has(&self,a:usize,b:usize)->bool{self.graph_edges.contains(&(a.min(b),a.max(b)))}
+    fn graph_path(&self,head:usize,len:usize)->Option<(u8,[usize;4])>{
+        if !self.graph_enabled||head>=len||head%self.height+1>=self.height||head+1>=len{return None;}
+        let below=head+1;
+        if self.graph_has(head,below){return Some((1,[head,below,head,below]));}
+        // The only alternatives are the two length-three cardinal paths
+        // around one 2x2 square. No identity stamp, traversal or long BFS.
+        for (kind,side) in [(2,head.checked_sub(self.height)),(3,head.checked_add(self.height).filter(|&i|i<len))]{
+            if let Some(side)=side{
+                if side+1<len&&self.graph_has(head,side)&&self.graph_has(side,side+1)&&self.graph_has(side+1,below){
+                    return Some((kind,[head,side,side+1,below]));
+                }
+            }
+        }
+        None
+    }
     fn invalidate(&mut self,i:usize){
-        self.heads.remove(&i);
-        if i%self.height>0{self.heads.remove(&(i-1));}
+        if self.graph_enabled {
+            for j in [i.checked_sub(self.height),i.checked_add(self.height),(i%self.height>0).then(||i-1),(i%self.height+1<self.height).then(||i+1)].iter().flatten().copied(){
+                self.graph_invalidated+=u64::from(self.graph_edges.remove(&(i.min(j),i.max(j))));
+            }
+        }
+        if let Some(p)=&mut self.projection {
+            // A temporary projection mutates the host slot only. Every
+            // actual owner-changing operation at either *other* endpoint
+            // invalidates that saved relation, irrespective of same stamp.
+            if i!=p.host {
+                if p.host%self.height>0&&i==p.host-1{p.neighbor_changed[0]=true;}
+                if p.host%self.height+1<self.height&&i==p.host+1{p.neighbor_changed[1]=true;}
+            }
+        }
+        self.heads.remove(&i);self.restored_heads.remove(&i);
+        if i%self.height>0{self.heads.remove(&(i-1));self.restored_heads.remove(&(i-1));}
     }
     fn grown(&mut self,source:usize,child:usize,source_role:Species,role:Species,independent:bool){
+        if self.graph_enabled&&!independent&&source_role==Plant&&role==Plant{
+            let d=source.abs_diff(child);
+            if (d==1&&source/self.height==child/self.height)||d==self.height{
+                self.graph_grown+=u64::from(self.graph_edges.insert((source.min(child),source.max(child))));
+            }
+        }
         if !independent&&source_role==Plant&&role==Plant&&source%self.height>0&&source==child+1 {
-            self.heads.insert(child);
+            self.heads.insert(child);self.restored_heads.remove(&child);
         }
     }
 }
@@ -88,9 +141,21 @@ pub struct Trial {
 }
 
 impl Trial {
-    pub(crate) fn r373_enable_direct_vertical_proof(&mut self,height:usize){assert!(height>1&&self.positions.len()%height==0&&self.r373_direct_vertical_proof.is_none());self.r373_direct_vertical_proof=Some(DirectVerticalProof{height,heads:Default::default()});}
+    pub(crate) fn r373_enable_direct_vertical_proof(&mut self,height:usize){assert!(height>1&&self.positions.len()%height==0&&self.r373_direct_vertical_proof.is_none());self.r373_direct_vertical_proof=Some(DirectVerticalProof{height,heads:Default::default(),restore_atomic_host:false,projection:None,restored_heads:Default::default(),graph_enabled:false,graph_edges:Default::default(),graph_grown:0,graph_invalidated:0,actual_projection_transactions:0,actual_projection_rows:Vec::new()});}
     pub(crate) fn r373_invalidate_direct_vertical(&mut self,i:usize){if let Some(p)=&mut self.r373_direct_vertical_proof{p.invalidate(i);}}
     pub(crate) fn r373_direct_vertical_marked(&self,i:usize)->Option<bool>{self.r373_direct_vertical_proof.as_ref().map(|p|p.heads.contains(&i))}
+    pub(crate) fn r376_enable_atomic_host_restore(&mut self){let p=self.r373_direct_vertical_proof.as_mut().expect("operation observer");assert!(!p.restore_atomic_host&&p.projection.is_none());p.restore_atomic_host=true;}
+    pub(crate) fn r376_mark_restored(&self,i:usize)->bool{self.r373_direct_vertical_proof.as_ref().is_some_and(|p|p.restored_heads.contains(&i))}
+    pub(crate) fn r377_enable_operation_graph(&mut self){let p=self.r373_direct_vertical_proof.as_mut().expect("operation observer");assert!(!p.graph_enabled&&p.graph_edges.is_empty());p.graph_enabled=true;}
+    pub(crate) fn r377_graph_path(&self,i:usize)->Option<(u8,[usize;4])>{self.r373_direct_vertical_proof.as_ref()?.graph_path(i,self.positions.len())}
+    pub(crate) fn r376_begin_projection(&mut self,host:usize,kind:u8){
+        if let Some(p)=&mut self.r373_direct_vertical_proof{
+            if !p.restore_atomic_host{return;}
+            assert!(p.projection.is_none(),"atomic projection cannot nest");p.actual_projection_transactions+=1;
+            let saved=[host%p.height>0&&p.heads.contains(&(host-1)),host%p.height+1<p.height&&p.heads.contains(&host)];
+            p.projection=Some(AtomicProjectionMark{host,kind,saved,neighbor_changed:[false;2]});
+        }
+    }
     pub(super) fn surviving_founders(&self,s:Species)->usize {
         self.records.iter().filter(|a|a.ordinary_founder() && a.species==s && a.finish.is_none()).count()
     }
@@ -246,6 +311,48 @@ pub(super) fn grow(u:&mut Universe,i:usize,j:usize,role:Species,independent:bool
     }
 }
 
+// Called only immediately after the explicit original host Claim is put
+// back by the same real atomically-scoped shared-bed operation. No owner ID
+// selects a mark: the actual original host and no real neighbor mutation do.
+pub(crate) fn r376_end_projection(u:&mut Universe,host:usize,kind:u8){
+    if let Some(t)=&mut u.life_trial{
+        if let Some(p)=&mut t.r373_direct_vertical_proof {
+            if !p.restore_atomic_host{return;}
+            let tx=p.projection.take().expect("missing atomic projection begin");assert_eq!((tx.host,tx.kind),(host,kind));
+            let mut restored=[false;2];let mut owners=[None;2];
+            let heads=[host.checked_sub(1).filter(|_|host%p.height>0),Some(host).filter(|_|host%p.height+1<p.height)];
+            for j in 0..2{
+                if tx.saved[j]&&!tx.neighbor_changed[j]{
+                    let h=heads[j].expect("saved legal edge");
+                    if u.cells[h].species==Plant&&u.cells[h+1].species==Plant{
+                        p.heads.insert(h);p.restored_heads.insert(h);restored[j]=true;
+                        // Actual independent observer falsifies an unsafe
+                        // restoration after its operation-derived decision.
+                        let a=t.positions[h];let b=t.positions[h+1];
+                        assert!(a.is_some()&&a==b,"R376 restoration joined independent real owners");owners[j]=a;
+                    }
+                }
+            }
+            if tx.saved.iter().any(|&v|v){p.actual_projection_rows.push((u.simulation_ticks,host,kind,tx.saved,tx.neighbor_changed,restored,owners));}
+        }
+    }
+}
+pub(crate) fn r376_projection_evidence(u:&Universe)->serde_json::Value{
+    let p=u.life_trial.as_ref().unwrap().r373_direct_vertical_proof.as_ref().unwrap();assert!(p.projection.is_none());
+    serde_json::json!({"actualAtomicHostRestoreEnabled":p.restore_atomic_host,"actualAtomicProjectionTransactions":p.actual_projection_transactions,
+      "actualProjectionRowsWithPreviouslyMarkedEndpoints":p.actual_projection_rows,
+      "actualRestoredCurrentEdgeCount":p.restored_heads.len(),"actualProjectionRowsOrder":["tick","host","kind","savedBeforeProjection","actualNeighborMutation","restored","independentTrueRestoredOwnerAudit"],"trueOwnerAuditDoesNotSelectRestoration":true})
+}
+pub(crate) fn r377_graph_evidence(u:&Universe)->serde_json::Value{
+    let t=u.life_trial.as_ref().unwrap();let p=t.r373_direct_vertical_proof.as_ref().unwrap();let mut invalid=Vec::new();
+    for &(a,b) in &p.graph_edges{
+        let x=t.positions[a];let y=t.positions[b];
+        if x.is_none()||x!=y||u.cells[a].species!=Plant||u.cells[b].species!=Plant{invalid.push((a,b,x,y));}
+    }
+    serde_json::json!({"actualOperationGraphEnabled":p.graph_enabled,"actualCurrentVegetativeGraphEdges":p.graph_edges.len(),
+       "actualNewGraphEdgesInserted":p.graph_grown,"actualGraphEdgesInvalidated":p.graph_invalidated,
+       "actualInvalidTrueOwnerGraphRows":invalid,"graphOwnerAuditDoesNotChooseEdge":true,"atomicHostOnlyRestoresOriginalDirectMarkNotGraphEdges":true})
+}
 pub(crate) fn r373_actual_vertical_snapshot(u:&Universe)->serde_json::Value{
     let t=u.life_trial.as_ref().unwrap();let p=t.r373_direct_vertical_proof.as_ref().unwrap();let mut bad=Vec::new();
     for &i in &p.heads{
@@ -1129,4 +1236,80 @@ fn r373_actual_direct_vertical_growth_and_replacement_transfer(){
     assert_eq!((grown,painted,swapped,blocked),(32,32,32,32));
     println!("R373_BLOCKED_BRUSH actualNoopPreserved={blocked}");
     println!("R373_ACTUAL_OPERATION_EDGE parityContexts=96 trueVertical={grown} sameStampIndependentBrushCleared={painted} sameSpeciesSameStampSwapCleared={swapped} noPhysicalOrRngChange=true");
+}
+
+#[test]
+fn r377_actual_vegetative_graph_square_paths_and_neighbor_replacement(){
+    use crate::{scenarios::Scenario,SandApi};
+    fn advance(s:&mut Scenario,x:usize,y:usize,dst:usize){
+        for _ in 0..256{
+            if s.u.cells[dst].species==Plant{return;}
+            // Real ordinary botanical updates; finite reserves, no inserted
+            // shoot or free E/N/W. Vent steam is moved, never destroyed.
+            if s.u.cells[dst].species==Species::Steam{
+                let tx=dst/s.h;let ty=dst%s.h;
+                for (dx,dy) in [(0i32,-1i32),(-1,0),(1,0),(0,1)]{
+                    let nx=tx as i32+dx;let ny=ty as i32+dy;let j=s.u.get_index(nx,ny);
+                    if s.u.cells[j].species==Species::Steam&&nx+dx>=0&&ny+dy>=0&&nx+dx<s.w as i32&&ny+dy<s.h as i32{
+                        let dest=s.u.get_index(nx+dx,ny+dy);
+                        if s.u.cells[dest].species==Species::Empty{let c=s.u.cells[j];SandApi{x:nx,y:ny,universe:&mut s.u}.move_to(dx,dy,c,true);}
+                    }
+                    if s.u.cells[j].species==Species::Empty{
+                        let c=s.u.cells[dst];SandApi{x:tx as i32,y:ty as i32,universe:&mut s.u}.move_to(dx,dy,c,true);break;
+                    }
+                }
+            }
+            s.u.restore_simulation_ticks(s.u.simulation_ticks+8);s.u.generation=s.u.generation.wrapping_add(1);s.u.marks.clear();
+            botany::step_cell(&mut s.u,x,y,100);
+        }
+        assert_eq!(s.u.cells[dst].species,Plant,"actual bounded vegetative branch");
+    }
+    fn fixture(seed:u32,side:i32,observe:bool)->(Scenario,usize,usize,usize,usize){
+        let mut s=Scenario::new(12,12);let x=5usize;let y=5usize;let sx=(x as i32+side)as usize;
+        let p=s.idx(x,y);let head=p-1;let side_lower=s.idx(sx,y);let side_upper=side_lower-1;
+        s.u.seed_initial_simulation(seed);s.set_with(x,y,Plant,100,botany::pack(6,5));
+        s.set_with(x,y+1,Species::Soil,5,5);s.set_with(sx,y+1,Species::Soil,5,5);
+        s.set_with(x,y-1,Species::Wall,0,0);s.set_with((x as i32-side)as usize,y,Species::Wall,0,0);
+        s.set_with(sx,y-1,Species::Soil,6,6);s.set_with(sx,y-2,Species::Wall,0,0);s.set_with((sx as i32+side)as usize,y-1,Species::Wall,0,0);
+        s.u.temperatures.fill(18);Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,p);
+        s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);
+        if observe{s.u.life_trial.as_mut().unwrap().r377_enable_operation_graph();}
+        let stock=s.u.ecology_stats()[25..=26].to_vec();
+        advance(&mut s,x,y,side_lower);assert_eq!(&s.u.ecology_stats()[25..=26],stock.as_slice());
+        let c=s.u.cells[side_lower];let(mut w,mut n,mut e)=(botany::water(c.rb),botany::nutrient(c.rb),c.ra);
+        assert!(crate::sprout::extend(&mut s.u,side_lower,y,&mut w,&mut n,&mut e));s.u.cells[side_lower].rb=botany::pack(w,n);s.u.cells[side_lower].ra=e;
+        assert_eq!(&s.u.ecology_stats()[25..=26],stock.as_slice());assert_eq!(s.u.cells[side_upper].species,Plant);
+        let wall=s.u.cells[head];assert_eq!(wall.species,Species::Wall);
+        SandApi{x:x as i32,y:(y-1)as i32,universe:&mut s.u}.move_to(-side,0,wall,true);
+        assert_eq!(s.u.cells[head].species,Species::Empty);
+        advance(&mut s,sx,y-1,head);assert_eq!(&s.u.ecology_stats()[25..=26],stock.as_slice());
+        assert!(s.u.simulation_ticks<lifecycle::TICKS_PER_PHASE,"real same-phase replacement fixture");
+        let t=s.u.life_trial.as_ref().unwrap();let id=t.positions[p];assert!(id.is_some());
+        for j in [head,side_lower,side_upper]{assert_eq!(t.positions[j],id);}
+        assert_eq!(t.r373_direct_vertical_marked(head),Some(false));t.audit(&s.u);
+        (s,p,head,side_lower,side_upper)
+    }
+    let(mut paths,mut broken,mut independent)=(0u32,0u32,0u32);
+    for seed in 1..=16u32{for side in [-1i32,1]{for mode in 0..3u8{
+        let(mut a,p,head,side_lower,side_upper)=fixture(seed,side,false);let(mut b,_,_,_,_)=fixture(seed,side,true);
+        assert_eq!(a.u.life_trial.as_ref().unwrap().r377_graph_path(head),None);
+        let kind=if side<0{2}else{3};assert_eq!(b.u.life_trial.as_ref().unwrap().r377_graph_path(head),Some((kind,[head,side_upper,side_lower,p])));
+        if mode==1||mode==2{
+            let j=if mode==1{side_upper}else{head};let x=j/b.h;let y=j%b.h;
+            for s in [&mut a,&mut b]{
+                s.u.paint(x as i32,y as i32,1,Species::Empty);s.u.paint(x as i32,y as i32,1,Plant);
+            }
+            let t=b.u.life_trial.as_ref().unwrap();assert!(t.r377_graph_path(head).is_none());
+            assert_eq!(b.u.birth[head],b.u.birth[p],"same coarse stamp is not evidence");
+            if mode==1{assert_eq!(t.positions[head],t.positions[p]);assert_ne!(t.positions[side_upper],t.positions[p]);broken+=1;}
+            else{assert_ne!(t.positions[head],t.positions[p]);independent+=1;}
+        }else{paths+=1;}
+        assert_eq!(a.u.cells,b.u.cells);assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);
+        assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+        assert_eq!(serde_json::to_vec(a.u.life_trial.as_ref().unwrap()).unwrap(),serde_json::to_vec(b.u.life_trial.as_ref().unwrap()).unwrap());
+        a.u.life_trial.as_ref().unwrap().audit(&a.u);b.u.life_trial.as_ref().unwrap().audit(&b.u);
+        assert!(r377_graph_evidence(&b.u)["actualInvalidTrueOwnerGraphRows"].as_array().unwrap().is_empty());
+    }}}
+    assert_eq!((paths,broken,independent),(32,32,32));
+    println!("R377_ACTUAL_VEGETATIVE_GRAPH squarePaths=32 realIntermediateReplacementNoProof=32 independentSameStampNoProof=32 samePhysicalIdentityAndRng=true");
 }
