@@ -150,6 +150,7 @@ impl Trial {
             }
         }
         super::shared_bed::audit_life(u,&mut owned);
+        super::botany::quarter_bridge::audit(u,&mut owned);
         for (id,(record,parts)) in self.records.iter().zip(owned).enumerate() {
             assert_eq!(parts,record.parts,"identity {id}");
             if fauna::is_animal(record.species)||matches!(record.species,Seed|TreeSeed){
@@ -996,3 +997,32 @@ fn r272_actual_residual_leaf_seed_preserves_physics_and_strict_parent_identity()
         let restored:Trial=serde_json::from_slice(&serde_json::to_vec(t).unwrap()).unwrap();assert_eq!(restored,*t);
     }
 }
+
+// Actual test-only identity attachment for an independently paid physical
+// four-slot packet. The physical mechanism never queries observer IDs
+// except to prove the same real owner survived the source debit.
+pub(crate) fn r361_real_terminal_parent(u:&Universe,i:usize)->Option<usize>{
+    let t=u.life_trial.as_ref()?;let a=t.positions[i]?;let b=t.positions[i+1]?;
+    (a==b&&t.records[a].species==Plant&&t.records[a].finish.is_none()&&t.records[a].parts[0]>=2).then_some(a)
+}
+pub(crate) fn r361_allocate_quarters(u:&mut Universe,i:usize,parent:usize)->[usize;4]{
+    assert_eq!(r361_real_terminal_parent(u,i),Some(parent));
+    let t=u.life_trial.as_mut().unwrap();let tick=u.simulation_ticks;
+    t.remove(i,u.cells[i],u.temperatures[i],tick,Outcome::SeedSet);
+    assert!(t.records[parent].living()&&t.records[parent].finish.is_none());
+    std::array::from_fn(|_|{let id=t.records.len();let mut r=Individual::new(Seed,Some(parent),tick);r.parts=[1,0,0];t.records.push(r);id})
+}
+pub(crate) fn r361_finish_quarter(u:&mut Universe,id:usize,parent:usize,i:usize,cell:Cell,cause:Outcome){
+    let t=u.life_trial.as_mut().unwrap();let r=&mut t.records[id];
+    assert_eq!((r.parts,r.species,r.parent,r.finish),([1,0,0],Seed,Some(parent),None));assert!(u.simulation_ticks>=r.birth);
+    assert!(!t.no_expiry||cause!=Outcome::Expired);
+    r.parts=[0;3];r.finish=Some((u.simulation_ticks,cause));r.endpoint=Some((i,cell,u.temperatures[i]));
+}
+pub(crate) fn r361_rooted_from_quarter(u:&mut Universe,id:usize,i:usize)->usize{
+    let t=u.life_trial.as_mut().unwrap();assert_eq!(t.records[id].finish,Some((u.simulation_ticks,Outcome::Germinated)));
+    assert!(t.positions[i].is_none()&&u.cells[i].species==Species::Empty);let child=t.records.len();
+    t.register(i,Plant,u.simulation_ticks,Some(id));child
+}
+pub(crate) fn r361_birth_tick(r:&Individual)->u32{r.birth}
+
+mod r361_quarter_field;

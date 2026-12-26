@@ -540,6 +540,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // meadows from ever renewing. Leave the stalk rooted below.
             if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
                 u.cells[i+1].species==Species::Plant &&
+                { #[cfg(test)] { !quarter_bridge::blocks_terminal(u,i-1) } #[cfg(not(test))] { true } } &&
                 {
                     #[cfg(not(feature="fertile-crown-seed"))]
                     {
@@ -552,6 +553,8 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                     }
                 } {
                 #[cfg(test)]
+                if quarter_bridge::offer(u,i,a,n,e) {return;}
+                #[cfg(test)]
                 super::lifetime::seed_head(u,i);
                 lifecycle::born(u,i);
                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
@@ -563,7 +566,11 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             }
             if suitable&&light>=LIGHT_MIN&&e>=65&&n>0&&u.rng.gen_range(0..if generous{u.growth_interval(3)}else{6})==0 {
                 // Grow upward first, then branch into an unoccupied side.
-                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|u.cells[j].species==Species::Empty);
+                let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|{
+                    if u.cells[j].species!=Species::Empty{return false;}
+                    #[cfg(test)] if quarter_bridge::blocks_whole(u,j){return false;}
+                    true
+                });
                 if let Some(j)=target {
                     // Some mature shoots disperse seeds instead of a branch.
                     // Short autumn days favour seed production over new shoots.
@@ -1396,6 +1403,8 @@ mod spent_litter_seat_tests {
 mod quarter_storage;
 #[cfg(test)]
 mod quarter_physical_dry_key;
+#[cfg(test)]
+pub(super) mod quarter_bridge;
 
 #[cfg(all(test,feature="paid-fungal-litter-daughter"))]
 mod paid_fungal_litter_option_tests{

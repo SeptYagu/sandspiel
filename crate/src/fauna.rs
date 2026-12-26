@@ -446,6 +446,10 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 }
             }
         }
+        #[cfg(test)]
+        if c.species==Species::Mite&&u.test_quarters.mode!=0{
+            for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){if super::botany::quarter_bridge::autonomous_bite(u,i,j){return;}}}
+        }
         #[cfg(feature="mite-paid-detrital-energy")]
         if paid_detrital_energy(u,i,x,y,offset){return;}
     }

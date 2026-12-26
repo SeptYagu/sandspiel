@@ -147,6 +147,8 @@ pub struct Universe {
     shared_bed_keys: Vec<usize>,
     #[cfg(test)]
     test_shared_bed: bool,
+    #[cfg(test)]
+    test_quarters: botany::quarter_bridge::Kernel,
     birth_observation: birth_observation::BirthObservation,
     colony_arrivals: colonization::ArrivalObservation,
     water_flow: water_flow_observation::Observation,
@@ -1059,6 +1061,7 @@ impl Universe {
             shared_bed:Default::default(),
             shared_bed_keys:Vec::new(),
             #[cfg(test)] test_shared_bed:false,
+            #[cfg(test)] test_quarters:Default::default(),
             birth_observation: Default::default(),
             grass_observation: Default::default(),
             grass_seed_birth_observation: Default::default(),
@@ -1211,6 +1214,7 @@ impl Universe {
                 climate::step(self);
                 fauna::step(self);
             }
+            #[cfg(test)] botany::quarter_bridge::step(self);
             shared_bed::step(self);
             colonization::step(self);
         }
