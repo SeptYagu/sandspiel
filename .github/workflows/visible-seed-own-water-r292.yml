@@ -1,4 +1,4 @@
-name: Sandspiel R369 exact paid adjacent litter water substitution and two new real producer fields
+name: Sandspiel R370 exact paid head-energy conservation and two independent producer fields
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,7 +9,7 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r369-native:
+  r370-native:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -21,8 +21,8 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: r366c-native, path: prior, run-id: 51953137133, github-token: '${{ github.token }}'}
-      - name: Actual paired litter-water substitution and genuine negatives, prior physical controls sealed
-        run: bash .next-proof/experiments/quarter-litter-water-r369/build.sh
+      - name: Actual paid energy-only allocator and paired root/meal proof, existing prior controls sealed
+        run: bash .next-proof/experiments/quarter-head-energy-r370/build.sh
       - name: Preserve actual native controls and failures
         if: always()
         run: |
@@ -30,30 +30,30 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r369-native, path: proof, if-no-files-found: error, retention-days: 30}
-  r369-fields:
-    needs: r369-native
+        with: {name: r370-native, path: proof, if-no-files-found: error, retention-days: 30}
+  r370-fields:
+    needs: r370-native
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {seed: r360-grass-founder-034, mode: litter-water-priority}
-          - {seed: r360-wet-shore-founder-052, mode: litter-water-priority}
+          - {seed: r360-grass-founder-034, mode: paid-head-energy-conserved}
+          - {seed: r360-wet-shore-founder-052, mode: paid-head-energy-conserved}
     steps:
       - uses: actions/checkout@v4
         with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: r369-native, path: build}
+        with: {name: r370-native, path: build}
       - uses: actions/download-artifact@v4
         with: {name: 'r366c-field-appetite-only-need-${{ matrix.seed }}', path: baseline, run-id: 51953137133, github-token: '${{ github.token }}'}
-      - name: Actual same sealed R366d W2 opening; sole paid litter-water substitution
+      - name: Actual same sealed R366d W2 opening; sole already paid head-energy conservation
         env:
           MODE: ${{ matrix.mode }}
-        run: bash .next-proof/experiments/quarter-litter-water-r369/run-field.sh
+        run: bash .next-proof/experiments/quarter-head-energy-r370/run-field.sh
       - name: Preserve actual field and failures independently
         if: always()
         run: |
@@ -61,18 +61,18 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r369-field-${{ matrix.mode }}-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r369-summary:
-    needs: [r369-native,r369-fields]
+        with: {name: 'r370-field-${{ matrix.mode }}-${{ matrix.seed }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r370-summary:
+    needs: [r370-native,r370-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r369-field-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r370-field-*', path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
         with: {pattern: 'r366c-field-appetite-only-need-*', path: baseline, run-id: 51953137133, github-token: '${{ github.token }}', merge-multiple: false}
-      - run: python3 experiments/quarter-litter-water-r369/review.py summary raw baseline result
+      - run: python3 experiments/quarter-head-energy-r370/review.py summary raw baseline result
       - uses: actions/upload-artifact@v4
-        with: {name: r369-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r370-summary, path: result/summary.json, retention-days: 30}
