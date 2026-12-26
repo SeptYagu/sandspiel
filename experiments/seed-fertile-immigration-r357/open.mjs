@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import {generateNewWorld} from "../js/worldgen-recipe.mjs";
+const [environment,seed,recipe,out]=process.argv.slice(2);
+assert(["grassland","wetland"].includes(environment));
+assert(["default","seed-free"].includes(recipe));
+const n=300,species={Empty:0,Wall:1,Sand:2,Water:3,Stone:13,Seed:19,Soil:22};
+const w=generateNewWorld(n,seed,environment,species,"spring",undefined,recipe==="seed-free");
+assert.equal(w.terrain.version,recipe==="default"?1:3);
+assert.equal(w.openingTicks??0,0);
+assert.equal(w.cells.length,n*n*4);assert.equal(w.heat.length,n*n);
+const count=Array.from({length:n*n},(_,i)=>w.cells[4*i]===19?1:0).reduce((a,b)=>a+b,0);
+assert.equal(count,w.ledger.seeds);
+assert(recipe==="default"?count>0:count===0);
+fs.writeFileSync(out,JSON.stringify({size:n,seed,environment,simulation_seed:w.terrain.simulationSeed,heat:Array.from(w.heat),cells:Array.from(w.cells),recipe,terrain_version:w.terrain.version,opening_ticks:w.openingTicks??0}));

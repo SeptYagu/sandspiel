@@ -1,0 +1,119 @@
+diff --git a/crate/src/colonization.rs b/crate/src/colonization.rs
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -37,6 +37,7 @@
+ struct Patch {
+     litter:u8, grass:u8, leaves:u8, stems:u8,
+     seeds:u8, trees:u8, fungi:u8, mites:u8, predators:u8,
++    #[cfg(test)] fertile_wet:u8,
+ }
+ 
+ fn patch(u:&Universe,x:i32,y:i32)->Patch {
+@@ -45,9 +46,10 @@
+         if x+dx<0 || x+dx>=u.width {continue;}
+         let span=4-dx.abs();
+         for b in (y-span).max(0)..=(y+span).min(u.height-1) {
++            let pos=u.get_index(x+dx,b);let c=u.cells[pos];
+-            let c=u.cells[u.get_index(x+dx,b)];
+             match c.species {
+                 Organic if nutrient(c.ra)>0=>p.litter+=1,
++                #[cfg(test)] Soil if c.ra>=2&&c.rb>0&&u.temperatures[pos]>0=>p.fertile_wet+=1,
+                 Plant if c.ra>=40=>p.grass+=1,
+                 TreeLeaf if c.ra>=20=>p.leaves+=1,
+                 TreeStem=>p.stems+=1,
+@@ -92,8 +94,11 @@
+     if !matches!(base,Organic|Soil|Plant|TreeLeaf|TreeStem) || u.temperatures[i]<=0 {return;}
+     let p=patch(u,(i/h) as i32,y as i32);
+     let ground=matches!(base,Organic|Soil);
++    let seed_substrate=p.litter>=3;
++    #[cfg(test)]
++    let seed_substrate=seed_substrate||(u.habitat.r357_fertile_seed_arrival&&p.fertile_wet>=4);
+     let s=match roll%4 {
++        0 if ground && seed_substrate && p.seeds==0 && p.grass<4=>Seed,
+-        0 if ground && p.litter>=3 && p.seeds==0 && p.grass<4=>Seed,
+         1 if ground && p.litter>=3 && p.fungi<2=>Fungus,
+         2 if base==Soil && p.grass>=4 && p.trees==0 && p.stems==0=>TreeSeed,
+         3 if p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
+@@ -108,6 +113,8 @@
+             if matches!(u.cells[u.get_index(x+dx,b as i32)].species,Fire|Lava|Acid) {return;}
+         }
+     }
++    #[cfg(test)] let new_seed_route=s==Seed&&u.habitat.r357_fertile_seed_arrival&&p.litter<3&&p.fertile_wet>=4;
++    #[cfg(test)] let base_before=u.cells[i];
+     if !pay(u,i,s) && !(base==Plant && y+1<h && matches!(u.cells[i+1].species,Soil|Organic)
+         && pay(u,i+1,s)) {return;}
+     let (energy,reserve)=match s {
+@@ -120,6 +127,11 @@
+     u.cells[site]=Cell{species:s,ra:energy,rb:reserve,clock:u.generation};
+     lifecycle::born(u,site);
+     u.colony_arrivals.record(s);
++    #[cfg(test)]
++    if new_seed_route{
++        let owner=u.life_trial.as_ref().and_then(|t|t.positions[site]);
++        u.habitat.r357_paid_seed_arrivals.push(serde_json::json!({"actualTick":u.simulation_ticks,"actualSeedSite":site,"actualDonorSite":i,"actualDonorBefore":base_before,"actualDonorAfter":u.cells[i],"actualSeedAfter":u.cells[site],"actualBirthStamp":u.birth[site],"actualArrivalOwner":owner,"actualWarmWetFertileSoilPatch":p.fertile_wet,"actualNutrientLitterPatch":p.litter,"actualNearbyPriorSeeds":p.seeds,"actualNearbyPriorGrass":p.grass,"actualHasPaidStructuralMineral":true}));
++    }
+ }
+ 
+ // Cool, damp litter redistributes real moisture from below. Leave at
+@@ -312,3 +324,41 @@
+         println!("ARRIVAL_ORIGINAL_FIVE_NATIVE count_after_real_commit no_paint_or_parent no_fake_restore");
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn r357_actual_fertile_seed_arrival_material_identity(){
++    use super::lifetime::Trial;
++    fn fixture(kind:u8,seed:u32,enabled:bool)->(Universe,usize){
++        let mut u=Universe::new(11,8);u.seed_initial_simulation(seed);u.temperatures.fill(20);u.habitat.r357_fertile_seed_arrival=enabled;
++        let i=u.get_index(5,5);
++        u.cells[i]=Cell{species:if kind==10{Organic}else{Soil},ra:if kind==10{pack(4,4)}else if kind==7{1}else{4},rb:if kind==10{0}else{4},clock:0};
++        let offsets:[i32;4]=[-2,-1,1,2];let count=if kind==1{2}else if matches!(kind,7|10){4}else{3};
++        for &dx in offsets.iter().take(count){let j=u.get_index(5+dx,5);u.cells[j]=Cell{species:if kind==8{Organic}else{Soil},ra:if kind==8{pack(3,3)}else{4},rb:if kind==8||kind==2{0}else{4},clock:0};if kind==3{u.temperatures[j]=0;}}
++        if kind==4{u.cells[i-1]=Cell{species:Wall,ra:0,rb:0,clock:0};}
++        if kind==5{let j=u.get_index(6,4);u.cells[j]=Cell{species:Seed,ra:25,rb:0,clock:0};lifecycle::born(&mut u,j);}
++        if kind==6{for dx in offsets{let j=u.get_index(5+dx,3);u.cells[j]=Cell{species:Plant,ra:70,rb:pack(2,1),clock:0};lifecycle::born(&mut u,j);}}
++        if kind==9{let j=u.get_index(6,4);u.cells[j]=Cell{species:Fire,ra:100,rb:0,clock:0};}
++        if kind==11{u.temperatures[i-1]=4;}
++        Trial::start(&mut u,false);
++        (u,i)
++    }
++    let(mut paid,mut neutral)=(0u32,0u32);
++    for seed in 1..=32u32{for kind in 0..12u8{
++        let(mut a,i)=fixture(kind,seed,false);let(mut b,_)=fixture(kind,seed,true);let matter=a.ecology_stats()[25..=26].to_vec();let rng=a.simulation_random_state();let donor=a.cells[i];
++        establish(&mut a,i,0);establish(&mut b,i,0);
++        for u in [&a,&b]{assert_eq!(&u.ecology_stats()[25..=26],matter.as_slice());assert_eq!(u.simulation_random_state(),rng);u.life_trial.as_ref().unwrap().audit(u);}
++        if matches!(kind,0|10){
++            paid+=1;assert_eq!(a.cells[i-1].species,Empty);assert_eq!(b.cells[i-1].species,Seed);
++            let got=b.cells[i];if donor.species==Soil{assert_eq!(got.ra+1,donor.ra);assert_eq!(got.rb,donor.rb);}else{assert_eq!(nutrient(got.ra)+1,nutrient(donor.ra));assert_eq!(water(got.ra),water(donor.ra));assert_eq!(got.rb,donor.rb);}
++            assert_eq!(b.cells[i-1].rb,0);let t=b.life_trial.as_ref().unwrap();let id=t.positions[i-1].unwrap();assert_eq!(t.records[id].parent,None);assert_eq!(t.surviving_founders(Seed),0);
++            assert_eq!(b.natural_colony_arrivals()[2],1);
++            assert_eq!(b.habitat.r357_paid_seed_arrivals.len(),1);
++            assert_eq!(b.habitat.r357_paid_seed_arrivals[0]["actualArrivalOwner"],serde_json::json!(id));
++        }else{
++            neutral+=1;assert_eq!(a.cells,b.cells);assert_eq!(a.birth,b.birth);assert_eq!(a.life_trial,b.life_trial);assert_eq!(a.temperatures,b.temperatures);assert_eq!(a.natural_colony_arrivals(),b.natural_colony_arrivals());assert!(b.habitat.r357_paid_seed_arrivals.is_empty());
++        }
++    }}
++    assert_eq!((paid,neutral),(64,320));
++    println!("R357_ACTUAL_FERTILE_SEED_ARRIVAL pairs=384 paid=64 neutral=320 real_structural_payment_independent_arrival_not_founder_or_birth_rng_closed=true");
++}
+diff --git a/crate/src/lifetime.rs b/crate/src/lifetime.rs
+--- a/crate/src/lifetime.rs
++++ b/crate/src/lifetime.rs
+@@ -8,6 +8,7 @@
+ mod checkpoint;
+ mod satiety;
+ mod fungus_cold_rest;
++mod r357_fertile_seed_arrival;
+ 
+ fn organism(role:Species)->Species {
+     if woodland::tissue(role) {TreeStem} else {role}
+@@ -591,6 +592,8 @@
+     pub budget:usize,
+     pub routed:u32,
+     pub parted:u32,
++    pub r357_fertile_seed_arrival:bool,
++    pub r357_paid_seed_arrivals:Vec<serde_json::Value>,
+ }
+ 
+ #[test]
