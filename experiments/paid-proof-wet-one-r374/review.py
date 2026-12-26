@@ -180,20 +180,14 @@ def field(p):
 if sys.argv[1]=='field':
  p=Path(sys.argv[2]);(p/'comparison.json').write_text(json.dumps(field(p),sort_keys=True,indent=2)+'\n')
 elif sys.argv[1]=='summary':
- raw,out=map(Path,sys.argv[2:]);out.mkdir(exist_ok=True);rows=[]
+ raw,out=map(Path,sys.argv[2:4]);factor=sys.argv[4];assert factor in ('upper-operation-gated','upper-wet-one');out.mkdir(exist_ok=True);rows=[]
  for p in sorted(raw.iterdir()):
   seal(p);q=field(p);assert q==read(p/'comparison.json');rows.append(q)
- assert len(rows)==4 and len({tuple(r['actualSource'])for r in rows})==1 and len({r['actualBinary']for r in rows})==1
- groups={}
- for x in rows:groups.setdefault(x['actualSeed'],[]).append(x)
- assert len(groups)==2
+ assert len(rows)==2 and {r['actualMode']for r in rows}=={factor} and len({r['actualSeed']for r in rows})==2
+ assert len({tuple(r['actualSource'])for r in rows})==1 and len({r['actualBinary']for r in rows})==1
  comparisons=[]
- for k,pair in groups.items():
-  assert len(pair)==2 and {r['actualMode']for r in pair}=={'upper-operation-gated','upper-wet-one'}
-  assert len({(x['actualOpeningSHA'],x['actualInitialPhysicalIdentitySHA'],tuple(x['actualInitialLedger']))for x in pair})==1
-  assert pair[0]['actualOriginalUpperFieldComparison']==pair[1]['actualOriginalUpperFieldComparison']
-  for new in pair:
-   old=new['actualOriginalUpperFieldComparison'];assert set(old['actualMetrics'])==set(new['actualMetrics'])
-   comparisons.append({'seed':k,'actualFactor':new['actualMode'],'actualPairedMetricsSealedUpperAndNew':{m:[old['actualMetrics'][m],new['actualMetrics'][m]]for m in old['actualMetrics']},'actualBothSameSealedOpening':True,'actualNoOldBaselineReplay':True})
- (out/'summary.json').write_text(json.dumps({'actualFourIndependentNewFactorFields':rows,'actualPairedFieldsToSealedUpper':comparisons,'actualTwoFactorsNeverCombined':True,'noDefaultOrPublication':True},sort_keys=True,indent=2)+'\n')
+ for new in rows:
+  old=new['actualOriginalUpperFieldComparison'];assert set(old['actualMetrics'])==set(new['actualMetrics'])
+  comparisons.append({'seed':new['actualSeed'],'actualFactor':new['actualMode'],'actualPairedMetricsSealedUpperAndNew':{m:[old['actualMetrics'][m],new['actualMetrics'][m]]for m in old['actualMetrics']},'actualBothSameSealedOpening':True,'actualNoOldBaselineReplay':True})
+ (out/'summary.json').write_text(json.dumps({'actualTwoIndependentNewFactorFields':rows,'actualPairedFieldsToSealedUpper':comparisons,'actualSingleFactor':factor,'actualOtherFactorNotARequirement':True,'noDefaultOrPublication':True},sort_keys=True,indent=2)+'\n')
 else:raise SystemExit('mode')

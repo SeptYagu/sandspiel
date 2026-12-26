@@ -1,4 +1,4 @@
-name: Sandspiel R374 separate actual operation-proof gate and wet upper already-paid single-energy transfer
+name: Sandspiel R374b valid known-age fixture and independent previously unfinished physical factor tests
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -12,6 +12,9 @@ jobs:
   r374-native:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      proof: ${{ steps.controls.outputs.proof }}
+      wet: ${{ steps.controls.outputs.wet }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
@@ -21,7 +24,10 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: r373-native, path: prior, run-id: 51982297977, github-token: '${{ github.token }}'}
-      - name: Actual independent proof gate and real coarse fallback, exact wet upper one-E controlled payments
+      - uses: actions/download-artifact@v4
+        with: {name: r374-native, path: previous, run-id: 51984727086, github-token: '${{ github.token }}'}
+      - name: Only unfinished known-age proof and real paid root meal controls with independent exit records
+        id: controls
         run: bash .next-proof/experiments/paid-proof-wet-one-r374/build.sh
       - name: Preserve actual native controls and failures
         if: always()
@@ -31,15 +37,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: r374-native, path: proof, if-no-files-found: error, retention-days: 30}
-  r374-fields:
+  r374-proof-fields:
     needs: r374-native
+    if: ${{ always() && needs.r374-native.outputs.proof == 'pass' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         profile: [grass,wet]
-        mode: [upper-operation-gated,upper-wet-one]
     steps:
       - uses: actions/checkout@v4
         with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
@@ -49,9 +55,9 @@ jobs:
         with: {name: r374-native, path: build}
       - uses: actions/download-artifact@v4
         with: {name: 'r373-field-upper-paid-need-${{ matrix.profile }}', path: old, run-id: 51982297977, github-token: '${{ github.token }}'}
-      - name: Only one independent new factor, same exact sealed R373 real opening, no replay of prior upper
+      - name: Only independently physically verified factor, same exact sealed opening, no prior baseline replay
         env:
-          MODE: ${{ matrix.mode }}
+          MODE: upper-operation-gated
           PROFILE: ${{ matrix.profile }}
         run: bash .next-proof/experiments/paid-proof-wet-one-r374/run-field.sh
       - name: Preserve actual field or explicit failure
@@ -61,16 +67,61 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r374-field-${{ matrix.mode }}-${{ matrix.profile }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r374-summary:
-    needs: [r374-native,r374-fields]
+        with: {name: 'r374-field-upper-operation-gated-${{ matrix.profile }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r374-proof-summary:
+    needs: r374-proof-fields
+    if: ${{ always() && needs.r374-proof-fields.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r374-field-*', path: raw, merge-multiple: false}
-      - run: python3 experiments/paid-proof-wet-one-r374/review.py summary raw result
+        with: {pattern: 'r374-field-upper-operation-gated-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/paid-proof-wet-one-r374/review.py summary raw result upper-operation-gated
       - uses: actions/upload-artifact@v4
-        with: {name: r374-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r374-proof-summary, path: result/summary.json, retention-days: 30}
+  r374-wet-fields:
+    needs: r374-native
+    if: ${{ always() && needs.r374-native.outputs.wet == 'pass' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [grass,wet]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 487829c2306577b865e9ca0add3657da7ddad113, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .next-proof, persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: r374-native, path: build}
+      - uses: actions/download-artifact@v4
+        with: {name: 'r373-field-upper-paid-need-${{ matrix.profile }}', path: old, run-id: 51982297977, github-token: '${{ github.token }}'}
+      - name: Only independently physically verified factor, same exact sealed opening, no prior baseline replay
+        env:
+          MODE: upper-wet-one
+          PROFILE: ${{ matrix.profile }}
+        run: bash .next-proof/experiments/paid-proof-wet-one-r374/run-field.sh
+      - name: Preserve actual field or explicit failure
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r374-field-upper-wet-one-${{ matrix.profile }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r374-wet-summary:
+    needs: r374-wet-fields
+    if: ${{ always() && needs.r374-wet-fields.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'r374-field-upper-wet-one-*', path: raw, merge-multiple: false}
+      - run: python3 experiments/paid-proof-wet-one-r374/review.py summary raw result upper-wet-one
+      - uses: actions/upload-artifact@v4
+        with: {name: r374-wet-summary, path: result/summary.json, retention-days: 30}

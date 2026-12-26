@@ -313,7 +313,12 @@ mod tests{
         s.set_with(x,y+2,Soil,4,3);s.set_with(x-1,y,Mite,60,pack(1,1));
         s.set_with(7,5,Soil,4,4);s.u.temperatures.fill(18);
         if separate{s.set_with(x,y,Plant,e,pack(w,n));Trial::start(&mut s.u,false);
-            if listen_before_growth{s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);}
+            if listen_before_growth{
+                // Two truly independent known-age plants created at tick0.
+                // Old unknown birth=0 is not a known same-age mature plant.
+                lifecycle::born(&mut s.u,low);lifecycle::born(&mut s.u,i);
+                s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);
+            }
         }
         else{Trial::start(&mut s.u,false);
             if listen_before_growth{s.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(s.h);}
@@ -325,8 +330,22 @@ mod tests{
     }
     #[test]
     fn r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback(){
-        let(mut marked_paid,mut true_unmarked,mut distinct,mut fallback)=(0u32,0u32,0u32,0u32);
-        for seed in 1..=32u32{for k in 0..3u8{
+        let(mut marked_paid,mut true_unmarked,mut distinct,mut fallback,mut unknown_young)=(0u32,0u32,0u32,0u32,0u32);
+        for seed in 1..=32u32{
+            // Retain the original unknown-age separate fixture as a real
+            // negative, not an eligible mature fallback context.
+            let (mut z,i,low,_)=fixture(seed,2,0,95,true);
+            assert_eq!((z.u.birth[i],z.u.birth[low]),(0,0));
+            assert!(matches!(lifecycle::stage_at(&z.u,i),Stage::Young));
+            z.u.life_trial.as_mut().unwrap().r373_enable_direct_vertical_proof(z.h);
+            z.u.test_quarters.mode=2;z.u.test_quarters.r374_require_operation_edge=true;
+            let stock=stock_plus_quarters(&z.u);let owner=z.u.life_trial.as_ref().unwrap().positions[i].unwrap();
+            step_cell(&mut z.u,4,2,100);
+            assert_eq!(z.u.cells[i].species,Plant);assert_eq!(z.u.birth[i],lifecycle::stamp(z.u.simulation_ticks));
+            assert!(matches!(lifecycle::stage_at(&z.u,i),Stage::Young));
+            assert_eq!(z.u.life_trial.as_ref().unwrap().positions[i],Some(owner));assert_eq!(z.u.test_quarters.packets,0);
+            assert_eq!(stock_plus_quarters(&z.u),stock);z.u.life_trial.as_ref().unwrap().audit(&z.u);unknown_young+=1;
+            for k in 0..3u8{
             let separate=k==2;let listen=k!=1;
             let(mut a,i,low,_)=fixture_proof(seed,2,0,95,separate,listen);
             let(mut b,j,_,_)=fixture_proof(seed,2,0,95,separate,listen);assert_eq!(i,j);
@@ -335,6 +354,8 @@ mod tests{
             b.u.test_quarters.r374_require_operation_edge=true;
             let ta=b.u.life_trial.as_ref().unwrap();assert_eq!(ta.r373_direct_vertical_marked(i),Some(k==0));
             assert_eq!(ta.positions[i]==ta.positions[low],!separate);assert_eq!(b.u.birth[i],b.u.birth[low]);
+            assert_eq!(b.u.birth[i],lifecycle::stamp(0));assert!(matches!(lifecycle::stage_at(&b.u,i),Stage::Mature));
+            assert!(matches!(lifecycle::stage_at(&a.u,i),Stage::Mature),"known-age mature input mode {k} seed {seed}");
             let stock=stock_plus_quarters(&a.u);assert_eq!(stock,stock_plus_quarters(&b.u));
             let before=b.u.cells.clone();let old_trial=b.u.life_trial.clone();let random=b.u.simulation_random_state();
             assert_eq!(offer(&mut a.u,i,2,0,95),!separate);
@@ -355,8 +376,8 @@ mod tests{
             assert_eq!(a.u.simulation_random_state(),random);
             if k==0{assert_eq!(b.u.simulation_random_state(),random);}
         }}
-        assert_eq!((marked_paid,true_unmarked,distinct,fallback),(32,32,32,64));
-        println!("R374_ACTUAL_PROOF_GATE paidMarked=32 unmarkedTrueDenied=32 independentSameStampDenied=32 actualCoarseFallback=64");
+        assert_eq!((marked_paid,true_unmarked,distinct,fallback,unknown_young),(32,32,32,64,32));
+        println!("R374_ACTUAL_PROOF_GATE paidMarked=32 unmarkedTrueDenied=32 independentSameStampDenied=32 actualCoarseFallback=64 actualUnknownAgeYoungNoSeed=32");
     }
     #[test]
     fn r374_actual_wet_upper_one_paid_root_and_meal(){

@@ -18,6 +18,14 @@ grep -Fq 'R373_SHARED_PROJECTION actualProjectionPrimitivePairs=32 sameOwnerPres
 test "$(grep -Fc 'test result: ok. 1 passed; 0 failed' prior/appetite-native.log)" = 2
 cp prior/Cargo.lock crate/Cargo.lock;cp crate/Cargo.lock proof/Cargo.lock;rustc --version >proof/rustc.txt;cmp prior/rustc.txt proof/rustc.txt
 cp prior/evidence.sha256 proof/original-r373c-evidence.sha256;cp prior/source proof/original-r373c-source
+(cd previous && sha256sum --strict --check evidence.sha256)
+test "$(head -1 previous/source)" = ac5b3ca9ad7eb34cb5ad144040d2c587835df570;test "$(sed -n '2p' previous/source)" = "$src";test "$(sed -n '3p' previous/source)" = "$tree"
+test "$(sha256sum previous/evidence.sha256|cut -d' ' -f1)" = 7181f8c56ee3e5dd530f34ffe81b596bd8013d63f0dfbfcd780fbafef4cf4cd8
+test "$(sha256sum previous/native.log|cut -d' ' -f1)" = 40e3e35aafe43d7c77c375d893200199c09c01dc578cb37ae5306042aeaa539d
+grep -Fq 'R374_WET_ONE neutral=620 paidMixedOne=92 denied=4944 total=5656' previous/native.log
+grep -Fq 'test result: ok. 1 passed; 0 failed' previous/native.log
+grep -Fq 'left: Plant' previous/native.log;grep -Fq 'right: Seed' previous/native.log
+cp previous/native.log proof/previous-r374-native.log;cp previous/evidence.sha256 proof/previous-r374-evidence.sha256;cp previous/source proof/previous-r374-source
 for f in lib.rs botany.rs fauna.rs lifetime.rs shared_bed.rs;do cp "prior/$f" "crate/src/$f";done
 cp prior/quarter_bridge.rs crate/src/botany/quarter_bridge.rs
 cp prior/r364_appetite_field.rs crate/src/lifetime/r364_appetite_field.rs
@@ -31,6 +39,10 @@ test "$(sha256sum crate/src/lifetime/r364_appetite_field.rs|cut -d' ' -f1)" = d0
 cp "$lab/seed_packet_payment.rs" crate/src/botany/seed_packet_payment.rs
 cp "$lab/quarter_bridge.rs" crate/src/botany/quarter_bridge.rs
 cp "$lab/field.rs" crate/src/lifetime/r364_appetite_field.rs
+cmp crate/src/botany/seed_packet_payment.rs previous/seed_packet_payment.rs
+cmp crate/src/lifetime/r364_appetite_field.rs previous/r364_appetite_field.rs
+test "$(sha256sum previous/quarter_bridge.rs|cut -d' ' -f1)" = 1b0bc8e7eabe4be554e04630290ea232224b6b3b4edd652243cbb2bc00229427
+diff -u previous/quarter_bridge.rs crate/src/botany/quarter_bridge.rs >proof/actual-r374b-fixture-only.diff || test "$?" = 1
 python3 - <<'PY'
 from pathlib import Path
 import difflib
@@ -61,11 +73,17 @@ root=Path(sys.argv[2]).resolve();rows=[Path(x['executable']).resolve()for x in m
 PY
 )"
 cp "$bin" proof/sandtable-native;sha256sum proof/sandtable-native|cut -d' ' -f1 >proof/binary.sha256
-proof/sandtable-native botany::seed_packet_payment::tests::r374_real_paid_upper_wet_one_allocation --exact --nocapture --test-threads=1 >proof/native.log 2>&1 || { tail -100 proof/native.log;exit 1; }
-proof/sandtable-native botany::quarter_bridge::tests::r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback --exact --nocapture --test-threads=1 >>proof/native.log 2>&1 || { tail -100 proof/native.log;exit 1; }
-proof/sandtable-native botany::quarter_bridge::tests::r374_actual_wet_upper_one_paid_root_and_meal --exact --nocapture --test-threads=1 >>proof/native.log 2>&1 || { tail -100 proof/native.log;exit 1; }
-test "$(grep -Fc 'test result: ok. 1 passed; 0 failed' proof/native.log)" = 3
-grep -Fq 'R374_WET_ONE neutral=620 paidMixedOne=92 denied=4944 total=5656' proof/native.log
-grep -Fq 'R374_ACTUAL_PROOF_GATE paidMarked=32 unmarkedTrueDenied=32 independentSameStampDenied=32 actualCoarseFallback=64' proof/native.log
-grep -Fq 'R374_ACTUAL_WET_ONE actualMixedPackets=32 paidRootEplus1=32 identicalActualMiteMeals=32 totalPairs=96' proof/native.log
+# The previous allocation domain actually passed and remains exact source;
+# do not execute it again. Both previously unfinished physical controls get
+# independent exit records, and one failure never suppresses the other.
+proof_status=fail;wet_status=fail
+if proof/sandtable-native botany::quarter_bridge::tests::r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback --exact --nocapture --test-threads=1 >proof/proof-native.log 2>&1 &&
+    grep -Fq 'test result: ok. 1 passed; 0 failed' proof/proof-native.log &&
+    grep -Fq 'R374_ACTUAL_PROOF_GATE paidMarked=32 unmarkedTrueDenied=32 independentSameStampDenied=32 actualCoarseFallback=64 actualUnknownAgeYoungNoSeed=32' proof/proof-native.log;then proof_status=pass;else cat proof/proof-native.log;fi
+if proof/sandtable-native botany::quarter_bridge::tests::r374_actual_wet_upper_one_paid_root_and_meal --exact --nocapture --test-threads=1 >proof/wet-native.log 2>&1 &&
+    grep -Fq 'test result: ok. 1 passed; 0 failed' proof/wet-native.log &&
+    grep -Fq 'R374_ACTUAL_WET_ONE actualMixedPackets=32 paidRootEplus1=32 identicalActualMiteMeals=32 totalPairs=96' proof/wet-native.log;then wet_status=pass;else cat proof/wet-native.log;fi
 cmp crate/Cargo.lock proof/Cargo.lock
+printf 'proof=%s\nwet=%s\n' "$proof_status" "$wet_status" >proof/native-status.txt
+printf 'proof=%s\nwet=%s\n' "$proof_status" "$wet_status" >>"$GITHUB_OUTPUT"
+test "$proof_status" = pass && test "$wet_status" = pass
