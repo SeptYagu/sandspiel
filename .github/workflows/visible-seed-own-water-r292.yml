@@ -1,4 +1,4 @@
-name: Sandspiel R382 exact intentional public cold-rest source qualification without publication
+name: Sandspiel R382b exact intentional public cold-rest source qualification without publication
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,15 +9,15 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r382-exact-default-preflight:
+  r382b-exact-default-preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      VERIFIED_SOURCE: a358c7aedbac4c5c2dceeaefbee6bb47f7ad9d8c
+      VERIFIED_SOURCE: 5548cfa0c9e2468d8f2d7223b7e242eab40bb03d
       VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: a358c7aedbac4c5c2dceeaefbee6bb47f7ad9d8c, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 5548cfa0c9e2468d8f2d7223b7e242eab40bb03d, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: .r382-proof, persist-credentials: false}
       - name: Exact final intentional hydrated mature generous cold payment source, conservative profile unchanged
@@ -29,9 +29,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
           test "$(git -C .r382-proof rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD^)" = 7785737819c4df3d0ac164e7c6e971bc114be69f
-          test "$(git rev-parse 'HEAD^{tree}')" = 571815fb750f6408759a265614530c76779df744
+          test "$(git rev-parse 'HEAD^{tree}')" = a406be65fa053baa8ffe9f685da7236da2fa176c
           test "$(git rev-parse 'HEAD^^{tree}')" = a2cf3b7d0cbc84e2a7eeb6ab7aad953ca1910e39
-          printf '%s\n' crate/src/botany.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
+          printf '%s\n' crate/src/botany.rs crate/src/sprout.rs | diff - <(git diff --name-only HEAD^ HEAD|LC_ALL=C sort)
           test "$(git hash-object crate/src/botany/quarter_bridge.rs)" = e959601a554e68d31096a74614cbb78de7c258ee
           test "$(git hash-object crate/src/botany/seed_packet_payment.rs)" = 9e3c2ef8afc21acc7acbfb00c69624b5c5195869
           test "$(git hash-object crate/Cargo.toml)" = 38449e5b3a17a5a0688756c517f0ef9e05b23da3
@@ -44,6 +44,10 @@ jobs:
           test "$(git hash-object crate/src/botany.rs)" = b35274e325a7238f2979b225d13ba260bb8ee27c
           git show HEAD^:crate/src/botany.rs >proof-formal/base-botany.rs
           cp crate/src/botany.rs proof-formal/
+          test "$(git hash-object crate/src/sprout.rs)" = cc7b37831c96fbe0c6a2a47709e352ed1443ad14
+          git show HEAD^:crate/src/sprout.rs >proof-formal/base-sprout.rs
+          test "$(git hash-object proof-formal/base-sprout.rs)" = faba9e5155f6ae8cb6dfc97328bee69979ff3399
+          cp crate/src/sprout.rs proof-formal/
           cp crate/Cargo.toml crate/src/botany/quarter_bridge.rs crate/src/botany/seed_packet_payment.rs crate/src/lifetime.rs crate/src/shared_bed.rs proof-formal/
           git show HEAD^:crate/src/botany/quarter_bridge.rs >proof-formal/base-quarter_bridge.rs
           git show HEAD^:crate/src/botany/seed_packet_payment.rs >proof-formal/base-seed_packet_payment.rs
@@ -73,6 +77,19 @@ jobs:
           wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
       - uses: actions/download-artifact@v4
         with: {name: r378-exact-default-preflight, path: prior-proof, run-id: 52000690881, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r382-exact-default-preflight, path: prior-r382-failure, run-id: 52011187638, github-token: '${{ github.token }}'}
+      - name: Preserve exact original R382 full winter fixture failure
+        run: |
+          set -euo pipefail
+          (cd prior-r382-failure && sha256sum --strict --check evidence.sha256)
+          test "$(sha256sum prior-r382-failure/evidence.sha256|cut -d' ' -f1)" = 1357d6cd52e39f5ac2ebc31435b48bc438bb1b06835eb98d62d925e85f5bd6ee
+          test "$(sha256sum prior-r382-failure/native-ecology.log|cut -d' ' -f1)" = a8e1618a6b12b53d795f73558e107f02f50e0c87748a1a3720b96a3c58d6ad75
+          cmp prior-r382-failure/botany.rs proof-formal/botany.rs
+          grep -F 'test sprout::tests::established_tissues_pay_for_a_full_winter_without_rejuvenation ... FAILED' prior-r382-failure/native-ecology.log >proof-formal/original-r382-winter-failure.txt
+          grep -F 'left: (Plant, 70, 18, 189)' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
+          grep -F 'right: (Plant, 40, 18, 189)' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
+          grep -F 'test result: FAILED. 215 passed; 1 failed; 21 ignored;' prior-r382-failure/native-ecology.log >>proof-formal/original-r382-winter-failure.txt
       - name: Exact prior default lock and current source baseline
         run: |
           set -euo pipefail
@@ -159,7 +176,7 @@ jobs:
           python3 tests/life_report.py
       - uses: actions/upload-artifact@v4
         with:
-          name: r382-exact-default-life-${{ env.VERIFIED_SOURCE }}
+          name: r382b-exact-default-life-${{ env.VERIFIED_SOURCE }}
           path: ${{ runner.temp }}/life
           if-no-files-found: error
           retention-days: 14
@@ -906,7 +923,7 @@ jobs:
           (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r382-exact-default-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+        with: {name: r382b-exact-default-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
       - uses: actions/upload-artifact@v4
         if: success()
-        with: {name: r382-exact-default-dist, path: dist, if-no-files-found: error, retention-days: 30}
+        with: {name: r382b-exact-default-dist, path: dist, if-no-files-found: error, retention-days: 30}
