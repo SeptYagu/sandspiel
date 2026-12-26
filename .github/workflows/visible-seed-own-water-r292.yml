@@ -1,4 +1,4 @@
-name: Sandspiel research R339 actual paid detrital energy and separate spare mineral
+name: Sandspiel research R341/R342 actual producer food preference and local mineral retention
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -9,20 +9,20 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  r339-native-build:
+  r341-r342-native-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r339-proof, fetch-depth: 2, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r341-proof, fetch-depth: 2, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
-        with: {name: r334-native-build, path: prior, run-id: 51870583944, github-token: '${{ github.token }}'}
-      - name: Reconstruct actual R334 original controls and native real paid four decay test
-        run: bash .r339-proof/experiments/mite-paid-detrital-energy-r339/build.sh
+        with: {name: r339-native-build, path: prior, run-id: 51872364406, github-token: '${{ github.token }}'}
+      - name: Reconstruct actual R339 original 205 controls and actual producer safeguards
+        run: bash .r341-proof/experiments/mite-producer-detrital-r341-r342/build.sh
       - name: Preserve exact native original and supplemental source, failures included
         if: always()
         run: |
@@ -30,36 +30,36 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r339-native-build, path: proof, if-no-files-found: error, retention-days: 30}
-  r339-fields:
-    needs: r339-native-build
+        with: {name: r341-r342-native-build, path: proof, if-no-files-found: error, retention-days: 30}
+  r341-r342-fields:
+    needs: r341-r342-native-build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {environment: grassland, seed: f0-meadow-01, mode: energy}
-          - {environment: grassland, seed: f0-meadow-01, mode: energy-mineral}
-          - {environment: wetland, seed: f0-meadow-02, mode: energy}
-          - {environment: wetland, seed: f0-meadow-02, mode: energy-mineral}
+          - {environment: grassland, seed: f0-meadow-01, mode: energy, suffix: producer-preferred}
+          - {environment: grassland, seed: f0-meadow-01, mode: energy-mineral, suffix: producer-contact}
+          - {environment: wetland, seed: f0-meadow-02, mode: energy, suffix: producer-preferred}
+          - {environment: wetland, seed: f0-meadow-02, mode: energy-mineral, suffix: producer-contact}
     steps:
       - uses: actions/checkout@v4
         with: {ref: 5cb81060dec156b9c3192f00fdd579b1a1d6621c, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: '${{ github.sha }}', path: .r339-proof, persist-credentials: false}
+        with: {ref: '${{ github.sha }}', path: .r341-proof, persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - uses: actions/download-artifact@v4
-        with: {name: r339-native-build, path: build}
+        with: {name: r341-r342-native-build, path: build}
       - uses: actions/download-artifact@v4
-        with: {name: 'r334-f0-${{ matrix.environment }}', path: prior, run-id: 51870583944, github-token: '${{ github.token }}'}
+        with: {name: 'r339-f0-${{ matrix.environment }}-${{ matrix.mode }}', path: prior, run-id: 51872364406, github-token: '${{ github.token }}'}
       - name: Four independent actual new normal100 F0 paid-detrital fields
         env:
           ENVIRONMENT: ${{ matrix.environment }}
           SEED: ${{ matrix.seed }}
-          ARM: crown-wet-litter-near-detrital-${{ matrix.mode }}
-        run: bash .r339-proof/experiments/mite-paid-detrital-energy-r339/run-field.sh
+          ARM: crown-wet-litter-near-detrital-${{ matrix.mode }}-${{ matrix.suffix }}
+        run: bash .r341-proof/experiments/mite-producer-detrital-r341-r342/run-field.sh
       - name: Preserve actual physical source and individual payment receipts and failures
         if: always()
         run: |
@@ -67,18 +67,929 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'r339-f0-${{ matrix.environment }}-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  r339-summary:
-    needs: [r339-native-build,r339-fields]
+        with: {name: 'r341-r342-f0-${{ matrix.environment }}-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
+  r341-r342-summary:
+    needs: [r341-r342-native-build,r341-r342-fields]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: 'r339-f0-*', path: raw, merge-multiple: false}
+        with: {pattern: 'r341-r342-f0-*', path: raw, merge-multiple: false}
       - uses: actions/download-artifact@v4
-        with: {name: r334-summary, path: previous, run-id: 51870583944, github-token: '${{ github.token }}'}
-      - run: python3 experiments/mite-paid-detrital-energy-r339/review.py summary raw previous result
+        with: {name: r339-summary, path: previous, run-id: 51872364406, github-token: '${{ github.token }}'}
+      - run: python3 experiments/mite-producer-detrital-r341-r342/review.py summary raw previous result
       - uses: actions/upload-artifact@v4
-        with: {name: r339-summary, path: result/summary.json, retention-days: 30}
+        with: {name: r341-r342-summary, path: result/summary.json, retention-days: 30}
+  r343-exact-detrital-off-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERIFIED_SOURCE: 51498f3bd4b18038f105db4c243b394bbb782803
+      VERIFIED_WORKFLOW_HEAD: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 51498f3bd4b18038f105db4c243b394bbb782803, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: .r343-proof, persist-credentials: false}
+      - name: Exact source-only current production parent; no publication
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
+          test "$GITHUB_SHA" = "$VERIFIED_WORKFLOW_HEAD"
+          test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
+          test "$(git -C .r343-proof rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = f6f528be9814a575b52d2a64096af95e4aefc302
+          test "$(git rev-parse 'HEAD^{tree}')" = 7fee4c031470d45ec47942ccf4e85cb6488496e3
+          test "$(git rev-parse 'HEAD^^{tree}')" = aa0597cc8b5d1374957620e877d865a573b1de10
+          printf '%s\n' crate/Cargo.toml crate/src/fauna.rs | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git hash-object crate/Cargo.toml)" = 70ad9d06552b8fd90b71afb7e7636565501490ed
+          test "$(git hash-object crate/src/fauna.rs)" = d13e7d8078859eac2804f894518addbc3cc45b41
+          test "$(git hash-object .github/workflows/uz801-release.yml)" = 26267c49aa72e5fab9d9df69f7fe6de040e46ea1
+          mkdir -p proof-formal
+          printf '%s\n' "$VERIFIED_WORKFLOW_HEAD" "$VERIFIED_SOURCE" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^)" >proof-formal/source
+          cp .github/workflows/uz801-release.yml proof-formal/exact-original-release.yml
+          cp crate/Cargo.toml crate/src/fauna.rs proof-formal/
+          git show HEAD^:crate/src/fauna.rs >proof-formal/base-fauna.rs
+          git show HEAD^:crate/Cargo.toml >proof-formal/base-Cargo.toml
+          python3 - <<'PY'
+          import tomllib
+          d=tomllib.load(open('crate/Cargo.toml','rb'));f=d['features'];assert f['mite-paid-detrital-energy']==[] and f['mite-paid-detrital-spare-mineral']==['mite-paid-detrital-energy'] and not any(k in f['default']for k in ('mite-paid-detrital-energy','mite-paid-detrital-spare-mineral'))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Restore cloud WASM packaging tool
+        id: wasm-pack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install wasm-pack
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo install wasm-pack --version 0.15.1 --locked
+      - name: Verify wasm-pack
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+      - uses: actions/download-artifact@v4
+        with: {name: r332b-actual-lock-exact-proof, path: prior-mode, run-id: 51865462827, github-token: '${{ github.token }}'}
+      - name: Restore sealed real current public .108 lock (same dependency graph)
+        run: |
+          set -euo pipefail
+          (cd prior-mode && sha256sum --strict --check evidence.sha256)
+          test "$(sha256sum prior-mode/evidence.sha256|cut -d' ' -f1)" = d49c8b3698eacf826bb0bfdd0ecf4f749e2855f7057e03f9e4b789ddfa7fa0c9
+          test "$(sed -n '2p' prior-mode/source)" = f6f528be9814a575b52d2a64096af95e4aefc302
+          test "$(sha256sum prior-mode/Cargo.lock|cut -d' ' -f1)" = d2cf484ca87533db4a73fecd7e5991ee47d6d299df2b7cc1cd541eca33ad4adf
+          cp prior-mode/Cargo.lock crate/Cargo.lock
+      - name: Install web dependencies
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          corepack enable
+          corepack prepare pnpm@9.15.9 --activate
+          pnpm install --no-frozen-lockfile
+      - name: Seeded terrain determinism and resource ledger
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          node tests/worldgen.mjs && node tests/world-opening-season.mjs && node tests/camera.mjs && node tests/data-overlay.cjs && node tests/observation-history.mjs && node tests/grass-seed-birth-observation.mjs && node tests/grass-reproduction-csv.mjs && node tests/world-backup.mjs && node tests/simulation-speed.mjs && node tests/playback-metrics.mjs && node tests/wind-readback.cjs && node tests/wind-pipeline.mjs && node tests/pressure-domain.mjs && node tests/random-checkpoint.mjs && node tests/age-checkpoint.mjs && node tests/weather-checkpoint.mjs && node tests/shared-bed-format.mjs && node tests/recovery-format.mjs
+      - name: Animal observation CSV coverage and ordering
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          node tests/animal-event-csv.mjs
+      - name: World evolution seed opening and portable replay
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          node tests/world-evolution-seed.mjs
+      - name: Private save checkpoint compatibility
+        working-directory: deploy/private-cloud-save
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          python3 -m unittest test_store test_service && node test_sync.mjs
+      - name: Report native state and resource checkpoints for review
+        id: compiled
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib native_replay -- --nocapture
+      - name: Check up to three days of evaporation, rainfall, clear spells and water conservation
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib lake_flux_ -- --ignored --nocapture
+      - name: Verify grass recovery uses real water rather than free energy
+        if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib watered_grass_recovery_comparison -- --ignored --nocapture
+      - name: Rust ecology unit tests
+        id: native
+        if: ${{ !cancelled() && steps.compiled.outcome == 'success' }}
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          set -o pipefail
+          cargo test --manifest-path crate/Cargo.toml --lib -- --show-output | tee "$RUNNER_TEMP/native-ecology.log"
+      - name: Compare generous and original eco profiles in sealed scenarios
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib generous_ecology_paired_samples -- --ignored --nocapture
+      - name: Compare predator encounters at matched search ranges
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib predator_encounter_calibration -- --ignored --nocapture
+      - name: Verify emergency animal vitality on matched terrain without new resources
+        if: ${{ !cancelled() && steps.native.outcome != 'skipped' }}
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib urgent_vitality_matched_basins -- --ignored --nocapture
+      - name: Confirm reviewed native replay before longer trials
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          node tests/engine-replay.cjs --native "$RUNNER_TEMP/native-ecology.log"
+      - name: Verify 50 days of LIFE-120 across seven processes and four starting seasons
+        env:
+          LIFE_DIR: ${{ runner.temp }}/life
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          for segment in 0 1 2 3 4 5 6; do
+            LIFE_SEGMENT="$segment" cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_checkpoint_worker -- --ignored --nocapture
+          done
+          python3 tests/life_report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r343-exact-off-life-${{ env.VERIFIED_SOURCE }}
+          path: ${{ runner.temp }}/life
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compare predator meal capacity and pursuit across four seasons
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib seasonal_satiety_screen -- --ignored --nocapture
+      - name: Compare light and leaf interception with and without animals
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib canopy_factorial_screen -- --ignored --nocapture
+      - name: Compare LIFE-120 intervention arms in matched habitats
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_intervention_screen -- --ignored --nocapture
+      - name: Measure production tick phases and verify traced worlds
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib perf_report -- --ignored --nocapture
+      - name: Compare inert particle dispatch on the same runner
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib perf_inert_dispatch_comparison -- --ignored --nocapture
+      - name: Compare four-day ecology across seeded basins
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib ecology_calibration_basins -- --ignored --nocapture
+      - name: Check LIFE-120 founder tracking against the reference habitat
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib lifetime_basin_diagnostic -- --ignored --nocapture
+      - name: Compare dormant seed survival and test copies for germination
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          cargo test --release --manifest-path crate/Cargo.toml --lib dormant_seed_lifetime_diagnostic -- --ignored --nocapture
+      - name: Build
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          pnpm run build
+      - name: Validate static output
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          test -s dist/index.html
+          test -s dist/styles.css
+          css=$(grep -oE '/styles\.[0-9a-f]{16}\.css' dist/index.html | head -1)
+          test -n "$css" && test -s "dist$css"
+          cmp dist/styles.css "dist$css"
+          grep -q world-stage dist/index.html
+          grep -q "$GITHUB_SHA" dist/index.html
+          test -n "$(find dist -type f -name '*.wasm' -print -quit)"
+          node tests/engine-replay.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
+          node tests/mineral-ledger.cjs dist/*.module.wasm
+          node tests/grass-stage-census.cjs dist/*.module.wasm
+          node tests/straight-material.cjs dist/*.module.wasm
+          node tests/forest-parity.cjs dist/*.module.wasm "$RUNNER_TEMP/native-ecology.log"
+          cp LICENSE dist/LICENSE.txt
+          printf '%s\n' "$GITHUB_SHA" > dist/build-commit.txt
+          find dist -type f -name '*.map' -delete
+          # Retire old service workers instead of caching stale HTML.
+          printf '%s\n' "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim().then(()=>self.registration.unregister())));" > dist/service-worker.js
+      - name: Check release WASM against scalar particles, wind and heat
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-pkg" -- --features scalar-particles
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/unfiltered-pkg" -- --features unfiltered-wind
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-wind-pkg" -- --features scalar-wind
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-thermal-pkg" -- --features scalar-thermal
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-settled-pkg" -- --features scalar-settled
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-enclosed-pkg" -- --features scalar-enclosed
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-transfers-pkg" -- --features scalar-transfers
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-fall-pkg" -- --features scalar-fall
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-minerals-pkg" -- --features scalar-minerals
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-depth-pkg" -- --features scalar-depth
+          wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/scalar-banks-pkg" -- --features scalar-banks
+          node tests/particle-parity.cjs "$RUNNER_TEMP"/scalar-pkg/*_bg.wasm dist/*.module.wasm "$RUNNER_TEMP"/unfiltered-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-wind-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-thermal-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-settled-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-enclosed-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-transfers-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-fall-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-minerals-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-depth-pkg/*_bg.wasm "$RUNNER_TEMP"/scalar-banks-pkg/*_bg.wasm
+      - name: Browser smoke test
+        shell: bash
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/sand-smoke" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/sand-smoke/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/sand-http.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+            try {
+              const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+              page.on('pageerror', e => console.error(e.message));
+              await page.goto('http://127.0.0.1:8080/', { waitUntil: 'domcontentloaded' });
+              await page.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
+              if (!(await page.locator('#ui #build-version').innerText()).startsWith('v0.1.')) throw Error('Missing control-panel build version');
+              if (await page.locator('#world-stage #build-version').count()) throw Error('Build version must stay outside sandbox');
+              await page.locator('.element-button').filter({ hasText: 'Sand' }).click();
+              if (!(await page.locator('.element-button.selected').innerText()).includes('Sand')) throw Error('Selection did not update');
+              if (!(await page.locator('.element-description').innerText()).includes('Sand')) throw Error('Description did not update');
+              await page.locator('.language-toggle').click();
+              if ((await page.locator('.element-button.selected').innerText()).trim() !== '沙') throw Error('Chinese selection not preserved');
+              if (!(await page.locator('.element-description').innerText()).includes('受重力') || (await page.locator('.element-description').innerText()).includes('Falls under gravity')) throw Error('Chinese description must not be bilingual');
+              await page.locator('.language-toggle').click();
+              if (!(await page.locator('.element-description').innerText()).includes('Falls under gravity') || (await page.locator('.element-description').innerText()).includes('受重力')) throw Error('English description must not be bilingual');
+              await page.locator('#sand-canvas').click({ position: { x: 100, y: 100 } });
+              await page.evaluate(()=>{
+                const u=window.u;
+                window.UI.pause();
+                u.reset();u.flush_undos();u.restore_simulation_ticks(9599);
+                u.paint(60,60,1,window.species.Stone);
+                u.push_undo();
+                u.paint(80,80,1,window.species.Wall);
+                u.restore_simulation_ticks(9601);
+              });
+              // Restore the seeded engine checkpoint through the keyboard; the
+              // later Clear and world editing tests still exercise the toolbar.
+              await page.locator('#sand-canvas').evaluate(el=>document.activeElement?.blur());
+              await page.keyboard.press('Control+z');
+              await page.keyboard.press('Control+z');
+              const undo=await page.evaluate(()=>[window.u.simulation_ticks(),window.u.species_at(60,60),window.u.species_at(80,80),window.species.Stone]);
+              if(undo[0]!==9599||undo[1]!==undo[3]||undo[2]!==0)throw Error('Undo did not rewind time or empty history erased the world '+undo);
+              page.once('dialog',d=>d.accept());
+              await page.locator('.clear-canvas').click();
+              if(await page.evaluate(()=>window.u.simulation_ticks()!==9599||window.u.species_at(60,60)!==0||!window.paused))throw Error('Clear lost date or left material');
+              await page.locator('button[aria-label="Undo"]').click();
+              if(await page.evaluate(()=>window.u.simulation_ticks()!==9599||window.u.species_at(60,60)!==window.species.Stone))throw Error('Clear could not be undone');
+
+
+              await require('./tests/undo-budget.cjs')(page);
+              const winter=await page.evaluate(()=>{
+                const v=window.u.constructor.new(32,100);
+                try {
+                  v.restore_simulation_ticks(30*9600+4800);
+                  v.paint(16,10,5,window.species.Water);
+                  for(let i=0;i<110;i++)v.tick();
+                  const levels=[];
+                  for(let x=0;x<32;x++)for(let y=0;y<100;y++){
+                    if([window.species.Ice,window.species.Water].includes(v.species_at(x,y)))levels.push(y);
+                  }
+                  return {count:levels.length,top:Math.min(...levels),total:v.ecology_stats()[25]};
+                }finally{v.free();}
+              });
+              console.log('Winter fall',winter);
+              if(!winter.count||winter.top<90||winter.total!==21)throw Error('Suspended winter water '+JSON.stringify(winter));
+              await page.goto('http://127.0.0.1:8080/?size=300');
+              await page.waitForFunction(() => window.u && window.u.width() === 300);
+              if ((await page.locator('.language-toggle').innerText()).trim() !== '中文') throw Error('Language preference not persisted');
+              const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'en-US' });
+              await mobile.goto('http://127.0.0.1:8080/?size=450', { waitUntil: 'domcontentloaded' });
+              await mobile.waitForFunction(() => window.u && window.UI && window.u.width() === 450, null, { timeout: 45000 });
+              await mobile.evaluate(() => window.UI.pause());
+              for (const [w, h] of [[390,844],[320,568],[412,915],[883,387],[667,375],[568,320],[1280,800]]) {
+                await mobile.setViewportSize({width:w,height:h});
+                await mobile.waitForFunction(([w,h]) => {
+                  const c = document.querySelector('#sand-canvas').getBoundingClientRect();
+                  const s = document.querySelector('#world-stage').getBoundingClientRect();
+                  const u = document.querySelector('#ui').getBoundingClientRect();
+                  return Math.abs(innerWidth-w)<2 && Math.abs(innerHeight-h)<2 &&
+                    c.width>100 && Math.abs(c.width-c.height)<1 &&
+                    Math.abs(c.width-(Math.min(s.width,s.height)-8))<2 &&
+                    (w<h ? c.bottom<=u.top+1 && s.bottom<=u.top+1 : c.right<=u.left+1);
+                }, [w,h], { timeout: 15000 });
+                await mobile.waitForTimeout(100);
+                const m = await mobile.evaluate(() => {
+                  const rect = s => document.querySelector(s).getBoundingClientRect().toJSON();
+                  return { canvas:rect('#sand-canvas'), fluid:rect('#fluid-canvas'), ui:rect('#ui'), desc:rect('.element-description'), version:rect('#build-version'), palette:rect('.element-palette'), vw:innerWidth,vh:innerHeight, scroll:document.documentElement.scrollWidth };
+                });
+                if (m.scroll > m.vw + 1 || m.canvas.width < 100 || Math.abs(m.canvas.width-m.canvas.height)>1 || Math.abs(m.canvas.x-m.fluid.x)>1 || Math.abs(m.canvas.y-m.fluid.y)>1) throw Error('Invalid world geometry '+w+'x'+h+': '+JSON.stringify(m));
+                if (m.desc.bottom > m.vh + 1 || m.desc.top < m.ui.top || m.palette.height < 30) throw Error('Controls not visible '+w+'x'+h+': '+JSON.stringify(m));
+                if (w<h ? m.canvas.bottom > m.ui.top+1 : m.canvas.right > m.ui.left+1) throw Error('Incorrect world/control placement '+w+'x'+h+': '+JSON.stringify(m));
+                if(m.version.bottom>m.vh+1 || m.version.top<m.desc.bottom-1 || m.version.left<m.ui.left-1 || m.version.right>m.ui.right+1) throw Error('Version footer outside controls '+w+'x'+h+': '+JSON.stringify(m));
+                console.log('Layout',w,h,'canvas',m.canvas.width,'palette',m.palette.height,'version outside sandbox');
+              }
+              await mobile.setViewportSize({width:390,height:844});
+              await mobile.waitForTimeout(250);
+              await mobile.locator('[data-species=Wall]').tap();
+              await mobile.evaluate(() => {
+                window.testPaintCalls = [];
+                const paint = window.u.paint.bind(window.u);
+                window.u.paint = (...args) => { window.testPaintCalls.push(args); return paint(...args); };
+              });
+              const box = await mobile.locator('#sand-canvas').boundingBox();
+              await mobile.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+              if (!(await mobile.evaluate(() => window.testPaintCalls.some(([x,y]) => Math.abs(x-225)<4 && Math.abs(y-225)<4)))) throw Error('Mobile touch drawing failed');
+              await mobile.locator('.language-toggle').tap();
+              if ((await mobile.locator('.element-button.selected').innerText()).trim() !== '墙') throw Error('Mobile language switch failed');
+              // A real mobile tap in read-only mode must inspect but not
+              // paint, start wind, or create an undo checkpoint.
+              await mobile.locator('[data-species=Plant]').tap();
+              await mobile.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();window.UI.pause();
+                u.paint(225,226,1,s.Soil);
+                u.paint(225,225,1,s.Plant);
+                window.testPaintCalls.length=0;
+              });
+              await mobile.locator('.element-inspect').tap();
+              const grassCanvas=await mobile.locator('#sand-canvas').boundingBox();
+              const tapCell=async(x,y)=>mobile.touchscreen.tap(
+                grassCanvas.x+grassCanvas.width*(x+.5)/450,
+                grassCanvas.y+grassCanvas.height*(y+.5)/450);
+              await tapCell(225,225);
+              await mobile.waitForFunction(()=>/根边可取水 0/.test(document.querySelector('.element-diagnosis')?.textContent));
+              await tapCell(270,230);
+              await mobile.waitForFunction(()=>window.UI.state.spot?.x===270);
+              if(await mobile.evaluate(()=>window.testPaintCalls.length!==0||window.u.species_at(270,230)!==window.species.Empty))throw Error('Read-only inspection painted a cell');
+              await mobile.locator('.element-inspect').tap();
+              await tapCell(270,230);
+              await mobile.waitForFunction(()=>window.u.species_at(270,230)===window.species.Plant);
+              await mobile.close();
+              // A new HTML build must never fetch the mutable old stylesheet URL.
+              const layoutPage = await browser.newPage({ viewport:{width:390,height:700}, locale:'zh-CN', hasTouch:true, isMobile:true });
+              let staleCSS = false;
+              await layoutPage.route('**/styles.css', r => { staleCSS = true; return r.abort(); });
+              await layoutPage.goto('http://127.0.0.1:8080/', {waitUntil:'domcontentloaded'});
+              await layoutPage.waitForFunction(() => window.UI?.state.worldStorage.ready);
+              if(staleCSS || !await layoutPage.locator('link[rel=stylesheet][href^="/styles."]').count()) throw Error('Mutable CSS URL used');
+              for(const language of ['zh','en']) {
+                if(await layoutPage.evaluate(()=>window.UI.state.language)!==language) await layoutPage.locator('.language-toggle').click();
+                await layoutPage.locator('.world-manager-button').click();
+                for(const [w,h] of [[320,568],[390,700],[412,700],[883,387],[1280,800]]) {
+                  await layoutPage.setViewportSize({width:w,height:h});
+                  await layoutPage.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h,[w,h]);
+                  const g = await layoutPage.evaluate(()=>{
+                    const rect = s=>document.querySelector(s).getBoundingClientRect().toJSON();
+                    const palette = document.querySelector('.element-palette');
+                    return {menu:rect('.world-menu'),header:rect('.world-menu-heading'),close:rect('.world-menu-heading button'),name:rect('.world-open strong'),meta:rect('.world-open small'),row:rect('.world-row'),rename:rect('.world-rename'),del:rect('.world-delete'),input:rect('.world-name'),select:rect('.world-new-size'),create:rect('.world-create-button'),cols:getComputedStyle(palette).gridTemplateColumns.split(' ').length,menuOverflow:document.querySelector('.world-menu').scrollWidth-document.querySelector('.world-menu').clientWidth};
+                  });
+                  if(g.cols<3 || g.menuOverflow>1 || g.menu.left<0 || g.menu.right>w+1 || g.close.right<g.header.right-2 || g.name.bottom>g.meta.top+1 || g.rename.right>g.del.left+1 || (g.input.right>g.select.left+1 && g.input.bottom>g.select.top+1) || g.select.right>g.create.left+1) throw Error('World dialog layout '+language+' '+w+'x'+h+' '+JSON.stringify(g));
+                  console.log('World dialog layout passed',language,w,h,g.cols);
+                }
+                await layoutPage.locator('.world-menu-heading button').click();
+              }
+              await layoutPage.close();
+              // Persistent profile: close the entire browser, then reopen with
+              // the same profile. SessionStorage alone cannot pass this test.
+              const profile = require('path').join(process.env.RUNNER_TEMP, 'world-storage-profile');
+              const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+              const url = 'http://127.0.0.1:8080/';
+              let ctx = await chromium.launchPersistentContext(profile, { args, locale:'en-US', viewport:{width:390,height:844}, hasTouch:true, isMobile:true });
+              let wp = ctx.pages()[0] || await ctx.newPage();
+              const ready = async (p, size) => p.waitForFunction(n => window.u && window.UI && window.u.width() === n && window.UI.state.worldStorage.ready, size, { timeout:45000 });
+              const openMenu = async p => p.locator('.world-manager-button').click();
+              const closeMenu = async p => p.locator('.world-menu-heading button').click();
+              const marker = async p => p.evaluate(() => {
+                window.UI.pause();
+                window.u.paint(100,100,3,window.species.Wall);
+              });
+              const cell = async p => p.evaluate(() => {
+                // Verify the exact live cell through the saved binary snapshot.
+                const id = new URL(location.href).searchParams.get('world');
+                return new Promise((resolve,reject) => {
+                  const request=indexedDB.open('sandspiel-worlds',1);
+                  request.onerror=()=>reject(request.error);
+                  request.onsuccess=()=>{
+                    const db=request.result;
+                    const r=db.transaction('snapshots').objectStore('snapshots').get(id);
+                    r.onsuccess=()=>{const value=r.result?.bytes[(100*window.u.height()+100)*4];db.close();resolve(value);};
+                    r.onerror=()=>{db.close();reject(r.error);};
+                  };
+                });
+              });
+              await wp.goto(url); await ready(wp,450);
+              const firstId = new URL(wp.url()).searchParams.get('world');
+              await marker(wp);
+              await wp.evaluate(()=>{window.u.heat_brush(100,100,1,60);});
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if (await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('World A snapshot missing marker');
+              // Incomplete recovery text must not hide the committed world.
+              await wp.evaluate(async()=>{
+                const id=new URL(location.href).searchParams.get('world');
+                const meta=await new Promise((resolve,reject)=>{
+                  const req=indexedDB.open('sandspiel-worlds',1);
+                  req.onerror=()=>reject(req.error);
+                  req.onsuccess=()=>{
+                    const db=req.result, q=db.transaction('worlds').objectStore('worlds').get(id);
+                    q.onsuccess=()=>{db.close();resolve(q.result);};
+                    q.onerror=()=>{db.close();reject(q.error);};
+                  };
+                });
+                localStorage.setItem('sandspiel-recovery:'+id,JSON.stringify({
+                  at:meta.updatedAt+1,revision:meta.revision,writer:meta.writer,format:5,cells:''
+                }));
+                sessionStorage.setItem('yagu-sand-canvas-v1-300x300',JSON.stringify({
+                  cols:300,rows:300,cells:''
+                }));
+              });
+              await wp.reload();
+              await ready(wp,450);
+              if(new URL(wp.url()).searchParams.get('world')!==firstId ||
+                 await wp.evaluate(()=>window.u.species_at(100,100))!==await wp.evaluate(()=>window.species.Wall)) {
+                throw Error('Incomplete recovery journal hid committed world');
+              }
+              await openMenu(wp);
+
+              await wp.locator('.world-name').fill('Second world');
+              await wp.locator('.world-new-size').selectOption('300');
+              await wp.locator('.world-create-button').click();
+              await ready(wp,300);
+              const secondId = new URL(wp.url()).searchParams.get('world');
+              if(firstId===secondId) throw Error('World IDs not independent');
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==0) throw Error('New world inherited old cells');
+              await wp.locator('[data-world-id="'+firstId+'"]').click();
+              await ready(wp,450);
+              await openMenu(wp);
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(() => window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('World A did not restore');
+              await closeMenu(wp);
+              await ctx.close();
+              ctx=await chromium.launchPersistentContext(profile,{args,locale:'en-US'});
+              wp=ctx.pages()[0]||await ctx.newPage();
+              await wp.goto(url); await ready(wp,450);
+              if(new URL(wp.url()).searchParams.get('world')!==firstId) throw Error('Active world not persisted after browser restart');
+              await openMenu(wp);
+              if(await wp.locator('.world-row').count()!==2) throw Error('World list lost across restart');
+              await wp.locator('.world-save').click();
+              await wp.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              if(await cell(wp)!==await wp.evaluate(()=>window.species.Wall)) throw Error('Persistent snapshot lost after restart');
+              if(await wp.evaluate(()=>window.u.temperature_at(100,100))!==80) throw Error('Thermal snapshot lost after browser restart');
+              await ctx.close();
+              console.log('Independent worlds, actual saved cells and browser restart persistence passed');
+              const thermal = await browser.newPage({ viewport:{width:390,height:844}, hasTouch:true, isMobile:true, locale:'en-US' });
+              await thermal.goto(url); await ready(thermal,450);
+              for(const name of ['Steam','Heat','Cool','Data']) if(!await thermal.locator('[data-species='+name+']').count()) throw Error('Missing thermal palette '+name);
+              // Enclose a water cell; test actual heat and phase through persisted data.
+              const result=await thermal.evaluate(()=>{
+                window.UI.pause(); const u=window.u,s=window.species;
+                for(let x=98;x<=102;x++) for(let y=98;y<=102;y++) if(x!==100||y!==100) u.paint(x,y,1,s.Wall);
+                u.paint(100,100,1,s.Water);
+                u.heat_brush(100,100,1,300);
+                for(let i=0;i<2;i++) u.tick();
+                return {temp:u.temperature_at(100,100)};
+              });
+              if(result.temp<90) throw Error('Thermal field failed to retain heating '+JSON.stringify(result));
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              if(await cell(thermal)!==await thermal.evaluate(()=>window.species.Steam)) throw Error('Boiling did not produce steam');
+              await closeMenu(thermal);
+              const showLayer=async (id)=>{
+                if(!await thermal.locator('.ecology-inline').count())await thermal.locator('[data-species=Data]').click();
+                if(await thermal.locator('.menu-scrim').count()||await thermal.locator('.data-quick-select').count()||!await thermal.locator('.game-panel .ecology-inline, #ecology-dock .ecology-inline').count())throw Error('Ecology data must be inline with a single selector');
+                await thermal.locator('.ecology-inline [data-layer="'+id+'"]').click();
+                if(!await thermal.locator('.ecology-inline').count())throw Error('Layer selection closed data panel');
+                await thermal.waitForFunction(id=>document.querySelector('#data-overlay').dataset.metric===id,id);
+                if(id)await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
+              };
+              const layerStats=async()=>thermal.evaluate(()=>window.UI.state.dataSummary);
+              const pixel=async (x,y)=>thermal.evaluate(([x,y])=>{
+                const c=document.querySelector('#data-overlay');
+                return Array.from(c.getContext('2d').getImageData(2*x+1,2*y+1,1,1).data);
+              },[x,y]);
+              if(await thermal.locator('[data-species=Temp]').count()||await thermal.locator('.ecology-button').count()!==1)throw Error('Duplicate or obsolete probe entry');
+              await showLayer('temperature');
+              const ts=await layerStats();
+              if(ts.count!==450*450||ts.max<90||ts.segments<1||!(await pixel(100,100))[3])throw Error('Temperature contour missing '+JSON.stringify(ts));
+              await thermal.locator('.ecology-back').click();
+              if(await thermal.locator('.ecology-inline').count() || await thermal.evaluate(()=>window.UI.state.dataLayer)!=='temperature')throw Error('Return to elements failed to keep contour');
+              await thermal.locator('[data-species=Wall]').tap();
+              const b=await thermal.locator('#sand-canvas').boundingBox();
+              await thermal.touchscreen.tap(b.x+b.width*200.5/450,b.y+b.height*200.5/450);
+              if(await thermal.evaluate(()=>window.u.species_at(200,200))!==await thermal.evaluate(()=>window.species.Wall))throw Error('Overlay intercepted brush');
+              await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.restore_simulation_ticks(0);
+                u.paint(75,75,1,s.Plant);u.paint(75,76,1,s.Seed);u.paint(75,77,1,s.Organic);
+                const values=u.light_field(),h=u.height();
+                const field=[75,76,77,78].map(y=>values[75*h+y]);
+                const probe=[75,76,77,78].map(y=>u.spot_report(75,y)[1]);
+                if(JSON.stringify(field)!==JSON.stringify([100,99,98,97])||field.some((v,i)=>v!==probe[i]))throw Error('Light overlay diverged from canopy/probe '+field+'/'+probe);
+              });
+              await showLayer('light');
+              await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='light');
+              const ls=await layerStats();
+              if(ls.count!==450*450||ls.min!==0||ls.max!==100||ls.segments<1)throw Error('Light shading contour failed '+JSON.stringify(ls));
+              for(const [w,h] of [[320,568],[390,844],[883,387],[1280,800]]){
+                await thermal.setViewportSize({width:w,height:h});
+                await thermal.waitForFunction(()=>{
+                  const a=document.querySelector('#sand-canvas').getBoundingClientRect(),b=document.querySelector('#data-overlay').getBoundingClientRect();
+                  return ['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1);
+                });
+                const docked=w>h&&w-h>=376;
+                await thermal.waitForFunction(d=>window.UI.state.ecologyDocked===d,docked);
+                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect(),c=document.querySelector('#sand-canvas').getBoundingClientRect(),f=document.querySelector('#build-version').getBoundingClientRect(),u=document.querySelector('#ui').getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth,canvasLeft:c.left,canvasBottom:c.bottom,canvasRight:c.right,canvasWidth:c.width,footerTop:f.top,footerBottom:f.bottom,uiLeft:u.left,docked:!!el.closest('#ecology-dock'),palette:!!document.querySelector('.element-palette')};});
+                if(g.left<0||g.top<0||g.right>w+1||g.bottom>h+1||g.footerBottom>h+1||g.overflow>1)throw Error('Data panel overflow '+JSON.stringify(g));
+                if(docked) {
+                  if(!g.docked||!g.palette||g.right>g.canvasLeft+1||g.canvasRight>g.uiLeft+1||Math.abs(g.canvasWidth-(h-8))>2||await thermal.locator('.ecology-back, [data-species=Data]').count())throw Error('Three-column layout failed '+JSON.stringify(g));
+                  await thermal.locator('[data-species=Wall]').tap();
+                  if(!await thermal.locator('#ecology-dock .ecology-inline').count())throw Error('Drawing tool hides permanent observer');
+                } else if(g.docked||g.bottom>g.footerTop+1||(w<h?g.top<g.canvasBottom-1:g.left<g.canvasRight-1))throw Error('Inline data panel overlaps controls '+JSON.stringify(g));
+                const before=await thermal.locator('.ecology-inline').elementHandle();
+                await showLayer('temperature');await showLayer('light');
+                if(!await before.evaluate(el=>el.isConnected&&el===document.querySelector('.ecology-inline')))throw Error('Data panel replaced on layer switch');
+              }
+              await thermal.setViewportSize({width:390,height:844});
+              await thermal.waitForFunction(()=>!window.UI.state.ecologyDocked);
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
+              await thermal.waitForFunction(()=>getComputedStyle(document.querySelector('#data-overlay')).display==='none');
+              // Paint an actual cloud, then run the live WASM simulation.
+              if(!await thermal.locator('[data-species=Cloud]').count()) throw Error('Cloud missing from palette');
+              const weather=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();
+                window.UI.pause();
+                u.paint(225,50,1,s.Cloud);
+                let sawCloud=false,sawRain=false,waterCount=0;
+                // Check the full closed world for the original water particle.
+                for(let i=0;i<160;i++){
+                  u.tick();
+                  if(i%8!==7) continue;
+                  for(let x=0;x<450;x++) for(let y=0;y<450;y++){
+                    const v=u.species_at(x,y);
+                    sawCloud ||= v===s.Cloud;
+                    sawRain ||= v===s.Water;
+                  }
+                  if(sawRain)break;
+                }
+                for(let x=0;x<450;x++) for(let y=0;y<450;y++){
+                  const v=u.species_at(x,y);
+                  if([s.Water,s.Ice,s.Steam,s.Cloud].includes(v))waterCount++;
+                }
+                return {sawCloud,sawRain,waterCount};
+              });
+              if(!weather.sawCloud||!weather.sawRain||weather.waterCount!==1) throw Error('Cloud rainfall failed '+JSON.stringify(weather));
+              // Real WASM infiltration plus a saved/restored soil state.
+              for(const name of ['Soil','Organic']) if(!await thermal.locator('[data-species='+name+']').count()) throw Error('Missing '+name);
+              const soil=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;
+                u.reset();window.UI.pause();
+                for(let x=98;x<=102;x++) for(let y=98;y<=102;y++) if(x!==100||![99,100].includes(y))u.paint(x,y,1,s.Wall);
+                u.paint(100,100,1,s.Soil);
+                u.paint(100,99,1,s.Water);
+                for(let i=0;i<16;i++)u.tick();
+                return {moisture:u.soil_moisture_at(100,100),fertility:u.soil_fertility_at(100,100),above:u.species_at(100,99)};
+              });
+              if(soil.moisture!==1||soil.fertility!==4||soil.above!==await thermal.evaluate(()=>window.species.Empty))throw Error('WASM infiltration failed '+JSON.stringify(soil));
+              await showLayer('soilWater');
+              const sw=await layerStats();
+              if(sw.count!==1||sw.min!==1||sw.max!==1||!(await pixel(100,100))[3]||(await pixel(150,150))[3]!==0)throw Error('Soil moisture map/mask failed '+JSON.stringify(sw));
+              await showLayer('fertility');
+              await thermal.waitForFunction(()=>window.UI.state.dataSummary?.id==='fertility');
+              if((await layerStats()).min!==4)throw Error('Fertility map failed');
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();
+              await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.soil_moisture_at(100,100))!==1 || await thermal.evaluate(()=>window.u.soil_fertility_at(100,100))!==4)throw Error('Soil data lost on reload');
+              // Seed germination in the actual WASM and saved biological state.
+              const plant=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.reset();window.UI.pause();
+                // Separate seed position from water supply. The seed is
+                // already in place when lateral infiltration hydrates its soil.
+                for(let x=98;x<=103;x++)u.paint(x,104,1,s.Wall);
+                u.paint(100,103,1,s.Soil);
+                u.paint(100,102,1,s.Seed);
+                u.paint(101,103,1,s.Water);
+                u.paint(102,103,1,s.Wall);
+                u.paint(99,103,1,s.Wall);
+                u.paint(101,102,1,s.Wall);
+                u.paint(99,102,1,s.Wall);
+                if(u.species_at(100,102)!==s.Seed) throw Error('Fixture seed placement failed');
+                // Germination is staggered on purpose, so allow many ecological
+                // steps instead of assuming the first one succeeds.
+                for(let i=0;i<400;i++) {
+                  u.tick();
+                  if(u.species_at(100,102)===s.Plant)break;
+                }
+                return {species:u.species_at(100,102),energy:u.plant_energy_at(100,102),water:u.plant_water_at(100,102),nutrients:u.plant_nutrients_at(100,102)};
+              });
+              if(plant.species!==await thermal.evaluate(()=>window.species.Plant)||plant.energy<1||plant.water!==1||plant.nutrients!==1)throw Error('Seed germination failed '+JSON.stringify(plant));
+              await showLayer('plantEnergy');
+              if((await layerStats()).min!==plant.energy||!(await pixel(100,102))[3])throw Error('Plant vitality layer failed');
+              for(const [id,value] of [['plantWater',plant.water],['plantNutrients',plant.nutrients]]){
+                await showLayer(id);
+                await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
+                if((await layerStats()).min!==value)throw Error('Plant resource layer '+id);
+              }
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              const restoredPlant=await thermal.evaluate(()=>[window.u.plant_energy_at(100,102),window.u.plant_water_at(100,102),window.u.plant_nutrients_at(100,102)]);
+              if(JSON.stringify(restoredPlant)!==JSON.stringify([plant.energy,plant.water,plant.nutrients]))throw Error('Biology state lost on reload');
+              // Animal feeding, predation, resource probe and durable state.
+              if(!await thermal.locator('[data-species=Predator]').count()) throw Error('Missing predator palette');
+              const animals=await thermal.evaluate(()=>{
+                const u=window.u,s=window.species;u.reset();window.UI.pause();
+                // Two enclosed cells eliminate escape and movement ambiguity.
+                const chamber=()=>{
+                  for(let x=98;x<=101;x++)for(let y=99;y<=101;y++){
+                    if(y!==100||x<99||x>100)u.paint(x,y,1,s.Wall);
+                  }
+                };
+                chamber();
+                // The grazing fixture needs a rooted plant, not a fragment
+                // that correctly becomes litter before the fauna pass.
+                for(let x=99;x<=101;x++)u.paint(x,102,1,s.Wall);
+                u.paint(100,101,1,s.Empty);u.paint(100,101,1,s.Soil);
+                u.restore_simulation_ticks(0);
+                u.paint(99,100,1,s.Mite);u.paint(100,100,1,s.Plant);
+                const ledger=()=>u.ecology_stats().slice(25,27).join();
+                const initial=ledger();
+                for(let i=0;i<8;i++)u.tick();
+                if(u.species_at(100,101)!==s.Soil)throw Error('Grazing fixture lost rooted substrate');
+                const bite=()=>[u.animal_energy_at(99,100),u.animal_nutrients_at(99,100),u.species_at(100,100)];
+                const first=bite();
+                if(first[0]!==89||first[1]!==0||first[2]!==s.Plant||u.plant_energy_at(100,100)!==31||ledger()!==initial)
+                  throw Error('Partial bite must leave rooted foliage and its structural mineral '+JSON.stringify(first));
+                // A second hungry mite finishes the weakened patch.
+                u.paint(99,100,1,s.Empty);u.paint(99,100,1,s.Mite);
+                for(let i=0;i<8;i++)u.tick();
+                const grazer=bite();
+                if(grazer[0]!==95||grazer[1]!==1||grazer[2]!==s.Empty||ledger()!==initial)
+                  throw Error('Whole bite failed '+JSON.stringify(grazer));
+                console.log('Feeding checks',first,grazer);
+                u.reset();u.restore_simulation_ticks(0);chamber();
+                u.paint(99,100,1,s.Predator);u.paint(100,100,1,s.Mite);
+                const stock=ledger();
+                // Exercise each dry maintenance payment without simulating the
+                // intervening idle frames. The ABI fixture tests exactly 58/59.
+                for(const [payment,energy] of [65,62,59,98].entries()){
+                  if(payment)u.restore_simulation_ticks(payment*84*8-8);
+                  for(let i=0;i<8;i++)u.tick();
+                  const prey=payment===3?s.Empty:s.Mite;
+                  if(u.animal_energy_at(99,100)!==energy||u.species_at(100,100)!==prey||ledger()!==stock)
+                    throw Error('Predation timing or resource drift '+payment+' '+JSON.stringify(bite()));
+                }
+                return {grazer,predator:{energy:u.animal_energy_at(99,100),water:u.animal_water_at(99,100),nutrients:u.animal_nutrients_at(99,100),prey:u.species_at(100,100)}};
+              });
+              if(animals.predator.energy<=65||animals.predator.nutrients!==1||animals.predator.prey!==0)throw Error('Predation failed '+JSON.stringify(animals));
+              await showLayer('animalEnergy');
+              if((await layerStats()).min!==animals.predator.energy||!(await pixel(99,100))[3])throw Error('Animal energy layer failed');
+              for(const [id,value] of [['animalWater',animals.predator.water],['animalNutrients',animals.predator.nutrients]]){
+                await showLayer(id);
+                await thermal.waitForFunction(id=>window.UI.state.dataSummary?.id===id,id);
+                if((await layerStats()).min!==value)throw Error('Animal resource layer '+id);
+              }
+              await showLayer('');
+              await thermal.locator('.ecology-back').click();
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              const restoredAnimal=await thermal.evaluate(()=>[window.u.animal_energy_at(99,100),window.u.animal_water_at(99,100),window.u.animal_nutrients_at(99,100)]);
+              if(JSON.stringify(restoredAnimal)!==JSON.stringify([animals.predator.energy,animals.predator.water,animals.predator.nutrients]))throw Error('Animal state lost on reload');
+              // The observer is a live view, not a separate simulation. Its
+              // clock/history must survive reload and respect pause/step.
+              await thermal.evaluate(()=>{
+                window.UI.pause();
+                const u=window.u,s=window.species;
+                u.reset();u.restore_simulation_ticks(4800);
+                u.paint(110,110,1,s.Plant);
+                u.paint(120,110,1,s.Mite);
+                u.paint(130,110,1,s.Predator);
+                u.paint(140,110,1,s.Water);
+              });
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-stat=plants]').waitFor();
+              if(await thermal.locator('[data-ecology-stat=plants]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=mites]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=predators]').innerText()!=='1'||
+                 await thermal.locator('[data-ecology-stat=water]').innerText()!=='1')throw Error('Census counts incorrect');
+              if(await thermal.evaluate(()=>window.u.daylight())!==0)throw Error('Night cycle not active');
+              await thermal.locator('.ecology-speed').selectOption('2');
+              if(await thermal.locator('.ecology-speed').inputValue()!=='2')throw Error('Speed control did not update');
+              await thermal.locator('.ecology-step').click();
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Single step advanced incorrect time');
+              await thermal.waitForTimeout(250);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Paused clock advanced');
+              await thermal.locator('.ecology-speed').selectOption('1');
+              for(const [w,h] of [[320,568],[883,387],[1280,800]]) {
+                await thermal.setViewportSize({width:w,height:h});
+                await thermal.waitForFunction(d=>window.UI.state.ecologyDocked===d,w>h&&w-h>=376);
+                const g=await thermal.locator('.ecology-inline').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth};});
+                if(g.left<0||g.right>w+1||g.top<0||g.bottom>h+1||g.overflow>1)throw Error('Observer overflow '+JSON.stringify(g));
+              }
+              await thermal.setViewportSize({width:390,height:844});
+              await thermal.waitForFunction(()=>!window.UI.state.ecologyDocked);
+              await thermal.locator('.ecology-back').click();
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==4801)throw Error('Simulation clock lost on reload');
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-clock="4801"]').waitFor();
+              if(!await thermal.locator('.ecology-chart polyline').count())throw Error('Observation history missing');
+              // Seasons are derived from the persisted simulation clock. Put
+              // the live world in winter, then verify the panel and save/reload
+              // keep the same calendar state instead of resetting to spring.
+              const winterTick=30*9600+4800;
+              await thermal.evaluate(t=>window.u.restore_simulation_ticks(t),winterTick);
+              await thermal.locator('[data-ecology-season="3"]').waitFor();
+              if(!(await thermal.locator('.ecology-time').innerText()).includes('Winter'))throw Error('Winter season label missing');
+              const winterState=await thermal.evaluate(()=>window.u.season_state());
+              await openMenu(thermal);
+              await thermal.locator('.world-save').click();
+              await thermal.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await thermal.reload();await ready(thermal,450);
+              if(await thermal.evaluate(()=>window.u.simulation_ticks())!==winterTick)throw Error('Winter clock lost on reload');
+              await thermal.locator('.ecology-button').click();
+              await thermal.locator('[data-ecology-season="3"]').waitFor();
+              if(JSON.stringify(await thermal.evaluate(()=>window.u.season_state()))!==JSON.stringify(winterState))throw Error('Season state changed on reload');
+              await thermal.close();
+              console.log('All ten live contour layers, masking, brush input, orientation and permanent left ecology dock passed');
+              const generated = await browser.newPage({ viewport:{width:390,height:844},hasTouch:true,isMobile:true,locale:'en-US' });
+              await generated.goto('http://127.0.0.1:8080/?size=300');
+              await ready(generated,300);
+              const blankId=new URL(generated.url()).searchParams.get('world');
+              await openMenu(generated);
+              await generated.locator('.world-name').fill('Seeded wetland');
+              await generated.locator('.world-new-size').selectOption('300');
+              await generated.locator('.world-terrain-options summary').click();
+              await generated.locator('.world-environment').selectOption('wetland');
+              const worldSeed='坡地 02';
+              await generated.locator('.world-terrain-seed').fill(worldSeed);
+              await generated.locator('.world-create-button').click();
+              await generated.waitForURL(u=>u.searchParams.get('world')&&u.searchParams.get('world')!==blankId);
+              await ready(generated,300);
+              const map=await generated.evaluate(()=>({
+                liquid:window.u.ecology_stats()[window.species.Water],
+                soil:window.u.ecology_stats()[window.species.Soil],
+                ticks:window.u.simulation_ticks()
+              }));
+              if(map.liquid!==885||map.soil<100||map.ticks!==0)throw Error('Unexpected generated terrain '+JSON.stringify(map));
+              await generated.evaluate(()=>window.u.paint(100,80,1,window.species.Wall));
+              await openMenu(generated);
+              if(!(await generated.locator('.world-terrain-info').innerText()).includes(worldSeed))throw Error('Missing generated seed');
+              await generated.locator('.world-save').click();
+              await generated.waitForFunction(()=>window.UI.state.worldStorage.status==='saved');
+              await generated.reload();await ready(generated,300);
+              if(await generated.evaluate(()=>window.u.species_at(100,80)!==window.species.Wall))throw Error('Reload regenerated over a manual edit');
+              await openMenu(generated);
+              const previousWorld=new URL(generated.url()).searchParams.get('world');
+              const backupFile=generated.waitForEvent('download');
+              await generated.locator('.world-backup-export').click();
+              const savedBackup=await backupFile;
+              if(!savedBackup.suggestedFilename().endsWith('.sandspiel.json'))throw Error('Wrong backup filename');
+              const payload=require('node:fs').readFileSync(await savedBackup.path());
+              const backupData=JSON.parse(payload);
+              if(backupData.terrain.seed!==worldSeed||backupData.snapshot.format!==5)throw Error('Backup lost terrain metadata');
+              if(backupData.snapshot.random?.length!==3)throw Error('Backup lost random checkpoint');
+              const input=generated.locator('.world-backup-file');
+              await input.setInputFiles({name:'losing-data.txt',mimeType:'text/plain',buffer:Buffer.from('ordinary text, not a save')});
+              await generated.getByText('This is not a readable Sandspiel backup. The current world was not replaced.',{exact:true}).first().waitFor();
+              if(new URL(generated.url()).searchParams.get('world')!==previousWorld)throw Error('Bad backup replaced open world');
+              await input.setInputFiles({name:'test.sandspiel.json',mimeType:'application/json',buffer:payload});
+              await generated.waitForURL(u=>u.searchParams.get('world')&&u.searchParams.get('world')!==previousWorld);
+              await ready(generated,300);
+              if(await generated.evaluate(()=>window.u.species_at(100,80)!==window.species.Wall))throw Error('Portable backup did not restore player edit');
+              await openMenu(generated);
+              if(await generated.locator('.world-row').count()!==3)throw Error('Portable backup did not create a separate world');
+              await generated.close();
+              await require('./tests/map00-backup-browser.cjs')(browser, url);
+              await require('./tests/world-safety.cjs')(browser, url);
+              await require('./tests/draft-readback.cjs')(browser, url);
+              await require('./tests/world-recovery-list.cjs')(browser, url);
+              await require('./tests/world-target-preflight.cjs')(browser, url);
+              await require('./tests/recovery-peer.cjs')(browser, url);
+              await require('./tests/recovery-fork.cjs')(browser, url);
+              await require('./tests/recovery-fork-damaged.cjs')(browser, url);
+              await require('./tests/edit-redo.cjs')(browser, url);
+              await require('./tests/observation-undo.cjs')(browser, url);
+              await require('./tests/cloud-and-probe.cjs')(browser, url);
+              await require('./tests/navigation.cjs')(browser, url);
+              await require('./tests/world-dialog-shortcuts.cjs')(browser, url);
+              await require("./tests/palette-search.cjs")(browser, url);
+              await require("./tests/ecology-csv.cjs")(browser, url);
+              await require("./tests/grass-seed-birth-browser.cjs")(browser, url);
+              await require("./tests/grass-seed-conditions-browser.cjs")(browser, url);
+              await require("./tests/natural-arrivals-browser.cjs")(browser, url);
+              await require("./tests/water-flow-observation-browser.cjs")(browser, url);
+              await require("./tests/mineral-ledger-browser.cjs")(browser, url);
+              await require("./tests/grass-stage-browser.cjs")(browser, url);
+              await require("./tests/animal-event-browser.cjs")(browser, url);
+              await require("./tests/straight-material-browser.cjs")(browser, url);
+              await require("./tests/world-copy-live-browser.cjs")(browser, url);
+              await require("./tests/world-recipe-browser.cjs")(browser, url);
+              await require("./tests/world-preset-browser.cjs")(browser, url);
+              await require("./tests/world-opening-season-browser.cjs")(browser, url);
+              await require("./tests/world-evolution-seed-browser.cjs")(browser, url);
+              await require("./tests/world-saved-backup-browser.cjs")(browser, url);
+              await require('./tests/device-profile.cjs')(browser, url);
+              await require('./tests/fast-forward.cjs')(browser, url);
+              await require('./tests/wind-parity.cjs')(browser, url);
+              await require('./tests/interactive-load.cjs')(browser, url);
+              await require('./tests/startup.cjs')(browser, url);
+              console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');
+            } finally { await browser.close(); }
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" SAND_EXPECTED_SHA="$GITHUB_SHA" node tests/world-reopen-undo.cjs dist
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" CANDIDATE=1 node tests/idle-graph.cjs
+          NODE_PATH="$RUNNER_TEMP/sand-smoke/node_modules" node tests/vegetation-cover.cjs
+
+      - uses: actions/download-artifact@v4
+        with: {name: r332-exact-off-preflight, path: prior-off-proof, run-id: 51861075586, github-token: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {name: r332-exact-off-life-f6f528be9814a575b52d2a64096af95e4aefc302, path: prior-off-life, run-id: 51861075586, github-token: '${{ github.token }}'}
+      - name: Exact final source native names, executable default section equality and real LIFE physical equivalence
+        run: |
+          export GITHUB_SHA="$VERIFIED_SOURCE"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
+          test "$(cat dist/build-commit.txt)" = "$VERIFIED_SOURCE"
+          grep -Fq "$VERIFIED_SOURCE" dist/index.html
+          git diff --name-only >proof-formal/tracked-dirty.txt
+          test -z "$(grep -vx 'pnpm-lock.yaml' proof-formal/tracked-dirty.txt || :)"
+          test "$(git hash-object crate/Cargo.toml)" = 70ad9d06552b8fd90b71afb7e7636565501490ed
+          test "$(git hash-object crate/src/fauna.rs)" = d13e7d8078859eac2804f894518addbc3cc45b41
+          cp crate/Cargo.lock proof-formal/Cargo.lock
+          cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log
+          rustc --version >proof-formal/rustc.txt
+          wasm-pack --version >proof-formal/wasm-pack.txt
+          cp dist/build-commit.txt proof-formal/actual-build-commit.txt
+          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum) >proof-formal/actual-dist.sha256
+          python3 .r343-proof/experiments/optional-paid-detrital-r343/formal-proof.py "$RUNNER_TEMP/life"
+      - name: Preserve exact source and all original default witness artifacts
+        if: always()
+        run: |
+          mkdir -p proof-formal
+          if test -f "$RUNNER_TEMP/native-ecology.log";then cp "$RUNNER_TEMP/native-ecology.log" proof-formal/native-ecology.log;fi
+          (cd proof-formal && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r343-exact-off-preflight, path: proof-formal, if-no-files-found: error, retention-days: 30}
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with: {name: r343-exact-off-dist, path: dist, if-no-files-found: error, retention-days: 30}
+  r343-exact-detrital-modes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 51498f3bd4b18038f105db4c243b394bbb782803, fetch-depth: 2, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}', path: .r343-proof, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - uses: actions/cache@v4
+        id: wasm-pack-cache
+        with: {path: ~/.cargo/bin/wasm-pack, key: 'wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1'}
+      - name: Install original wasm-pack only if absent
+        if: steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - uses: actions/download-artifact@v4
+        with: {name: r332b-actual-lock-exact-proof, path: prior-mode, run-id: 51865462827, github-token: '${{ github.token }}'}
+      - name: Exact candidate default OFF, energy only and paid spare mineral actual native and WASM
+        run: bash .r343-proof/experiments/optional-paid-detrital-r343/modes.sh
+      - name: Retain every original native mode and actual compiler receipt
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r343-exact-detrital-modes, path: proof, if-no-files-found: error, retention-days: 30}
