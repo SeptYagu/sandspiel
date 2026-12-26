@@ -1,0 +1,309 @@
+{
+  "originalRun": 51925057469,
+  "originalJob": 160541061071,
+  "source": "487829c2306577b865e9ca0add3657da7ddad113",
+  "workflowHead": "4f025fca1843a46ef99f100ea343cfcd9ae9709f",
+  "jobConclusion": "failure",
+  "steps": [
+    {
+      "number": 1,
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 2,
+      "name": "Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 3,
+      "name": "Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 4,
+      "name": "Exact final current-profile producer source and test-only full water ledger, no publication",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 5,
+      "name": "Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 6,
+      "name": "Run dtolnay/rust-toolchain@stable",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 7,
+      "name": "Restore cloud WASM packaging tool",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 8,
+      "name": "Install wasm-pack",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 9,
+      "name": "Verify wasm-pack",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 10,
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 11,
+      "name": "Use exact existing .109 lock and original current production source evidence",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 12,
+      "name": "Install web dependencies",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 13,
+      "name": "Seeded terrain determinism and resource ledger",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 14,
+      "name": "Animal observation CSV coverage and ordering",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 15,
+      "name": "World evolution seed opening and portable replay",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 16,
+      "name": "Private save checkpoint compatibility",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 17,
+      "name": "Report native state and resource checkpoints for review",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 18,
+      "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 19,
+      "name": "Verify grass recovery uses real water rather than free energy",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 20,
+      "name": "Rust ecology unit tests",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 21,
+      "name": "Compare generous and original eco profiles in sealed scenarios",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 22,
+      "name": "Compare predator encounters at matched search ranges",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 23,
+      "name": "Verify emergency animal vitality on matched terrain without new resources",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 24,
+      "name": "Confirm reviewed native replay before longer trials",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 25,
+      "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 26,
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 27,
+      "name": "Compare predator meal capacity and pursuit across four seasons",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 28,
+      "name": "Compare light and leaf interception with and without animals",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 29,
+      "name": "Compare LIFE-120 intervention arms in matched habitats",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 30,
+      "name": "Measure production tick phases and verify traced worlds",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 31,
+      "name": "Compare inert particle dispatch on the same runner",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 32,
+      "name": "Compare four-day ecology across seeded basins",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 33,
+      "name": "Check LIFE-120 founder tracking against the reference habitat",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 34,
+      "name": "Compare dormant seed survival and test copies for germination",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 35,
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 36,
+      "name": "Validate static output",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 37,
+      "name": "Check release WASM against scalar particles, wind and heat",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 38,
+      "name": "Browser smoke test",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 39,
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 40,
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 41,
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 42,
+      "name": "Exact final source, true old and current profile receipts, complete water actual and intended ecology changes",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "number": 43,
+      "name": "Preserve actual exact final source and all official gating results",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 44,
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 45,
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 87,
+      "name": "Post Restore cloud WASM packaging tool",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 88,
+      "name": "Post Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 89,
+      "name": "Post Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 90,
+      "name": "Post Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 91,
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
+}
