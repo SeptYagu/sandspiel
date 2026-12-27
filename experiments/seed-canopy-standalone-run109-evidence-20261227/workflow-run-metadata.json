@@ -1,0 +1,286 @@
+{
+  "j": {
+    "jobs": [
+      {
+        "id": 161110766086,
+        "name": "standalone-eligibility (canopy)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 52103832892,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously used exact WASM packaging tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Verify standalone candidate exact source state, default and factor",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Retain new complete and partial receipts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      },
+      {
+        "id": 161110766315,
+        "name": "standalone-eligibility (off)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 52103832892,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously used exact WASM packaging tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Verify standalone candidate exact source state, default and factor",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Retain new complete and partial receipts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      }
+    ]
+  },
+  "a": {
+    "artifacts": [
+      {
+        "id": 17974370863,
+        "name": "canopy-standalone-eligibility-canopy",
+        "size_in_bytes": 349225,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17974370863",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17974370863/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:49:23Z",
+        "expires_at": "2027-01-26T11:49:22Z",
+        "updated_at": "2026-12-27T11:49:23Z",
+        "digest": "sha256:e4509b74ef6db7b3971c15419b2c472d0d20f6b21c80f1a4316aade97abefb1e",
+        "workflow_run": {
+          "id": 52103832892,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "b7dc75bde0ab9a3cc9c8612454d7ed395289273e"
+        }
+      },
+      {
+        "id": 17973677422,
+        "name": "canopy-standalone-eligibility-off",
+        "size_in_bytes": 351082,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17973677422",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17973677422/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:50:13Z",
+        "expires_at": "2027-01-26T11:50:12Z",
+        "updated_at": "2026-12-27T11:50:13Z",
+        "digest": "sha256:87e7836df4efea5077c1f6d978699abf07a960a1286b30784de92fb58ce578ff",
+        "workflow_run": {
+          "id": 52103832892,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "b7dc75bde0ab9a3cc9c8612454d7ed395289273e"
+        }
+      }
+    ]
+  },
+  "r": {
+    "workflow_runs": [
+      {
+        "id": 52103832892,
+        "name": "Sandspiel standalone default-off canopy source eligibility",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 109,
+        "jobs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52103832892/jobs",
+        "logs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52103832892/logs",
+        "workflow_id": 467347246
+      }
+    ]
+  }
+}

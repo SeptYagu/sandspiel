@@ -1,0 +1,125 @@
+{
+  "scope": "new native v330 actual shared-bed competition controls; no engine rule change",
+  "parent": "b7dc75bde0ab9a3cc9c8612454d7ed395289273e",
+  "parentTree": "b9faba155578efa6c90e6b5ecb08e38de45f1eeb",
+  "originals": [
+    {
+      "path": "sand-shared-bed-parent-preemption-native-20261227.cjs",
+      "bytes": 4511,
+      "sha256": "17d3427ef7b3438db7b232675eb7679e3db682c2c4c0665c3cf5b28cb6eb58a7",
+      "git": "b7d73982dde1c02a734baa34b0a2ad4466a2622c"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-20261227-resource.json",
+      "bytes": 107,
+      "sha256": "8db81ca4e243bf0acfd176cdef5fa0adb41f95c476bdd05a79c1edb70d96ffa0",
+      "git": "973c2c7a86c4310d464ebebe614b19f11c3a93ff"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-native-20261227.cjs",
+      "bytes": 4380,
+      "sha256": "134e81fb190e76de15761c182b21d019987c329104c6045992b3b407cd975716",
+      "git": "9cda59cdd70738f79aa17343921d2bcf4f83303f"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-20261227-resource.json",
+      "bytes": 116,
+      "sha256": "1e5efc3210480b148e9a3b16aefe238950802704238a67ea5e145ba9805523e9",
+      "git": "f4b381cfdbfdd3879daa659c6c2b4483d39fcf0c"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    }
+  ],
+  "data": [
+    {
+      "path": "sand-shared-bed-parent-preemption-20261227-actual.ndjson",
+      "rawBytes": 7931093,
+      "rawSHA256": "ab8b4ce94a1bbfba262f78eada2e6b0dab3525429e2ff4ce31cb25ede24bcb18",
+      "rawGit": "1398fe689b5124febc6e2717b8ca77a3644595e7",
+      "xzBytes": 99424,
+      "xzSHA256": "522170bf4687fb915f9e3ce505fd92b6550cb0b1f9c9f1ea7ba9a30262612522",
+      "encodedPath": "sand-shared-bed-parent-preemption-actual.ndjson.xz.b64"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-20261227-actual.ndjson",
+      "rawBytes": 7056166,
+      "rawSHA256": "7f93dd8798db1d80c1e2c47b2b47ed742fee759be850a046516590f2f9a96cb1",
+      "rawGit": "346437ccc883bf592d8c1f52367518fa6c65bfec",
+      "xzBytes": 57592,
+      "xzSHA256": "62b2c9de73f8c05b5a176361204d823229d322f48807d596ae8fd8b344abd266",
+      "encodedPath": "sand-shared-bed-viable-parent-preemption-actual.ndjson.xz.b64"
+    }
+  ],
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 2428,
+      "sha256": "bcd106b9b3429414a9b899ef419b6004c3f1181d19ca2a9d7d3d94de7786e7fa",
+      "git": "499f8513a3f1c40cb126eabd76def6bd8ad4c24e"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-20261227-resource.json",
+      "bytes": 107,
+      "sha256": "8db81ca4e243bf0acfd176cdef5fa0adb41f95c476bdd05a79c1edb70d96ffa0",
+      "git": "973c2c7a86c4310d464ebebe614b19f11c3a93ff"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-actual.ndjson.xz.b64",
+      "bytes": 132568,
+      "sha256": "c1a2ee01c03a97a899562ff371f7bf09e13e0f997cd7f14c27cf26c82a060952",
+      "git": "5d6e841fdaaafc9927b0c5af3d5e9cd5cb787c3a"
+    },
+    {
+      "path": "sand-shared-bed-parent-preemption-native-20261227.cjs",
+      "bytes": 4511,
+      "sha256": "17d3427ef7b3438db7b232675eb7679e3db682c2c4c0665c3cf5b28cb6eb58a7",
+      "git": "b7d73982dde1c02a734baa34b0a2ad4466a2622c"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-20261227-resource.json",
+      "bytes": 116,
+      "sha256": "1e5efc3210480b148e9a3b16aefe238950802704238a67ea5e145ba9805523e9",
+      "git": "f4b381cfdbfdd3879daa659c6c2b4483d39fcf0c"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-actual.ndjson.xz.b64",
+      "bytes": 76792,
+      "sha256": "251e8c933408ac4f0e25a7957ce344d06c00f8ae5969688024bd006a560e8917",
+      "git": "32f28c422c970d883a89e18301d5bf71bc46d589"
+    },
+    {
+      "path": "sand-shared-bed-viable-parent-preemption-native-20261227.cjs",
+      "bytes": 4380,
+      "sha256": "134e81fb190e76de15761c182b21d019987c329104c6045992b3b407cd975716",
+      "git": "9cda59cdd70738f79aa17343921d2bcf4f83303f"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 22428,
+      "sha256": "2979683468a3593e980d956da164b71afaf92a429a01524e22e24855603718c5",
+      "git": "ecc4411d514dfa9a1d4cfbf5924e62efd2af013e"
+    }
+  ]
+}

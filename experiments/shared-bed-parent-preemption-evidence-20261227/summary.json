@@ -1,0 +1,1054 @@
+{
+  "scope": "true physical initial reserve reallocations, exact same total within every pair; no new engine candidate run",
+  "actualStockWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "actualWorlds": 4352,
+  "groups": [
+    {
+      "factor": "mineral",
+      "bed": [
+        3,
+        1
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 1,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "mineral",
+      "bed": [
+        3,
+        2
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 74,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 54
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 74,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 2,
+              "count": 54
+            },
+            {
+              "water": 4,
+              "N": 1,
+              "count": 74
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "mineral",
+      "bed": [
+        3,
+        4
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 110,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 18
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 110,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 2,
+              "count": 110
+            },
+            {
+              "water": 6,
+              "N": 4,
+              "count": 18
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "water",
+      "bed": [
+        1,
+        3
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 2,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "water",
+      "bed": [
+        2,
+        3
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 56,
+          "atTick8Germ": 56,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 56,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 72
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 56,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 4,
+              "count": 72
+            },
+            {
+              "water": 1,
+              "N": 3,
+              "count": 56
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "water",
+      "bed": [
+        4,
+        3
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 104,
+          "atTick8Germ": 56,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 24
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 104,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 2,
+              "N": 3,
+              "count": 104
+            },
+            {
+              "water": 5,
+              "N": 4,
+              "count": 24
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 5,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "both",
+      "bed": [
+        1,
+        1
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 2,
+              "N": 1,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "control-no-mineral",
+      "bed": [
+        3,
+        0
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "control-no-water",
+      "bed": [
+        0,
+        3
+      ],
+      "lowHost": null,
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-mineral",
+      "bed": [
+        3,
+        1
+      ],
+      "lowHost": [
+        6,
+        1
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-mineral",
+      "bed": [
+        3,
+        1
+      ],
+      "lowHost": [
+        6,
+        2
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-mineral",
+      "bed": [
+        3,
+        1
+      ],
+      "lowHost": [
+        6,
+        3
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 0,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-water",
+      "bed": [
+        1,
+        3
+      ],
+      "lowHost": [
+        2,
+        4
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-water",
+      "bed": [
+        1,
+        3
+      ],
+      "lowHost": [
+        3,
+        4
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-water",
+      "bed": [
+        1,
+        3
+      ],
+      "lowHost": [
+        4,
+        4
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 5,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-water",
+      "bed": [
+        1,
+        3
+      ],
+      "lowHost": [
+        5,
+        4
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 0,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 6,
+              "N": 4,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        }
+      }
+    },
+    {
+      "factor": "viable-both",
+      "bed": [
+        1,
+        1
+      ],
+      "lowHost": [
+        3,
+        2
+      ],
+      "summary": {
+        "host-low": {
+          "germ": 0,
+          "atTick8Germ": 0,
+          "atTick8RootMineralDraw": 128,
+          "atTick8BedDry": 128,
+          "atTick8BedMineralZero": 128,
+          "terminalPending": 128
+        },
+        "host-ready": {
+          "germ": 128,
+          "atTick8Germ": 74,
+          "atTick8RootMineralDraw": 0,
+          "atTick8BedDry": 74,
+          "atTick8BedMineralZero": 74,
+          "terminalPending": 0
+        }
+      },
+      "rowCount": 256,
+      "readback": {
+        "host-low": {
+          "germ": 0,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            50,
+            50
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 4,
+              "N": 3,
+              "count": 128
+            }
+          ]
+        },
+        "host-ready": {
+          "germ": 128,
+          "hostLiveAt256": 128,
+          "hostEnergyRangeAt256": [
+            51,
+            51
+          ],
+          "hostWaterNAt256": [
+            {
+              "water": 3,
+              "N": 2,
+              "count": 128
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
