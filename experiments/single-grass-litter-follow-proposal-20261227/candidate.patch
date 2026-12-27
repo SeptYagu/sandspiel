@@ -1,0 +1,51 @@
+diff --git a/crate/Cargo.toml b/crate/Cargo.toml
+--- a/crate/Cargo.toml
++++ b/crate/Cargo.toml
+@@ -71,6 +71,8 @@
+ 
+ # Independent real warm wet Organic root mineral uptake; default OFF.
+ grass-root-organic-mineral = []
++# Optional isolated physical grass body follows the actual falling litter grain.
++grass-follows-falling-litter = []
+ 
+ [dependencies]
+ cfg-if = "0.1.7"
+diff --git a/crate/src/species.rs b/crate/src/species.rs
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -137,10 +137,35 @@
+     }
+ }
+ 
++// Independent opt-in mechanics: a physically isolated single grass tissue
++// can settle with its very own sole supporting falling litter grain. Leave
++// other rooted/connected bodies and any occupied shared bed untouched.
++#[cfg(feature="grass-follows-falling-litter")]
++fn follows_falling_litter(api:&mut SandApi)->bool {
++    use Species::*;
++    if api.get(0,1).species!=Empty||api.get(0,-1).species!=Plant{return false;}
++    if api.get(0,-2).species==Plant||
++        [-1,1].iter().any(|&dx|matches!(api.get(dx,-1).species,Plant|Soil|Organic)){return false;}
++    // With an actual Plant above and Empty below both indices are in bounds.
++    // A shared-bed slot is a real independently owned particle, not empty air.
++    let i=api.universe.get_index(api.x,api.y);
++    ![i-1,i,i+1].iter().any(|&j|api.universe.shared_bed.has_claim(j))
++}
+ pub fn update_organic(cell: Cell, mut api: SandApi) {
+     // Litter can settle through loose mycelium to the soil below.
+     if matches!(api.get(0,1).species,Species::Empty|Species::Fungus) {
++        #[cfg(feature="grass-follows-falling-litter")]
++        let carry=follows_falling_litter(&mut api);
+         api.move_to(0,1,cell,true);
++        #[cfg(feature="grass-follows-falling-litter")]
++        if carry {
++            // The unchanged litter move has just vacated this exact cell.
++            // Reuse the ordinary physical transfer for the real shoot; no
++            // new Plant, inherited age reset, or copied energy/resources.
++            let mut shoot=SandApi{x:api.x,y:api.y-1,universe:&mut *api.universe};
++            let body=shoot.get(0,0);
++            shoot.move_to(0,1,body,false);
++        }
+     }
+ }
+ 

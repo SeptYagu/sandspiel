@@ -1,0 +1,67 @@
+{
+  "scope": "inactive mechanical factor and native research plan; not run, not a release",
+  "actualEvidenceParent": "b0059d5ba6a70dd127bea1411c67650171d47f17",
+  "previousNativeCandidate": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+  "newCandidateTree": "e5c4af844da933046610e6fe14f92fa79a76b585",
+  "newTestTree": "2ccd07a18118dfd3ebdc50165174974dd3fa87a7",
+  "newFeatureDefaultOff": true,
+  "actualNewNativeNotRun": true,
+  "oldExactNativeDecodersVerified": true,
+  "files": {
+    "README.md": {
+      "bytes": 4860,
+      "sha256": "a290b4697b6f68b85e00f9c54d5317b91c3bbeeea74aa0ce26ce7880bafbc96a",
+      "git": "f98c15823e96c3147418ab8f5b81e349de2104bc"
+    },
+    "candidate.patch": {
+      "bytes": 2200,
+      "sha256": "5146dda4348effdad0f217c5b76f3fba6d05bb872cb45e701d988d23e04f1d70",
+      "git": "89174e615caea35cb6e103a7c11856c74443f253"
+    },
+    "test-only-native.patch": {
+      "bytes": 17718,
+      "sha256": "86edb5028bce45a635e215a17664d65303b3568998ca373c7f1df31f26af3dd1",
+      "git": "757f90f0e45111d530990950b49b741ef8748ec7"
+    },
+    "static-proof.json": {
+      "bytes": 2845,
+      "sha256": "a404283e609026ed334683dd0bf6dab8af0f25cbc8f6ad0329633ef9de74f1ab",
+      "git": "861bf51c7dda8eb36690afae5b180107ac52b70a"
+    },
+    "actual-germination-geometry.py": {
+      "bytes": 1455,
+      "sha256": "9e4fbc35d2f9950923573f166fc2ee755faeca13f60d63b0bda608edda10b38b",
+      "git": "066e097b0e01aa73a9e9a285cff18305b66a2ff2"
+    },
+    "actual-germination-geometry.json": {
+      "bytes": 19266,
+      "sha256": "27fe0d6d500717970ed108acc1f1448218e71e5a2befb8b3999c72c2cff3f509",
+      "git": "a14d6bd71eafa1f72d16d67b30a66e197898f8ed"
+    },
+    "decode-reference.py": {
+      "bytes": 2478,
+      "sha256": "ef0fe6905507dc252d445e43c9cb96c3d9ca7a94c1143b83dce06ee4998ee2b0",
+      "git": "4a3c2a3c39bbc80d8b1c263dd853e7ac1ad00ef8"
+    },
+    "review_controls.py": {
+      "bytes": 4607,
+      "sha256": "e15188ce8b5f2b00556808ad2e6e00afd478861aaa4cbded3d4986a74c4a313a",
+      "git": "ae168f4304ec95a9fd4e47c5b3d9863f183ee5e3"
+    },
+    "review-field.py": {
+      "bytes": 6193,
+      "sha256": "0211d51243c114425e072f9a3a084c6818ec1b206707b404d8689c2840958c0a",
+      "git": "dd2d68505b66adbb7451c05693548fb830ce737b"
+    },
+    "run-proposal.sh": {
+      "bytes": 9266,
+      "sha256": "8b9c075698c2abb9b56d8f95ada7dad89ab84cda7d9e9b0298d49270efabd274",
+      "git": "7c42f3c1fe61e5ab6884421b6e28a88f72c8cf7f"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 3296,
+      "sha256": "b243f8aa4cf755f76ea8e7cd06fe8c4ba417b4bfec3f9d7c469de385e29f5d3d",
+      "git": "bba5b53c23dd5cdd101d441872e32ae9e9b56a59"
+    }
+  }
+}

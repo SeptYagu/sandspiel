@@ -1,0 +1,796 @@
+{
+  "scope": "Actual #118 germination context, not physical snapshot at later move; no prediction of carry eligibility or effect.",
+  "sourceSummarySHA256": "3d91d1e0eaf71f5f78ca9018c2076c4f51c191e30c68d7c522e1edaefdaeafbe",
+  "actualSingleStepDetachedAtBirthGeometry": 8,
+  "rows": [
+    {
+      "id": 441,
+      "duration": 8888,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 15,
+        "right": 15,
+        "below": 23,
+        "belowTwo": 11
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": []
+    },
+    {
+      "id": 500,
+      "duration": 16,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 503,
+          "tick": 42819,
+          "actualSrc": 9170,
+          "actualDst": 9171,
+          "siteOfLivingG1": [
+            9169
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 752,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 19,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 0
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 511,
+          "tick": 72120,
+          "actualSrc": 56268,
+          "actualDst": 56269,
+          "siteOfLivingG1": [
+            56267
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 768,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 515,
+          "tick": 73905,
+          "actualSrc": 55369,
+          "actualDst": 55370,
+          "siteOfLivingG1": [
+            55368
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 769,
+      "duration": 2168,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 15,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 521,
+          "tick": 73920,
+          "actualSrc": 55070,
+          "actualDst": 55071,
+          "siteOfLivingG1": [
+            55069
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 817,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 19,
+        "right": 19,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1182,
+          "tick": 82602,
+          "actualSrc": 53864,
+          "actualDst": 53865,
+          "siteOfLivingG1": [
+            53863
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 818,
+      "duration": 24,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 23,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1187,
+          "tick": 82618,
+          "actualSrc": 53565,
+          "actualDst": 53566,
+          "siteOfLivingG1": [
+            53564
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 1192,
+          "tick": 82635,
+          "actualSrc": 53864,
+          "actualDst": 53865,
+          "siteOfLivingG1": [
+            53564
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 819,
+      "duration": 56,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 23,
+        "right": 15,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1191,
+          "tick": 82634,
+          "actualSrc": 53865,
+          "actualDst": 53866,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 1197,
+          "tick": 82651,
+          "actualSrc": 53865,
+          "actualDst": 53866,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 1199,
+          "tick": 82666,
+          "actualSrc": 54166,
+          "actualDst": 54167,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 834,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1203,
+          "tick": 84272,
+          "actualSrc": 17869,
+          "actualDst": 17870,
+          "siteOfLivingG1": [
+            17868
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 889,
+      "duration": 4560,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 19,
+        "below": 23,
+        "belowTwo": 11
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": []
+    },
+    {
+      "id": 895,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1245,
+          "tick": 92200,
+          "actualSrc": 52063,
+          "actualDst": 52064,
+          "siteOfLivingG1": [
+            52062
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 946,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 0
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1852,
+          "tick": 96776,
+          "actualSrc": 45766,
+          "actualDst": 45767,
+          "siteOfLivingG1": [
+            45765
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 977,
+      "duration": 16,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 0
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1857,
+          "tick": 101104,
+          "actualSrc": 37355,
+          "actualDst": 37356,
+          "siteOfLivingG1": [
+            37354
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1086,
+      "duration": 80,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 3,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1863,
+          "tick": 109586,
+          "actualSrc": 50265,
+          "actualDst": 50266,
+          "siteOfLivingG1": [
+            50264
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1091,
+      "duration": 5296,
+      "terminal": "Eaten",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 15,
+        "left": 23,
+        "right": 22,
+        "below": 22,
+        "belowTwo": 22
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": []
+    },
+    {
+      "id": 1101,
+      "duration": 16,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 23,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1869,
+          "tick": 111594,
+          "actualSrc": 41858,
+          "actualDst": 41859,
+          "siteOfLivingG1": [
+            42158
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 1871,
+          "tick": 111602,
+          "actualSrc": 42159,
+          "actualDst": 42160,
+          "siteOfLivingG1": [
+            42158
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1102,
+      "duration": 6080,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 23,
+        "right": 23,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 1875,
+          "tick": 111608,
+          "actualSrc": 42158,
+          "actualDst": 42159,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 1877,
+          "tick": 111618,
+          "actualSrc": 41558,
+          "actualDst": 41559,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 2329,
+          "tick": 117687,
+          "actualSrc": 41859,
+          "actualDst": 41560,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1308,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 2337,
+          "tick": 138441,
+          "actualSrc": 23854,
+          "actualDst": 23855,
+          "siteOfLivingG1": [
+            23853
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1312,
+      "duration": 36168,
+      "terminal": "Exhausted",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 22,
+        "right": 22,
+        "below": 22,
+        "belowTwo": 22
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": []
+    },
+    {
+      "id": 1316,
+      "duration": 8,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 0,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": true,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 2484,
+          "tick": 139969,
+          "actualSrc": 23255,
+          "actualDst": 23256,
+          "siteOfLivingG1": [
+            23254
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1317,
+      "duration": 10648,
+      "terminal": "Eaten",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 11,
+        "right": 23,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 2492,
+          "tick": 139992,
+          "actualSrc": 23257,
+          "actualDst": 23258,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 2498,
+          "tick": 140008,
+          "actualSrc": 22958,
+          "actualDst": 22959,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 2534,
+          "tick": 140129,
+          "actualSrc": 23257,
+          "actualDst": 23258,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 4313,
+          "tick": 146106,
+          "actualSrc": 23257,
+          "actualDst": 23558,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1318,
+      "duration": 136,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 23,
+        "right": 15,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 2508,
+          "tick": 140040,
+          "actualSrc": 23557,
+          "actualDst": 23558,
+          "siteOfLivingG1": [
+            23556
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 2535,
+          "tick": 140130,
+          "actualSrc": 23256,
+          "actualDst": 23257,
+          "siteOfLivingG1": [
+            23556
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1359,
+      "duration": 8728,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 0,
+        "right": 23,
+        "below": 23,
+        "belowTwo": 23
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 4537,
+          "tick": 146538,
+          "actualSrc": 39757,
+          "actualDst": 39758,
+          "siteOfLivingG1": [
+            39457
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        }
+      ]
+    },
+    {
+      "id": 1484,
+      "duration": 80,
+      "terminal": "Detached",
+      "actualVisible": true,
+      "actualAtGermination": {
+        "above": 0,
+        "left": 22,
+        "right": 23,
+        "below": 23,
+        "belowTwo": 15
+      },
+      "singletonNoSideSupportAtGermination": false,
+      "actualOldPredicateNoSharedClaimsAtGermination": true,
+      "actualRecordedMoves": [
+        {
+          "eventOrdinal": 7205,
+          "tick": 175536,
+          "actualSrc": 22359,
+          "actualDst": 22360,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 7206,
+          "tick": 175537,
+          "actualSrc": 21759,
+          "actualDst": 21460,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 7209,
+          "tick": 175544,
+          "actualSrc": 22060,
+          "actualDst": 22061,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 7211,
+          "tick": 175553,
+          "actualSrc": 22359,
+          "actualDst": 22360,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 7219,
+          "tick": 175604,
+          "actualSrc": 22359,
+          "actualDst": 22060,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0
+        },
+        {
+          "eventOrdinal": 7221,
+          "tick": 175610,
+          "actualSrc": 22060,
+          "actualDst": 21761,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0
+        }
+      ]
+    }
+  ]
+}

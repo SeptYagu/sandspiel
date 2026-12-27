@@ -1,0 +1,71 @@
+{
+  "scope": "isolated optional single body follows true falling Organic. No native run, no production, no ref",
+  "originalMaster": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "oldOrganicActualNativeTree": {
+    "root": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+    "crate": "7c7ff8fe4d3557d8fb98a1d87c345df7d78677c2",
+    "src": "8ebc42446d08faf14b39f4987e496b01c1ccde17"
+  },
+  "oldOrganicActualFieldTestTree": {
+    "root": "24f50e46940037297ad11461071c2a18ed1a981d",
+    "crate": "561e032e635f35879b69f9dbf5060bf5c3bd2ab9",
+    "src": "19dac799f506c2ead1cbb7d1436d80e5c24bd06c"
+  },
+  "newCandidateTree": {
+    "root": "e5c4af844da933046610e6fe14f92fa79a76b585",
+    "crate": "7f199b2e23ec1f7f0b4e08ba3850c8dd21a45ae5",
+    "src": "843c8a88bc1080d23778dc2e0de593e1eff6d401"
+  },
+  "newTestTree": {
+    "root": "2ccd07a18118dfd3ebdc50165174974dd3fa87a7",
+    "crate": "94e2d52fd577c36628bd96c90feb6af6d32241e4",
+    "src": "209eb339ecf397648dd234a9636097067298b27f"
+  },
+  "originalFeatureConfigurationDefaultUnchanged": true,
+  "exactOriginalCoreMotionRetained": true,
+  "candidateFiles": {
+    "crate/Cargo.toml": {
+      "oldGit": "755468dc8e9a019e46929c793208c5429ad94c72",
+      "newGit": "24b3615a78e04d795a175bcead45c9121265fb26",
+      "newSHA256": "92595a7fc3f6ee2dfc2f41c62579a499a13069260124a7500d648d2b172a3d0d",
+      "bytes": 4671
+    },
+    "crate/src/species.rs": {
+      "oldGit": "84bdfd51f2ad7307cf785a3f632108f54eeaed4a",
+      "newGit": "95bccc50cd57feeff2e9138ac8573d5bb328ce1e",
+      "newSHA256": "1e3f826d2b1c2825dd286298eff1d44fd56f2a4c71ef97825ede746b700f6549",
+      "bytes": 33691
+    }
+  },
+  "testOnlyFiles": {
+    "crate/src/species.rs": {
+      "oldGit": "95bccc50cd57feeff2e9138ac8573d5bb328ce1e",
+      "newGit": "8650b8f9543f68e0e6a82faf7985b64b2d84c85b",
+      "newSHA256": "9e48cd9b527e4bbb34bde94403d0fe882face829b0218f706b4be6730321fe5b",
+      "bytes": 34019
+    },
+    "crate/src/grass_litter_follow_research.rs": {
+      "oldGit": null,
+      "newGit": "6de5a0ea5768b8a300daef544efbe1971382a999",
+      "newSHA256": "7e43c3ead65878d04eaac37d62955b8462a7fb622cbe7fc7d9cf44a7d0f4d14e",
+      "bytes": 11557
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": "2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599",
+      "newGit": "14ba16b8ce27cf62c7808acdc3c3d13d1a1a8f71",
+      "newSHA256": "51b794469b6d46069b8e8e8a70d0061c9137652038032a16f2a20bbf5159d1eb",
+      "bytes": 20366
+    }
+  },
+  "candidatePatch": {
+    "git": "89174e615caea35cb6e103a7c11856c74443f253",
+    "sha256": "5146dda4348effdad0f217c5b76f3fba6d05bb872cb45e701d988d23e04f1d70",
+    "bytes": 2200
+  },
+  "testPatch": {
+    "git": "757f90f0e45111d530990950b49b741ef8748ec7",
+    "sha256": "86edb5028bce45a635e215a17664d65303b3568998ca373c7f1df31f26af3dd1",
+    "bytes": 17718
+  },
+  "nativeNotRun": true
+}
