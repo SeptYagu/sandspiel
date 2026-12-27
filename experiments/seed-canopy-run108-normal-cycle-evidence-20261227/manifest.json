@@ -1,0 +1,390 @@
+{
+  "scope": "actual research #108 repaired native tests and 4 complete isolated candidate worlds, no production deployment",
+  "parent": "e54c9a38ef76d590326296b6f145b970bc6cec4c",
+  "parentTree": "b7e6c5542e42f0e94225230328d22ed31ec7eb4b",
+  "run": 52100970064,
+  "workflowId": 467347246,
+  "originalZip": [
+    {
+      "artifactId": 17973006679,
+      "name": "canopy-native-context-canopy",
+      "rawBytes": 74985,
+      "rawSHA256": "7bd1bb6370a882072480c655073746e6686f14e9f446822755a5dcb4e3bf1840",
+      "rawGit": "c7c6f792e75c93c12e2f159091d98d466e28f7c5",
+      "encodedPath": "canopy-native-context-canopy.zip.b64",
+      "entryCount": 10,
+      "entries": [
+        {
+          "path": "evidence.sha256",
+          "bytes": 780,
+          "sha256": "7313b555889304f78513161f73471d5a3b29b278e9c5f9fb896daf13958cb339"
+        },
+        {
+          "path": "forest-native-wasm.time",
+          "bytes": 880,
+          "sha256": "d94dbedc97f0dc98025428f27723a9e21cea0980bdeac026d3b86e14931f97de"
+        },
+        {
+          "path": "forest-native-wasm.log",
+          "bytes": 52,
+          "sha256": "8ed435d64bed8e10a90e56eff4288aa924849c412a8be6c542cad09ca57e219e"
+        },
+        {
+          "path": "native-suite.log",
+          "bytes": 3311647,
+          "sha256": "62cbcedccc2193e1c3e523c69c472ecc7a45fb864d1cbf454b8e05811bbe0687"
+        },
+        {
+          "path": "native-suite.time",
+          "bytes": 866,
+          "sha256": "d4b1e167c1202534f6a832e96882496a799d0303a38752a4548b1588f1a13fa6"
+        },
+        {
+          "path": "provenance.txt",
+          "bytes": 739,
+          "sha256": "91d3c5f7f1b0602fc6a0117ab25072878b49eca54eed1ecdfe413c26d76fb539"
+        },
+        {
+          "path": "run107-evidence.sha256",
+          "bytes": 2236,
+          "sha256": "56aff25e0772d70612b7f7c4245e14ba693588aa3491b2b223dc26f145c535b1"
+        },
+        {
+          "path": "run107-status.txt",
+          "bytes": 171,
+          "sha256": "3bef25cbf99a20236943d85c1bb3b173b853b0faefdb933ea7ab21fc97979d67"
+        },
+        {
+          "path": "status.txt",
+          "bytes": 36,
+          "sha256": "5235b1a75793a2a4c4b8068300c5bc51252f45514cf3dd9c13b5bd2517334250"
+        },
+        {
+          "path": "test-context.patch",
+          "bytes": 1677,
+          "sha256": "520155e06485d6aa45d07967596a26e81b761885646c96d68ff5382d163648c2"
+        }
+      ]
+    },
+    {
+      "artifactId": 17972966902,
+      "name": "canopy-native-context-off",
+      "rawBytes": 75052,
+      "rawSHA256": "9883669ffeda69951d16a0cc093edeb5afef19b17ea1f1d3adaca88bd090518f",
+      "rawGit": "4625313f76f03714475fb1a84b00569ccc78dd69",
+      "encodedPath": "canopy-native-context-off.zip.b64",
+      "entryCount": 10,
+      "entries": [
+        {
+          "path": "evidence.sha256",
+          "bytes": 780,
+          "sha256": "858e93235726c0021ed4422a6cc1b3b55c3d7643dbf6aee63f319e9825cbd6c1"
+        },
+        {
+          "path": "forest-native-wasm.log",
+          "bytes": 52,
+          "sha256": "8ed435d64bed8e10a90e56eff4288aa924849c412a8be6c542cad09ca57e219e"
+        },
+        {
+          "path": "forest-native-wasm.time",
+          "bytes": 880,
+          "sha256": "df8186b85397e2ea1cd86e77dcdbaba4a9e8c60da4befd8e0c565e0ed0e8064d"
+        },
+        {
+          "path": "native-suite.log",
+          "bytes": 3311648,
+          "sha256": "769365b2245b336be3758a1b3c210dceef41352e51ab3e5bbff51a1fb5583d13"
+        },
+        {
+          "path": "native-suite.time",
+          "bytes": 823,
+          "sha256": "14dd3b9cf1234b0b59793cc34ccf447f3c7f965d002ff05823863aeb0771fb06"
+        },
+        {
+          "path": "provenance.txt",
+          "bytes": 736,
+          "sha256": "08e260e3dd3dd974cf28fa025f46861429a79061396931e918841d7fe800b073"
+        },
+        {
+          "path": "run107-evidence.sha256",
+          "bytes": 2411,
+          "sha256": "d539a5bc70ce97082d80705128e0734749e9cdbcc37dc78db3b23c021ce7a17f"
+        },
+        {
+          "path": "run107-status.txt",
+          "bytes": 188,
+          "sha256": "e8b51b6c7776995c95da876b2ce30b3c089c3388c89e211c8fe5c38f6657d7d0"
+        },
+        {
+          "path": "status.txt",
+          "bytes": 36,
+          "sha256": "5235b1a75793a2a4c4b8068300c5bc51252f45514cf3dd9c13b5bd2517334250"
+        },
+        {
+          "path": "test-context.patch",
+          "bytes": 1677,
+          "sha256": "520155e06485d6aa45d07967596a26e81b761885646c96d68ff5382d163648c2"
+        }
+      ]
+    },
+    {
+      "artifactId": 17972857374,
+      "name": "canopy-native-context-both",
+      "rawBytes": 74996,
+      "rawSHA256": "f00e0db34077bf9f719ce713563488400b3c9504a419d6461e1853fad1fb60d2",
+      "rawGit": "acf83644450fd6c29c6f3892b3485e1dae69e32b",
+      "encodedPath": "canopy-native-context-both.zip.b64",
+      "entryCount": 10,
+      "entries": [
+        {
+          "path": "evidence.sha256",
+          "bytes": 780,
+          "sha256": "096007b3ef0d71488204c526a18216417cef2710532ccb1ec0f93b03ea563a7d"
+        },
+        {
+          "path": "forest-native-wasm.time",
+          "bytes": 879,
+          "sha256": "8125d6b34a6e16387ff43a283366d114d2b939ffd8a87ec0a8f8c374dc69b163"
+        },
+        {
+          "path": "forest-native-wasm.log",
+          "bytes": 52,
+          "sha256": "8ed435d64bed8e10a90e56eff4288aa924849c412a8be6c542cad09ca57e219e"
+        },
+        {
+          "path": "native-suite.log",
+          "bytes": 3311645,
+          "sha256": "bc8d77b7c6514c57aca384b170772f830c10de567b6526fd13d0f8468bdc579e"
+        },
+        {
+          "path": "native-suite.time",
+          "bytes": 897,
+          "sha256": "3f0867bdc0e4c15a193f5d75305aa2f39f14836fd1e7dacd6858137a698ab19a"
+        },
+        {
+          "path": "provenance.txt",
+          "bytes": 737,
+          "sha256": "cefbf7426043b43479299be91bfeb397bc9b96ed1737374cf3db8f999f976cbe"
+        },
+        {
+          "path": "run107-evidence.sha256",
+          "bytes": 2236,
+          "sha256": "23e7afcb245dbd7690b98901b5d9fb0376798034ea82a45038e0d08d7bc76a39"
+        },
+        {
+          "path": "run107-status.txt",
+          "bytes": 171,
+          "sha256": "3bef25cbf99a20236943d85c1bb3b173b853b0faefdb933ea7ab21fc97979d67"
+        },
+        {
+          "path": "status.txt",
+          "bytes": 36,
+          "sha256": "5235b1a75793a2a4c4b8068300c5bc51252f45514cf3dd9c13b5bd2517334250"
+        },
+        {
+          "path": "test-context.patch",
+          "bytes": 1677,
+          "sha256": "520155e06485d6aa45d07967596a26e81b761885646c96d68ff5382d163648c2"
+        }
+      ]
+    }
+  ],
+  "fieldOriginals": [
+    {
+      "path": "sand-canopy-factor-normal-both-grass-300-20261227-actual.ndjson",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-grass-300-attempt2-20261227-actual.ndjson",
+      "bytes": 747183,
+      "sha256": "45ba4840b296951f6d74eaac71ea72ebcb4ce532231b8382deee179fa063453a",
+      "git": "ebfab83e6a3ebedd6e62541e3d5e003337dfc0c2"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-wet-300-20261227-actual.ndjson",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-wet-300-attempt2-20261227-actual.ndjson",
+      "bytes": 1873938,
+      "sha256": "e54179811c314146ebf69340525aa91aaa1c8c53ed041a22b082ccddf15944d7",
+      "git": "563dd18142c80968cd57a43a946d07b9c1a0398a"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-grass-300-20261227-actual.ndjson",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-grass-300-attempt2-20261227-actual.ndjson",
+      "bytes": 1242133,
+      "sha256": "f1df87d2527c438ebdb77b5f19714f8c82d29ff9e45f86263b884240c35d0c4f",
+      "git": "b3498bb261f253baf978a75bcca702b3140d4553"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-wet-300-20261227-actual.ndjson",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-wet-300-attempt2-20261227-actual.ndjson",
+      "bytes": 1874047,
+      "sha256": "dd30aa702333b4a25cc4403ae41078fd1853a3fd8b5cae0ceaf4cd685d2f5101",
+      "git": "7de56870537dda7d683762cad3be7dae7da349fd"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-grass-300-20261227-stderr.txt",
+      "bytes": 61,
+      "sha256": "14c4089b0ad6379ac11826bc00d7605eb553d945ed0cd8b9569e28b6ee64f429",
+      "git": "5955457f8abf58fe68ef9b3d913bead088820ab2"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-grass-300-attempt2-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-wet-300-20261227-stderr.txt",
+      "bytes": 61,
+      "sha256": "14c4089b0ad6379ac11826bc00d7605eb553d945ed0cd8b9569e28b6ee64f429",
+      "git": "5955457f8abf58fe68ef9b3d913bead088820ab2"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-wet-300-attempt2-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-grass-300-20261227-stderr.txt",
+      "bytes": 61,
+      "sha256": "14c4089b0ad6379ac11826bc00d7605eb553d945ed0cd8b9569e28b6ee64f429",
+      "git": "5955457f8abf58fe68ef9b3d913bead088820ab2"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-grass-300-attempt2-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-wet-300-20261227-stderr.txt",
+      "bytes": 61,
+      "sha256": "14c4089b0ad6379ac11826bc00d7605eb553d945ed0cd8b9569e28b6ee64f429",
+      "git": "5955457f8abf58fe68ef9b3d913bead088820ab2"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-wet-300-attempt2-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-grass-300-attempt2-20261227-resource.json",
+      "bytes": 298,
+      "sha256": "be077706c764b71ddf48cd93e93c9d4252093b3d8d02c9aa0a297281c3dd67cf",
+      "git": "e60e1270060a63ca6e33332663854dcf8241cf33"
+    },
+    {
+      "path": "sand-canopy-factor-normal-both-wet-300-attempt2-20261227-resource.json",
+      "bytes": 285,
+      "sha256": "4f1bd293708afbc5cad3018a6aad68535465aa2977c9e64c131dfed4e679b747",
+      "git": "cf981c0282a7e03456f45e7f47f6e66a2dc6d55b"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-grass-300-attempt2-20261227-resource.json",
+      "bytes": 289,
+      "sha256": "462ad876448599a1513b777bcf851d1eac0c77c367edb85749c0f23015c8f964",
+      "git": "5277dbd4eaf7f059ce964110e917dcb2ae19eeb6"
+    },
+    {
+      "path": "sand-canopy-factor-normal-canopy-wet-300-attempt2-20261227-resource.json",
+      "bytes": 286,
+      "sha256": "ef0fe7c21268f6edbeb2deef2089f28e2ca89ae46b8194b15bc5c135e8370191",
+      "git": "7192ca0b7ec72bb8bebacf98718ac909145d44a3"
+    },
+    {
+      "path": "sand-canopy-run108-normal-cycle-review-20261227.json",
+      "bytes": 566964,
+      "sha256": "56360aa7c5fdb30148c0968768b14ff26150c659e406c4605931db8b96e2b08c",
+      "git": "02e57bb5069d27c832022b313a0c87bfbd9a95be"
+    }
+  ],
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 4789,
+      "sha256": "99fbf403ead5f1e126e5fbcbd1de8681a236714268d2b95b49d81e557d013d70",
+      "git": "ebed405040ded5c4f3089aa5d6533e802fbaf510"
+    },
+    {
+      "path": "canopy-native-context-both.zip.b64",
+      "bytes": 99996,
+      "sha256": "05f57ac5fa8289a8f95fbe92feb08221b99282d9feeca41fe506accb5f6d3369",
+      "git": "fe3e6820200749a41a5070abd01965b7534466ec"
+    },
+    {
+      "path": "canopy-native-context-canopy.zip.b64",
+      "bytes": 99980,
+      "sha256": "45b43153bf2a2142d6b54360d62dffcbaf9bd16b8d72dd6aafa77be29e5be1eb",
+      "git": "41db70ab43fe1e1ae343bc1ed131aca28d30f8d4"
+    },
+    {
+      "path": "canopy-native-context-off.zip.b64",
+      "bytes": 100072,
+      "sha256": "0ff56048ceccd857523741c2cb27c90a468aae5f9edacc2151c72b2e2b47d048",
+      "git": "73da874fbd96c27aab16537fe34a1d0167adcc61"
+    },
+    {
+      "path": "field-launcher-wait4.py",
+      "bytes": 1578,
+      "sha256": "adab4acaf64e84c94d4184f65ad7f55dd755d83e37b07aa4991bac8d65e4b146",
+      "git": "bffe3cf37ab482fa11a64afd5b27737ac329e8f4"
+    },
+    {
+      "path": "normal-cycle-actual-data.tar.xz.b64",
+      "bytes": 246784,
+      "sha256": "a73e14a81fdecfd4a6b05fc3b3e28edbed0ce7cf87dded85baed628259398626",
+      "git": "4b41376a87081f0ca4c48485d823efa5b5cd403f"
+    },
+    {
+      "path": "normal-cycle-review.py",
+      "bytes": 5760,
+      "sha256": "16c9fa45120f04c8998dd42f65078bcfefb8dd0261d7b6250ee57707b6ea6ae7",
+      "git": "a0ccd3ff6143cbf38c33098fc06c3cec7d09aac5"
+    },
+    {
+      "path": "normal-cycle-summary.json",
+      "bytes": 52110,
+      "sha256": "8fd6d365b7626f7bf19e3f1932676d302175875245b65dbd48f824fac0b8a539",
+      "git": "1eb227b891f85858244e4427ca35ec92719cebe7"
+    },
+    {
+      "path": "workflow-run-metadata.json",
+      "bytes": 11337,
+      "sha256": "56d9f3202b6bf4afd0991a8270b5dc524a92e7aefb73559750c3da5663542c87",
+      "git": "10842479a82a964c8992233d77a06b370e671cd3"
+    }
+  ],
+  "fieldArchive": {
+    "encodedPath": "normal-cycle-actual-data.tar.xz.b64",
+    "rawXZBytes": 185088,
+    "rawXZSHA256": "d6828a02a31588e05c9e22ba8148f90126399aaaa3dd1238bb9bd318aba7c0de",
+    "rawCount": 21,
+    "rawBytes": 6305667
+  },
+  "exactFieldRunner": {
+    "priorCommit": "a6ded41d44d74796eecf209ede801c4d56473a4b",
+    "path": "experiments/seed-canopy-side-real-evidence-20261227/sand-seed-canopy-factor-normal-cycle-native-20261227.cjs",
+    "bytes": 18641,
+    "git": "c57f9f2233a7fb2abd782d077a310b5f78f20d81",
+    "sha256": "d4b82e543d15b39bfaa64e7de2a27bce45a9e991b9a58644c2db6217e7ab27ba"
+  }
+}
