@@ -1,0 +1,52 @@
+{
+  "scope": "Actual prior #126 data read and exact static test-only local observation proposal; no new actual controls or ordinary world yet, no candidate policy",
+  "actualCurrentFormalSource": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "actualCurrentFormalTree": "b2d64abc6c85461ecbc43b87c6914ae123d0b2d4",
+  "exactTargetTree": "aee2ce37888b81faf5a62d4b28eff1a0ec909aa3",
+  "actualTargetTestSources": [
+    {
+      "path": "crate/src/lifetime.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da8ba0ab035fd9ac3b387cb6cba319670d34ae89"
+    },
+    {
+      "path": "crate/src/root_organic_mineral_research.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2364e6b9cfafb86fa6ae3f5bc0297fc550e3cc84"
+    },
+    {
+      "path": "crate/src/root_organic_mineral_field_research.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "868c61be534404afc5f0d8d6f47f4318695cecc4"
+    }
+  ],
+  "actualCurrentFormalLifetime": "da3f318f7717edf11690fb30ae1b90594504962a",
+  "actualCurrentFormalRoot": "a6fe157613120cdcd3fbdb5987e61f150c8f26d5",
+  "actualCurrentTrackedCargoLock": "cabfbbdb1fc7a135f589bac0bb34b2a50a720b5c",
+  "priorFieldTestPatch": "b09317e9e67b1d5121ba485493d4be2b973edc60",
+  "exactNewObserverPatch": "abb5028a77bcc56fb2aeb67f0df96702fff3bc04",
+  "exactNewFieldPatch": "c94ade2fb38c2402cc847431cf6d9d2ac67c3d87",
+  "actualPriorReferenceRun": 52155848055,
+  "actualPriorReferenceArchive": "57b25746582cb7431194b64487001784fedcb6f6",
+  "priorActualGrassZIP": {
+    "id": 17993893189,
+    "bytes": 126619,
+    "sha256": "24d96d522dde9084e79296028e4d387399a28e10285bfb61f5add9e6a2d7e585",
+    "newPrefixDay": 20,
+    "actualPriorSecondPayments": 47
+  },
+  "priorActualWetZIP": {
+    "id": 17993419769,
+    "bytes": 116397,
+    "sha256": "abe67be5c2eac9da9e5ee943015ba7fc3d69382c23511edbcec21d4dff5110f8",
+    "newPrefixDay": 29,
+    "actualPriorSecondPayments": 39
+  },
+  "plannedNativeControls": 64,
+  "testOnlyHooksTwoNoRuntimeChange": true,
+  "actualNoNewNativeRun": true,
+  "noRefMovedNoLongRun": true
+}

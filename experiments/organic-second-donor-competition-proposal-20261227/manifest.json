@@ -1,0 +1,120 @@
+{
+  "scope": "Durable inactive test-only local mineral competition diagnostic proposal; no new native/field dataset; preserve actual prior evidence and independent maternal continuation observation before planned Dot restart",
+  "parent": "ad536ba9dfd693b80a9346cc6db8092254931178",
+  "parentTree": "5f21997b1c9fe0ea60cbbb695d49e3743481dad4",
+  "actualCurrentFormalSource": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "actualCurrentFormalTree": "b2d64abc6c85461ecbc43b87c6914ae123d0b2d4",
+  "exactTestOnlyTargetTree": "aee2ce37888b81faf5a62d4b28eff1a0ec909aa3",
+  "exactInactiveWorkflow": "dbcd04a81e11884afcb60f33fbe67efa07207036",
+  "actualPriorEvidenceArchive": "57b25746582cb7431194b64487001784fedcb6f6",
+  "proposalNoRuntimeChange": true,
+  "noNewRun": true,
+  "controlsBeforeFields": true,
+  "rootMustReviewAndActivateAfterRestart": true,
+  "payloadCount": 17,
+  "payloadBytes": 176831,
+  "files": [
+    {
+      "path": "target-source/crate/src/lifetime.rs",
+      "bytes": 67998,
+      "sha256": "9b419c5a8dbc68acb2e6e5c9e195c32ed643049f8003d61ece931a6674a6d969",
+      "git": "da8ba0ab035fd9ac3b387cb6cba319670d34ae89"
+    },
+    {
+      "path": "target-source/crate/src/root_organic_mineral_research.rs",
+      "bytes": 28441,
+      "sha256": "77ec6451dcad1e9ad0ebf466243ea97b6895c939f59ee25c21b5411e0a55c0f3",
+      "git": "2364e6b9cfafb86fa6ae3f5bc0297fc550e3cc84"
+    },
+    {
+      "path": "target-source/crate/src/root_organic_mineral_field_research.rs",
+      "bytes": 21205,
+      "sha256": "84136744922a09ec406e6ec10ca9a6042f835bf9d1b9616111f90057aa730a37",
+      "git": "868c61be534404afc5f0d8d6f47f4318695cecc4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3975,
+      "sha256": "3ee5664c28bf1a880a1c68f6b7f673ff2bc619c99905fb2e41dd705735c8db81",
+      "git": "8dcf51dcf3037f68c9553747b752aea0c2044576"
+    },
+    {
+      "path": "build-observer.py",
+      "bytes": 1621,
+      "sha256": "ff8e633b533c11db8f1de37105fafc0f1223cc72ccb7d9b2aef2a976f354a1e8",
+      "git": "cb91b15d68b4487317da9c3253ef28c13f02748f"
+    },
+    {
+      "path": "competition-observer.rs",
+      "bytes": 6145,
+      "sha256": "aac7bdc2a6a2a716eaa9982711cfc7692f9663041ddb094ca852bc4b630c9b53",
+      "git": "e1a98786cb33f87afab0be80c90af3d618859a50"
+    },
+    {
+      "path": "competition-controls.rs",
+      "bytes": 3879,
+      "sha256": "04dd1fed0c68ba7be3dd83b921ccf6342f75de87b641e4f4827aac1d73a1d74f",
+      "git": "d610b818c27b295e819ae7d8719039d2977b1513"
+    },
+    {
+      "path": "field-competition-probe.rs",
+      "bytes": 4964,
+      "sha256": "277b80aeb360e52f69e074c74eb23030767a05ccb4ce6fc9fe47ed117e63bfbf",
+      "git": "f640fcc1381b66f3ecc402f655f3ab83ddb8331b"
+    },
+    {
+      "path": "decode-reference126.py",
+      "bytes": 2097,
+      "sha256": "0552700a695a4ec39aa0a6bf239160f8eae8821b35401c5cb325a690166b0d88",
+      "git": "7041975af5346c4917ff4d78e314a8d5bb54207f"
+    },
+    {
+      "path": "review-competition.py",
+      "bytes": 5917,
+      "sha256": "eb3ae4cf4c3af3367b1dd0d698d5353b98bf35ed396f778537250dff5302077f",
+      "git": "e0143bc44f0350f7a74a62123a29ed4b9c070551"
+    },
+    {
+      "path": "review-controls.py",
+      "bytes": 1636,
+      "sha256": "45bfa875c8df94cb04b21a2d910165283ff21ca38bb076eba7a761b1740ab2c5",
+      "git": "f9029a840b536b23eeecc4a040c26ed4a62e4a52"
+    },
+    {
+      "path": "test-only-competition-observer.patch",
+      "bytes": 11254,
+      "sha256": "fa54e2924bc7019d26104cb4fdf547237256e719ef263979c316171ff48ef993",
+      "git": "abb5028a77bcc56fb2aeb67f0df96702fff3bc04"
+    },
+    {
+      "path": "test-only-competition-field.patch",
+      "bytes": 5503,
+      "sha256": "2457e6a224ff6570cb88bba9ef85a975b62d620ae96527ac71dbd17690ab67a0",
+      "git": "c94ade2fb38c2402cc847431cf6d9d2ac67c3d87"
+    },
+    {
+      "path": "run-proposal.sh",
+      "bytes": 6002,
+      "sha256": "0db9cee3bea362fab17e471f54315209ed0991e375abfae7340e7e606ad32005",
+      "git": "692959a6c948e53da397eb870629986a900839cf"
+    },
+    {
+      "path": "workflow-proposal.yml",
+      "bytes": 2694,
+      "sha256": "e35c894f46ea33c5f6353121cbf4636baf1e2c62faba3cf45d1fc79dcd7cbb85",
+      "git": "dbcd04a81e11884afcb60f33fbe67efa07207036"
+    },
+    {
+      "path": "static-audit.json",
+      "bytes": 2051,
+      "sha256": "21a7b72936730ae8d1fb1662bd27bedfa2d456cafd20bd4653103bd8faa6f2cd",
+      "git": "f4bc3e190e80769e2a4b1a144ed760d9e5c2a293"
+    },
+    {
+      "path": "independent-maternal-window-observation.md",
+      "bytes": 1449,
+      "sha256": "5b36df951fec9b1d4fb39ecbedbb10733487aff2cb79cfa100b5e1a07420d271",
+      "git": "a0a73fc5983100cc9cd43c9eb20c7789016d39a3"
+    }
+  ]
+}
