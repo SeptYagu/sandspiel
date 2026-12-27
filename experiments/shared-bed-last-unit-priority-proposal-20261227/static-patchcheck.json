@@ -1,0 +1,27 @@
+{
+  "scope": "passive independent shared-bed last-unit priority candidate for existing adequately supplied hosts; no compile/CI, default unchanged",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "tree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "feature": "shared-bed-seed-last-unit-priority",
+  "files": {
+    "crate/Cargo.toml": {
+      "beforeGit": "a599530be8c133981bc3474c5673be41f62eb294",
+      "afterGit": "ebbdf8bfde3ad53518da96c4e133abe3c4aa8095",
+      "afterSHA256": "784b1fed68c934bb0d09ee82cb78dca263606b4a9c4c5049a95fc8cea3fa27f2"
+    },
+    "crate/src/botany.rs": {
+      "beforeGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "afterGit": "340b6880d2503c34bae1fb39de19244527f7b785",
+      "afterSHA256": "8718ab392ab6121bd0dbac3c47e05a391decd2543831b0844779e1943899cefd"
+    },
+    "crate/src/shared_bed.rs": {
+      "beforeGit": "4b9a1cdae6081dca3c8350a4a36f294c410bc9ca",
+      "afterGit": "7dcf4e5c9748fd27edc330c341385899d0bb3e9d",
+      "afterSHA256": "d22b5c33be3a9a78a3fff98e0229ccc527a82b9782d3d21e28e6ef35ccfc069e"
+    }
+  },
+  "patchBytes": 8210,
+  "patchGit": "e007990390f630465f9e4f76653746648109de04",
+  "patchSHA256": "41b3323c4a754235de10a2deec4c38471c5471a013eaa8daab92751fdc0617b6",
+  "nativeTestActualExecuted": false
+}

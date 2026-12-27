@@ -1,0 +1,74 @@
+{
+  "scope": "actual original failed preflight #110 + passive diagnosis only",
+  "parent": "bfb78c57919b5c4b71509a0f0e3d991ec6bf5305",
+  "parentTree": "e677b2f763688caf02039d7cfdefb2ddef62c865",
+  "run": 52106489539,
+  "originalZIP": {
+    "artifactId": 17975281639,
+    "rawBytes": 223901,
+    "rawSHA256": "24f182a2fc7acd370d09b7ca8084927787a3f3fabde82868615ea46fa25ad309",
+    "rawGit": "1bc99934dd2ead5d3f14c98a0c43352c78819c4d",
+    "encodedPath": "exact-full-candidate-preflight-no-publish.zip.b64",
+    "entries": [
+      {
+        "path": "Cargo.lock",
+        "bytes": 13263,
+        "sha256": "a70fee1f7582c1e1be6b099a11bc65d85bbaedac690da15b8034f067a23befdd"
+      },
+      {
+        "path": "evidence.sha256",
+        "bytes": 332,
+        "sha256": "ed8b631426afe7acc40535844f3c8adc33a3e3506ce89ddf490c6ea61197d2a7"
+      },
+      {
+        "path": "native-ecology.log",
+        "bytes": 3286479,
+        "sha256": "aa3f945625c047079aa4f12081a5b6187952aacfd74518f8c8de271a2d1cd629"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "bytes": 446181,
+        "sha256": "1e093629398ce630300726c24ce4c50e7dc6b9efec0dd00fbd3837a146b28e11"
+      },
+      {
+        "path": "provenance.txt",
+        "bytes": 324,
+        "sha256": "0fe619b2e7c029ac9e1138ea23cf3bbe3c091967f8f7c7e5b405f4cd4618e5a9"
+      }
+    ]
+  },
+  "debugDiagnosticExecuted": false,
+  "formalRelease": false,
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 2769,
+      "sha256": "023a66f319ebb43e8a9a942666e0efd1998b8de3938699c5f66a5b1e766b24a6",
+      "git": "8ffbea5045bd4fbd80637dbbb8c2b07c23ee0082"
+    },
+    {
+      "path": "exact-full-candidate-preflight-no-publish.zip.b64",
+      "bytes": 298536,
+      "sha256": "6c1398597e0ba273ac9abd75391c51c757f186cd10f31c0f917fcc39599baf3f",
+      "git": "28714f29055850adf3dbe092a4d2b1442a028b7c"
+    },
+    {
+      "path": "failure-summary.json",
+      "bytes": 7512,
+      "sha256": "715ae40effb84ac247a72e1649ec93e5db80b0d96cd8c288b650fd23d27bc83d",
+      "git": "570f4659ce84efbbe1cb4b7607345be07457bc9f"
+    },
+    {
+      "path": "paired-debug-diagnostic-proposal.sh",
+      "bytes": 3752,
+      "sha256": "158755c7fb91fe21f7e2faca42705259c2d4802496d6a05c64838e2ffc4fe0a7",
+      "git": "51290a01bf7141cb6727c7381b1863c52cef88fe"
+    },
+    {
+      "path": "workflow-run-metadata.json",
+      "bytes": 9854,
+      "sha256": "643e99a78d3d31e1d57fcc8eab1b9aca7bad37698dbad07e665f79b278028e59",
+      "git": "f4c56cd53e55547de1817b5dcc24e997e7750465"
+    }
+  ]
+}

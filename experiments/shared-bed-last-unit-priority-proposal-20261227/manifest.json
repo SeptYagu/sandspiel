@@ -1,0 +1,43 @@
+{
+  "scope": "separate static default-off ecological research proposal only",
+  "parent": "bfb78c57919b5c4b71509a0f0e3d991ec6bf5305",
+  "parentTree": "e677b2f763688caf02039d7cfdefb2ddef62c865",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "actualPriorResearch": "d9ba2bdd6adbe4e58aaa94966c2d94bbf5a61506",
+  "feature": "shared-bed-seed-last-unit-priority",
+  "nativeCandidateExecuted": false,
+  "workflowTriggered": false,
+  "productionChanged": false,
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 925,
+      "sha256": "0a9c26d16b9bfb30d5e103e839b31e20a775eb2a9a0cfe40c8d31f35bb7368b9",
+      "git": "294fc081fcfe2321ab8aac0980bcf6caa28baee7"
+    },
+    {
+      "path": "prepare-patch.py",
+      "bytes": 9225,
+      "sha256": "843e9ed7a6a75643a430871cfd00cd4128b528d7c2e9fe3aa36a904a52db19e4",
+      "git": "57af03d1160c24091a32af83161e72443b3d59ab"
+    },
+    {
+      "path": "sand-shared-bed-last-unit-priority-candidate-20261227.patch",
+      "bytes": 8210,
+      "sha256": "41b3323c4a754235de10a2deec4c38471c5471a013eaa8daab92751fdc0617b6",
+      "git": "e007990390f630465f9e4f76653746648109de04"
+    },
+    {
+      "path": "static-patchcheck.json",
+      "bytes": 1278,
+      "sha256": "dc0b9f7dd5eba3b35957ac43b24b1b91de3fee5b245e5e0a4475afcd36b72d2b",
+      "git": "b04f54a1db3a19ea8f1649e07dbfb509a9739d4e"
+    },
+    {
+      "path": "verification-plan.md",
+      "bytes": 4825,
+      "sha256": "280d8b388e600f807c4cfcd3a5f167a6720ec32a181c8321fad2eb6e28067de9",
+      "git": "7d1aa071d967d25f6a1c597b47aa28fa5224af08"
+    }
+  ]
+}

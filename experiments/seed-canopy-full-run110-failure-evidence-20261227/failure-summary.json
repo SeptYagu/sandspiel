@@ -1,0 +1,282 @@
+{
+  "run": 52106489539,
+  "actualCandidate": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "sourceTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "status": "failed",
+  "failure": "bench::tests::perf_empty_world_tick_stays_cheap",
+  "nativeActual": {
+    "passed": 219,
+    "failed": 1,
+    "ignored": 21,
+    "wallSec": 90.52,
+    "emptyTickMs": 20.1,
+    "thresholdMsStrictlyLessThan": 20.0
+  },
+  "exactBenchmarkBlobBothV330AndCandidate": "512e51c1566ef548cffd278ab639324fe56af45f",
+  "actualOriginalBenchmarkSourceIdentical": true,
+  "diagnosis": "absolute debug concurrent timing guard exceeded threshold; machine scheduling vs true performance cause not established; prior release-mode #109 passed and public OFF WASM byte-identical but not equivalent debug gate",
+  "gateStatuses": [
+    {
+      "number": 1,
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 2,
+      "name": "Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 3,
+      "name": "Verify exact detached candidate and non-publishing research boundary",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 4,
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 5,
+      "name": "Verify and pin already reviewed candidate lockchain",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 6,
+      "name": "Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 7,
+      "name": "Run dtolnay/rust-toolchain@stable",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 8,
+      "name": "Restore cloud WASM packaging tool",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 9,
+      "name": "Install wasm-pack",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 10,
+      "name": "Verify wasm-pack",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 11,
+      "name": "Install web dependencies",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 12,
+      "name": "Seeded terrain determinism and resource ledger",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 13,
+      "name": "Animal observation CSV coverage and ordering",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 14,
+      "name": "World evolution seed opening and portable replay",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 15,
+      "name": "Private save checkpoint compatibility",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 16,
+      "name": "Report native state and resource checkpoints for review",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 17,
+      "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 18,
+      "name": "Verify grass recovery uses real water rather than free energy",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 19,
+      "name": "Rust ecology unit tests",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "number": 20,
+      "name": "Compare generous and original eco profiles in sealed scenarios",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 21,
+      "name": "Compare predator encounters at matched search ranges",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 22,
+      "name": "Verify emergency animal vitality on matched terrain without new resources",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 23,
+      "name": "Confirm reviewed native replay before longer trials",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 24,
+      "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 25,
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 26,
+      "name": "Compare predator meal capacity and pursuit across four seasons",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 27,
+      "name": "Compare light and leaf interception with and without animals",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 28,
+      "name": "Compare LIFE-120 intervention arms in matched habitats",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 29,
+      "name": "Measure production tick phases and verify traced worlds",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 30,
+      "name": "Compare inert particle dispatch on the same runner",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 31,
+      "name": "Compare four-day ecology across seeded basins",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 32,
+      "name": "Check LIFE-120 founder tracking against the reference habitat",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 33,
+      "name": "Compare dormant seed survival and test copies for germination",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 34,
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 35,
+      "name": "Validate static output",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 36,
+      "name": "Check release WASM against scalar particles, wind and heat",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 37,
+      "name": "Browser smoke test",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 38,
+      "name": "Verify exact candidate full build with default-off public WASM parity",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 39,
+      "name": "Retain exact full candidate and partial results without any publish step",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 40,
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 79,
+      "name": "Post Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "number": 80,
+      "name": "Post Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "number": 81,
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "candidateStillDetached": true,
+  "reRunStarted": false,
+  "productionPublished": false,
+  "formalBrowserCompleted": false
+}
