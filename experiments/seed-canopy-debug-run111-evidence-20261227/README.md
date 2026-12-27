@@ -1,0 +1,7 @@
+# Run #111 actual ABBA cause diagnosis only
+
+Original failed full #110 remains a failure. Original bench source and unchanged strict20.0ms condition verified. The separate same-new-runner original-command diagnosis #111 completed successfully, four real independent test exits0, 2/2 original stock and 2/2 candidate under strict20.0ms. Successful assertions do not print actual per-tick measure; the quoted 72-second values are full test suite times only. Candidate-specific overshoot was not reproduced. This does not prove the cause of #110 or replace any full formal/browser/deployment gate. No formal release, no publication, no deployment.
+
+Exact artifact17976184328, 292924 bytes, SHA256145da10b7914ec39c8fd3e65e5df70e2aa8f42df9162ef87075182977912f7ef. All 28 original ZIP entries retained byte-for-byte as base64 including 27 verified internal evidence members. Four original debug logs: baseline218/0/21 ignored in72.81s and72.69s; candidate220/0/21 ignored in72.30s and72.25s. Command CPU375/379/379/376%, max RSS79716/79960/79080/79784KB; no cgroup throttled periods in these four observations. This is process/suite resource evidence, not a measured guard value and not evidence that the original #110 runner was throttled. Every original positive and the prior formal negative are preserved independently. Source/benchmark/threshold unchanged.
+
+Research only, no master change, no ref moved by agent, no new CI, no automatic next workflow or formal retry. Separate producer priority research still not executed.

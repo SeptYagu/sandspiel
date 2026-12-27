@@ -1,0 +1,203 @@
+{
+  "scope": "independent actual original-command ABBA cause diagnostic only",
+  "run": 52109855404,
+  "exactResearchHead": "ba80e25787b10e8998995f1bae3af150fe0fc6b7",
+  "actualJobConclusion": "success",
+  "thresholdSeconds": 0.02,
+  "unchangedBenchmarkBlob": "512e51c1566ef548cffd278ab639324fe56af45f",
+  "actualPhysicalRunnerCpuCount": 4,
+  "baseline": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "candidate": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "actualResults": [
+    {
+      "trial": "1-baseline",
+      "exit": 0,
+      "emptyWorldGuard": "ok",
+      "precisePerTickMs": null,
+      "nativePassed": 218,
+      "nativeIgnored": 21,
+      "nativeSuiteWallSeconds": 72.81,
+      "commandWallSeconds": 72.85,
+      "userSeconds": 273.29,
+      "systemSeconds": 0.25,
+      "cpuPercent": 375,
+      "maxRssKB": 79716,
+      "involuntaryContextSwitches": 39798,
+      "cpuCgroupUsageDeltaSeconds": 276.062,
+      "cgroupThrottledCountDelta": 0,
+      "cgroupThrottledUsecDelta": 0,
+      "rawLogSHA256": "f72cc9de2427fa426bef51b7b0d589683835e0543313a80fe6173ed1d6f0ff42"
+    },
+    {
+      "trial": "2-candidate",
+      "exit": 0,
+      "emptyWorldGuard": "ok",
+      "precisePerTickMs": null,
+      "nativePassed": 220,
+      "nativeIgnored": 21,
+      "nativeSuiteWallSeconds": 72.3,
+      "commandWallSeconds": 72.34,
+      "userSeconds": 274.05,
+      "systemSeconds": 0.23,
+      "cpuPercent": 379,
+      "maxRssKB": 79960,
+      "involuntaryContextSwitches": 38715,
+      "cpuCgroupUsageDeltaSeconds": 276.655,
+      "cgroupThrottledCountDelta": 0,
+      "cgroupThrottledUsecDelta": 0,
+      "rawLogSHA256": "83aac6da202ec480b310158544f50a339529b7e2012e207883b0fbaf1b4a6488"
+    },
+    {
+      "trial": "3-candidate",
+      "exit": 0,
+      "emptyWorldGuard": "ok",
+      "precisePerTickMs": null,
+      "nativePassed": 220,
+      "nativeIgnored": 21,
+      "nativeSuiteWallSeconds": 72.25,
+      "commandWallSeconds": 72.3,
+      "userSeconds": 274.13,
+      "systemSeconds": 0.26,
+      "cpuPercent": 379,
+      "maxRssKB": 79080,
+      "involuntaryContextSwitches": 37300,
+      "cpuCgroupUsageDeltaSeconds": 275.536,
+      "cgroupThrottledCountDelta": 0,
+      "cgroupThrottledUsecDelta": 0,
+      "rawLogSHA256": "7a4b6d3eeef7baf83f5a0a9f12da7816432b712ed5fa5044789ef9c90d52ae3b"
+    },
+    {
+      "trial": "4-baseline",
+      "exit": 0,
+      "emptyWorldGuard": "ok",
+      "precisePerTickMs": null,
+      "nativePassed": 218,
+      "nativeIgnored": 21,
+      "nativeSuiteWallSeconds": 72.69,
+      "commandWallSeconds": 72.73,
+      "userSeconds": 273.43,
+      "systemSeconds": 0.26,
+      "cpuPercent": 376,
+      "maxRssKB": 79784,
+      "involuntaryContextSwitches": 36953,
+      "cpuCgroupUsageDeltaSeconds": 275.433,
+      "cgroupThrottledCountDelta": 0,
+      "cgroupThrottledUsecDelta": 0,
+      "rawLogSHA256": "233ae6c0f2688c9ff395ca1e54ede229e94a2d7a2dd0f37e1efeb440d0da339a"
+    }
+  ],
+  "meanSuiteWallSecondsBaseline": 72.75,
+  "meanSuiteWallSecondsCandidate": 72.275,
+  "precisePassingPerTickNotPrinted": true,
+  "priorFullRun110": {
+    "run": 52106489539,
+    "conclusion": "failure",
+    "actualPrintedPerTickMs": 20.1,
+    "originalThresholdMs": 20.0,
+    "suiteWallSeconds": 90.52,
+    "laterFormalGatesCompleted": false
+  },
+  "causalBoundary": "Candidate-specific threshold failure not reproduced under same new runner matched conditions. Neither scheduling cause of original fail nor precise per-tick performance proven; whole suite timings are not the guard metric. No retry or substitute formal gate. No browser/deployment qualification, no publication.",
+  "originalSummary": {
+    "scope": "diagnostic only, never formal qualification",
+    "priorFullRun": 52106489539,
+    "priorFullRunConclusion": "failure",
+    "thresholdSeconds": 0.02,
+    "thresholdUnchanged": true,
+    "samePhysicalRunnerWithinThisNewJob": true,
+    "samePhysicalRunnerAsRun110NotClaimed": true,
+    "assertSuccessDoesNotPrintPerTick": true,
+    "allActualReceiptsComplete": true,
+    "trials": [
+      {
+        "trial": "1-baseline",
+        "exit": 0,
+        "guard": [
+          "ok"
+        ],
+        "printedFailurePerTickMs": [],
+        "nativeSuiteResult": [
+          "test result: ok. 218 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 72.81s"
+        ],
+        "receiptFilesPresent": {
+          "native.log": true,
+          "time.txt": true,
+          "before.txt": true,
+          "after.txt": true,
+          "guard.txt": true
+        },
+        "complete": true
+      },
+      {
+        "trial": "2-candidate",
+        "exit": 0,
+        "guard": [
+          "ok"
+        ],
+        "printedFailurePerTickMs": [],
+        "nativeSuiteResult": [
+          "test result: ok. 220 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 72.30s"
+        ],
+        "receiptFilesPresent": {
+          "native.log": true,
+          "time.txt": true,
+          "before.txt": true,
+          "after.txt": true,
+          "guard.txt": true
+        },
+        "complete": true
+      },
+      {
+        "trial": "3-candidate",
+        "exit": 0,
+        "guard": [
+          "ok"
+        ],
+        "printedFailurePerTickMs": [],
+        "nativeSuiteResult": [
+          "test result: ok. 220 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 72.25s"
+        ],
+        "receiptFilesPresent": {
+          "native.log": true,
+          "time.txt": true,
+          "before.txt": true,
+          "after.txt": true,
+          "guard.txt": true
+        },
+        "complete": true
+      },
+      {
+        "trial": "4-baseline",
+        "exit": 0,
+        "guard": [
+          "ok"
+        ],
+        "printedFailurePerTickMs": [],
+        "nativeSuiteResult": [
+          "test result: ok. 218 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 72.69s"
+        ],
+        "receiptFilesPresent": {
+          "native.log": true,
+          "time.txt": true,
+          "before.txt": true,
+          "after.txt": true,
+          "guard.txt": true
+        },
+        "complete": true
+      }
+    ],
+    "guardOutcomeCounts": {
+      "baseline": {
+        "pass": 2,
+        "fail": 0
+      },
+      "candidate": {
+        "pass": 2,
+        "fail": 0
+      }
+    },
+    "formalQualification": false,
+    "productionPublication": false,
+    "warning": "Four paired outcomes can support or weaken a candidate-specific regression hypothesis; no causal certainty from four runs, no deployment/release inference."
+  }
+}
