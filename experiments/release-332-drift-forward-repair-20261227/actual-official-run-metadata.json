@@ -1,0 +1,597 @@
+{
+  "scope": "actual official GitHub API run, steps and artifact. Original run succeeded but independent prequalified exact binary identity did not.",
+  "run": {
+    "workflow_runs": [
+      {
+        "id": 52166283050,
+        "name": "UZ801 static release",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 332,
+        "jobs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52166283050/jobs",
+        "logs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52166283050/logs",
+        "workflow_id": 450365803
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 161310627055,
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 52166283050,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Restore cloud WASM packaging tool",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install wasm-pack",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Verify wasm-pack",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Install web dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Seeded terrain determinism and resource ledger",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Animal observation CSV coverage and ordering",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "World evolution seed opening and portable replay",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Private save checkpoint compatibility",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Report native state and resource checkpoints for review",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Verify grass recovery uses real water rather than free energy",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Rust ecology unit tests",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Compare generous and original eco profiles in sealed scenarios",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Compare predator encounters at matched search ranges",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Verify emergency animal vitality on matched terrain without new resources",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Confirm reviewed native replay before longer trials",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Compare predator meal capacity and pursuit across four seasons",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Compare light and leaf interception with and without animals",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Compare LIFE-120 intervention arms in matched habitats",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Measure production tick phases and verify traced worlds",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Compare inert particle dispatch on the same runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Compare four-day ecology across seeded basins",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Check LIFE-120 founder tracking against the reference habitat",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Compare dormant seed survival and test copies for germination",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          },
+          {
+            "name": "Validate static output",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32
+          },
+          {
+            "name": "Check release WASM against scalar particles, wind and heat",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33
+          },
+          {
+            "name": "Browser smoke test",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34
+          },
+          {
+            "name": "Publish static build branch",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35
+          },
+          {
+            "name": "Post Restore cloud WASM packaging tool",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 68
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 69
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 70
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 71
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 17998976318,
+        "name": "life-reference-4872e678fdd0607415f48e8ce4585baf0b5827c9",
+        "size_in_bytes": 2086523,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17998976318",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17998976318/zip",
+        "expired": false,
+        "created_at": "2026-12-27T20:29:04Z",
+        "expires_at": "2027-01-10T20:29:01Z",
+        "updated_at": "2026-12-27T20:29:04Z",
+        "digest": "sha256:5569b4694b3f683501aa7bda0b49b84a55c3d9229c4a691edae78b61a892d1cf",
+        "workflow_run": {
+          "id": 52166283050,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "master",
+          "head_sha": "4872e678fdd0607415f48e8ce4585baf0b5827c9"
+        }
+      }
+    ]
+  },
+  "actualEmergencyDist": {
+    "sha": "b0c7c7688f4f0a832ab858644082fb5cf16d1338",
+    "tree": "275d0af49da45edfa2383ce49e541c2f73dc7f34",
+    "parents": [
+      "282742262cf491456ba8bb17b5391317bce28c4f"
+    ],
+    "message": "Rollback v332 static artifact to verified v331 tree\n\nOfficial run 52166283050 passed its tests but produced an unlocked dependency drift and a WASM differing in code/data bytes from the accepted exact preflight. Restore the previous verified static release without rewriting publication history; retain v332 source and evidence for investigation."
+  },
+  "actualOfficialDownloadedDependencies": [
+    "block-buffer 0.10.4",
+    "bumpalo 3.20.4",
+    "cfg-if 0.1.10",
+    "cfg-if 1.0.5",
+    "console_error_panic_hook 0.1.7",
+    "cpufeatures 0.2.17",
+    "crypto-common 0.1.7",
+    "digest 0.10.7",
+    "futures 0.1.31",
+    "futures-core 0.3.34",
+    "futures-task 0.3.34",
+    "futures-util 0.3.34",
+    "generic-array 0.14.7",
+    "getrandom 0.2.17",
+    "itoa 1.0.19",
+    "js-sys 0.3.108",
+    "libc 0.2.192",
+    "memchr 2.8.4",
+    "pin-project-lite 0.2.19",
+    "ppv-lite86 0.2.21",
+    "proc-macro2 0.4.30",
+    "proc-macro2 1.0.113",
+    "quote 0.6.13",
+    "quote 1.0.47",
+    "rand 0.8.8",
+    "rand_chacha 0.3.1",
+    "rand_core 0.6.4",
+    "rand_xoshiro 0.6.0",
+    "rustversion 1.0.23",
+    "scoped-tls 1.0.1",
+    "serde 1.0.230",
+    "serde_core 1.0.230",
+    "serde_derive 1.0.230",
+    "serde_json 1.0.157",
+    "sha2 0.10.9",
+    "slab 0.4.12",
+    "syn 3.0.11",
+    "typenum 1.20.1",
+    "unicode-ident 1.0.27",
+    "unicode-xid 0.1.0",
+    "version_check 0.9.5",
+    "wasm-bindgen 0.2.131",
+    "wasm-bindgen-futures 0.3.27",
+    "wasm-bindgen-macro 0.2.131",
+    "wasm-bindgen-macro-support 0.2.131",
+    "wasm-bindgen-shared 0.2.131",
+    "wasm-bindgen-test 0.2.50",
+    "wasm-bindgen-test-macro 0.2.50",
+    "web-sys 0.3.108",
+    "zerocopy 0.8.66",
+    "zmij 1.0.23"
+  ],
+  "actualPriorQualifiedCargoPackages": [
+    {
+      "name": "block-buffer",
+      "version": "0.10.4"
+    },
+    {
+      "name": "bumpalo",
+      "version": "3.20.4"
+    },
+    {
+      "name": "cfg-if",
+      "version": "0.1.10"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5"
+    },
+    {
+      "name": "console_error_panic_hook",
+      "version": "0.1.7"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.2.17"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.1.7"
+    },
+    {
+      "name": "digest",
+      "version": "0.10.7"
+    },
+    {
+      "name": "futures",
+      "version": "0.1.31"
+    },
+    {
+      "name": "futures-core",
+      "version": "0.3.34"
+    },
+    {
+      "name": "futures-task",
+      "version": "0.3.34"
+    },
+    {
+      "name": "futures-util",
+      "version": "0.3.34"
+    },
+    {
+      "name": "generic-array",
+      "version": "0.14.7"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.2.17"
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.19"
+    },
+    {
+      "name": "js-sys",
+      "version": "0.3.108"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.192"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.4"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.19"
+    },
+    {
+      "name": "ppv-lite86",
+      "version": "0.2.21"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "0.4.30"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.109"
+    },
+    {
+      "name": "quote",
+      "version": "0.6.13"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47"
+    },
+    {
+      "name": "rand",
+      "version": "0.8.8"
+    },
+    {
+      "name": "rand_chacha",
+      "version": "0.3.1"
+    },
+    {
+      "name": "rand_core",
+      "version": "0.6.4"
+    },
+    {
+      "name": "rand_xoshiro",
+      "version": "0.6.0"
+    },
+    {
+      "name": "rustversion",
+      "version": "1.0.23"
+    },
+    {
+      "name": "sandtable",
+      "version": "0.1.0"
+    },
+    {
+      "name": "scoped-tls",
+      "version": "1.0.1"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.230"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.230"
+    },
+    {
+      "name": "serde_derive",
+      "version": "1.0.230"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157"
+    },
+    {
+      "name": "sha2",
+      "version": "0.10.9"
+    },
+    {
+      "name": "slab",
+      "version": "0.4.12"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.10"
+    },
+    {
+      "name": "tokio",
+      "version": "1.55.0"
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27"
+    },
+    {
+      "name": "unicode-xid",
+      "version": "0.1.0"
+    },
+    {
+      "name": "version_check",
+      "version": "0.9.5"
+    },
+    {
+      "name": "wasi",
+      "version": "0.11.1+wasi-snapshot-preview1"
+    },
+    {
+      "name": "wasm-bindgen",
+      "version": "0.2.131"
+    },
+    {
+      "name": "wasm-bindgen-futures",
+      "version": "0.3.27"
+    },
+    {
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.131"
+    },
+    {
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.131"
+    },
+    {
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.131"
+    },
+    {
+      "name": "wasm-bindgen-test",
+      "version": "0.2.50"
+    },
+    {
+      "name": "wasm-bindgen-test-macro",
+      "version": "0.2.50"
+    },
+    {
+      "name": "web-sys",
+      "version": "0.3.108"
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.66"
+    },
+    {
+      "name": "zerocopy-derive",
+      "version": "0.8.66"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.23"
+    }
+  ],
+  "actualPublicObservations": [
+    {
+      "order": "before official publisher",
+      "version": "v0.1.331",
+      "source": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+      "method": "ordinary default cloud Chrome rendered build-version label"
+    },
+    {
+      "order": "after official publisher, before emergency deployment completed",
+      "version": "v0.1.332",
+      "source": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+      "method": "ordinary default cloud Chrome rendered build-version label"
+    },
+    {
+      "order": "after emergency append-only recovery",
+      "utc": "2026-12-27T20:56:51Z",
+      "version": "v0.1.331",
+      "source": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+      "method": "ordinary default cloud Chrome rendered build-version label"
+    }
+  ],
+  "actualPublic55GETNotEstablished": true
+}

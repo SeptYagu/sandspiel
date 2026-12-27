@@ -1,0 +1,163 @@
+{
+  "scope": "Actual prior qualified and actual GitHub-published default WASM physical raw binary sections; distinct code/data hashes are not merely outer fingerprint; no claim about behavior outside actual tests",
+  "prior": [
+    {
+      "id": 1,
+      "custom": null,
+      "bytes": 218,
+      "sha256": "7a95f3d1b26b24b4f93a8f471b017f04bfa821f485cc7cc7ef9096c103e55060"
+    },
+    {
+      "id": 2,
+      "custom": null,
+      "bytes": 113,
+      "sha256": "7a40b9a8959f78ccba376933a9d71ee3cfb7e522c295a0e0c2abe786fec7fbc9"
+    },
+    {
+      "id": 3,
+      "custom": null,
+      "bytes": 247,
+      "sha256": "05e27da26cb91edd2eb760fce20e51609d7764a36c5b381b04b66fa5cb8a6eb8"
+    },
+    {
+      "id": 4,
+      "custom": null,
+      "bytes": 9,
+      "sha256": "f8899ad1c10ad5e399613eab68f3a5788721087669362dff6a067ad8012bdc8e"
+    },
+    {
+      "id": 5,
+      "custom": null,
+      "bytes": 3,
+      "sha256": "f0b84402ff5181a6f998d07e5832d16de5bd3ea4e32e542da814690a734e0950"
+    },
+    {
+      "id": 6,
+      "custom": null,
+      "bytes": 25,
+      "sha256": "284b94871c645f5b7b41ab131faaa36652b8af5e77d3f33acaf48ae05d6292a5"
+    },
+    {
+      "id": 7,
+      "custom": null,
+      "bytes": 2817,
+      "sha256": "ab9702cc9957fa8f21a4c3fc3f4c45d723cc427f2f79f2048c1d89784029b913"
+    },
+    {
+      "id": 9,
+      "custom": null,
+      "bytes": 134,
+      "sha256": "62fbb2d7315a045900550851ef4ea9c5f3933a8803bc35cf1743ee457a3dcb09"
+    },
+    {
+      "id": 12,
+      "custom": null,
+      "bytes": 1,
+      "sha256": "beead77994cf573341ec17b58bbf7eb34d2711c993c1d976b128b3188dc1829a"
+    },
+    {
+      "id": 10,
+      "custom": null,
+      "bytes": 190693,
+      "sha256": "4d44a30e2adfcfb3ab93a512af3a117313a32cb8ce111baeed196db2e3c813c7"
+    },
+    {
+      "id": 11,
+      "custom": null,
+      "bytes": 13529,
+      "sha256": "6c76d5d7b17cd8bf0fe14081ac893a7d3c4c82a80bd93aeabbeda4dcd319df88"
+    },
+    {
+      "id": 0,
+      "custom": "producers",
+      "bytes": 125,
+      "sha256": "ba95fbf1c3ac8d80327666dfb93a387e160afbb52ca9dc5c414d4662a4374fec"
+    },
+    {
+      "id": 0,
+      "custom": "target_features",
+      "bytes": 148,
+      "sha256": "436e14b8b97dd381f16be421a6f633e615c441207f9de33379f9604cb6c23723"
+    }
+  ],
+  "current": [
+    {
+      "id": 1,
+      "custom": null,
+      "bytes": 218,
+      "sha256": "7a95f3d1b26b24b4f93a8f471b017f04bfa821f485cc7cc7ef9096c103e55060"
+    },
+    {
+      "id": 2,
+      "custom": null,
+      "bytes": 113,
+      "sha256": "7a40b9a8959f78ccba376933a9d71ee3cfb7e522c295a0e0c2abe786fec7fbc9"
+    },
+    {
+      "id": 3,
+      "custom": null,
+      "bytes": 247,
+      "sha256": "05e27da26cb91edd2eb760fce20e51609d7764a36c5b381b04b66fa5cb8a6eb8"
+    },
+    {
+      "id": 4,
+      "custom": null,
+      "bytes": 9,
+      "sha256": "f8899ad1c10ad5e399613eab68f3a5788721087669362dff6a067ad8012bdc8e"
+    },
+    {
+      "id": 5,
+      "custom": null,
+      "bytes": 3,
+      "sha256": "f0b84402ff5181a6f998d07e5832d16de5bd3ea4e32e542da814690a734e0950"
+    },
+    {
+      "id": 6,
+      "custom": null,
+      "bytes": 25,
+      "sha256": "284b94871c645f5b7b41ab131faaa36652b8af5e77d3f33acaf48ae05d6292a5"
+    },
+    {
+      "id": 7,
+      "custom": null,
+      "bytes": 2817,
+      "sha256": "ab9702cc9957fa8f21a4c3fc3f4c45d723cc427f2f79f2048c1d89784029b913"
+    },
+    {
+      "id": 9,
+      "custom": null,
+      "bytes": 134,
+      "sha256": "62fbb2d7315a045900550851ef4ea9c5f3933a8803bc35cf1743ee457a3dcb09"
+    },
+    {
+      "id": 12,
+      "custom": null,
+      "bytes": 1,
+      "sha256": "beead77994cf573341ec17b58bbf7eb34d2711c993c1d976b128b3188dc1829a"
+    },
+    {
+      "id": 10,
+      "custom": null,
+      "bytes": 190693,
+      "sha256": "1a494ac0a1de0542a664f4dface5562f1f8390973d72b89fb5ff4b3ccb7e4da9"
+    },
+    {
+      "id": 11,
+      "custom": null,
+      "bytes": 13529,
+      "sha256": "4f263704fb16f150ccff945533fb9b4573130e186e9ec41f9160951c70c1fc1d"
+    },
+    {
+      "id": 0,
+      "custom": "producers",
+      "bytes": 125,
+      "sha256": "ba95fbf1c3ac8d80327666dfb93a387e160afbb52ca9dc5c414d4662a4374fec"
+    },
+    {
+      "id": 0,
+      "custom": "target_features",
+      "bytes": 148,
+      "sha256": "436e14b8b97dd381f16be421a6f633e615c441207f9de33379f9604cb6c23723"
+    }
+  ]
+}

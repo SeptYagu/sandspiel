@@ -1,0 +1,206 @@
+{
+  "scope": "Actual official v332 original acceptance mismatch, exact evidence preservation and proposed compliant source/locked full qualification; no new CI or production action.",
+  "parent": "b04e3126236d74c4f52dad2f247d1998fb8d3f2d",
+  "parentTree": "bcbf9b8923b57613926b97e9b21deece724889d4",
+  "exactFormalCandidate": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "exactFormalTree": "b2d64abc6c85461ecbc43b87c6914ae123d0b2d4",
+  "actualArtifactDriftRun": 52166283050,
+  "actualOfficialLifeArtifact": 17998976318,
+  "actualOfficialLog": {
+    "scope": "Exact decoded actual official job log UTF8, lossless literal/backreference archive; reconstructed bytes verified against connector content, not an inferred runtime.",
+    "run": 52166283050,
+    "job": 161310627055,
+    "rawUTF8Bytes": 6557333,
+    "rawSHA256": "e28c665c2cc864ed95ef1061bff5bb4bebcc55bd0c5f1176dcb4222359e4b286",
+    "compressedBytes": 775974,
+    "compressedSHA256": "f1344bc92daad2a933db07899a63f43b3da747f449aa511ad4113bc6c86b52eb",
+    "codec": "dot-lz-v1: 0,u16LE length,literal bytes; 1,u24LE distance,u16LE length,forward overlapping copy; chunks contiguous",
+    "exactRestoredByteEquality": true,
+    "parts": [
+      {
+        "path": "official-job-log-lz-part-00.b64",
+        "offset": 0,
+        "compressedBytes": 262144,
+        "compressedSHA256": "7e3e8be1e29e953861435205d7adad2100a924fc6434dee8dada717e2cc39d72",
+        "storedBytes": 349529
+      },
+      {
+        "path": "official-job-log-lz-part-01.b64",
+        "offset": 262144,
+        "compressedBytes": 262144,
+        "compressedSHA256": "8ad26483915e7f1f4ff0db14cd8f01431849b40c175e38c1153866ebc4a945da",
+        "storedBytes": 349529
+      },
+      {
+        "path": "official-job-log-lz-part-02.b64",
+        "offset": 524288,
+        "compressedBytes": 251686,
+        "compressedSHA256": "c7fc0f251483d70860b97d48d1f3e0bc1927c284ffc7fb1e0e8c6e1dad23d751",
+        "storedBytes": 335585
+      }
+    ]
+  },
+  "actualEmergencyDist": {
+    "sha": "b0c7c7688f4f0a832ab858644082fb5cf16d1338",
+    "tree": "275d0af49da45edfa2383ce49e541c2f73dc7f34",
+    "parents": [
+      "282742262cf491456ba8bb17b5391317bce28c4f"
+    ],
+    "message": "Rollback v332 static artifact to verified v331 tree\n\nOfficial run 52166283050 passed its tests but produced an unlocked dependency drift and a WASM differing in code/data bytes from the accepted exact preflight. Restore the previous verified static release without rewriting publication history; retain v332 source and evidence for investigation."
+  },
+  "originalMirrorUnactivated": true,
+  "payloadCount": 25,
+  "payloadBytes": 2222298,
+  "files": [
+    {
+      "path": "candidate-files/.gitignore",
+      "git": "93739debc6ddef5e33941a32793144b407cd8855",
+      "bytes": 257,
+      "sha256": "6f89d2d2aec40e6c72b77bc97134155c56a87d577844a6a4a8b08cc93d1a541b"
+    },
+    {
+      "path": "candidate-files/crate/Cargo.lock",
+      "git": "cabfbbdb1fc7a135f589bac0bb34b2a50a720b5c",
+      "bytes": 13263,
+      "sha256": "a70fee1f7582c1e1be6b099a11bc65d85bbaedac690da15b8034f067a23befdd"
+    },
+    {
+      "path": "candidate-files/pnpm-lock.yaml",
+      "git": "61c926573d0168859674e2a7416eadc1b15f011e",
+      "bytes": 446181,
+      "sha256": "1e093629398ce630300726c24ce4c50e7dc6b9efec0dd00fbd3837a146b28e11"
+    },
+    {
+      "path": "candidate-files/.github/workflows/uz801-release.yml",
+      "git": "704b152de9867e802fc8023af51ced863cf7d114",
+      "bytes": 62501,
+      "sha256": "704501a3fd526a254a76d2c1ad6ded686864d3875f094e0d29fcea500420d050"
+    },
+    {
+      "path": "candidate-files/.github/release-default-wasm.sha256",
+      "git": "7b5570df6f42922487258d7d76a9ac7840129afa",
+      "bytes": 104,
+      "sha256": "ae1618b0141076dc497a8d7a17d8122081dfc326f3f0a42715be28093b0b1cb5"
+    },
+    {
+      "path": "candidate-files/webpack.config.js",
+      "git": "7d2eb18618bfd6e52bd43a54e51e929dbe736b7f",
+      "bytes": 3142,
+      "sha256": "ea46ff532bef1a9e3c6eaee3574304ed5a4b522a466ca2acfb0f31ba70e074fa"
+    },
+    {
+      "path": "README.md",
+      "git": "c5a53d9137a409de4d983bf9c46453ff75319e73",
+      "bytes": 5883,
+      "sha256": "aa6e14ad319ac23be5f2703e8f76e63b02a766b2b9f66d3d3afbe8bcc1f0e840"
+    },
+    {
+      "path": "source-repair-static.json",
+      "git": "971716b1b96c2380c5a3ff7bd42e2440d7a82ef7",
+      "bytes": 2857,
+      "sha256": "8405fc147da6759f474a58a9296c1f3674d510c8ac54f978673f07f36c5fe7da"
+    },
+    {
+      "path": "generate-locked-full-mirror.py",
+      "git": "08dff2f30856572340bfe40c7a726b3414c1c970",
+      "bytes": 11345,
+      "sha256": "ee71644e1231220471cfb587f2913b9d56724a7b082900148fbda67f15ef9c73"
+    },
+    {
+      "path": "locked-full-workflow-proposal.yml",
+      "git": "c810d8f1d4e41f4edfeda1b67aec82aa3e47e080",
+      "bytes": 70485,
+      "sha256": "25eca5f038bf050c52660e42dbdce19308136f622ca1e13618e6a6176d0f3a23"
+    },
+    {
+      "path": "locked-full-mirror-audit.json",
+      "git": "a7411aea30a22e364b935b14978ebeb2f023e247",
+      "bytes": 7719,
+      "sha256": "67e56320260a56252d304b62658695162868d6a26a01166f87744151dd41d755"
+    },
+    {
+      "path": "restore-official-job-log.py",
+      "git": "b18882187b4a500e0b4a9c5b5f284e75b470dec0",
+      "bytes": 1621,
+      "sha256": "396df85f818c25b4af1faca97f1dd518d6f57fc6ce16c6f92dc66b96db2050ca"
+    },
+    {
+      "path": "compact-official-life.py",
+      "git": "58f982ef710b25ae97eb9c88ea085da019f15b15",
+      "bytes": 3246,
+      "sha256": "a8cfc4bd20113e6b458f723789816f9c2603f21981eb39865560048bc3b7d431"
+    },
+    {
+      "path": "actual-official-life-compact.json",
+      "git": "03dc13a70530e04f0739cc71959f2033878d9127",
+      "bytes": 223420,
+      "sha256": "a692bbb4f8e8b102db1e8ac4c13e20cb37e3e68c505aa858cd647ef5ac39e272"
+    },
+    {
+      "path": "actual-official-life-compare.json",
+      "git": "b640df6495851bbe1d295b2a4865b5593d2dab78",
+      "bytes": 239172,
+      "sha256": "f3df021d34929473d79b3e4d843fd1dee1ed33bde2ce4cea6394d9ecb35d2125"
+    },
+    {
+      "path": "actual-observed-official-dist.json",
+      "git": "faba9c81e85711658ca0a933ed1f779d84416173",
+      "bytes": 55645,
+      "sha256": "a4797e42728057ff217136ae40076abd0927ac6d258cc0ded61e2ca347e27266"
+    },
+    {
+      "path": "actual-wasm-section-difference.json",
+      "git": "83cfef00e305001145fdc2be6fad34c376701d5e",
+      "bytes": 4274,
+      "sha256": "7a02069e1ca12512dca8b4bfda77e9e40d23354f2279d66d6fed4a5b3cfac403"
+    },
+    {
+      "path": "actual-official-native-104.log",
+      "git": "3281584a044df20db645b46ed1da7585c42c7209",
+      "bytes": 16825,
+      "sha256": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e"
+    },
+    {
+      "path": "verify-webpack-plugin-args.cjs",
+      "git": "421037ef003497c948daf57f3a309c408191334a",
+      "bytes": 1867,
+      "sha256": "378bc9fc8bbb5db0e6cc17e5497559e5c0e505724aad92a441ef988a8e5f3420"
+    },
+    {
+      "path": "actual-webpack-plugin-args.json",
+      "git": "331844e564df4e223a03ab720f9ce6da5ac4b2c3",
+      "bytes": 831,
+      "sha256": "2737e4d0e4919a990b39f0bda97fb7aab33c0dac5813183c25baf181496a7e44"
+    },
+    {
+      "path": "official-job-log-lz-manifest.json",
+      "git": "658a49f08e8d87e273914ef5da8bae5586d71782",
+      "bytes": 1357,
+      "sha256": "476c908fdb838b14dbc164cdc19459bf3b3415a3def12b7011928330b3141520"
+    },
+    {
+      "path": "official-job-log-lz-part-00.b64",
+      "git": "0554f9e5d488c0530fb842f7bc17ca85ddab8e39",
+      "bytes": 349529,
+      "sha256": "f72d96bced452a0e8a1b13e9085a2817a4bb6bf10fce982a495a3650afbcd747"
+    },
+    {
+      "path": "official-job-log-lz-part-01.b64",
+      "git": "1fe0af9f516892ac32f003cff869e91255bb3a46",
+      "bytes": 349529,
+      "sha256": "e6c0f0f250eab2912a5901d10ccb8db3d01a1fabbc313cc0706ecc46d46ca6e1"
+    },
+    {
+      "path": "official-job-log-lz-part-02.b64",
+      "git": "0675ed8e284606f3711d9f3113ca878e5819eb69",
+      "bytes": 335585,
+      "sha256": "fb48f244569ba543cdaadd0b65f1247b6877a7ee7926d2cd507a65b6393a2a9b"
+    },
+    {
+      "path": "actual-official-run-metadata.json",
+      "git": "ef96c692cfa8fef61c831548645c027a4fef30ff",
+      "bytes": 15660,
+      "sha256": "834816a40c2ef017dbc705f6adfb11a8d46f9cb78a0b6196c80404318d1ca43c"
+    }
+  ]
+}

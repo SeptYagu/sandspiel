@@ -1,0 +1,62 @@
+{
+  "scope": "formal forward source reproducibility repair, default physical and two optional features unchanged, no official run yet; exact previously ACTUALLY qualified locks, runtime digest expectation updated for each intentionally changed default artifact after qualification",
+  "parent": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+  "parentTree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "sourceChanges": {
+    ".gitignore": {
+      "git": "93739debc6ddef5e33941a32793144b407cd8855",
+      "sha256": "6f89d2d2aec40e6c72b77bc97134155c56a87d577844a6a4a8b08cc93d1a541b",
+      "bytes": 257
+    },
+    "crate/Cargo.lock": {
+      "git": "cabfbbdb1fc7a135f589bac0bb34b2a50a720b5c",
+      "sha256": "a70fee1f7582c1e1be6b099a11bc65d85bbaedac690da15b8034f067a23befdd",
+      "bytes": 13263
+    },
+    "pnpm-lock.yaml": {
+      "git": "61c926573d0168859674e2a7416eadc1b15f011e",
+      "sha256": "1e093629398ce630300726c24ce4c50e7dc6b9efec0dd00fbd3837a146b28e11",
+      "bytes": 446181
+    },
+    ".github/workflows/uz801-release.yml": {
+      "git": "704b152de9867e802fc8023af51ced863cf7d114",
+      "sha256": "704501a3fd526a254a76d2c1ad6ded686864d3875f094e0d29fcea500420d050",
+      "bytes": 62501
+    },
+    ".github/release-default-wasm.sha256": {
+      "git": "7b5570df6f42922487258d7d76a9ac7840129afa",
+      "sha256": "ae1618b0141076dc497a8d7a17d8122081dfc326f3f0a42715be28093b0b1cb5",
+      "bytes": 104
+    },
+    "webpack.config.js": {
+      "git": "7d2eb18618bfd6e52bd43a54e51e929dbe736b7f",
+      "sha256": "ea46ff532bef1a9e3c6eaee3574304ed5a4b522a466ca2acfb0f31ba70e074fa",
+      "bytes": 3142
+    }
+  },
+  "originalPublisherBodyByteExact": false,
+  "allOriginalWorkflowTextExactAfterRemovingOnlyExplicitLockAndIntegrityChanges": true,
+  "originalCargoCallsWithLocked": 16,
+  "originalWasmPackScalarCallsWithLocked": 11,
+  "existingActualQualifiedRun": 52161052945,
+  "actualDriftRun": 52166283050,
+  "actualQualifiedDefaultWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "actualOfficialDriftObserved": "proc-macro2 1.0.109->1.0.113; syn 3.0.10->3.0.11; actual official resolved Cargo outside previous qualified lock",
+  "firstDetachedBeforePublisherHardening": "0afda9716c43cb0475cc68d61976a6a95e51133a",
+  "originalPublisherCoreOperationsExactPlusGuard": true,
+  "sameJobFullDistSealAndCopiedByteCheck": true,
+  "actualMasterRefCheckedBeforeCopyAndImmediatelyBeforePush": true,
+  "crossRefAtomicityNotClaimed": true,
+  "defaultWebpackActualLockedPluginVerified": {
+    "packageSHA256": "8abf9a5a51ee479866aa890ed86e7f673e6a6a6eb511635e30fb4b3b3b3a3441",
+    "packageLockSHA512": "ygmxqS4O1arwciNSW6Rodfmm7qUcGFgLv7IZymf3EmuWPRzoY03hKI1om9YWPXPLxktlUQ36fJYXnfB79JEzRw==",
+    "forwardedArgs": [
+      "--verbose",
+      "build",
+      "--target",
+      "bundler",
+      "--",
+      "--locked"
+    ]
+  }
+}

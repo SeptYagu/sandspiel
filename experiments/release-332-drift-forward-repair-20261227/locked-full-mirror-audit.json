@@ -1,0 +1,188 @@
+{
+  "scope": "read-only detached full qualification proposal, no actual run or deployment; every prior original gate and new integrity gate preserved; only write-capable publisher omitted",
+  "officialSource": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "officialTree": "b2d64abc6c85461ecbc43b87c6914ae123d0b2d4",
+  "soleParent": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+  "officialWorkflowBlob": "704b152de9867e802fc8023af51ced863cf7d114",
+  "originalSteps": 35,
+  "mirrorSteps": 38,
+  "preservedPrepublishNonCheckoutSteps": 33,
+  "preservedExactRunBodies": 29,
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "noPublisher": true,
+  "noPersistentCheckoutCredentials": true,
+  "noRunStarted": true,
+  "workflowGit": "c810d8f1d4e41f4edfeda1b67aec82aa3e47e080",
+  "workflowSHA256": "25eca5f038bf050c52660e42dbdce19308136f622ca1e13618e6a6176d0f3a23",
+  "workflowBytes": 70485,
+  "preservation": [
+    {
+      "step": "actions/setup-node@v4",
+      "originalBodySHA256": null,
+      "exactBodyAfterSourceExport": false
+    },
+    {
+      "step": "dtolnay/rust-toolchain@stable",
+      "originalBodySHA256": null,
+      "exactBodyAfterSourceExport": false
+    },
+    {
+      "step": "Restore cloud WASM packaging tool",
+      "originalBodySHA256": null,
+      "exactBodyAfterSourceExport": false
+    },
+    {
+      "step": "Install wasm-pack",
+      "originalBodySHA256": "faf4f401308a65076026d87bbfeb7b279eea34c16eaa402bef50aa5c39540c0f",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Verify wasm-pack",
+      "originalBodySHA256": "08162b73fa2020bfaef8ccca674731fa331eb915686406a37f344d58a7af9f69",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Install web dependencies",
+      "originalBodySHA256": "4325b571703660eb23977e1f0b2b96f4f5c66cf039bc7e79f7b362f67a8b01d2",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Seeded terrain determinism and resource ledger",
+      "originalBodySHA256": "a6f7eb7eb7d0ebe99b86cab11dc0f93e6e9c3f1d253f3319c1dea3139e8c61e3",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Animal observation CSV coverage and ordering",
+      "originalBodySHA256": "2dbadba1d3b2cef8a447bc23409a7a833f0d8874d52dc64c7e6688d7b004609b",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "World evolution seed opening and portable replay",
+      "originalBodySHA256": "bc99c2cfd8fc45882f1f51ac391a103ab962794eb5abdc5915d5ec36d8318b8e",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Private save checkpoint compatibility",
+      "originalBodySHA256": "ab1429bbead0266bb883e9a6232da93e88328a938b5cd8470e04942c8247b720",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Report native state and resource checkpoints for review",
+      "originalBodySHA256": "7899caadacc70e58c5c6db4fa92c3eb36e1fab62f0d8c7d01b207d5b248c70d6",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+      "originalBodySHA256": "a537dd55dd36d16b2ab8e45cf1a9a008ace9643b30c0f35b796a9a5e3ec2ce1b",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Verify grass recovery uses real water rather than free energy",
+      "originalBodySHA256": "3a5d70699d582a2dcb359a21a5bc85db72b47c46cb2f83ede47d9406799a136e",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Rust ecology unit tests",
+      "originalBodySHA256": "93ffcdaea78c1dc2c51a93e16b4dddf15d3bb72594a9387fb854ba1b5d3312a1",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare generous and original eco profiles in sealed scenarios",
+      "originalBodySHA256": "cec73e2757042e080f3079c991921548bce1d549e0a91da7c179c81a5847ba8e",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare predator encounters at matched search ranges",
+      "originalBodySHA256": "d22615f405eef31c7e54c0d9f82d4262bd2270b2cf86626b0920f6f205cce761",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Verify emergency animal vitality on matched terrain without new resources",
+      "originalBodySHA256": "8d4233b62d2995a639d5ffd6e9a768963b05fd620087eab4d836ab93b4fe1cb8",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Confirm reviewed native replay before longer trials",
+      "originalBodySHA256": "f0e5b064a0d4f453ce100ca93da9526f69db17e671b2f2654e443d2226fd4d14",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+      "originalBodySHA256": "769935cb7caceb14a5b07e1566035ad89d69eb50364e3eb9d653806e6648910b",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "actions/upload-artifact@v4",
+      "originalBodySHA256": null,
+      "exactBodyAfterSourceExport": false
+    },
+    {
+      "step": "Compare predator meal capacity and pursuit across four seasons",
+      "originalBodySHA256": "d5f692285de1916fc1bb01ec61bed59ff39cacf7f6e06f52d6de73588b8296dc",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare light and leaf interception with and without animals",
+      "originalBodySHA256": "398488bcc3b5afa4f34afbddece79b1f559dba39562e39a990303cf67823075d",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare LIFE-120 intervention arms in matched habitats",
+      "originalBodySHA256": "cb3d4fc43fae9725c58a4a309f5fb61d85948cb20a0e6ff0a04e2d3318bf466a",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Measure production tick phases and verify traced worlds",
+      "originalBodySHA256": "7221dceeef1615f23d4572e4afd8345014c43428ba85b10a0044e0d213c48035",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare inert particle dispatch on the same runner",
+      "originalBodySHA256": "31b417bfc994c22a2a4489d738bcd0714e60013aa54b2ccc0201e4b45d562cc5",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare four-day ecology across seeded basins",
+      "originalBodySHA256": "d3b0641f499dd2f6aaf953c5bb768c87f5e0d0f86e1048eb8612fed045969157",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Check LIFE-120 founder tracking against the reference habitat",
+      "originalBodySHA256": "2dfc6a9e01c3d4d817eb064ebeecaaab96ccb256ba6b23a23c9004a5caf0c912",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Compare dormant seed survival and test copies for germination",
+      "originalBodySHA256": "0d4bf601937f046f9f362ae5c4a03a815f6bb0e4ee9c4d67ea0aa0805748cb4c",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Build",
+      "originalBodySHA256": "ce4dccceab6682814be8785fab6f7cc4c874a7a03ce125006766123b57dee5c8",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Validate static output",
+      "originalBodySHA256": "14c57600bc96ca9dd1295eb9437ac0a70182970099593892a3b5191cd0cca7c4",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Check release WASM against scalar particles, wind and heat",
+      "originalBodySHA256": "2030d6e2ad4a9b3b2341ccac99add4c4a9f97555288804a2a9f8639046a34399",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Browser smoke test",
+      "originalBodySHA256": "4e797c1add2d7a2089ea37a9a55791355e609996d48c83e1a06e2a22a15a10d2",
+      "exactBodyAfterSourceExport": true
+    },
+    {
+      "step": "Verify prequalified default WASM and immutable dependency locks",
+      "originalBodySHA256": "e9e5a4a8ef32be7fb18fdd0462034596d83b2b1fff0768cecc5e98001b33fb6b",
+      "exactBodyAfterSourceExport": true
+    }
+  ]
+}

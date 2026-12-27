@@ -1,0 +1,33 @@
+{
+  "scope": "Original exact locked npm module code actually executed, child-process spawn captured only; no cargo build or validity claim beyond arguments. Real GitHub full validation remains pending.",
+  "pluginBytes": 3330,
+  "pluginSHA256": "a22f5a46a4c1946a90545429fb07ac2537e1880665ee7c392ea75668ce6e5122",
+  "extraArgs": "--target bundler -- --locked",
+  "actualCapturedCalls": [
+    {
+      "bin": "wasm-pack",
+      "args": [
+        "--verbose",
+        "build",
+        "--target",
+        "bundler",
+        "--",
+        "--locked"
+      ],
+      "cwd": "/exact-fixture/crate"
+    },
+    {
+      "bin": "wasm-pack",
+      "args": [
+        "--verbose",
+        "build",
+        "--debug",
+        "--target",
+        "bundler",
+        "--",
+        "--locked"
+      ],
+      "cwd": "/exact-fixture/crate"
+    }
+  ]
+}
