@@ -1,5 +1,5 @@
-# INACTIVE: single existing research entry, no publisher.
-name: Sandspiel true F0 wet-field passive reproduction gate observation
+# INACTIVE: only existing research entry; no release.
+name: Sandspiel true paid wet Organic root mineral access (independent native)
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,7 +11,49 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-wet-stock-passive-probe:
+  actual-controlled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ github.sha }}"
+          path: research
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - name: Actual controlled native paired mineral transfer and original seed commits
+        run: bash research/experiments/organic-root-mineral-proposal-20261227/run-proposal.sh controls
+      - name: Seal all actual complete or partial receipts
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-paid-organic-mineral-controls
+          path: proof
+          if-no-files-found: error
+          retention-days: 30
+  actual-candidate-field:
+    needs: actual-controlled
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [grass-300, wet-300]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -34,8 +76,8 @@ jobs:
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Actual native stock wet D26 passive gate/identity/physical observation
-        run: bash research/experiments/true-founder-fertility-gate-probe-proposal-20261227/run-proposal.sh
+      - name: Actual independent new native 100 founders D42 lineage, full finite resource receipts
+        run: bash research/experiments/organic-root-mineral-proposal-20261227/run-proposal.sh "${{ matrix.map }}"
       - name: Seal all actual complete or partial receipts
         if: always()
         run: |
@@ -44,7 +86,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-wet-stock-f0-gate-observation
+          name: actual-organic-mineral-field-${{ matrix.map }}
           path: proof
           if-no-files-found: error
           retention-days: 30
