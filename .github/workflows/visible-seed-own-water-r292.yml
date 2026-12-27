@@ -1,5 +1,5 @@
-# Inactive existing narrow research entrance; not official release or deployment.
-name: Sandspiel current v331 isolated paid Organic source eligibility
+# Inactive isolated history observation; original historical failure untouched.
+name: Sandspiel actual ON historical native missing evidence only
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,68 +11,34 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  standalone-eligibility:
+  actual-observe-native-missing:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
-        arm: [off, root, second]
+        arm: [root, second]
     steps:
       - uses: actions/checkout@v4
         with: {ref: cf73d78a2c3fee45b278e8b75c3c3d4600ac9645, path: source, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
-      - uses: actions/cache/restore@v4
-        id: wasm-cache
-        with:
-          path: ~/.cargo/bin/wasm-pack
-          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
-      - name: Restore previously used exact WASM packaging tool
-        if: steps.wasm-cache.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.15.1 --locked
-      - run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+        with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with:
           name: r392-exact-off-preflight
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Actual standalone native and WASM eligibility on v331; no publisher
-        run: bash research/experiments/organic-second-reserve-v331-qualification-20261227/run-proposal.sh "${{ matrix.arm }}"
-      - name: Seal complete and partial actual receipts
+      - name: Observe actual missing native history, old fixed test unchanged and original WASM reused
+        run: bash research/experiments/organic-v331-native-history-observation-20261227/run-proposal.sh "${{ matrix.arm }}"
+      - name: Seal complete and partial real original evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'v331-standalone-root-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-compare:
-    needs: standalone-eligibility
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {pattern: 'v331-standalone-root-*', path: compared, merge-multiple: false}
-      - name: Independently compare three actual arms without re-running
-        run: |
-          mkdir -p proof
-          python3 research/experiments/organic-second-reserve-v331-qualification-20261227/compare.py compared research/experiments/organic-second-reserve-proposal-20261227/review-reserve-controls.py | tee proof/actual-summary.txt
-          cp compared/actual-paid-native-pair-comparison.json compared/actual-public-three-arm-comparison.json proof/
-      - name: Seal complete or partial comparison receipts
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'v331-standalone-root-compare', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'v331-organic-native-history-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
