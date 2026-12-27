@@ -71,6 +71,10 @@ scalar-thermal = []
 # Default remains the original cold behavior; exact payment and windows retained.
 mite-mild-sheltered-paid-brood = []
 
+# Separate paid Organic root working reserve, optional and default off.
+grass-root-organic-mineral = []
+grass-root-organic-second-reserve = ["grass-root-organic-mineral"]
+
 [dependencies]
 cfg-if = "0.1.7"
 wasm-bindgen = "0.2"

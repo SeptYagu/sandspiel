@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "scope": "explicit standalone paid Organic optional histories only; existing default and soil contracts retained; fixed #124 failed evidence unchanged",
+  "originalSource": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "sourceCandidateTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "actualHistoryRun": 52153330582,
+  "actualOriginalRunFailed": 52150728475,
+  "arms": {
+    "root": {
+      "provenance": {
+        "rawBytes": 62850,
+        "rawSHA256": "2728f7b949a410db6db0982a2a06575f1316acf24becf891f1ebe2a476c31ba2",
+        "actualObservationSHA256": "e3ad4272f69420a9244d71bbd30073bd03eeaef7f5a20365046cd193acf50842",
+        "actualObservationGit": "0cdeca43a78ecbdbee7fa0bcec59bde28b2fe4fc",
+        "artifactId": 17993108071
+      },
+      "closed93End": "4d18057a73bbe65a9fc42be610919e0b874f8da2647791033f1d9c8b9b11d0a2",
+      "cases": [
+        {
+          "width": 93,
+          "height": 79,
+          "day": 0,
+          "steps": 512,
+          "firstMealDifference": 72,
+          "firstHydrationDifference": 24,
+          "currentPrefix": "30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
+          "currentLedger": "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11",
+          "previousEnd": "b82fa27bd51e2785b19dd88eb098333f2d38c075332c352c89a551b46e746cb4",
+          "currentEnd": "22a4d67b862e5d67f858e843cb92b485528ca748d715a4ad40b6fdafe3d4d3b2",
+          "openPrefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+          "openEnd": "5d0fc141e0418ddff9664ef74ef423cc07c69f40c31bd6c5a2060a8921c377a8",
+          "openLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"
+        },
+        {
+          "width": 300,
+          "height": 300,
+          "day": 30,
+          "steps": 160,
+          "firstMealDifference": 80,
+          "firstHydrationDifference": 16,
+          "currentPrefix": "b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
+          "currentLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+          "previousEnd": "dd7e7d98d4b42a1037fcf49e0fe71d19cbe112242922f420bcfabe7a3da9c523",
+          "currentEnd": "3543f8ed014a3fb45c949473903393ef9f5a85aa69a1e5f2209a6bbfa776d949",
+          "openPrefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
+          "openEnd": "54fdd28a1b2b447c86c6741bb66f52e9d5c2954126e1c62c3b9b042aba9486a7",
+          "openLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"
+        },
+        {
+          "width": 450,
+          "height": 450,
+          "day": 12,
+          "steps": 160,
+          "firstMealDifference": 48,
+          "firstHydrationDifference": 16,
+          "currentPrefix": "45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
+          "currentLedger": "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c",
+          "previousEnd": "43e4988f0e7c2af9a7de874e77629e05fa6ea8301ad02e815549635cbe0cf444",
+          "currentEnd": "907e6004142ac67426cdec578a2d50448f38990e7a039d999be353cef41038e8",
+          "openPrefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+          "openEnd": "c091b3b2885f5cefe34c5868e979f6a06c069ec1a051b59b11563b887af1f8a3",
+          "openLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"
+        }
+      ]
+    },
+    "second": {
+      "provenance": {
+        "rawBytes": 62872,
+        "rawSHA256": "8d3af95311d16410cc584b366ed8b709b254a15583a539e259a42cb5fcfae1f9",
+        "actualObservationSHA256": "6ed86cc835916e12c39b4736f9525c318c7a6b6be3d2666ca2824f7fe28ff24d",
+        "actualObservationGit": "6b71a9a77247ddf7546b91e36543cbc19391a72b",
+        "artifactId": 17992844580
+      },
+      "closed93End": "90a414b4d43a16e0bc74cb56d9194d8229275155debc15a57ecb5f80d5fdb94c",
+      "cases": [
+        {
+          "width": 93,
+          "height": 79,
+          "day": 0,
+          "steps": 512,
+          "firstMealDifference": 72,
+          "firstHydrationDifference": 24,
+          "currentPrefix": "30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
+          "currentLedger": "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11",
+          "previousEnd": "9730c13b30428f3136599e0adc20f9b5db32f39ddb920d1d81aa3d94d472acdb",
+          "currentEnd": "27bf47d1ce02a920a5ff8f987da8fbfd2a7817c069baf68ff4807a8f027ef5bd",
+          "openPrefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+          "openEnd": "bf82c6ac773c76f3a2a8746fcd34981e948e88e5f7b27f898f445bbd3de2fe47",
+          "openLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"
+        },
+        {
+          "width": 300,
+          "height": 300,
+          "day": 30,
+          "steps": 160,
+          "firstMealDifference": 80,
+          "firstHydrationDifference": 16,
+          "currentPrefix": "b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
+          "currentLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+          "previousEnd": "f628c73df4004f6251dcaea19cfe89ebf6e9d61a1ebd5de70a182c4c08533ea7",
+          "currentEnd": "44d687592ad80b85c40f205cccf64d63ce8486af0f95c879441cb5b5624c01a7",
+          "openPrefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
+          "openEnd": "20d4af1c4008b2785cddf6c359f8d5ed44eadbfc48cb408710ae21080ff719a7",
+          "openLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"
+        },
+        {
+          "width": 450,
+          "height": 450,
+          "day": 12,
+          "steps": 160,
+          "firstMealDifference": 48,
+          "firstHydrationDifference": 16,
+          "currentPrefix": "45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
+          "currentLedger": "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c",
+          "previousEnd": "0c17698ded2a4f824ec11484c5dc5674c2c7b0b622ce3062a20414d2c9859ad9",
+          "currentEnd": "66aa3edd81b25f3ce7ac39e8886f7c11c7398a6b41c353f6b56bd3245251fccc",
+          "openPrefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+          "openEnd": "88a04efba9a19f0a67a507fb00b9d7738d96ab6524b895a5d52e4f8ccfb99b24",
+          "openLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"
+        }
+      ]
+    }
+  }
+}

@@ -205,7 +205,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             }
             u.cells[i].rb=pack(a,b);
         }
-        #[cfg(feature="established-root-secondary-mineral")] established_secondary_root_mineral(u,i,x,y,w,h);
+        #[cfg(feature="established-root-secondary-mineral")] established_secondary_root_mineral(u,i,x,y,w,h); #[cfg(feature="grass-root-organic-mineral")] root_organic_mineral::draw(u,i,x,y,w,h);
     }
 }
 fn fungus_water_source(u:&Universe,j:usize)->bool {
@@ -1620,3 +1620,7 @@ fn r384_actual_opt_in_generous_hydrated_mature_cold_paid_rest_only(){
     assert_eq!((positive,negative),if enabled {(32,96)}else{(0,128)});
     println!("R384_REAL_OPTIONAL_GENEROUS_HYDRATED_COLD featureEnabled={} actualChangedRestedPaidFourDay={} actualUnchangedControls={} unchangedWaterMineralIdentityRng=true",enabled,positive,negative);
 }
+
+#[cfg(any(test,feature="grass-root-organic-mineral"))]
+#[path="root_organic_mineral_research.rs"]
+pub(super) mod root_organic_mineral;
