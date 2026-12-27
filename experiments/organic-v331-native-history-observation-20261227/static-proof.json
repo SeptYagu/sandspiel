@@ -1,0 +1,27 @@
+{
+  "scope": "append-only test observer; original history fixed tests and private replay function untouched; current standalone candidate unchanged; not executed",
+  "candidateSourceTree": {
+    "root": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+    "crate": "2046100f5e21289934e124d12282b39d2eeb9373",
+    "src": "e11620d697a03aacbe368bfa1390c6eb7c6507bf"
+  },
+  "observerTestTree": {
+    "root": "dede7bb3b86017d8a0b52e3fb4563d43827fdde9",
+    "crate": "60a0ca27f39d5a39819dc77f6bd04a57f3f308ae",
+    "src": "83e4e720f0caed8d5758f1e7559dd4a1742b6780"
+  },
+  "path": "crate/src/replay.rs",
+  "originalGit": "3ba680cf4bb886159f7c2b0e31b883e7a76fcc74",
+  "originalBytes": 8864,
+  "newGit": "43092a6cf619bd5bed091e680788796636fb267e",
+  "newBytes": 11396,
+  "newSHA256": "aad8ccb67148d2cc8c64873b100c551243a4cda3242990c63da2d78fbfb21f4a",
+  "appendBytes": 2532,
+  "originalAllBytesUnchanged": true,
+  "patch": {
+    "bytes": 2732,
+    "git": "d5ecf4ac22c08afdb1739a6ce6b17fea8221240a",
+    "sha256": "9af1cb88b545acacc055dfa28fc82141e808e20674af78177b9c3c791b47d42a"
+  },
+  "notNativeRun": true
+}
