@@ -1,0 +1,313 @@
+diff --git a/crate/src/species.rs b/crate/src/species.rs
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -142,11 +142,13 @@
+         let body_dest=api.universe.get_index(api.x+dx,api.y);
+         ![bed-1,bed,dest,body_dest].iter().any(|&j|api.universe.shared_bed.has_claim(j))
+     };
++    #[cfg(test)] let receipt=if carry{grass_soil_follow_research::before(api,dx)}else{None};
+     api.move_to(dx,1,cell,swap);
+     if carry {
+         let mut shoot=SandApi{x:api.x,y:api.y-1,universe:&mut *api.universe};
+         let body=shoot.get(0,0);
+         shoot.move_to(dx,1,body,false);
++        #[cfg(test)] grass_soil_follow_research::after(&shoot,receipt);
+     }
+ }
+ pub fn update_soil(cell: Cell, mut api: SandApi) {
+@@ -1053,3 +1055,7 @@
+ #[cfg(test)]
+ #[path="grass_litter_follow_research.rs"]
+ pub(crate) mod grass_litter_follow_research;
++
++#[cfg(test)]
++#[path="grass_soil_follow_research.rs"]
++pub(crate) mod grass_soil_follow_research;
+diff --git a/crate/src/grass_soil_follow_research.rs b/crate/src/grass_soil_follow_research.rs
+new file mode 100644
+--- /dev/null
++++ b/crate/src/grass_soil_follow_research.rs
+@@ -0,0 +1,214 @@
++//! Actual native physical tests and committed Soil-body movement receipts.
++use super::*;
++use crate::{botany,lifecycle::{self,Outcome},lifetime::Trial,scenarios::Scenario,Universe};
++use serde_json::{json,Value};
++use std::cell::RefCell;
++thread_local!{static ACTIVE:RefCell<Option<Vec<Value>>>=RefCell::new(None);}
++pub(crate) fn begin(){ACTIVE.with(|v|{assert!(v.borrow().is_none());*v.borrow_mut()=Some(Vec::new());});}
++pub(crate) fn drain()->Vec<Value>{ACTIVE.with(|v|std::mem::take(v.borrow_mut().as_mut().unwrap()))}
++pub(crate) fn finish(){ACTIVE.with(|v|assert!(v.borrow_mut().take().unwrap().is_empty()));}
++fn cell(c:Cell)->[u8;4]{[c.species as u8,c.ra,c.rb,c.clock]}
++fn at(u:&Universe,i:usize)->Value{json!({"cell":cell(u.cells[i]),"temperature":u.temperatures[i],"birthStamp":u.birth[i],"owner":u.life_trial.as_ref().and_then(|t|t.positions[i])})}
++#[cfg(feature="grass-follows-moving-soil")]
++pub(super) struct Before{body:usize,bed:usize,body_dest:usize,bed_dest:usize,owner:usize,record:Value,row:Value}
++#[cfg(feature="grass-follows-moving-soil")]
++pub(super) fn before(api:&SandApi,dx:i32)->Option<Before>{
++    ACTIVE.with(|v|{if v.borrow().is_none(){return None;}
++        let u=&*api.universe;let bed=u.get_index(api.x,api.y);let body=bed-1;
++        let bdest=u.get_index(api.x+dx,api.y);let sdest=bdest+1;
++        assert_eq!((u.cells[body].species,u.cells[bed].species,u.cells[sdest].species),(Species::Plant,Species::Soil,Species::Empty));
++        assert!(dx==0||u.cells[bdest].species==Species::Empty);
++        let tr=u.life_trial.as_ref().expect("actual tracked field");let owner=tr.positions[body].unwrap();
++        assert!(tr.positions[bed].is_none()&&tr.positions[bdest].is_none()&&tr.positions[sdest].is_none());
++        let record=serde_json::to_value(&tr.records[owner]).unwrap();assert!(record["finish"].is_null());
++        let row=json!({"tick":u.simulation_ticks,"dx":dx,"bodyFrom":body,"bedFrom":bed,"bodyTo":bdest,"bedTo":sdest,
++            "owner":owner,"individualBefore":record,"bodyBefore":at(u,body),"bedBefore":at(u,bed),
++            "bodyDestinationBefore":at(u,bdest),"bedDestinationBefore":at(u,sdest),
++            "rngAfterOriginalDirectionBeforeMoves":u.simulation_random_state(),"sharedBefore":u.shared_bed_checkpoint()});
++        Some(Before{body,bed,body_dest:bdest,bed_dest:sdest,owner,record:serde_json::to_value(&tr.records[owner]).unwrap(),row})
++    })
++}
++#[cfg(feature="grass-follows-moving-soil")]
++pub(super) fn after(api:&SandApi,receipt:Option<Before>){
++    let Some(mut r)=receipt else{return;};let u=&*api.universe;
++    let tr=u.life_trial.as_ref().unwrap();
++    assert_eq!(tr.positions[r.body_dest],Some(r.owner));assert!(tr.positions[r.body].is_none()&&tr.positions[r.bed_dest].is_none());
++    assert_eq!(serde_json::to_value(&tr.records[r.owner]).unwrap(),r.record);
++    let b=at(u,r.body_dest);let s=at(u,r.bed_dest);let v=at(u,r.body);
++    for (new,old)in[(&b,&r.row["bodyBefore"]),(&s,&r.row["bedBefore"])]{
++        assert_eq!(new["cell"].as_array().unwrap()[..3],old["cell"].as_array().unwrap()[..3]);
++        for k in ["temperature","birthStamp","owner"]{assert_eq!(new[k],old[k]);}
++    }
++    assert_eq!(v["cell"][0],json!(0));assert_eq!(v["birthStamp"],json!(0));
++    let soil_direct=r.bed==r.body_dest;
++    assert_eq!(v["temperature"],r.row[if soil_direct{"bedDestinationBefore"}else{"bodyDestinationBefore"}]["temperature"]);
++    let vac_bed=at(u,r.bed);
++    if !soil_direct{
++        assert_eq!(vac_bed["cell"][0],json!(0));
++        assert_eq!(vac_bed["temperature"],r.row["bedDestinationBefore"]["temperature"]);
++        assert!(tr.positions[r.bed].is_none());
++    }
++    assert_eq!(json!(u.simulation_random_state()),r.row["rngAfterOriginalDirectionBeforeMoves"]);
++    assert_eq!(json!(u.shared_bed_checkpoint()),r.row["sharedBefore"]);
++    r.row["bodyAfter"]=b;r.row["bedAfter"]=s;r.row["vacatedBodyAfter"]=v;r.row["originalBedAfter"]=vac_bed;
++    r.row["individualAfter"]=r.record;r.row["rngAfter"]=json!(u.simulation_random_state());r.row["sharedAfter"]=json!(u.shared_bed_checkpoint());
++    assert_eq!(u.cells[r.body_dest].clock,u.generation.wrapping_add(1));assert_eq!(u.cells[r.bed_dest].clock,u.generation.wrapping_add(1));
++    let row=r.row;ACTIVE.with(|a|a.borrow_mut().as_mut().unwrap().push(row));
++}
++fn stock(u:&Universe)->Vec<u32>{u.ecology_stats()[25..=26].to_vec()}
++fn state(u:&Universe)->Value{
++    u.life_trial.as_ref().unwrap().audit(u);
++    json!({"cells":u.cells.iter().copied().map(cell).collect::<Vec<_>>(),"birth":u.birth,"temperature":u.temperatures,
++        "stock":stock(u),"random":u.simulation_random_state(),"shared":u.shared_bed_checkpoint(),"trial":serde_json::to_value(u.life_trial.as_ref().unwrap()).unwrap()})
++}
++fn update(q:&mut Scenario,x:usize,y:usize){
++    let c=q.u.cells[q.idx(x,y)];let a=SandApi{x:x as i32,y:y as i32,universe:&mut q.u};
++    if c.species==Species::Soil{update_soil(c,a);}else{assert_eq!(c.species,Species::Organic);update_organic(c,a);}
++}
++fn true_bed_dest(before:&Value,after:&Value,x:usize,y:usize,w:usize,h:usize)->Option<usize>{
++    let old=x*h+y;let species=before["cells"][old][0].as_u64().unwrap();
++    let mut found=None;
++    for dx in [-1,0,1]{
++        let nx=x as i32+dx;if nx<0||nx>=w as i32{continue;}
++        let j=nx as usize*h+y+1;
++        if after["cells"][j][0].as_u64()==Some(species)&&before["cells"][j][0].as_u64()!=Some(species){
++            assert!(found.is_none());found=Some(j);
++        }
++    }
++    found
++}
++// Independent geometry receipt from actual old-before snapshot and actual Soil destination.
++fn eligible(before:&Value,x:usize,y:usize,w:usize,h:usize,dest:Option<usize>)->bool{
++    let Some(dest)=dest else{return false;};if y==0{return false;}
++    let bed=x*h+y;let body=bed-1;let body_to=dest-1;let a=&before["cells"];
++    let mat=|j:usize|a[j][0].as_u64().unwrap();
++    if mat(bed)!=22||mat(body)!=11||mat(dest)!=0||(body_to!=bed&&mat(body_to)!=0){return false;}
++    if y>1&&mat(body-1)==11{return false;}
++    let connected=|q:usize|matches!(mat(q),11|22|23);
++    if (x>0&&connected(body-h))||(x+1<w&&connected(body+h)){return false;}
++    let claims=before["shared"].as_array().unwrap();
++    !claims.chunks_exact(3).any(|q|[body,bed,body_to,dest].contains(&(q[0].as_u64().unwrap()as usize)))
++}
++#[test]
++fn actual_single_grass_soil_motion_controls(){
++    use Species::*;
++    assert!(cfg!(all(feature="grass-root-organic-mineral",feature="grass-follows-falling-litter")));
++    let enabled=cfg!(feature="grass-follows-moving-soil");let mut count=0usize;let mut left=0usize;let mut right=0usize;
++    for case in 0..26u8{
++      for seed in 1..=32u32{
++        let (x,y)=if matches!(case,18|21){(0,3)}else if case==19{(3,1)}else{(3,3)};
++        let mut q=Scenario::new(7,8);let bed=q.idx(x,y);let body=bed-1;
++        q.u.seed_initial_simulation(seed);q.u.test_shared_bed=true;
++        let diagonal=matches!(case,3|4|5|6|7|8|21|24|25);
++        let w=if diagonal||matches!(case,1|2){0}else{(seed%5+1)as u8};
++        let n=if matches!(case,2|3){0}else{(seed%13+1)as u8};
++        if case==23{q.set_with(x,y,Organic,botany::pack(w,n),10);}
++        else{q.set_with(x,y,Soil,n,w);}
++        if case!=17{q.set_with(x,y-1,Plant,55+(seed%20)as u8,botany::pack((seed%5+1)as u8,(seed%4)as u8));}
++        if diagonal||case==16{q.set(x,y+1,Wall);}
++        match case{
++            5=>q.set(x+1,y+1,Wall),
++            6=>q.set(x-1,y+1,Wall),
++            7=>{q.set_with(x-1,y,Mite,65,botany::pack(2,1));q.set(x+1,y,Wall);},
++            8=>q.set_with(x-1,y,Mite,60,botany::pack(2,1)),
++            9=>q.set_with(x-1,y-1,Soil,2,2),
++            10=>q.set_with(x+1,y-1,Plant,67,botany::pack(2,1)),
++            11=>q.set_with(x,y-2,Plant,61,botany::pack(2,1)),
++            12=>q.set_with(x-1,y-1,Organic,botany::pack(2,3),6),
++            13=>q.set_with(x,y-2,Seed,30,botany::pack(2,1)),
++            14=>q.set_with(x,y+1,Water,110,0),
++            15=>q.set_with(x,y+1,Fungus,71,botany::pack(2,1)),
++            22=>q.set_with(x,y+1,Steam,110,0),
++            24=>{q.set_with(x-1,y-1,Seed,30,botany::pack(2,1));q.set_with(x-1,y,Plant,64,botany::pack(3,1));q.set_with(x-1,y+1,Soil,4,2);},
++            25=>{q.set_with(x-1,y-1,Mite,64,botany::pack(3,1));q.set_with(x+1,y-1,Seed,30,botany::pack(2,0));},
++            _=>{}
++        }
++        q.u.temperatures.fill(18);q.u.temperatures[body]=24-(seed%3)as i16;q.u.temperatures[bed]=14+(seed%3)as i16;
++        q.u.temperatures[bed+1]=20-(seed%3)as i16;
++        Trial::start(&mut q.u,false);
++        for p in 0..q.u.cells.len(){if lifecycle::tracks_life(q.u.cells[p].species){lifecycle::born(&mut q.u,p);}}
++        if case==13{
++            assert!(crate::shared_bed::try_park(&mut q.u,body-1));assert!(q.u.shared_bed.has_claim(body));
++        }
++        if case==24{
++            let host=q.idx(x-1,y);assert!(crate::shared_bed::try_park(&mut q.u,host-1));assert!(q.u.shared_bed.has_claim(host));
++            let old=q.u.cells[host];SandApi{x:(x-1)as i32,y:y as i32,universe:&mut q.u}.move_to(-1,0,old,false);
++            update(&mut q,x-1,y+1);assert_eq!(q.u.cells[host].species,Empty);
++            assert_eq!(q.u.cells[host+1].species,Empty);assert!(q.u.shared_bed.has_claim(host));
++        }
++        let tick=if case==20{lifecycle::assigned_limit_ticks(Plant,0)+16}else{5376};q.u.restore_simulation_ticks(tick);
++        q.u.marks.clear();q.u.generation=q.u.generation.wrapping_add(2);
++        if case==20{assert!(matches!(lifecycle::stage_at(&q.u,body),lifecycle::Stage::Expired));}
++        let before=state(&q.u);
++        begin();update(&mut q,x,y);let actual=drain();finish();
++        let after=state(&q.u);assert_eq!(after["stock"],before["stock"]);assert_eq!(after["shared"],before["shared"]);
++        let dest=true_bed_dest(&before,&after,x,y,q.w,q.h);
++        let should=enabled&&eligible(&before,x,y,q.w,q.h,dest);
++        assert_eq!(actual.len(),usize::from(should));
++        if should{
++            count+=1;let dest=dest.unwrap();let dx=(dest/q.h)as i32-x as i32;
++            left+=usize::from(dx==-1);right+=usize::from(dx==1);
++            assert_eq!(q.u.cells[dest-1].species,Plant);assert_eq!(q.u.cells[body].species,Empty);
++        }
++        // Even with the new feature OFF, an originally admitted soil motion
++        // must occur unchanged. Retire unsupported tissue by the actual root pass.
++        let physical_eligible=eligible(&before,x,y,q.w,q.h,dest);
++        botany::transport(&mut q.u);
++        if physical_eligible{
++            let id=before["trial"]["positions"][body].as_u64().unwrap()as usize;
++            assert_eq!(q.u.life_trial.as_ref().unwrap().records[id].finish.is_none(),enabled);
++            if !enabled{assert_eq!(q.u.life_trial.as_ref().unwrap().records[id].finish.unwrap().1,Outcome::Detached);}
++            if enabled&&case==20{
++                q.u.generation=q.u.generation.wrapping_add(2);q.u.marks.clear();q.u.restore_simulation_ticks(q.u.simulation_ticks()+8);
++                botany::step_cell(&mut q.u,x,y,100);
++                assert_eq!(q.u.life_trial.as_ref().unwrap().records[id].finish.unwrap().1,Outcome::Expired);
++            }
++        }
++        if case==23{assert_eq!(q.u.cells[bed].species,Plant);} // previously proven Organic follow remains active in both arms
++        let final_state=state(&q.u);assert_eq!(final_state["stock"],before["stock"]);
++        println!("ACTUAL_SOIL_FOLLOW_CONTROL {}",json!({"case":case,"seed":seed,"enabled":enabled,"x":x,"y":y,"w":q.w,"h":q.h,
++          "body":body,"bed":bed,"actualBedDestination":dest,"physicalEligible":physical_eligible,"before":before,"afterMove":after,"afterRoot":final_state,"actualMoves":actual}));
++      }
++    }
++    if enabled{assert!(count>0&&left>0&&right>0);}else{assert_eq!((count,left,right),(0,0,0));}
++    println!("ACTUAL_SOIL_FOLLOW_CONTROL_COMPLETE enabled={enabled} carried={count} left={left} right={right}");
++}
++#[test]
++fn actual_germinated_shoot_follows_real_soil_diagonal_and_vertical(){
++    use Species::*;
++    let enabled=cfg!(feature="grass-follows-moving-soil");let(mut left,mut right)=(0usize,0usize);
++    for seed in 1..=64u32{
++        let (x,y)=(3,1);let mut q=Scenario::new(7,8);let i=q.idx(x,y);
++        q.u.seed_initial_simulation(seed);q.set_with(x,y,Seed,30,botany::pack(2,1));q.set_with(x,y+1,Soil,2,1);
++        q.set(x,y+2,Wall);q.u.temperatures.fill(18);
++        Trial::start(&mut q.u,false);lifecycle::born(&mut q.u,i);
++        q.u.generation=q.u.generation.wrapping_add(2);q.u.marks.clear();
++        let original_seed=q.u.life_trial.as_ref().unwrap().positions[i].unwrap();let initial_stock=stock(&q.u);
++        for attempt in 1..=64{
++            q.u.restore_simulation_ticks(attempt*8);botany::step_cell(&mut q.u,x,y,100);
++            if q.u.cells[i].species==Plant{break;}
++        }
++        assert_eq!(q.u.cells[i].species,Plant);assert_eq!(q.u.cells[i+1].rb,0);
++        let original=state(&q.u);let id=q.u.life_trial.as_ref().unwrap().positions[i].unwrap();
++        assert_eq!(q.u.life_trial.as_ref().unwrap().records[id].parent,Some(original_seed));
++        assert_eq!(q.u.life_trial.as_ref().unwrap().records[original_seed].finish.unwrap().1,Outcome::Germinated);
++        begin();q.u.generation=q.u.generation.wrapping_add(2);q.u.marks.clear();q.u.restore_simulation_ticks(q.u.simulation_ticks()+8);
++        update(&mut q,x,y+1);let first=drain();let after_first=state(&q.u);
++        let dest=true_bed_dest(&original,&after_first,x,y+1,q.w,q.h).unwrap();let nx=dest/q.h;assert!(nx==x-1||nx==x+1);
++        left+=usize::from(nx<x);right+=usize::from(nx>x);
++        assert_eq!(first.len(),usize::from(enabled));
++        q.u.generation=q.u.generation.wrapping_add(2);q.u.marks.clear();q.u.restore_simulation_ticks(q.u.simulation_ticks()+8);
++        update(&mut q,nx,y+2);let second=drain();finish();
++        assert_eq!(second.len(),usize::from(enabled));assert_eq!(q.u.cells[q.idx(nx,y+3)].species,Soil);
++        assert_eq!(q.u.cells[if enabled{q.idx(nx,y+2)}else{i}].species,Plant);
++        let after=state(&q.u);assert_eq!(after["stock"],json!(initial_stock));assert_eq!(after["trial"]["records"],original["trial"]["records"]);
++        botany::transport(&mut q.u);let final_state=state(&q.u);
++        let tr=q.u.life_trial.as_ref().unwrap();assert_eq!(tr.records[id].finish.is_none(),enabled);
++        if !enabled{assert_eq!(tr.records[id].finish.unwrap().1,Outcome::Detached);}
++        assert_eq!(final_state["stock"],json!(initial_stock));
++        println!("ACTUAL_SOIL_FOLLOW_GERMINATED {}",json!({"seed":seed,"enabled":enabled,"rootSeed":original_seed,"plantId":id,
++          "firstDestination":dest,"original":original,"afterFirst":after_first,"afterMove":after,"afterRoot":final_state,
++          "actualFirst":first,"actualSecond":second}));
++    }
++    assert!(left>0&&right>0);
++}
+diff --git a/crate/src/root_organic_mineral_field_research.rs b/crate/src/root_organic_mineral_field_research.rs
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -305,3 +305,65 @@
+         "lastTick":actual.simulation_ticks(),"actualOrganicFollowingMoves":total_moves,"actualPaidOrganicMinerals":total_paid,
+         "notFormalQualification":true}));
+ }
++
++// Independent Soil mechanics on the identical actual #121 mineral+Organic candidate.
++// The archived real OFF field is read and verified; no old D42 rerun.
++#[test]
++#[ignore]
++fn actual_single_soil_follow_independent_100_founder_field(){
++    assert!(cfg!(all(feature="grass-root-organic-mineral",feature="grass-follows-falling-litter",feature="grass-follows-moving-soil")));
++    use crate::species::grass_litter_follow_research as follow;
++    use crate::species::grass_soil_follow_research as soil_follow;
++    let opening=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let reference=PathBuf::from(std::env::var("SAND_NATIVE_GATE_NATIVE_REFERENCE").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let mut out=File::create(outdir.join("actual-native-lineage.ndjson")).unwrap();
++    let mut receipt_out=File::create(outdir.join("actual-litter-follow-days.ndjson")).unwrap();
++    let mut soil_receipts=File::create(outdir.join("actual-soil-follow-days.ndjson")).unwrap();
++    let mut minerals_out=File::create(outdir.join("actual-organic-payment-days.ndjson")).unwrap();
++    let meta=read_json(&opening.join("opening.json"));
++    let refs:Vec<Value>=BufReader::new(File::open(reference).unwrap()).lines().map(|l|serde_json::from_str(&l.unwrap()).unwrap()).collect();
++    assert_eq!(refs.last().unwrap()["kind"],"actual-complete");
++    assert_eq!(refs.last().unwrap()["arm"],"organic-mineral+single-grass-follow");
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);assert_eq!((start,deadline),(1199,331200));
++    let mut control=initial(&opening,&meta,false);let mut actual=initial(&opening,&meta,true);
++    let d0=snapshot(&actual);let ledger=actual.ecology_stats()[25..=26].to_vec();
++    check_full(&d0,&snapshot(&control));
++    let days:Vec<_>=refs.iter().filter(|r|matches!(r["kind"].as_str(),Some("actual-native-D0"|"actual-native-day"))).collect();
++    assert_eq!(days.len(),40);check_full(&d0,&days[0]["physical"]);assert_eq!(lineage(&actual,deadline),days[0]["lineage"]);
++    emit(&mut out,&json!({"kind":"actual-native-D0","physical":d0,"lineage":lineage(&actual,deadline)}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    follow::begin();soil_follow::begin();crate::botany::root_organic_mineral::begin();
++    let mut oldtick=start;let mut total_moves=0usize;let mut total_soil=0usize;let mut total_paid=0usize;
++    for day in &days[1..]{
++        let tick=value_u32(&day["physical"]["tick"]);
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let current=snapshot(&actual);let lineage_data=lineage(&actual,deadline);
++        assert_eq!(actual.ecology_stats()[25..=26],ledger[..]);
++        if tick==start+9600{check_full(&current,&d1control);emit(&mut out,&json!({"kind":"actual-native-D1-observer-off","physical":d1control}));}
++        let moves=follow::drain();
++        assert!(moves.iter().all(|r|{let t=value_u32(&r["tick"]);t>=oldtick&&t<=tick}));
++        total_moves+=moves.len();
++        emit(&mut receipt_out,&json!({"startTick":oldtick,"endTick":tick,"moves":moves.len(),"actualMoves":moves}));
++        let soil_moves=soil_follow::drain();
++        assert!(soil_moves.iter().all(|r|{let t=value_u32(&r["tick"]);t>=oldtick&&t<=tick}));
++        total_soil+=soil_moves.len();
++        emit(&mut soil_receipts,&json!({"startTick":oldtick,"endTick":tick,"moves":soil_moves.len(),"actualMoves":soil_moves}));
++        let paid=crate::botany::root_organic_mineral::drain();
++        assert!(paid.iter().all(|r|{let t=value_u32(&r["tick"]);t>oldtick&&t<=tick}));
++        total_paid+=paid.len();
++        emit(&mut minerals_out,&json!({"startTick":oldtick,"endTick":tick,"paid":paid.len(),"actualPayments":paid}));
++        oldtick=tick;
++        emit(&mut out,&json!({"kind":"actual-native-day","tick":tick,"physical":current,"lineage":lineage_data}));
++    }
++    follow::finish();soil_follow::finish();crate::botany::root_organic_mineral::finish();
++    assert_eq!(actual.simulation_ticks(),start+42*9600);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut out,&json!({"kind":"actual-complete","arm":"organic-mineral+single-grass-follow+soil-follow","noExpiry":false,
++        "oldOrganicFollowNativeD0Exact":true,"observerOffOnD1Exact":true,"individualF0":100,"deadline":deadline,
++        "lastTick":actual.simulation_ticks(),"actualOrganicFollowingMoves":total_moves,"actualSoilFollowingMoves":total_soil,"actualPaidOrganicMinerals":total_paid,
++        "notFormalQualification":true}));
++}

@@ -1,0 +1,60 @@
+diff --git a/crate/Cargo.toml b/crate/Cargo.toml
+--- a/crate/Cargo.toml
++++ b/crate/Cargo.toml
+@@ -73,6 +73,8 @@
+ grass-root-organic-mineral = []
+ # Optional isolated physical grass body follows the actual falling litter grain.
+ grass-follows-falling-litter = []
++# Independently optional actual vertical/diagonal Soil support follows.
++grass-follows-moving-soil = []
+ 
+ [dependencies]
+ cfg-if = "0.1.7"
+diff --git a/crate/src/species.rs b/crate/src/species.rs
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -127,13 +127,43 @@
+     }
+ }
+ 
++// Separate optional support motion: keep the old Soil move and direction
++// choice. A lone directly supported plant can travel into the exact vacant
++// cell immediately above the destination of that same real Soil particle.
++#[cfg(feature="grass-follows-moving-soil")]
++fn move_soil_with_single_shoot(api:&mut SandApi,dx:i32,cell:Cell,swap:bool){
++    use Species::*;
++    let carry=if api.get(0,-1).species!=Plant||api.get(dx,1).species!=Empty||
++        (dx!=0&&api.get(dx,0).species!=Empty)||api.get(0,-2).species==Plant||
++        [-1,1].iter().any(|&s|matches!(api.get(s,-1).species,Plant|Soil|Organic)){false}
++    else{
++        let bed=api.universe.get_index(api.x,api.y);
++        let dest=api.universe.get_index(api.x+dx,api.y+1);
++        let body_dest=api.universe.get_index(api.x+dx,api.y);
++        ![bed-1,bed,dest,body_dest].iter().any(|&j|api.universe.shared_bed.has_claim(j))
++    };
++    api.move_to(dx,1,cell,swap);
++    if carry {
++        let mut shoot=SandApi{x:api.x,y:api.y-1,universe:&mut *api.universe};
++        let body=shoot.get(0,0);
++        shoot.move_to(dx,1,body,false);
++    }
++}
+ pub fn update_soil(cell: Cell, mut api: SandApi) {
+     let below = api.get(0, 1).species;
+     if matches!(below, Species::Empty | Species::Water | Species::Steam | Species::Cloud | Species::Fungus) {
++        #[cfg(not(feature="grass-follows-moving-soil"))]
+         api.move_to(0, 1, cell, true);
++        #[cfg(feature="grass-follows-moving-soil")]
++        move_soil_with_single_shoot(&mut api,0,cell,true);
+     } else if cell.rb == 0 {
+         let dx = api.rand_dir_2();
+-        if api.get(dx, 1).species == Species::Empty { api.move_to(dx, 1, cell, false); }
++        if api.get(dx, 1).species == Species::Empty {
++            #[cfg(not(feature="grass-follows-moving-soil"))]
++            api.move_to(dx, 1, cell, false);
++            #[cfg(feature="grass-follows-moving-soil")]
++            move_soil_with_single_shoot(&mut api,dx,cell,false);
++        }
+     }
+ }
+ 

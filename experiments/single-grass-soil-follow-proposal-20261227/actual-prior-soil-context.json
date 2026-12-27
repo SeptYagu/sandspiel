@@ -1,0 +1,365 @@
+{
+  "scope": "Actual old direct Soil movements, not counterfactual eligibility; original #118 had connected tissue in some cases, destination above Soil not measured at move.",
+  "actualSoilMoves": 6,
+  "actualDirectBelowG1NearDetached": [
+    {
+      "id": 1102,
+      "finish": [
+        117688,
+        "Detached"
+      ],
+      "ticksBefore": 1
+    },
+    {
+      "id": 1484,
+      "finish": [
+        175616,
+        "Detached"
+      ],
+      "ticksBefore": 6
+    }
+  ],
+  "actualEventSHA256": "4eb9f3282fe2b268f4672fbf29587831a516f10722bb7cf5dba3482dd1c7f2db",
+  "rows": [
+    {
+      "tick": 117687,
+      "src": 41859,
+      "dst": 41560,
+      "dx": -1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          120
+        ],
+        "owner": null,
+        "site": 41859,
+        "temperature": 22
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "owner": null,
+        "site": 41560,
+        "temperature": 22
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          18
+        ],
+        "owner": null,
+        "site": 41560,
+        "temperature": 22
+      },
+      "actualG1DirectlyAbove": [
+        1102
+      ],
+      "actualTerminal": [
+        {
+          "id": 1102,
+          "finish": [
+            117688,
+            "Detached"
+          ],
+          "ticksBefore": 1
+        }
+      ],
+      "actualNearbyG1": [
+        [
+          1102,
+          41858
+        ]
+      ],
+      "actualOriginalBedCoordinates": [
+        1102
+      ],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    },
+    {
+      "tick": 146106,
+      "src": 23257,
+      "dst": 23558,
+      "dx": 1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          104
+        ],
+        "owner": null,
+        "site": 23257,
+        "temperature": 25
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "owner": null,
+        "site": 23558,
+        "temperature": 23
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          24
+        ],
+        "owner": null,
+        "site": 23558,
+        "temperature": 25
+      },
+      "actualG1DirectlyAbove": [],
+      "actualTerminal": [],
+      "actualNearbyG1": [
+        [
+          1317,
+          22957
+        ]
+      ],
+      "actualOriginalBedCoordinates": [],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    },
+    {
+      "tick": 175537,
+      "src": 21759,
+      "dst": 21460,
+      "dx": -1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          254
+        ],
+        "owner": null,
+        "site": 21759,
+        "temperature": 23
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "owner": null,
+        "site": 21460,
+        "temperature": 21
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          6
+        ],
+        "owner": null,
+        "site": 21460,
+        "temperature": 23
+      },
+      "actualG1DirectlyAbove": [],
+      "actualTerminal": [],
+      "actualNearbyG1": [
+        [
+          1484,
+          22059
+        ]
+      ],
+      "actualOriginalBedCoordinates": [],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    },
+    {
+      "tick": 175554,
+      "src": 22658,
+      "dst": 22359,
+      "dx": -1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          244
+        ],
+        "owner": null,
+        "site": 22658,
+        "temperature": 23
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          38
+        ],
+        "owner": null,
+        "site": 22359,
+        "temperature": 21
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          40
+        ],
+        "owner": null,
+        "site": 22359,
+        "temperature": 23
+      },
+      "actualG1DirectlyAbove": [],
+      "actualTerminal": [],
+      "actualNearbyG1": [
+        [
+          1484,
+          22059
+        ]
+      ],
+      "actualOriginalBedCoordinates": [],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    },
+    {
+      "tick": 175604,
+      "src": 22359,
+      "dst": 22060,
+      "dx": -1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          40
+        ],
+        "owner": null,
+        "site": 22359,
+        "temperature": 23
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "owner": null,
+        "site": 22060,
+        "temperature": 20
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          140
+        ],
+        "owner": null,
+        "site": 22060,
+        "temperature": 23
+      },
+      "actualG1DirectlyAbove": [],
+      "actualTerminal": [],
+      "actualNearbyG1": [
+        [
+          1484,
+          22059
+        ]
+      ],
+      "actualOriginalBedCoordinates": [
+        1484
+      ],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    },
+    {
+      "tick": 175610,
+      "src": 22060,
+      "dst": 21761,
+      "dx": -1,
+      "actualSource": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          140
+        ],
+        "owner": null,
+        "site": 22060,
+        "temperature": 22
+      },
+      "actualDestination": {
+        "birthStamp": 0,
+        "cell": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "owner": null,
+        "site": 21761,
+        "temperature": 20
+      },
+      "actualAfter": {
+        "birthStamp": 0,
+        "cell": [
+          22,
+          0,
+          0,
+          152
+        ],
+        "owner": null,
+        "site": 21761,
+        "temperature": 22
+      },
+      "actualG1DirectlyAbove": [
+        1484
+      ],
+      "actualTerminal": [
+        {
+          "id": 1484,
+          "finish": [
+            175616,
+            "Detached"
+          ],
+          "ticksBefore": 6
+        }
+      ],
+      "actualNearbyG1": [
+        [
+          1484,
+          22059
+        ]
+      ],
+      "actualOriginalBedCoordinates": [
+        1484
+      ],
+      "overheadBodyTargetNotObservedAtThisMove": true
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "scope": "Independent exact optional physical Soil factor, old Organic runtime bytes and default features unchanged; no native run",
+  "originalMaster": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "oldActualMechanicsTree": {
+    "root": "e5c4af844da933046610e6fe14f92fa79a76b585",
+    "crate": "7f199b2e23ec1f7f0b4e08ba3850c8dd21a45ae5",
+    "src": "843c8a88bc1080d23778dc2e0de593e1eff6d401"
+  },
+  "oldActualTestTree": {
+    "root": "2fe74d1c498a4ecc42925e1824aaf21d576cba34",
+    "crate": "aaa3cfab45fba475de9159a26c9a8024191f7c5b",
+    "src": "26f82eff81a0fb9dddc3d6f3be46b6c1d97a25a8"
+  },
+  "newCandidateTree": {
+    "root": "53e6b728d8d95b87e5aae947bc00d8b7d1c8b25b",
+    "crate": "225186eaf55a5afd50eab273b19efa8ed0a1f375",
+    "src": "b90bdaef746516d54f6d5847d5da45121fe30378"
+  },
+  "newCandidateWithOldTestTree": {
+    "root": "8bd06288a8381be12da82f49e8854ad170fc557d",
+    "crate": "d0e62c6122b83cf2a1df54deaac829e15e724b0e",
+    "src": "19e7224e39f2f04bec48a7389e45ea112634f19e"
+  },
+  "newCombinedBeforeOldTestRepairTree": {
+    "root": "74e7be5a271c4151999b3f54cc3a17239d7381f5",
+    "crate": "338bba77a59ff15b5349f86183845537d147bb27",
+    "src": "02ba68e3e5e3e7858bba90e625005efe01011595"
+  },
+  "newTestTree": {
+    "root": "95772132abacec0e8ac5d418ad29dd8f0382105a",
+    "crate": "5caef6828537fc2040ac22d3e94e6409641cedf4",
+    "src": "a4ffc81ed09b088a6f3f914c2ca8ac3dc2f186a8"
+  },
+  "combinedPriorTestSpeciesGit": "17babc4081c83c71a5848fbe7dac187c0380673c",
+  "oldOrganicAndRestOfSourceByteIdentical": true,
+  "newFeatureDefaultOff": true,
+  "candidateFiles": {
+    "crate/Cargo.toml": {
+      "oldGit": "24b3615a78e04d795a175bcead45c9121265fb26",
+      "newGit": "f0c8e8e45d7d3d475bd73a75f0e880b8a42bb336",
+      "newSHA256": "b19fa4ae5538def06f8210f8476ae3bca16bc7a4d46498fac63b19120a62c694",
+      "bytes": 4774
+    },
+    "crate/src/species.rs": {
+      "oldGit": "95bccc50cd57feeff2e9138ac8573d5bb328ce1e",
+      "newGit": "517d45537586d9a15638830cef26a3e06a2b8a19",
+      "newSHA256": "96a63cc9485fb5791d8bb7851844109fdca1c3c2bfb319a2596c10277582396e",
+      "bytes": 35159
+    }
+  },
+  "testOnlyFiles": {
+    "crate/src/species.rs": {
+      "oldGit": "17babc4081c83c71a5848fbe7dac187c0380673c",
+      "newGit": "0976b5f790c2ea38e0f6debba7f5dadfc593d809",
+      "newSHA256": "6384e639f7f7008e46bd2971f108556d664892a0605980f66839c5e8c43d8f98",
+      "bytes": 35749
+    },
+    "crate/src/grass_soil_follow_research.rs": {
+      "oldGit": null,
+      "newGit": "b44752d00b622340441f3fac623dab68dabfd212",
+      "newSHA256": "cb4f2fde2265a75ae44636f2ea263318c878f6a59970832bbcb9a8dfa08f9b32",
+      "bytes": 14686
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": "14ba16b8ce27cf62c7808acdc3c3d13d1a1a8f71",
+      "newGit": "a3882e6eab9959367744489c3d443a203ac012c1",
+      "newSHA256": "4374252319549930d231b74da9f8ceeb15f8f775c12866bb252e585a8eff74c6",
+      "bytes": 25149
+    }
+  },
+  "candidatePatch": {
+    "bytes": 2548,
+    "git": "288a30fa7e596e2d908168c143d5cffa8275d9a6",
+    "sha256": "0bd931f986b9e31a8531cb82922ad4299dcb080e07d2a38247da26cf929c2cce"
+  },
+  "testPatch": {
+    "bytes": 21310,
+    "git": "9fee7d75e4ca2e953d7bae51569729ca12318949",
+    "sha256": "e04ea88bfc998ef3af32f9b4a90d59a8ebc3d44ba28f25b7e30c43eec3791289"
+  },
+  "nativeNotRun": true
+}

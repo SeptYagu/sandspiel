@@ -1,0 +1,92 @@
+# INACTIVE: one existing narrow research workflow entry; no release or deployment.
+name: Sandspiel independent single grass follows actual moving Soil (native)
+on:
+  push:
+    branches: [dot/test-visible-seed-own-water-r292]
+    paths: [.github/workflows/visible-seed-own-water-r292.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: visible-seed-own-water-r292
+  cancel-in-progress: false
+jobs:
+  actual-native-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ github.sha }}"
+          path: research
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - name: Actual native controls, mineral and Organic follow identical, only Soil factor OFF and ON
+        run: bash research/experiments/single-grass-soil-follow-proposal-20261227/run-proposal.sh controls
+      - name: Seal actual complete or partial receipts
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-single-grass-soil-follow-controls
+          path: proof
+          if-no-files-found: error
+          retention-days: 30
+  actual-new-native-fields:
+    needs: actual-native-controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [grass-300, wet-300]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ github.sha }}"
+          path: research
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - name: Actual new independent native D42 with original opening and sealed prior OFF receipts
+        run: bash research/experiments/single-grass-soil-follow-proposal-20261227/run-proposal.sh "${{ matrix.scene }}"
+      - name: Seal actual complete or partial receipts
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-single-grass-soil-follow-field-${{ matrix.scene }}
+          path: proof
+          if-no-files-found: error
+          retention-days: 30
