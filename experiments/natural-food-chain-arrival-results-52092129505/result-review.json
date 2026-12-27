@@ -1,0 +1,2050 @@
+{
+  "run": 52092129505,
+  "runNumber": 106,
+  "workflowId": 467347246,
+  "researchHead": "ab9f537d29fb53030cdaa5f01c19fb8e7469e625",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "candidatePatchSha256": "94f9c9c6293b451e1ec9cffb44723e30e110d5845f29f98651cd7375cd95625e",
+  "candidateCIConclusion": "success",
+  "qualification": "RESEARCH ONLY; no formal/default activation",
+  "actualNativePass": 880,
+  "actualNativeWasmPairs": 416,
+  "actualScheduledVisits": 36864,
+  "actualPairedFieldWorlds": 16,
+  "extraExactPublicStockFieldWorlds": 1,
+  "stockOffPublicExactSampleRows": 7,
+  "factor": {
+    "off": {
+      "status": {
+        "native-suite": 0,
+        "native-replay": 0,
+        "native-history": 0,
+        "wasm-pack": 0,
+        "paired-replay": 0,
+        "historical-replay": 0,
+        "mineral-ledger": 0,
+        "grass-stage": 0,
+        "straight-material": 0,
+        "forest-native-wasm": 0,
+        "controlled": 0,
+        "field-grass-300": 0,
+        "field-wet-450": 0,
+        "field-fungal-300": 0,
+        "field-fungal-450": 0,
+        "stock-wet-450": 0
+      },
+      "controlled": {
+        "grass4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 27,
+          "predator": 0,
+          "totalOtherArrivals": 31,
+          "eligibleFood4OrMore": 27,
+          "eligibleDirectFood": 27,
+          "eligibleGrass4": 27,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 27,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "fungus4": {
+          "trials": 1024,
+          "route3": 19,
+          "eligible": 16,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 16,
+          "eligibleDirectFood": 16,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 16,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "seed4": {
+          "trials": 1024,
+          "route3": 22,
+          "eligible": 22,
+          "mite": 2,
+          "predator": 0,
+          "totalOtherArrivals": 18,
+          "eligibleFood4OrMore": 22,
+          "eligibleDirectFood": 22,
+          "eligibleGrass4": 2,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 2,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "treeSeed4": {
+          "trials": 1024,
+          "route3": 14,
+          "eligible": 14,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 38,
+          "eligibleFood4OrMore": 14,
+          "eligibleDirectFood": 14,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 14,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-root": {
+          "trials": 1024,
+          "route3": 11,
+          "eligible": 11,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 24,
+          "eligibleFood4OrMore": 11,
+          "eligibleDirectFood": 11,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 11,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-stem": {
+          "trials": 1024,
+          "route3": 17,
+          "eligible": 17,
+          "mite": 0,
+          "predator": 17,
+          "totalOtherArrivals": 21,
+          "eligibleFood4OrMore": 17,
+          "eligibleDirectFood": 17,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 17,
+          "eligibleMite": 0,
+          "eligiblePredator": 17,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-fungus1": {
+          "trials": 1024,
+          "route3": 18,
+          "eligible": 18,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 23,
+          "eligibleFood4OrMore": 18,
+          "eligibleDirectFood": 18,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-seed1": {
+          "trials": 1024,
+          "route3": 15,
+          "eligible": 15,
+          "mite": 9,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 15,
+          "eligibleDirectFood": 15,
+          "eligibleGrass4": 9,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 9,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "organic4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 26,
+          "eligibleFood4OrMore": 0,
+          "eligibleDirectFood": 0,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 27,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        }
+      },
+      "actualWasm": {
+        "bytes": 208114,
+        "sha256": "c1335bce5208a1a02fd7f1807224d2fa306fa51a513f0297cf6a9cefc4faea1f",
+        "git": "99cef85e8a0b99a04cdb53f42390508f902ca2ee"
+      },
+      "fieldByTime": {
+        "38400": {
+          "grass-300": {
+            "grassBirths": 209,
+            "germ": 85,
+            "grass": 933,
+            "seed": 162,
+            "actualBirths": [
+              107,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              31,
+              0,
+              11,
+              12,
+              0
+            ],
+            "mites": 118,
+            "predators": 0,
+            "trees": [
+              0,
+              5,
+              16,
+              12
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              4
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "293ea8e1daf9255259b6d724bba75ed1ad5b487334b29aa92aaf38439678dd73"
+          },
+          "wet-450": {
+            "grassBirths": 234,
+            "germ": 51,
+            "grass": 1694,
+            "seed": 223,
+            "actualBirths": [
+              62,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              21,
+              1,
+              7,
+              11,
+              1
+            ],
+            "mites": 73,
+            "predators": 1,
+            "trees": [
+              0,
+              51,
+              14,
+              20
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2021,
+              2627,
+              2876
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "98194f4b8e47edc5b76b8ed387f70b5730c4e2b26544614f7f5a4433d4c76cf1"
+          },
+          "fungal-300": {
+            "grassBirths": 210,
+            "germ": 78,
+            "grass": 953,
+            "seed": 167,
+            "actualBirths": [
+              111,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              32,
+              1,
+              7,
+              12,
+              2
+            ],
+            "mites": 123,
+            "predators": 0,
+            "trees": [
+              0,
+              8,
+              2,
+              2
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              6
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "7156c9004b6a1b41ac7d57fd6e3afc8b550a5bfd44ec53820adb7db7192b8f03"
+          },
+          "fungal-450": {
+            "grassBirths": 188,
+            "germ": 44,
+            "grass": 1190,
+            "seed": 171,
+            "actualBirths": [
+              27,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              16,
+              2,
+              2,
+              6,
+              0
+            ],
+            "mites": 33,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 5,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2762,
+              3421,
+              3428
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "d8a2a8025c6e3687644bc48e5cd762e1fe32c7941913e2d87b3e53fdb364f74f"
+          }
+        },
+        "115200": {
+          "grass-300": {
+            "grassBirths": 287,
+            "germ": 170,
+            "grass": 192,
+            "seed": 10,
+            "actualBirths": [
+              681,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              53,
+              24,
+              13,
+              16,
+              0
+            ],
+            "mites": 77,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              20,
+              600,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              43
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "e670b2c3f111a5c4cf6b99037c911390d4e27947f4cb4c77b012d539ce3cdad4"
+          },
+          "fungal-450": {
+            "grassBirths": 234,
+            "germ": 104,
+            "grass": 415,
+            "seed": 56,
+            "actualBirths": [
+              330,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              23,
+              7,
+              2,
+              12,
+              0
+            ],
+            "mites": 154,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              19,
+              169,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              3093,
+              3997,
+              4134
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "d9be28f646a6eaa7b5e988d0bb7752d6a61a31814a1e72c960bcbb9d8a8f033e"
+          }
+        }
+      },
+      "resourceActual": {
+        "grass-300": {
+          "wallMs": 79591,
+          "cpu": {
+            "user": 79912302,
+            "system": 34869
+          },
+          "peakRssKiB": 101432
+        },
+        "wet-450": {
+          "wallMs": 50812,
+          "cpu": {
+            "user": 51151697,
+            "system": 43194
+          },
+          "peakRssKiB": 104316
+        },
+        "fungal-300": {
+          "wallMs": 25252,
+          "cpu": {
+            "user": 25561866,
+            "system": 40401
+          },
+          "peakRssKiB": 109012
+        },
+        "fungal-450": {
+          "wallMs": 148549,
+          "cpu": {
+            "user": 148860456,
+            "system": 44832
+          },
+          "peakRssKiB": 114204
+        }
+      },
+      "computeSum": {
+        "wallMs": 304204,
+        "cpuUserMicros": 305486321,
+        "cpuSystemMicros": 163296,
+        "peakRssKiB": 114204
+      }
+    },
+    "mite": {
+      "status": {
+        "native-suite": 0,
+        "native-replay": 0,
+        "wasm-pack": 0,
+        "paired-replay": 0,
+        "historical-replay": 0,
+        "mineral-ledger": 0,
+        "grass-stage": 0,
+        "straight-material": 0,
+        "forest-native-wasm": 0,
+        "controlled": 0,
+        "field-grass-300": 0,
+        "field-wet-450": 0,
+        "field-fungal-300": 0,
+        "field-fungal-450": 0
+      },
+      "controlled": {
+        "grass4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 27,
+          "predator": 0,
+          "totalOtherArrivals": 31,
+          "eligibleFood4OrMore": 27,
+          "eligibleDirectFood": 27,
+          "eligibleGrass4": 27,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 27,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "fungus4": {
+          "trials": 1024,
+          "route3": 19,
+          "eligible": 16,
+          "mite": 16,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 16,
+          "eligibleDirectFood": 16,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 16,
+          "eligibleMite": 16,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "seed4": {
+          "trials": 1024,
+          "route3": 22,
+          "eligible": 22,
+          "mite": 22,
+          "predator": 0,
+          "totalOtherArrivals": 18,
+          "eligibleFood4OrMore": 22,
+          "eligibleDirectFood": 22,
+          "eligibleGrass4": 2,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 22,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "treeSeed4": {
+          "trials": 1024,
+          "route3": 14,
+          "eligible": 14,
+          "mite": 14,
+          "predator": 0,
+          "totalOtherArrivals": 38,
+          "eligibleFood4OrMore": 14,
+          "eligibleDirectFood": 14,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 14,
+          "eligibleMite": 14,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-root": {
+          "trials": 1024,
+          "route3": 11,
+          "eligible": 11,
+          "mite": 11,
+          "predator": 0,
+          "totalOtherArrivals": 24,
+          "eligibleFood4OrMore": 11,
+          "eligibleDirectFood": 11,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 11,
+          "eligibleMite": 11,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-stem": {
+          "trials": 1024,
+          "route3": 17,
+          "eligible": 17,
+          "mite": 0,
+          "predator": 17,
+          "totalOtherArrivals": 21,
+          "eligibleFood4OrMore": 17,
+          "eligibleDirectFood": 17,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 17,
+          "eligibleMite": 0,
+          "eligiblePredator": 17,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-fungus1": {
+          "trials": 1024,
+          "route3": 18,
+          "eligible": 18,
+          "mite": 18,
+          "predator": 0,
+          "totalOtherArrivals": 23,
+          "eligibleFood4OrMore": 18,
+          "eligibleDirectFood": 18,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 18,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-seed1": {
+          "trials": 1024,
+          "route3": 15,
+          "eligible": 15,
+          "mite": 15,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 15,
+          "eligibleDirectFood": 15,
+          "eligibleGrass4": 9,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 15,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "organic4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 26,
+          "eligibleFood4OrMore": 0,
+          "eligibleDirectFood": 0,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 27,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        }
+      },
+      "actualWasm": {
+        "bytes": 208106,
+        "sha256": "a6cc82a7e075a3f8037596d391716413c02ac335f93eb94a3ea691b355eadb31",
+        "git": "75b2d539e06a695883848626fdc689acbc838246"
+      },
+      "fieldByTime": {
+        "38400": {
+          "grass-300": {
+            "grassBirths": 227,
+            "germ": 77,
+            "grass": 1009,
+            "seed": 177,
+            "actualBirths": [
+              102,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              35,
+              0,
+              11,
+              18,
+              2
+            ],
+            "mites": 118,
+            "predators": 0,
+            "trees": [
+              0,
+              17,
+              9,
+              6
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              1,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              8
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "1ca6c8e0934f969b789f1990333464dd3d1229fa0fccca7256db464044f0083a"
+          },
+          "wet-450": {
+            "grassBirths": 234,
+            "germ": 51,
+            "grass": 1694,
+            "seed": 223,
+            "actualBirths": [
+              62,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              21,
+              1,
+              7,
+              11,
+              1
+            ],
+            "mites": 73,
+            "predators": 1,
+            "trees": [
+              0,
+              51,
+              14,
+              20
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2021,
+              2627,
+              2876
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "98194f4b8e47edc5b76b8ed387f70b5730c4e2b26544614f7f5a4433d4c76cf1"
+          },
+          "fungal-300": {
+            "grassBirths": 219,
+            "germ": 87,
+            "grass": 871,
+            "seed": 154,
+            "actualBirths": [
+              103,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              32,
+              1,
+              9,
+              17,
+              1
+            ],
+            "mites": 120,
+            "predators": 0,
+            "trees": [
+              0,
+              10,
+              12,
+              19
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              2
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "e2680b49d9316f3ed92fb4ad3ad56b5d3783f5fd985bb5c56a533160d88e844a"
+          },
+          "fungal-450": {
+            "grassBirths": 188,
+            "germ": 44,
+            "grass": 1190,
+            "seed": 171,
+            "actualBirths": [
+              27,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              16,
+              2,
+              2,
+              6,
+              0
+            ],
+            "mites": 33,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 5,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2762,
+              3421,
+              3428
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "d8a2a8025c6e3687644bc48e5cd762e1fe32c7941913e2d87b3e53fdb364f74f"
+          }
+        },
+        "115200": {
+          "grass-300": {
+            "grassBirths": 291,
+            "germ": 141,
+            "grass": 207,
+            "seed": 16,
+            "actualBirths": [
+              730,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              54,
+              14,
+              15,
+              24,
+              2
+            ],
+            "mites": 106,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              23,
+              624,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              0
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "d50546091dc12a0918392de5378013e946cfc7b42d438bb781c351e14b3f25f3"
+          },
+          "fungal-450": {
+            "grassBirths": 234,
+            "germ": 104,
+            "grass": 415,
+            "seed": 56,
+            "actualBirths": [
+              330,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              23,
+              7,
+              2,
+              12,
+              0
+            ],
+            "mites": 154,
+            "predators": 0,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              19,
+              169,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              3093,
+              3997,
+              4134
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "d9be28f646a6eaa7b5e988d0bb7752d6a61a31814a1e72c960bcbb9d8a8f033e"
+          }
+        }
+      },
+      "resourceActual": {
+        "grass-300": {
+          "wallMs": 80843,
+          "cpu": {
+            "user": 81188597,
+            "system": 44270
+          },
+          "peakRssKiB": 101628
+        },
+        "wet-450": {
+          "wallMs": 49808,
+          "cpu": {
+            "user": 50160518,
+            "system": 36314
+          },
+          "peakRssKiB": 103876
+        },
+        "fungal-300": {
+          "wallMs": 25305,
+          "cpu": {
+            "user": 25620232,
+            "system": 37012
+          },
+          "peakRssKiB": 104036
+        },
+        "fungal-450": {
+          "wallMs": 146338,
+          "cpu": {
+            "user": 146628361,
+            "system": 50838
+          },
+          "peakRssKiB": 104216
+        }
+      },
+      "computeSum": {
+        "wallMs": 302294,
+        "cpuUserMicros": 303597708,
+        "cpuSystemMicros": 168434,
+        "peakRssKiB": 104216
+      }
+    },
+    "prey": {
+      "status": {
+        "native-suite": 0,
+        "native-replay": 0,
+        "wasm-pack": 0,
+        "paired-replay": 0,
+        "historical-replay": 0,
+        "mineral-ledger": 0,
+        "grass-stage": 0,
+        "straight-material": 0,
+        "forest-native-wasm": 0,
+        "controlled": 0,
+        "field-grass-300": 0,
+        "field-wet-450": 0,
+        "field-fungal-300": 0,
+        "field-fungal-450": 0
+      },
+      "controlled": {
+        "grass4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 27,
+          "predator": 0,
+          "totalOtherArrivals": 31,
+          "eligibleFood4OrMore": 27,
+          "eligibleDirectFood": 27,
+          "eligibleGrass4": 27,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 27,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "fungus4": {
+          "trials": 1024,
+          "route3": 19,
+          "eligible": 16,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 16,
+          "eligibleDirectFood": 16,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 16,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "seed4": {
+          "trials": 1024,
+          "route3": 22,
+          "eligible": 22,
+          "mite": 2,
+          "predator": 0,
+          "totalOtherArrivals": 18,
+          "eligibleFood4OrMore": 22,
+          "eligibleDirectFood": 22,
+          "eligibleGrass4": 2,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 2,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "treeSeed4": {
+          "trials": 1024,
+          "route3": 14,
+          "eligible": 14,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 38,
+          "eligibleFood4OrMore": 14,
+          "eligibleDirectFood": 14,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 14,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-root": {
+          "trials": 1024,
+          "route3": 11,
+          "eligible": 11,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 24,
+          "eligibleFood4OrMore": 11,
+          "eligibleDirectFood": 11,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 11,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-stem": {
+          "trials": 1024,
+          "route3": 17,
+          "eligible": 17,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 21,
+          "eligibleFood4OrMore": 17,
+          "eligibleDirectFood": 17,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 17,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-fungus1": {
+          "trials": 1024,
+          "route3": 18,
+          "eligible": 18,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 23,
+          "eligibleFood4OrMore": 18,
+          "eligibleDirectFood": 18,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-seed1": {
+          "trials": 1024,
+          "route3": 15,
+          "eligible": 15,
+          "mite": 9,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 15,
+          "eligibleDirectFood": 15,
+          "eligibleGrass4": 9,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 9,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "organic4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 26,
+          "eligibleFood4OrMore": 0,
+          "eligibleDirectFood": 0,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 27,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        }
+      },
+      "actualWasm": {
+        "bytes": 209311,
+        "sha256": "cdf7a1d8d49546dba8581ba3f4db90159b9ea92a47e9c8d07dd6f6845cd0c325",
+        "git": "d5fe26552d97e415fdffa11aa01a67866de8c4ed"
+      },
+      "fieldByTime": {
+        "38400": {
+          "grass-300": {
+            "grassBirths": 215,
+            "germ": 80,
+            "grass": 972,
+            "seed": 171,
+            "actualBirths": [
+              115,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              32,
+              0,
+              12,
+              11,
+              3
+            ],
+            "mites": 119,
+            "predators": 3,
+            "trees": [
+              0,
+              6,
+              13,
+              9
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              2,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              2
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "a72229428ac48536a9ed79804537ddcdb88564c3e5a532c38d86212ea3676e5d"
+          },
+          "wet-450": {
+            "grassBirths": 242,
+            "germ": 59,
+            "grass": 1730,
+            "seed": 221,
+            "actualBirths": [
+              46,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              20,
+              0,
+              8,
+              12,
+              3
+            ],
+            "mites": 54,
+            "predators": 2,
+            "trees": [
+              0,
+              36,
+              16,
+              24
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              4,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              1999,
+              2603,
+              2737
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "0a782251bf55d05689a3fd92f8ac2863b61c78aabe29a3ec4d7f36e0585e46bf"
+          },
+          "fungal-300": {
+            "grassBirths": 201,
+            "germ": 77,
+            "grass": 922,
+            "seed": 150,
+            "actualBirths": [
+              105,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              29,
+              1,
+              8,
+              16,
+              1
+            ],
+            "mites": 115,
+            "predators": 1,
+            "trees": [
+              0,
+              2,
+              3,
+              3
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              4,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              5
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "3812ce79bad59fdace6d8af6c31ea5bc27a83453e6e7edcbf7c61811260f287e"
+          },
+          "fungal-450": {
+            "grassBirths": 184,
+            "germ": 43,
+            "grass": 1153,
+            "seed": 172,
+            "actualBirths": [
+              17,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              13,
+              1,
+              3,
+              7,
+              2
+            ],
+            "mites": 19,
+            "predators": 2,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2849,
+              3609,
+              3619
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "a49124b7f2c661a59689da40b45551f0fc61881f3b4419a79c320dd2ef4d8ec3"
+          }
+        },
+        "115200": {
+          "grass-300": {
+            "grassBirths": 292,
+            "germ": 159,
+            "grass": 203,
+            "seed": 31,
+            "actualBirths": [
+              691,
+              21
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              53,
+              9,
+              13,
+              19,
+              19
+            ],
+            "mites": 58,
+            "predators": 20,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 8,
+            "actualDeathsByCause": [
+              33,
+              495,
+              0,
+              0,
+              124,
+              0,
+              20,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              4
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "86ca7285e5ebec1ee5265a361c1872a062ada63c3904d8151ddd4ce147ec3db9"
+          },
+          "fungal-450": {
+            "grassBirths": 226,
+            "germ": 77,
+            "grass": 708,
+            "seed": 110,
+            "actualBirths": [
+              222,
+              5
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              18,
+              7,
+              4,
+              10,
+              7
+            ],
+            "mites": 59,
+            "predators": 7,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              12,
+              125,
+              0,
+              0,
+              36,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              3154,
+              4138,
+              4145
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "695bc32e91ce0b30bdf67da7debe3b53d4fd6325616fb94b217cb82144d03bda"
+          }
+        }
+      },
+      "resourceActual": {
+        "grass-300": {
+          "wallMs": 52820,
+          "cpu": {
+            "user": 53068388,
+            "system": 33699
+          },
+          "peakRssKiB": 102380
+        },
+        "wet-450": {
+          "wallMs": 31536,
+          "cpu": {
+            "user": 31762900,
+            "system": 37952
+          },
+          "peakRssKiB": 105216
+        },
+        "fungal-300": {
+          "wallMs": 15738,
+          "cpu": {
+            "user": 15975016,
+            "system": 26238
+          },
+          "peakRssKiB": 103788
+        },
+        "fungal-450": {
+          "wallMs": 88175,
+          "cpu": {
+            "user": 88399278,
+            "system": 32043
+          },
+          "peakRssKiB": 106388
+        }
+      },
+      "computeSum": {
+        "wallMs": 188269,
+        "cpuUserMicros": 189205582,
+        "cpuSystemMicros": 129932,
+        "peakRssKiB": 106388
+      }
+    },
+    "both": {
+      "status": {
+        "native-suite": 0,
+        "native-replay": 0,
+        "wasm-pack": 0,
+        "paired-replay": 0,
+        "historical-replay": 0,
+        "mineral-ledger": 0,
+        "grass-stage": 0,
+        "straight-material": 0,
+        "forest-native-wasm": 0,
+        "controlled": 0,
+        "field-grass-300": 0,
+        "field-wet-450": 0,
+        "field-fungal-300": 0,
+        "field-fungal-450": 0
+      },
+      "controlled": {
+        "grass4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 27,
+          "predator": 0,
+          "totalOtherArrivals": 31,
+          "eligibleFood4OrMore": 27,
+          "eligibleDirectFood": 27,
+          "eligibleGrass4": 27,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 27,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "fungus4": {
+          "trials": 1024,
+          "route3": 19,
+          "eligible": 16,
+          "mite": 16,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 16,
+          "eligibleDirectFood": 16,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 16,
+          "eligibleMite": 16,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "seed4": {
+          "trials": 1024,
+          "route3": 22,
+          "eligible": 22,
+          "mite": 22,
+          "predator": 0,
+          "totalOtherArrivals": 18,
+          "eligibleFood4OrMore": 22,
+          "eligibleDirectFood": 22,
+          "eligibleGrass4": 2,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 22,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "treeSeed4": {
+          "trials": 1024,
+          "route3": 14,
+          "eligible": 14,
+          "mite": 14,
+          "predator": 0,
+          "totalOtherArrivals": 38,
+          "eligibleFood4OrMore": 14,
+          "eligibleDirectFood": 14,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 14,
+          "eligibleMite": 14,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-root": {
+          "trials": 1024,
+          "route3": 11,
+          "eligible": 11,
+          "mite": 11,
+          "predator": 0,
+          "totalOtherArrivals": 24,
+          "eligibleFood4OrMore": 11,
+          "eligibleDirectFood": 11,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 11,
+          "eligibleMite": 11,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "leaf4-stem": {
+          "trials": 1024,
+          "route3": 17,
+          "eligible": 17,
+          "mite": 17,
+          "predator": 0,
+          "totalOtherArrivals": 21,
+          "eligibleFood4OrMore": 17,
+          "eligibleDirectFood": 17,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 17,
+          "eligibleMite": 17,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-fungus1": {
+          "trials": 1024,
+          "route3": 18,
+          "eligible": 18,
+          "mite": 18,
+          "predator": 0,
+          "totalOtherArrivals": 23,
+          "eligibleFood4OrMore": 18,
+          "eligibleDirectFood": 18,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 18,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "grass3-seed1": {
+          "trials": 1024,
+          "route3": 15,
+          "eligible": 15,
+          "mite": 15,
+          "predator": 0,
+          "totalOtherArrivals": 17,
+          "eligibleFood4OrMore": 15,
+          "eligibleDirectFood": 15,
+          "eligibleGrass4": 9,
+          "eligibleNoGrass": 0,
+          "eligibleMite": 15,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        },
+        "organic4": {
+          "trials": 1024,
+          "route3": 27,
+          "eligible": 27,
+          "mite": 0,
+          "predator": 0,
+          "totalOtherArrivals": 26,
+          "eligibleFood4OrMore": 0,
+          "eligibleDirectFood": 0,
+          "eligibleGrass4": 0,
+          "eligibleNoGrass": 27,
+          "eligibleMite": 0,
+          "eligiblePredator": 0,
+          "eligibleFalseExpected": 0
+        }
+      },
+      "actualWasm": {
+        "bytes": 209085,
+        "sha256": "5fb04e2a69c2aa9e8c1be7cbe09dace6a035f70cf4aaee9cd42a3c42d7a6f874",
+        "git": "8d7301dc28dda0c490ed3bb61671e4d3290c346e"
+      },
+      "fieldByTime": {
+        "38400": {
+          "grass-300": {
+            "grassBirths": 226,
+            "germ": 93,
+            "grass": 851,
+            "seed": 153,
+            "actualBirths": [
+              132,
+              1
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              32,
+              1,
+              11,
+              19,
+              6
+            ],
+            "mites": 138,
+            "predators": 7,
+            "trees": [
+              0,
+              4,
+              7,
+              5
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              13,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              2
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "27c522581aff342eb9034db7908ca8d5f1296d31139c4be40f1f060cdfb103a5"
+          },
+          "wet-450": {
+            "grassBirths": 242,
+            "germ": 59,
+            "grass": 1730,
+            "seed": 221,
+            "actualBirths": [
+              46,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              20,
+              0,
+              8,
+              12,
+              3
+            ],
+            "mites": 54,
+            "predators": 2,
+            "trees": [
+              0,
+              36,
+              16,
+              24
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              4,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              1999,
+              2603,
+              2737
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "0a782251bf55d05689a3fd92f8ac2863b61c78aabe29a3ec4d7f36e0585e46bf"
+          },
+          "fungal-300": {
+            "grassBirths": 212,
+            "germ": 73,
+            "grass": 969,
+            "seed": 163,
+            "actualBirths": [
+              97,
+              1
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              29,
+              1,
+              9,
+              16,
+              2
+            ],
+            "mites": 104,
+            "predators": 3,
+            "trees": [
+              0,
+              3,
+              4,
+              4
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              4,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              5
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "792a08f78c8ae26579a98d0e0b96301b0f26cfb088033247ac4a1191ba9ed18e"
+          },
+          "fungal-450": {
+            "grassBirths": 184,
+            "germ": 43,
+            "grass": 1153,
+            "seed": 172,
+            "actualBirths": [
+              17,
+              0
+            ],
+            "actualArrivals": [
+              0,
+              38400,
+              13,
+              1,
+              3,
+              7,
+              2
+            ],
+            "mites": 19,
+            "predators": 2,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              2849,
+              3609,
+              3619
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "a49124b7f2c661a59689da40b45551f0fc61881f3b4419a79c320dd2ef4d8ec3"
+          }
+        },
+        "115200": {
+          "grass-300": {
+            "grassBirths": 300,
+            "germ": 139,
+            "grass": 399,
+            "seed": 83,
+            "actualBirths": [
+              516,
+              23
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              47,
+              9,
+              15,
+              27,
+              20
+            ],
+            "mites": 19,
+            "predators": 23,
+            "trees": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              23,
+              337,
+              0,
+              0,
+              164,
+              0,
+              20,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              0,
+              0,
+              5
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "975daa3235960f0fb532a7b8235ffe1671d6d4f50d302f289bb7f1beb8481962"
+          },
+          "fungal-450": {
+            "grassBirths": 226,
+            "germ": 77,
+            "grass": 708,
+            "seed": 110,
+            "actualBirths": [
+              222,
+              5
+            ],
+            "actualArrivals": [
+              0,
+              115200,
+              18,
+              7,
+              4,
+              10,
+              7
+            ],
+            "mites": 59,
+            "predators": 7,
+            "trees": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "fungus": 0,
+            "actualDeathsByCause": [
+              12,
+              125,
+              0,
+              0,
+              36,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            "pool": [
+              3154,
+              4138,
+              4145
+            ],
+            "populationResidual": [
+              0,
+              0
+            ],
+            "cellsSha": "695bc32e91ce0b30bdf67da7debe3b53d4fd6325616fb94b217cb82144d03bda"
+          }
+        }
+      },
+      "resourceActual": {
+        "grass-300": {
+          "wallMs": 82065,
+          "cpu": {
+            "user": 82442795,
+            "system": 32429
+          },
+          "peakRssKiB": 103364
+        },
+        "wet-450": {
+          "wallMs": 50398,
+          "cpu": {
+            "user": 50728772,
+            "system": 42285
+          },
+          "peakRssKiB": 105724
+        },
+        "fungal-300": {
+          "wallMs": 25515,
+          "cpu": {
+            "user": 25872078,
+            "system": 34722
+          },
+          "peakRssKiB": 103500
+        },
+        "fungal-450": {
+          "wallMs": 146847,
+          "cpu": {
+            "user": 147190525,
+            "system": 41764
+          },
+          "peakRssKiB": 106208
+        }
+      },
+      "computeSum": {
+        "wallMs": 304825,
+        "cpuUserMicros": 306234170,
+        "cpuSystemMicros": 151200,
+        "peakRssKiB": 106208
+      }
+    }
+  },
+  "missingOrFailed": [],
+  "summaryIndependentByteReplay": {
+    "bytes": 325622,
+    "sha256": "4dba1ac659e3b059c3dcd4890b2102818758b98e8ca433b7974b285df9090a75",
+    "git": "a2a55bf85af13b5e585be016e11a56d537675f9f"
+  }
+}
