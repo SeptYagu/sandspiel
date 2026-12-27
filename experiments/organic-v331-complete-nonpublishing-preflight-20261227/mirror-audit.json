@@ -1,0 +1,198 @@
+{
+  "officialBlob": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "officialSteps": 34,
+  "preflightSteps": 39,
+  "originalPrepublishNonCheckoutStepsPreserved": 32,
+  "originalRunBodiesPreserved": 28,
+  "onlyRemovedOfficialStep": "Publish static build branch",
+  "originalPublisherNotExecuted": true,
+  "candidate": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+  "candidateTree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "exactActionChanges": [
+    "checkout pinned detached candidate/read-only credentials",
+    "stable Rust pinned to actual 1.101.0",
+    "cache restore only",
+    "life artifact renamed and explicit receipt id",
+    "each original command exports the exact verified source SHA, not the research trigger SHA"
+  ],
+  "newSteps": [
+    "source/parent/tree/default verification",
+    "read prior locked artifact",
+    "verify lock",
+    "extra exact default public WASM check",
+    "retain partial/full local artifact",
+    "upload proof"
+  ],
+  "candidateSourceBranchMoved": false,
+  "formalPublishWorkflowExecuted": false,
+  "actualRequiredDeploymentDone": false,
+  "proposalBytes": 68847,
+  "proposalGit": "5926a9a600ea5ac635ab55a510ae963ace624721",
+  "proposalSHA256": "ff58dcd0777792cadb076cb4fccbf1170b3a4e44b1429953c8678c69dd68edb2",
+  "preserved": [
+    {
+      "name": "actions/setup-node@v4",
+      "originalRunBodySHA256": null,
+      "exactBodyAfterExplicitSourceExport": false
+    },
+    {
+      "name": "dtolnay/rust-toolchain@stable",
+      "originalRunBodySHA256": null,
+      "exactBodyAfterExplicitSourceExport": false
+    },
+    {
+      "name": "Restore cloud WASM packaging tool",
+      "originalRunBodySHA256": null,
+      "exactBodyAfterExplicitSourceExport": false
+    },
+    {
+      "name": "Install wasm-pack",
+      "originalRunBodySHA256": "faf4f401308a65076026d87bbfeb7b279eea34c16eaa402bef50aa5c39540c0f",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Verify wasm-pack",
+      "originalRunBodySHA256": "08162b73fa2020bfaef8ccca674731fa331eb915686406a37f344d58a7af9f69",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Install web dependencies",
+      "originalRunBodySHA256": "bed2b96f2fb4de08275a725471eec4d838c2a0e6a03ade011990d0239e238123",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Seeded terrain determinism and resource ledger",
+      "originalRunBodySHA256": "a6f7eb7eb7d0ebe99b86cab11dc0f93e6e9c3f1d253f3319c1dea3139e8c61e3",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Animal observation CSV coverage and ordering",
+      "originalRunBodySHA256": "2dbadba1d3b2cef8a447bc23409a7a833f0d8874d52dc64c7e6688d7b004609b",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "World evolution seed opening and portable replay",
+      "originalRunBodySHA256": "bc99c2cfd8fc45882f1f51ac391a103ab962794eb5abdc5915d5ec36d8318b8e",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Private save checkpoint compatibility",
+      "originalRunBodySHA256": "ab1429bbead0266bb883e9a6232da93e88328a938b5cd8470e04942c8247b720",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Report native state and resource checkpoints for review",
+      "originalRunBodySHA256": "72af0a3d7b5b5152f3681b8e412b527a9e2700c4eec586e7ba8752db89c9e547",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+      "originalRunBodySHA256": "50a09423e80775244437274334e67bff454e7a0431bbb21c592409a138f417c2",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Verify grass recovery uses real water rather than free energy",
+      "originalRunBodySHA256": "ed9402939e24ac9db275e61e6480d406466e76f5d5ebf4829610266bbeaff8de",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Rust ecology unit tests",
+      "originalRunBodySHA256": "211b78e245138f40c5a364de89b97af4115b8f44b7a7a04a1c7e5c6a2228a100",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare generous and original eco profiles in sealed scenarios",
+      "originalRunBodySHA256": "1debfafb56ac14a6f0cd1bc071fa4aedb5a9fdec5b9f39caa457d8f8ab905415",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare predator encounters at matched search ranges",
+      "originalRunBodySHA256": "0fbe995aeb169f8400b66d3710bddb42b1b553d7cec53b368a773dc74b0964a3",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Verify emergency animal vitality on matched terrain without new resources",
+      "originalRunBodySHA256": "ee50168e5ef0c7ee687ab507b89ce9a2c7d267784d67f3b42f3139a1f59ba3a9",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Confirm reviewed native replay before longer trials",
+      "originalRunBodySHA256": "f0e5b064a0d4f453ce100ca93da9526f69db17e671b2f2654e443d2226fd4d14",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+      "originalRunBodySHA256": "1f416d0f5d76f92f33397a3ad6224ea7f076a159a8e50625b8240a1f72a0510b",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "actions/upload-artifact@v4",
+      "originalRunBodySHA256": null,
+      "exactBodyAfterExplicitSourceExport": false
+    },
+    {
+      "name": "Compare predator meal capacity and pursuit across four seasons",
+      "originalRunBodySHA256": "ebf8da176d3824f2113f2647699b2a59da7fa4978d97187ceb72c5d6f498508c",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare light and leaf interception with and without animals",
+      "originalRunBodySHA256": "4a49612dee2d0488ae70cd03f183a4c9b9519609fcac14d3bbb17d9f14217206",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare LIFE-120 intervention arms in matched habitats",
+      "originalRunBodySHA256": "a260af4c4318ad7bbde32c643ac9d7a29f066861f79df23bb579f06675a329c3",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Measure production tick phases and verify traced worlds",
+      "originalRunBodySHA256": "89754df156481f4b80e8df3bbd3754aa2cdafc412488dec9c88242633b1716e2",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare inert particle dispatch on the same runner",
+      "originalRunBodySHA256": "5f6e56366a4ab68c8cfa5ca30508172258f14dd4dac242f69d06da3757df3b44",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare four-day ecology across seeded basins",
+      "originalRunBodySHA256": "9cf163e406b876aaba4f77296570bd737cf8394e5e12eb0b6d50fa0ba5c5e0c0",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Check LIFE-120 founder tracking against the reference habitat",
+      "originalRunBodySHA256": "2593a97e309414903ec499de7d09db2692035573524757095793aec197ac3856",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Compare dormant seed survival and test copies for germination",
+      "originalRunBodySHA256": "79dedd337fb44e0505c2f8bf44a6c20e60190191c1bea3e506b5041049fa3307",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Build",
+      "originalRunBodySHA256": "ce4dccceab6682814be8785fab6f7cc4c874a7a03ce125006766123b57dee5c8",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Validate static output",
+      "originalRunBodySHA256": "14c57600bc96ca9dd1295eb9437ac0a70182970099593892a3b5191cd0cca7c4",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Check release WASM against scalar particles, wind and heat",
+      "originalRunBodySHA256": "f4b3de2eebc51cb2d275ae0686e2980f4da29b4a3d7adfb49cdcee14154c7567",
+      "exactBodyAfterExplicitSourceExport": true
+    },
+    {
+      "name": "Browser smoke test",
+      "originalRunBodySHA256": "4e797c1add2d7a2089ea37a9a55791355e609996d48c83e1a06e2a22a15a10d2",
+      "exactBodyAfterExplicitSourceExport": true
+    }
+  ]
+}

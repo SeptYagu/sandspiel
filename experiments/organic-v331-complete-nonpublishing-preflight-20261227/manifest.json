@@ -1,0 +1,37 @@
+{
+  "scope": "inactive exact current-v331 complete official default-OFF preflight mirror; no master/ref/production/CI action",
+  "candidate": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+  "tree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "files": {
+    "README.md": {
+      "bytes": 4860,
+      "sha256": "00d1863ccb581041e345e91b9e8db46313ab48d8576954ae961ff04864ceaf94",
+      "git": "c33c07424f04882c18a82264e79dbb5322c91e90"
+    },
+    "generate-mirror.py": {
+      "bytes": 13368,
+      "sha256": "dbe235123d4e3f040f8c9e3df490652ae4f78b527750a528ff6a19c7c49aed6b",
+      "git": "b3d2b044721878399b894333c9cafc56352602c7"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 68847,
+      "sha256": "ff58dcd0777792cadb076cb4fccbf1170b3a4e44b1429953c8678c69dd68edb2",
+      "git": "5926a9a600ea5ac635ab55a510ae963ace624721"
+    },
+    "mirror-audit.json": {
+      "bytes": 8264,
+      "sha256": "6d92ee17ee8ef085ef616b3317bcd6950852c3950dd49767e038e9dd14ac5167",
+      "git": "7dbff1d26c9f8b553def92c44f5bf72ddb36e584"
+    },
+    "browser-source-identity-audit.json": {
+      "bytes": 6722,
+      "sha256": "b3bb27d86b4d37452e968780ace1577a07f219ee5c9d67f4c3f9082d06c09ca7",
+      "git": "8f7c3577ba202a7f0225bc13d18352cd7c7f22c9"
+    },
+    "candidate-reference.json": {
+      "bytes": 2966,
+      "sha256": "d53ce7abe683d2313575e07b594935d53722ceeb4698b87fcaa266ee7b0ff7cf",
+      "git": "4f4a1a4cc8549316e4ce61d42da637b1188e12f0"
+    }
+  }
+}

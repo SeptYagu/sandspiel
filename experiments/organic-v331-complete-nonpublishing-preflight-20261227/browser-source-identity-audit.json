@@ -1,0 +1,192 @@
+{
+  "scope": "read-only candidate browser source identity review, no new browser execution, all 29 prior reviewed sources and route lines exact in candidate",
+  "candidate": "4872e678fdd0607415f48e8ce4585baf0b5827c9",
+  "priorVerifiedOriginal": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "actualOfficialWorkflowGit": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "actualAll29OriginalSourcesAndRouteRowsExact": true,
+  "sourceReadback": [
+    {
+      "path": "tests/map00-backup-browser.cjs",
+      "actualGit": "2fedd022f4a903608b53595ebb796be6bd320aad",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-safety.cjs",
+      "actualGit": "7c8110d42951723e086114a8629c1b0432c66604",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/draft-readback.cjs",
+      "actualGit": "0d457a2bfdb389c59a4be5204cdd6022b0022663",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/world-recovery-list.cjs",
+      "actualGit": "d84f79393e7fd85d3e6b76b08c9d2f2b1cf4d08d",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/world-target-preflight.cjs",
+      "actualGit": "6e73950db1984979d46ac7de946b89a1a1e37000",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/recovery-fork.cjs",
+      "actualGit": "a5a2c942576308ee3f12364b6520b71bd54027c9",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/cloud-and-probe.cjs",
+      "actualGit": "7b40ca6ddd57727fe7e052cf416a58542acc42fe",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-dialog-shortcuts.cjs",
+      "actualGit": "749246586dabd84f4888f1a9ccd396f1250bc297",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 3
+    },
+    {
+      "path": "tests/palette-search.cjs",
+      "actualGit": "fb04c748efd3346a68fb8e28cacb01026d2a91a7",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/ecology-csv.cjs",
+      "actualGit": "032fc9bf7c5637a24f62723bdcd9c20c0027d7b0",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/grass-seed-birth-browser.cjs",
+      "actualGit": "9c7ac4e0fc01c561c901856f3dd760256ad9df05",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/grass-seed-conditions-browser.cjs",
+      "actualGit": "3695000b03537edbe9ff0c5b7ceec613a7b18fb8",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/natural-arrivals-browser.cjs",
+      "actualGit": "39428df17382000217f0aba56dc5ec81030b33fe",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/water-flow-observation-browser.cjs",
+      "actualGit": "e76ca6cdb8c36358a6b08b723f34f4b1bca663cd",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/mineral-ledger-browser.cjs",
+      "actualGit": "49501c8cd8a5bb3f8c0f83e21d12ec302309a128",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/grass-stage-browser.cjs",
+      "actualGit": "3f6cde03898237f758c97a5906eaae630def1f24",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/animal-event-browser.cjs",
+      "actualGit": "56ebebc8bf11078410ad65921a4478fcde839727",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/straight-material-browser.cjs",
+      "actualGit": "348296e69ac72562fc648fae326799145ad5b4e7",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-copy-live-browser.cjs",
+      "actualGit": "3f9333125551712c99a0631d37e32741e03ede6b",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/world-recipe-browser.cjs",
+      "actualGit": "562e7d2f2e910721f4b2a20bbfdc9689e60f5ef5",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-preset-browser.cjs",
+      "actualGit": "bb5a08d6dead3ffd217245d8875f444ca4a6a6df",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-opening-season-browser.cjs",
+      "actualGit": "ab413f1de07d94d3ebe0620658091c64c51b62f5",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/world-evolution-seed-browser.cjs",
+      "actualGit": "f30ca1193b113c94993cde7baca920e9aa9b1f51",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-saved-backup-browser.cjs",
+      "actualGit": "596f6e67e602ab0e5db34e1509f99879d5882095",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/interactive-load.cjs",
+      "actualGit": "4ca9b39c587980db0887891e15876736c2482da5",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/startup.cjs",
+      "actualGit": "165313d047678d78a6986570618a5eb64bc866c8",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 1
+    },
+    {
+      "path": "tests/world-reopen-undo.cjs",
+      "actualGit": "6c139cf2de0aaff7cbe7c2b86b5c6b3af132043f",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/idle-graph.cjs",
+      "actualGit": "5f38c3c31038a61c415419b20ec440beaa2d926a",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    },
+    {
+      "path": "tests/vegetation-cover.cjs",
+      "actualGit": "da1faa70906f6bbb0d77699136c61c4715474c57",
+      "exactPriorVerifiedSource": true,
+      "exactPriorRouteRows": 2
+    }
+  ],
+  "explicitLocalAndMockCloudEvidence": {
+    "world-reopen-undo.cjs": "routeExact serves only local dist files and GET; aborts nonlocal/POST; serviceWorkers blocked",
+    "idle-graph.cjs": "artifact.serve fulfils exact local dist files and GET only; aborts nonlocal and other methods",
+    "cloud-and-probe.cjs": "save-api methods fulfilled using isolated mock local route and in-memory array",
+    "startup.cjs": "aborts external host requests; confirms no firebase or Sentry"
+  },
+  "actualOriginalBenchGit": "512e51c1566ef548cffd278ab639324fe56af45f",
+  "originalDebugBenchStrictlyLessMs": 20.0,
+  "noActualPublicDeployment": true
+}
