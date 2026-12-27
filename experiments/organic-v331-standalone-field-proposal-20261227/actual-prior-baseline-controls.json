@@ -1,0 +1,29 @@
+{
+  "scope": "actual prior standalone root-only source equivalence controls, not new ordinary D42 or successful #124 whole eligibility",
+  "actualTrueControlRows": 1024,
+  "actualCompletePhysicalRngAndIdentityExact": true,
+  "actualRootPayments": 384,
+  "actualTrueDirectSeedFromPayingFixtures": 66,
+  "oldRawZip": {
+    "bytes": 54392,
+    "sha256": "a53adce904b65a779c9850a88d45747cd93be5cbda346de00ee1e1c45bb3bf5e",
+    "git": "b6062b005547bf8cb5237fa4660ebdd1a46f659d"
+  },
+  "newRawZip": {
+    "bytes": 264251,
+    "sha256": "7186977c56847929838503f28100eb3368fdebdaa5aa907763a04077576b6cfe",
+    "git": "1e865d36241479dff1a8fa8d4ea39ea3a0572151"
+  },
+  "oldNativeLog": {
+    "bytes": 1204259,
+    "sha256": "f37c569cfbed0f102c9f528eed3264fe7ac66f2ac244a1ceca343df8b6c7883e",
+    "git": "a101dda901c4708da19104b12922117fd9b89044"
+  },
+  "newNativeLog": {
+    "bytes": 7723239,
+    "sha256": "5874d678df731d327c14b379c5ef9b80a65718440ac24b63995d3d09b55cc995",
+    "git": "ab023682bb38d060dc174eb2b610f09b73a7cdc1"
+  },
+  "oldOriginalRootCandidate": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+  "newStandaloneCandidate": "4b880c6688b60e2bc7978a9e19c02879269ebaaa"
+}

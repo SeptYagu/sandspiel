@@ -1,0 +1,44 @@
+# Inactive original isolated research entrance; adoption requires actual formal gates separately.
+name: Sandspiel current v331 standalone actual D42 paid reserve isolation
+on:
+  push:
+    branches: [dot/test-visible-seed-own-water-r292]
+    paths: [.github/workflows/visible-seed-own-water-r292.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: visible-seed-own-water-r292
+  cancel-in-progress: false
+jobs:
+  actual-prefix-and-new-standalone-field:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scene: [grass-300, wet-300]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: cf73d78a2c3fee45b278e8b75c3c3d4600ac9645, path: source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - name: Actual same-root D0-D3 with real paid F0 then separate actual D42 without mechanics
+        run: bash research/experiments/organic-v331-standalone-field-proposal-20261227/run-proposal.sh "${{ matrix.scene }}"
+      - name: Seal complete and partial original evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'v331-standalone-second-field-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}

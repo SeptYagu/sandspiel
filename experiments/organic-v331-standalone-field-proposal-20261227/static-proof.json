@@ -1,0 +1,31 @@
+{
+  "scope": "current isolated standalone v331 candidate unchanged; existing actual #116 field harness plus two appended observer tests; no native new run",
+  "candidateTree": {
+    "root": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+    "crate": "2046100f5e21289934e124d12282b39d2eeb9373",
+    "src": "e11620d697a03aacbe368bfa1390c6eb7c6507bf"
+  },
+  "baseHarnessTree": {
+    "root": "63761f41e14934643b27224033f989870aec9848",
+    "crate": "5808f083b6458ef43942a27b732c4927b75ecb4f",
+    "src": "ccc2634cffcf699ea97ef39935794411eccfef1e"
+  },
+  "newTestTree": {
+    "root": "b19c7352d5525422c779243e4f06abbbd6181f1a",
+    "crate": "d156bc45a45c807a2349d3687bdfeadbf28a4391",
+    "src": "746662295e18fb43ca33a4ed2668cdae939b4d29"
+  },
+  "path": "crate/src/root_organic_mineral_field_research.rs",
+  "oldGit": "2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599",
+  "oldBytes": 16240,
+  "newGit": "9d00aea8a7170ab75f1c93433588dfbc185fa666",
+  "newBytes": 23436,
+  "newSHA256": "697d48c550b803a453c4a2047e8689d33305115edd04c958e8f75ecdb3bf28a3",
+  "appendOnly": true,
+  "patch": {
+    "bytes": 7761,
+    "git": "aa22e2a1e8d63675ce99e4f62ed81d8047fdd71b",
+    "sha256": "7400ac3cbf7a0e103ca091ef94d1ea5ef0268949b75a780b489cb25d66333ee4"
+  },
+  "notNativeRun": true
+}

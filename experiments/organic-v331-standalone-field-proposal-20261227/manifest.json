@@ -1,0 +1,76 @@
+{
+  "scope": "inactive isolated current v331 standalone ordinary D42 with actual root-only D0-D3 prefix gate, old historical reference; no new native run or production",
+  "researchParent": "3481a0ace02cef2bbdb79e631c2a65757c36c9a6",
+  "researchParentTree": "3383439f99ae5fdde5a9a4aa7cb3588f222ca7be",
+  "candidateTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "observerTestTree": "b19c7352d5525422c779243e4f06abbbd6181f1a",
+  "actualOldFieldDecodersVerified": true,
+  "actualRootOnlyPriorControlsExact1024": true,
+  "oldAgesOnActualPriorTraceValidated": true,
+  "newNativeNotRun": true,
+  "oldFullD42NotRepeated": true,
+  "originalHistoryTestsUnchanged": true,
+  "noNewWasm": true,
+  "files": {
+    "README.md": {
+      "bytes": 7830,
+      "sha256": "eb078b0c78263ea1a304e3f13f6592d8b5aea5daab64fa9b030c645d333c2d0b",
+      "git": "d5283b90dc92f614f3714b9c84ddfac14c665dcb"
+    },
+    "prepare.py": {
+      "bytes": 3210,
+      "sha256": "9c9767f0ee330417f377e06bff0ffe52ac0e2f8a6838ef126844d31e4715ec76",
+      "git": "1981fccdc439f5a57ca7855d049c2dd82f2f9e25"
+    },
+    "field-append.rs": {
+      "bytes": 7196,
+      "sha256": "2b6d44d34d3c95d28e575f1715eccb334c51e1fafb8ffd72122dde8f0afff497",
+      "git": "55da1f48de1a68eea990a466978b2447c910d06d"
+    },
+    "test-only-standalone-field.patch": {
+      "bytes": 7761,
+      "sha256": "7400ac3cbf7a0e103ca091ef94d1ea5ef0268949b75a780b489cb25d66333ee4",
+      "git": "aa22e2a1e8d63675ce99e4f62ed81d8047fdd71b"
+    },
+    "static-proof.json": {
+      "bytes": 1255,
+      "sha256": "ada1fea6767f35571c03e9f91a8a2151574b0cb8ececb6aef7ac878ac68014d6",
+      "git": "65181fd18bf2787e964704f0595500b891399662"
+    },
+    "decode-old-root-field.py": {
+      "bytes": 3788,
+      "sha256": "8a077c3627057c3268ee550ddb7c85ed2d45daf05fb3ccd817f681c9edb4ac83",
+      "git": "d7a46e13b7ffafff0369928b3537de2596271681"
+    },
+    "audit-baseline-controls.py": {
+      "bytes": 2704,
+      "sha256": "dd33c21b3c94bf5b8f81cad7500576c46e963be7edf3a4494871c580a5a157ff",
+      "git": "916355cb2d713fe0c06895e77981cdf1bb9595d7"
+    },
+    "actual-prior-baseline-controls.json": {
+      "bytes": 1170,
+      "sha256": "4362469ee089b11dc2753a03fa485a4936d6c38fb2e0c30ab02e939dddc8b314",
+      "git": "77d61be584f6048b5b9338526ca0c55986ffc6c4"
+    },
+    "review-root-prefix.py": {
+      "bytes": 1439,
+      "sha256": "2d5fc1ed646009a743daee7e55a00ec4e28c1aa53f20162a2b780484983c4d2a",
+      "git": "77af8238d8f8717ebf1424cb96cd2b383d04cfdd"
+    },
+    "review-actual-standalone-field.py": {
+      "bytes": 10795,
+      "sha256": "9e83a5b1cd00e08121bbd9aa5c0e368cfb7fafa988c9247b65d84fe14dbdcb6a",
+      "git": "58840c337d878200ee27b61b9dea62f4f726b5c5"
+    },
+    "run-proposal.sh": {
+      "bytes": 7926,
+      "sha256": "2f5cbbeb97124fee0fb2706944c4368016387c7e2b198b7f057f6cfff531d496",
+      "git": "95db145ddcfa7802a457ce9a2d6c9edd90de36e9"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 1845,
+      "sha256": "7f63442f49652b8a2946d171c968105245ad4496ff6236ecda14e8a24e3e4c4e",
+      "git": "5858eb8df536ee9852b203b4e51874a5fa951865"
+    }
+  }
+}
