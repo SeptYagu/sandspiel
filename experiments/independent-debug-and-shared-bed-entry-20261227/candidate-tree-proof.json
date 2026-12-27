@@ -1,0 +1,15 @@
+{
+  "source":"b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "sourceTree":"97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "sourceCrateTree":"5eeb66d110cd9f4732c9d99b28cd54634cc8dd33",
+  "sourceSrcTree":"11ade9e0b33074d4fe4fe773840585f9d6432c98",
+  "newTree":"f7fa3138ae4dce6be68be97dfa019877f7abfd84",
+  "newCrateTree":"db9656df62a7dc1e654ce95d89a82cdd4aed19b4",
+  "newSrcTree":"a3822c45b8bea0875d72c2daf62c31ccc77c183d",
+  "onlyFiles":{
+    "crate/Cargo.toml":["a599530be8c133981bc3474c5673be41f62eb294","ebbdf8bfde3ad53518da96c4e133abe3c4aa8095"],
+    "crate/src/botany.rs":["31fb7542bd415be46864545720be5a4d1ce141e9","340b6880d2503c34bae1fb39de19244527f7b785"],
+    "crate/src/shared_bed.rs":["4b9a1cdae6081dca3c8350a4a36f294c410bc9ca","7dcf4e5c9748fd27edc330c341385899d0bb3e9d"]
+  },
+  "proof":"Read actual normal connector tree objects; reproduce Git object SHA of all three original directories exactly; replace only three previously frozen candidate blobs and recalculate directory identities. Predicted, no new actual source object/ref/CI/compilation."
+}

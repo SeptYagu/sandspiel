@@ -1,0 +1,63 @@
+{
+  "scope": "passive separated cause diagnosis and mother lineage research entry, no CI or actual candidate result",
+  "soleParent": "2398e22addbe1e0ce22280b1ce0018ce580adfd2",
+  "parentTree": "2551349a5939cde71ddc484289b88af7295d1eda",
+  "artifact": {
+    "id": 17945072262,
+    "run": 52029639011,
+    "bytes": 206462,
+    "sha256": "3893c727459705ce58a82350135c717586da67bdf9e9792b6ab1df3cb27c1acf",
+    "expired": false
+  },
+  "originalFullRun110": "failed unchanged, no retry, no publication",
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 2608,
+      "git": "f4454a3b7bd9743fdd1d3d248b3f11cbe1fc30dc",
+      "sha256": "363e8930db9792d7c609bbe4a202d8aeb9bc4b74913882fdcafccc57faf9f155"
+    },
+    {
+      "path": "candidate-tree-proof.json",
+      "bytes": 1059,
+      "git": "e2be2ecbb876457c74a25860a8cd7bf197a84eaf",
+      "sha256": "f93228ee3142524b2a33e357a91d43e7bd6beb21825ff15a518f88bf8abe00c0"
+    },
+    {
+      "path": "compare-shared-bed-worlds.py",
+      "bytes": 7087,
+      "git": "a1a187f9e82077ba3a58db164a2d57d7b3f5b210",
+      "sha256": "fb6839cd45419663ce7270d816e62049402405e9d5402dbaec2ec1b2bed9479a"
+    },
+    {
+      "path": "debug-paired-workflow-proposal.yml",
+      "bytes": 2793,
+      "git": "0257cf48f3e365c474236e785b1fd55e098cfbd7",
+      "sha256": "2f9fa1e478573458609dbfdb1bce946c825ffef74ada3681d33e0e1304a769fd"
+    },
+    {
+      "path": "mother-lifetime-stage-plan.md",
+      "bytes": 8887,
+      "git": "0d336490e9315cc20f7599ad48f1460429e217b8",
+      "sha256": "e2a2aff53265119b06806aee094eb8bd8cf13db8660c95776d6bd98892775df2"
+    },
+    {
+      "path": "run-shared-bed-isolated.sh",
+      "bytes": 6093,
+      "git": "2b9582d08e060d805a3c4300009e31d229321b93",
+      "sha256": "59ba0a6bed132389592f2468faf1b83ad39f5365b84790e7ed52bcd24d224cd3"
+    },
+    {
+      "path": "shared-bed-build-workflow-proposal.yml",
+      "bytes": 2442,
+      "git": "07665379ef5e8b9dbcf44ca44d6e42612cb4106b",
+      "sha256": "adc8e199cf68cbc0d5863864dd1ee8cfff4fd834e8e19f2267923b674bcb0737"
+    },
+    {
+      "path": "summarize-debug-trials.py",
+      "bytes": 2613,
+      "git": "f5ead3306dfd82366e145da79a0753c9f640d5b5",
+      "sha256": "2c0db89b2d00a8551164c836dd703f7d6471092c0bc37ce156b803a2c00aa354"
+    }
+  ]
+}
