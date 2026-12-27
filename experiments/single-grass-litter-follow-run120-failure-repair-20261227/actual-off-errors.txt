@@ -1,0 +1,16 @@
+error[E0603]: enum import `Outcome` is private
+ --> src/grass_litter_follow_research.rs:4:47
+  |
+4 | use crate::{botany,lifecycle,lifetime::{Trial,Outcome},scenarios::Scenario,Universe};
+  |                                               ^^^^^^^ private enum import
+  |
+note: the enum import `Outcome` is defined here...
+ --> src/lifetime.rs:6:18
+  |
+6 | use super::{Cell,lifecycle::Outcome};
+  |                  ^^^^^^^^^^^^^^^^^^
+note: ...and refers to the enum `Outcome` which is defined here
+ --> src/lifecycle.rs:9:1
+  |
+9 | pub enum Outcome {
+  | ^^^^^^^^^^^^^^^^ you could import this directly

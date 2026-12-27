@@ -1,0 +1,33 @@
+{
+  "scope": "actual compiler failures only, test access and closure capture. Physical candidate/assertions unchanged.",
+  "actualRun": 52139504049,
+  "actualArtifact": 17988426377,
+  "actualHead": "b7cb746c61ec2bdd678e23afbf79b7eeba077865",
+  "physicalCandidateTreeUnchanged": {
+    "root": "e5c4af844da933046610e6fe14f92fa79a76b585",
+    "crate": "7f199b2e23ec1f7f0b4e08ba3850c8dd21a45ae5",
+    "src": "843c8a88bc1080d23778dc2e0de593e1eff6d401"
+  },
+  "oldTestTree": {
+    "root": "2ccd07a18118dfd3ebdc50165174974dd3fa87a7",
+    "crate": "94e2d52fd577c36628bd96c90feb6af6d32241e4",
+    "src": "209eb339ecf397648dd234a9636097067298b27f"
+  },
+  "newTestTree": {
+    "root": "2fe74d1c498a4ecc42925e1824aaf21d576cba34",
+    "crate": "aaa3cfab45fba475de9159a26c9a8024191f7c5b",
+    "src": "26f82eff81a0fb9dddc3d6f3be46b6c1d97a25a8"
+  },
+  "path": "crate/src/grass_litter_follow_research.rs",
+  "oldGit": "6de5a0ea5768b8a300daef544efbe1971382a999",
+  "newGit": "0632370dee1252716fb91ea6c0701bdeeb758603",
+  "oldSHA256": "7e43c3ead65878d04eaac37d62955b8462a7fb622cbe7fc7d9cf44a7d0f4d14e",
+  "newSHA256": "c89684267cde2478e73dcbaba52d83f495b1127c8ebecce4dde4f3b4f717c16e",
+  "repairPatch": {
+    "bytes": 1228,
+    "git": "811f825b0d7792e37de4f1b5411daeeac660d07c",
+    "sha256": "861f4efccf8aaf60c4edca7caa74f77b56675ebd98448b1e8aeef29a4a553903"
+  },
+  "noAssertionChanges": true,
+  "nativeNotRerun": true
+}

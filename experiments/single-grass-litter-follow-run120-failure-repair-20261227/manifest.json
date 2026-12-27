@@ -1,0 +1,143 @@
+{
+  "scope": "actual failed compiler-only #120 and inactive test-only repair",
+  "actualRun": 52139504049,
+  "actualJob": 161224878620,
+  "actualHead": "b7cb746c61ec2bdd678e23afbf79b7eeba077865",
+  "actualArtifact": 17988426377,
+  "originalZIP": {
+    "bytes": 25726,
+    "sha256": "2225b77d74fb253ec69b29350c4a94369a92ff96d17732860c1ff879ad8c94c3",
+    "git": "18881494780eab6ddba9259f9653a58c2f4555d6"
+  },
+  "nativeOffExit": 101,
+  "nativeOnExit": 101,
+  "actualNativeFixtureCount": 0,
+  "actualFieldCount": 0,
+  "innerSealCount": 15,
+  "repairNotRun": true,
+  "physicalCandidateTreeUnchanged": "e5c4af844da933046610e6fe14f92fa79a76b585",
+  "files": {
+    "README.md": {
+      "bytes": 2613,
+      "sha256": "bc0231c7ee211254fbdff635177ab1e25447f6928f13a2bce4bb664390b47f2e",
+      "git": "5db23fbf76e3f5ccebf6e9dbcb54a44c0d58037d"
+    },
+    "r120-controls.zip.b64": {
+      "bytes": 34305,
+      "sha256": "873b81061d41da2bb7b2b3a9dd2e501d3b4248f376081a3b64bcc8cfa5f49f4d",
+      "git": "d585adf34c683c3275888b1af7d6a10faa7a7142"
+    },
+    "actual-off-errors.txt": {
+      "bytes": 601,
+      "sha256": "2f141ac25876e179a5c27648c0ed54f696fb45fefeccae451761dbd79a635e84",
+      "git": "33e519f9b429f38da57c7c17b3a3631cbe9cf894"
+    },
+    "actual-on-errors.txt": {
+      "bytes": 1173,
+      "sha256": "25cea2e6f23af72e10bfcdcb9f41e5a0cb9542a2435fdff240fe5f6ab8c6d3ec",
+      "git": "2eeeaa738a304eec1d88a37f4bce6b0912a07c5b"
+    },
+    "test-only-compiler-repair.patch": {
+      "bytes": 1228,
+      "sha256": "861f4efccf8aaf60c4edca7caa74f77b56675ebd98448b1e8aeef29a4a553903",
+      "git": "811f825b0d7792e37de4f1b5411daeeac660d07c"
+    },
+    "static-repair-proof.json": {
+      "bytes": 1403,
+      "sha256": "d3b99ab659ea0d0bbd1d237dfa5f81ee94ef633e81dd07b09b2c919544ddb3ac",
+      "git": "3d1500a9b7a70b5af621b500e300e716e2579439"
+    },
+    "run-repair-proposal.sh": {
+      "bytes": 10221,
+      "sha256": "5c95946124991203171423febe1822c0cf17ac0fab14c633d639afc5ad399abf",
+      "git": "e9f40314f33dc96bb380b06cbf49cd81234ef8f1"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 3409,
+      "sha256": "ed5f5458ac0925f0b64ed30709c80851106ae37e653cb89fe2c2e13cc4b57164",
+      "git": "509c9869544716abd9ece2d9dbfd6a4828fa3bf6"
+    }
+  },
+  "actualRawFiles": {
+    "after-off.txt": {
+      "bytes": 345,
+      "sha256": "d894caa9c5fe82a5a2392cd3d5b243aa22835214c21c88cf2cc62b4bc2332b25",
+      "git": "ee78975251170a1ae1ddce82b58dc797430eded9"
+    },
+    "after-on.txt": {
+      "bytes": 345,
+      "sha256": "3d7b12881ccc2940fbfd10b5b80fbed2db9a24ffb533bc7ff82ab1102673002f",
+      "git": "ced2beea3009594fba4a6fa2ad3b7f9c7266b400"
+    },
+    "before-off.txt": {
+      "bytes": 345,
+      "sha256": "412b4b4fc9ba62d838045cced74bdbf7e7a8bbef95f939ea4e3bdccc2dbbe452",
+      "git": "948f251308740a3c9c0601e538a544e74dc5957b"
+    },
+    "before-on.txt": {
+      "bytes": 345,
+      "sha256": "753f78684ef8984a204b9bafe3abefa88d43ca2d5e859d59d4e0affdd1f55bbd",
+      "git": "9cb603b4c4415a9380ee14d25306c873a35519c7"
+    },
+    "evidence.sha256": {
+      "bytes": 1316,
+      "sha256": "c1c8111fddb4e73f5c867085d63fbba6504324ab91ac23aed1c2c946849b0026",
+      "git": "8818549f5d7ca421532f583ae124d1c225c7196f"
+    },
+    "exact-candidate.patch": {
+      "bytes": 10152,
+      "sha256": "73d24bd4337188b00901e66d9ec8769f19da1d9f0dbdf87f6274afe0abe22089",
+      "git": "6b05fac0b3146c76268225b9f91542c5b9d4f2c7"
+    },
+    "exact-mechanical-candidate.patch": {
+      "bytes": 2200,
+      "sha256": "5146dda4348effdad0f217c5b76f3fba6d05bb872cb45e701d988d23e04f1d70",
+      "git": "89174e615caea35cb6e103a7c11856c74443f253"
+    },
+    "exact-native-field-test.patch": {
+      "bytes": 17156,
+      "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+      "git": "b09317e9e67b1d5121ba485493d4be2b973edc60"
+    },
+    "exact-test-only-identity-read.patch": {
+      "bytes": 1114,
+      "sha256": "bb4a368547187ccf5c7458df4f6215596056a73e0bce9891d5257aab7851a722",
+      "git": "892cd3b5ea5bbbf0add83f902513c855440e5285"
+    },
+    "exact-test-only-mechanical.patch": {
+      "bytes": 17718,
+      "sha256": "86edb5028bce45a635e215a17664d65303b3568998ca373c7f1df31f26af3dd1",
+      "git": "757f90f0e45111d530990950b49b741ef8748ec7"
+    },
+    "native-off.log": {
+      "bytes": 11538,
+      "sha256": "248b29cbf07994864af0853e48aa0c367d61df05bdf56f2fc57627327ec9c625",
+      "git": "7f14d53e10788b720d58898c42997b976d4b0987"
+    },
+    "native-off.time": {
+      "bytes": 948,
+      "sha256": "1eccb81cc3e9ffcba54fbd020fe82d17375018d2e8cd0df0b6b22b5af8dad1d6",
+      "git": "a27e86e9551b1412df2bc28d8e06e0a5cbb75a50"
+    },
+    "native-on.log": {
+      "bytes": 7708,
+      "sha256": "a1f3eead90ebd33805e09d08da3b6827fa6cd4598c00cc97be336b73409db861",
+      "git": "48aab9ac68dc2deb15c068549d01e3e4d08f62f4"
+    },
+    "native-on.time": {
+      "bytes": 962,
+      "sha256": "b5abdf70d18187dbbdbfa073a24f2c3ff78aa85a35128892d45fc7f585c0fea6",
+      "git": "0f818acb2e9c9c57856b6510b1516dc169d19436"
+    },
+    "provenance.txt": {
+      "bytes": 617,
+      "sha256": "715db4e98dfbaf4abb44c5a6a3dc2651ad4a44251c991fa34a2aa3ad385903f5",
+      "git": "d9066b4f5a1e326ec4787839f6452089c7a98256"
+    },
+    "status.txt": {
+      "bytes": 43,
+      "sha256": "02682b2b30f533ec1327b6df0b4eebf164860d4dcdc39ce1b6ae8ffbb93bddb8",
+      "git": "c03c7e44b1be81922719e53bb71459b83d4556ed"
+    }
+  }
+}

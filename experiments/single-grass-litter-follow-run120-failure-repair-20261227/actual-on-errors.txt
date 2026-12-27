@@ -1,0 +1,27 @@
+error[E0603]: enum import `Outcome` is private
+ --> src/grass_litter_follow_research.rs:4:47
+  |
+4 | use crate::{botany,lifecycle,lifetime::{Trial,Outcome},scenarios::Scenario,Universe};
+  |                                               ^^^^^^^ private enum import
+  |
+note: the enum import `Outcome` is defined here...
+ --> src/lifetime.rs:6:18
+  |
+6 | use super::{Cell,lifecycle::Outcome};
+  |                  ^^^^^^^^^^^^^^^^^^
+note: ...and refers to the enum `Outcome` which is defined here
+ --> src/lifecycle.rs:9:1
+  |
+9 | pub enum Outcome {
+  | ^^^^^^^^^^^^^^^^ you could import this directly
+
+error[E0382]: use of partially moved value: `r`
+  --> src/grass_litter_follow_research.rs:54:17
+   |
+51 |     r.row["individualAfter"]=r.record;r.row["rngAfter"]=json!(u.simulation_random_state());
+   |                              -------- value partially moved here
+...
+54 |     ACTIVE.with(|v|v.borrow_mut().as_mut().unwrap().push(r.row));
+   |                 ^^^ value used here after partial move   ----- use occurs due to use in closure
+   |
+   = note: partial move occurs because `r.record` has type `serde_json::Value`, which does not implement the `Copy` trait

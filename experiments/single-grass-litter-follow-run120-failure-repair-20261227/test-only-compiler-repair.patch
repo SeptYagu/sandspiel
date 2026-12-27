@@ -1,0 +1,22 @@
+diff --git a/crate/src/grass_litter_follow_research.rs b/crate/src/grass_litter_follow_research.rs
+--- a/crate/src/grass_litter_follow_research.rs
++++ b/crate/src/grass_litter_follow_research.rs
+@@ -1,7 +1,7 @@
+ //! Actual native controls and a passive receipt for a committed single-body
+ //! transfer. Only compiled in the isolated test overlay.
+ use super::*;
+-use crate::{botany,lifecycle,lifetime::{Trial,Outcome},scenarios::Scenario,Universe};
++use crate::{botany,lifecycle::{self,Outcome},lifetime::Trial,scenarios::Scenario,Universe};
+ use serde_json::{json,Value};
+ use std::cell::RefCell;
+ thread_local! {static ACTIVE:RefCell<Option<Vec<Value>>>=RefCell::new(None);}
+@@ -51,7 +51,8 @@
+     r.row["individualAfter"]=r.record;r.row["rngAfter"]=json!(u.simulation_random_state());
+     r.row["sharedAfter"]=json!(u.shared_bed_checkpoint());r.row["bodyTo"]=json!(j);
+     assert_eq!(u.cells[j].clock,u.generation.wrapping_add(1));assert_eq!(u.cells[k].clock,u.generation.wrapping_add(1));
+-    ACTIVE.with(|v|v.borrow_mut().as_mut().unwrap().push(r.row));
++    let row=r.row;
++    ACTIVE.with(|v|v.borrow_mut().as_mut().unwrap().push(row));
+ }
+ fn state(u:&Universe)->Value{
+     u.life_trial.as_ref().unwrap().audit(u);
