@@ -1,5 +1,5 @@
 # INACTIVE: one existing research entry; test-only actual food observation.
-name: Sandspiel actual grass F0 seed meal alternative context (passive native)
+name: Sandspiel actual grass G1 support and particle movement D19 (passive native)
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,7 +11,7 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-grass-seed-meal-probe:
+  actual-grass-g1-d19-support-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -34,8 +34,8 @@ jobs:
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Actual unchanged prior grass native candidate, passive F0 seed consumption context
-        run: bash research/experiments/organic-mineral-seed-diet-probe-20261227/run-proposal.sh
+      - name: Actual unchanged grass candidate D19, passive G1 support/germination and real move receipts
+        run: bash research/experiments/g1-support-d19-probe-20261227/run-proposal.sh
       - name: Seal all actual complete or partial receipts
         if: always()
         run: |
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-grass-f0-seed-meal-context-probe
+          name: actual-grass-g1-d19-support-observation
           path: proof
           if-no-files-found: error
           retention-days: 30
