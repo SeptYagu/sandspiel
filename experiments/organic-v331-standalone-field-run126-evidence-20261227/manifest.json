@@ -1,0 +1,400 @@
+{
+  "scope": "actual #126 current-v331 standalone second-reserve ordinary D42 native research; historical #116 root-only comparator qualified by new actual D0-D3 physical/lineage/receipts; not a new root-only D42 or formal qualification",
+  "run": 52155848055,
+  "head": "37641d7b4ec004aa910a62ccee750b48e66612bd",
+  "candidateTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "observerTestTree": "b19c7352d5525422c779243e4f06abbbd6181f1a",
+  "actualBothJobsSuccess": true,
+  "actualCurrentRoot1024PriorCompleteControlsExact": true,
+  "actualD0D3PhysicalLineageReceiptMatchesEach": 4,
+  "actualRootD3F0MineralReceipts": {
+    "grass-300": 2,
+    "wet-300": 1
+  },
+  "actualNewD42Each": true,
+  "actualIndependentPostprocessExactBoth": true,
+  "actualOldFullD42NotRepeated": true,
+  "actualDisabledMechanicalResearchFactors": true,
+  "notFormalQualification": true,
+  "actualArchives": {
+    "grass-300": {
+      "artifactId": 17993893189,
+      "rawZIP": {
+        "bytes": 126619,
+        "sha256": "24d96d522dde9084e79296028e4d387399a28e10285bfb61f5add9e6a2d7e585",
+        "git": "b8ca8f06e7be238c4071fd155c5a1520f25c643b"
+      },
+      "encoded": "r126-grass-300.zip.b64",
+      "encodedReceipt": {
+        "bytes": 171050,
+        "sha256": "80c8dab57e07b9dc9bcefde7451d1e1fb9e077cbde81b7dac35903f1ba889cdf",
+        "git": "38892b0aaab96ac526094e3f065c9997ef5ccf22"
+      },
+      "innerSealCount": 23,
+      "entries": {
+        "actual-field-summary.json": {
+          "bytes": 152057,
+          "sha256": "61ef8be95ec55691b89ba5fee796a3e5b8dae827597009a1637754c4dbee5ce4",
+          "git": "06f88203d0cc13361640a6e11fb897bf613b9b73"
+        },
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 950803,
+          "sha256": "47a43142a869719f1a52479aa72176d778532dbcd5ba35f15a62b397d9150914",
+          "git": "47b7986b8ee5ca028be2fd3ad857d3f41a162483"
+        },
+        "actual-field/actual-organic-payment-days.ndjson": {
+          "bytes": 46705,
+          "sha256": "340da0377512f29683057ba8ceae29aad18f635a87cbcf1931e22c1b876eb5f4",
+          "git": "f42109ab2c5b4ce4504c3a8c3ade42855bb0ebab"
+        },
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 772722,
+          "sha256": "53a094659978f7978e4890935ddeb0902d8aa104c69f607922aa18c9cee0f9db",
+          "git": "a93d58aaf12578bb56cc3acfe13a735964804a46"
+        },
+        "actual-original-opening.json": {
+          "bytes": 536,
+          "sha256": "3287d60b73d02f2ec80110262702d95b0423e1468709261deba87f9df09545ee",
+          "git": "bc96bef1af76888e980c1738cce26a27d1104447"
+        },
+        "actual-prior-baseline-controls.json": {
+          "bytes": 1170,
+          "sha256": "4362469ee089b11dc2753a03fa485a4936d6c38fb2e0c30ab02e939dddc8b314",
+          "git": "77d61be584f6048b5b9338526ca0c55986ffc6c4"
+        },
+        "actual-prior-root-reference.json": {
+          "bytes": 930,
+          "sha256": "508fc14a70d9701b6b9d50b74a389a05d3898972fcc3ca4bd6b05e938b8e81bb",
+          "git": "39530bc7a452bffe37f2f785dcd23649833aac1a"
+        },
+        "actual-root-prefix-proof.json": {
+          "bytes": 422,
+          "sha256": "4c190e2da480a9673bae0e873a9d4de43f4688cad3cd6a8fec852633090fdf59",
+          "git": "82a8cedb41544d57de77fcb32c63bf8def1f44fd"
+        },
+        "actual-root-prefix/actual-root-prefix-payments.ndjson": {
+          "bytes": 653,
+          "sha256": "1ec998387ef40bd60eae0f7bbd82b0681b87248cfe2423693a1b99ac76d40838",
+          "git": "a78473bd1120e816d46b35ddadaefe9f590ff526"
+        },
+        "actual-root-prefix/actual-root-prefix.ndjson": {
+          "bytes": 56392,
+          "sha256": "a8e4f7b330a9c70b4083cd8a1a4f2d734d25f0408ab60c95d10a8b10f60728a8",
+          "git": "c9413ea3f551149a17a14c8797ee4d4ee3ffa6fc"
+        },
+        "after-root-prefix.txt": {
+          "bytes": 349,
+          "sha256": "a8633a886c4db96a9702d2c4e5bae03d583131ec2b673183158c9ecbb2651c51",
+          "git": "dbeceb92a698f89c13bc777c1c3ece88ef5b938a"
+        },
+        "after-second-field.txt": {
+          "bytes": 349,
+          "sha256": "ccfc8b984aa7cc027f05e5776b0881aa353f881643fad7ca29429e0f897bc051",
+          "git": "225f4a8a809c0d8b4f1e76959645a718018bf801"
+        },
+        "before-root-prefix.txt": {
+          "bytes": 344,
+          "sha256": "c5233316e0737f1a0cd3c84f035b9673c8acf8441f557d82f9061c9cdf2f483c",
+          "git": "f87cfb1d7550a873deefb032f15dbd1673914128"
+        },
+        "before-second-field.txt": {
+          "bytes": 349,
+          "sha256": "c7b779c86b73a9a2443850f30bbdb333bc556d39462cd020ffc0c3c3bc2be8a7",
+          "git": "e5407200290fa6927de68db5bc0a95e1d0170907"
+        },
+        "evidence.sha256": {
+          "bytes": 2270,
+          "sha256": "0ee4f4f0c10df64ffa0c5b6b958c424b0f5ab678bf866f4e781a66218ae25e4b",
+          "git": "06e112acd02c49c170bda24614a9842098661fcf"
+        },
+        "exact-old-native-field-harness.patch": {
+          "bytes": 17156,
+          "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+          "git": "b09317e9e67b1d5121ba485493d4be2b973edc60"
+        },
+        "exact-standalone-candidate.patch": {
+          "bytes": 20146,
+          "sha256": "16530a059fab83b9fe9150fa0f4370cb71fc239c6369849b7d4908c081919830",
+          "git": "154360ca0cbf650c2c7db5f221adb5987a6cfa84"
+        },
+        "exact-test-only-standalone-field.patch": {
+          "bytes": 7761,
+          "sha256": "7400ac3cbf7a0e103ca091ef94d1ea5ef0268949b75a780b489cb25d66333ee4",
+          "git": "aa22e2a1e8d63675ce99e4f62ed81d8047fdd71b"
+        },
+        "native-root-prefix.log": {
+          "bytes": 27380,
+          "sha256": "7196c3a23689a944d724aaf9df6509f0bdaf5096d717322c60cb5ac8f52b3989",
+          "git": "5b6fa754854c83b1f530cd59d1a3168447fe440f"
+        },
+        "native-root-prefix.time": {
+          "bytes": 937,
+          "sha256": "e7c14ac66f48c4514a022e924d8ef35d4c6a7ecafd19e1aeea46d351b2fb6b64",
+          "git": "5998576dfefce2d386361c351fe783e19cb15442"
+        },
+        "native-second-field.log": {
+          "bytes": 22662,
+          "sha256": "7213f8dbc6518b897054c36b2cb93582d68f13c01b15916e92d3a0b03c05704b",
+          "git": "22449001adab1ca0a62523d140c7f38738f23143"
+        },
+        "native-second-field.time": {
+          "bytes": 932,
+          "sha256": "0ce04d5760ff84baacb00e7c8b6f10c40c3f17a6114efaf66004f32840ea9ea1",
+          "git": "7d54903bbb036cf129c52604d1f50e399f9e350c"
+        },
+        "provenance.txt": {
+          "bytes": 835,
+          "sha256": "9e1e1916e22864805191e535060cb3addbe0bd3d58379f5e341d6fbbe3f1073c",
+          "git": "6caeebb2885dff43e24e2682f67425a2229e924e"
+        },
+        "status.txt": {
+          "bytes": 107,
+          "sha256": "a0045d5441795d144b7e5fbc8548a74935590a19717f37dd752321e2f2c04626",
+          "git": "643d9831ada9d95c2bd7ec123d6af3ac67b68ae3"
+        }
+      },
+      "actualSummary": {
+        "bytes": 152057,
+        "sha256": "61ef8be95ec55691b89ba5fee796a3e5b8dae827597009a1637754c4dbee5ce4",
+        "git": "06f88203d0cc13361640a6e11fb897bf613b9b73"
+      },
+      "actualRootPrefixProof": {
+        "bytes": 422,
+        "sha256": "4c190e2da480a9673bae0e873a9d4de43f4688cad3cd6a8fec852633090fdf59",
+        "git": "82a8cedb41544d57de77fcb32c63bf8def1f44fd"
+      },
+      "actualHistoricalReference": {
+        "scene": "grass-300",
+        "artifactId": 17981420500,
+        "rawZIP": {
+          "bytes": 104392,
+          "sha256": "384ce427bce77e5707dce31e2a2ce749c534d7d16a8aba746a96c887fb819761",
+          "git": "9f1fcebc37113936afd6bed40662b0718fa69883"
+        },
+        "nativeReference": {
+          "bytes": 1071371,
+          "sha256": "507da68b2a5a932c169cd32f6564c393d2c2db49d13fcd46dba99b4718709934",
+          "git": "ba728c6d3a081bee795fcbb43312654e2f33a448"
+        },
+        "terminalTrial": {
+          "bytes": 808630,
+          "sha256": "de4ceee595de709a5233f809f548d40d015f0f08f9be54bd0bd178e248e91fac",
+          "git": "0b3e2735959f8971b29b9b2817890878151703e7"
+        },
+        "paidReceipts": {
+          "bytes": 32546,
+          "sha256": "34fe238319de38ce0d843da51e2ed112bc4c4d3abe0256c8f3bb486432f78564",
+          "git": "68e803d12610d12f47b36be61b95ccc97e23d83c"
+        },
+        "actualPriorRootOnlyPaidTotal": 129,
+        "actualPriorD0D3PaidF0": 2,
+        "actualPriorD0D3PaidTotal": 2,
+        "oldRootD42ReusedOnlyAfterNewPrefix": true
+      },
+      "actualStatus": [
+        "actual-native-root-prefix=0",
+        "actual-prefix-compare=0",
+        "actual-native-second-field=0",
+        "actual-field-comparison=0"
+      ]
+    },
+    "wet-300": {
+      "artifactId": 17993419769,
+      "rawZIP": {
+        "bytes": 116397,
+        "sha256": "abe67be5c2eac9da9e5ee943015ba7fc3d69382c23511edbcec21d4dff5110f8",
+        "git": "f4d46364291c236f59f7f36f11cbea59a95a2ac1"
+      },
+      "encoded": "r126-wet-300.zip.b64",
+      "encodedReceipt": {
+        "bytes": 157239,
+        "sha256": "7522af3e3b2f3a1542fd3d1f5443184bef0d14ce81691bc8628ea00b2d3ab6db",
+        "git": "c232e598362548ceba06fc9a2f9dd70cb124c773"
+      },
+      "innerSealCount": 23,
+      "entries": {
+        "actual-field-summary.json": {
+          "bytes": 157027,
+          "sha256": "49e6e894aa77dfd8d3f2aee8bc24466981a61cf2e0bf3b67afcac70ee6352c94",
+          "git": "155bbef5a795f566c20755794dc8c04b98fb633c"
+        },
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 984922,
+          "sha256": "316f8661e6b1fbb1a4b682a120d3aa29ac113276df9490d331e0f9f459bd9abe",
+          "git": "ee162bbe89e7c2896458cca10ab48c9b60ab2c49"
+        },
+        "actual-field/actual-organic-payment-days.ndjson": {
+          "bytes": 57243,
+          "sha256": "1ca47f2a2ebc8c69ad8dd15f69913f1c7ec971d8abd4ae25fa6366d73e01f931",
+          "git": "f3efd402b150c0b30f442841743a7b94c54dcbfd"
+        },
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 654647,
+          "sha256": "cc789a036ff3bd71b7d40b09abca9d9e9bbcc6190895b9fc9e0b9220212b0f64",
+          "git": "20b9dbb5aca2b0e178ea0e50b090cf397013dfeb"
+        },
+        "actual-original-opening.json": {
+          "bytes": 534,
+          "sha256": "ba6f7b3699e5ef6ed4f1b79b8605d38066402ab00fd2a83310989ab85a4034e5",
+          "git": "8f05d3a5f129471586a9bc23e9595cf34d868b68"
+        },
+        "actual-prior-baseline-controls.json": {
+          "bytes": 1170,
+          "sha256": "4362469ee089b11dc2753a03fa485a4936d6c38fb2e0c30ab02e939dddc8b314",
+          "git": "77d61be584f6048b5b9338526ca0c55986ffc6c4"
+        },
+        "actual-prior-root-reference.json": {
+          "bytes": 926,
+          "sha256": "72f67e31616c7c822ebf2ddb17d260974f5b47de7050bff4f2e9519f0ce5fa1d",
+          "git": "fe917a46cf0b4947e563005ead6c19b605e368e3"
+        },
+        "actual-root-prefix-proof.json": {
+          "bytes": 422,
+          "sha256": "5911e3c00347230c33128bf202eef55f97279c85953e535f1adbd3cb432e4d77",
+          "git": "bf426061d287e161347dfb6978ea6c967602a9a4"
+        },
+        "actual-root-prefix/actual-root-prefix-payments.ndjson": {
+          "bytes": 421,
+          "sha256": "61c0bb1e6e966557b64ed52fe8e85c9b8e41779ac0dbbd130a6c00abbbe2b0cc",
+          "git": "a3165a050f70b110b90d389b77ef1eea9d644de7"
+        },
+        "actual-root-prefix/actual-root-prefix.ndjson": {
+          "bytes": 58693,
+          "sha256": "f14bcd5f11e8ed31155bfb9ebc1523b55c7c83b818825aea93d28f840457a18f",
+          "git": "dd525b0c6fd5596b03f20c0e8650d3b4f9f1cbe5"
+        },
+        "after-root-prefix.txt": {
+          "bytes": 348,
+          "sha256": "eb478b37afba76429da3db871524ddfcdc99301e2f2e5236f885eb6ed091d098",
+          "git": "5d6e0a1f5a2f387dcabfe4256162901ed7fdad1a"
+        },
+        "after-second-field.txt": {
+          "bytes": 350,
+          "sha256": "aa7d5744cfc13bcd40304af821893934f8f46d4dcad605de97ca8ee66b2d0dae",
+          "git": "3c9f264a22b8bb9ab9cab5729aad6dc8cc068fef"
+        },
+        "before-root-prefix.txt": {
+          "bytes": 347,
+          "sha256": "fcd68cf2758cbc6e0111d8df6a396ff15f4906e3567f8f5aa8045e5ff44e32e2",
+          "git": "ac81eaccabd42b3747897613e2f5591c5e2db8dc"
+        },
+        "before-second-field.txt": {
+          "bytes": 348,
+          "sha256": "33626843dcaece700335cc8d0c2c021a20e386f11a37ec2d6403d6296730841b",
+          "git": "4272fd8dc23043a4619b1cb6730b00ea841d89cb"
+        },
+        "evidence.sha256": {
+          "bytes": 2270,
+          "sha256": "6c750366466a54f6e5763ee599d76d800ab23ae4020b6b7f1224e671492e3046",
+          "git": "990ba9a9e7e3f6f03c91860c669e548d39f1c020"
+        },
+        "exact-old-native-field-harness.patch": {
+          "bytes": 17156,
+          "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+          "git": "b09317e9e67b1d5121ba485493d4be2b973edc60"
+        },
+        "exact-standalone-candidate.patch": {
+          "bytes": 20146,
+          "sha256": "16530a059fab83b9fe9150fa0f4370cb71fc239c6369849b7d4908c081919830",
+          "git": "154360ca0cbf650c2c7db5f221adb5987a6cfa84"
+        },
+        "exact-test-only-standalone-field.patch": {
+          "bytes": 7761,
+          "sha256": "7400ac3cbf7a0e103ca091ef94d1ea5ef0268949b75a780b489cb25d66333ee4",
+          "git": "aa22e2a1e8d63675ce99e4f62ed81d8047fdd71b"
+        },
+        "native-root-prefix.log": {
+          "bytes": 27380,
+          "sha256": "9d995d187c4c0e1696142301c12e014334648ea335b57f1f587937bf4a6dce84",
+          "git": "91438bdf16eddd862dbcf5be8d00a1db41625762"
+        },
+        "native-root-prefix.time": {
+          "bytes": 937,
+          "sha256": "d9d33681088272cab093ae06b11abd1401d2e11f17f1a871f49972caf1a4c99e",
+          "git": "4a548a55fd31418edebdbca63ef0447f808288ec"
+        },
+        "native-second-field.log": {
+          "bytes": 22662,
+          "sha256": "9ab99c350a00f2e6e065ef8d3b1ac83e6caabe650c28444856810d1620376261",
+          "git": "3ea90e17e44ae34ca9125b316a7b0309f44cdebe"
+        },
+        "native-second-field.time": {
+          "bytes": 931,
+          "sha256": "279481d1eddf2fe24ee26c49e67560b37522bb94ecb1f2b771b33a5d39ecc440",
+          "git": "364d485706949b651e79f074e38c16986e15023c"
+        },
+        "provenance.txt": {
+          "bytes": 833,
+          "sha256": "8e17d82f5361897fb182267eeac19b74e931809ec14af1ac04088d34fec9c805",
+          "git": "1227ba862529d365f64162f7fe491832c7b14f1e"
+        },
+        "status.txt": {
+          "bytes": 107,
+          "sha256": "a0045d5441795d144b7e5fbc8548a74935590a19717f37dd752321e2f2c04626",
+          "git": "643d9831ada9d95c2bd7ec123d6af3ac67b68ae3"
+        }
+      },
+      "actualSummary": {
+        "bytes": 157027,
+        "sha256": "49e6e894aa77dfd8d3f2aee8bc24466981a61cf2e0bf3b67afcac70ee6352c94",
+        "git": "155bbef5a795f566c20755794dc8c04b98fb633c"
+      },
+      "actualRootPrefixProof": {
+        "bytes": 422,
+        "sha256": "5911e3c00347230c33128bf202eef55f97279c85953e535f1adbd3cb432e4d77",
+        "git": "bf426061d287e161347dfb6978ea6c967602a9a4"
+      },
+      "actualHistoricalReference": {
+        "scene": "wet-300",
+        "artifactId": 17980134653,
+        "rawZIP": {
+          "bytes": 87125,
+          "sha256": "2dee7e538e2d8c25a645176eb65e79f5b7006eb03c8be68800d35596a43ef8d7",
+          "git": "a780dd27df55c95ab1468f99cb9ea072f90260f5"
+        },
+        "nativeReference": {
+          "bytes": 972400,
+          "sha256": "1102f6261faffc53910ba7d0809c980dda1ba33332d846e618330c775e1485f2",
+          "git": "8d094fbdf616d286b7ab65e5f5a769fa66d1d8b7"
+        },
+        "terminalTrial": {
+          "bytes": 652036,
+          "sha256": "84d9ac0ca09af0123f7d27e761d1574c505b1d2efcaac384c5b9a4ce86880039",
+          "git": "86c6640a10d0d3c1496e6d113d27f68697f3fce5"
+        },
+        "paidReceipts": {
+          "bytes": 42479,
+          "sha256": "b53eb1d7a3bcb93166eeed23b9170f4c0e8fd53e9652ff4a183aa7c8d63c792c",
+          "git": "35827553fcdc45b6642b94161a684f643b523c41"
+        },
+        "actualPriorRootOnlyPaidTotal": 172,
+        "actualPriorD0D3PaidF0": 1,
+        "actualPriorD0D3PaidTotal": 1,
+        "oldRootD42ReusedOnlyAfterNewPrefix": true
+      },
+      "actualStatus": [
+        "actual-native-root-prefix=0",
+        "actual-prefix-compare=0",
+        "actual-native-second-field=0",
+        "actual-field-comparison=0"
+      ]
+    }
+  },
+  "payload": {
+    "README.md": {
+      "bytes": 7379,
+      "sha256": "c6cb4feb1f341ac2fa8abf69138ae2866d7913e14cc213e971d1b95c147d146a",
+      "git": "c20532ee3a228b6118bbd51107d3241015c37255"
+    },
+    "r126-grass-300.zip.b64": {
+      "bytes": 171050,
+      "sha256": "80c8dab57e07b9dc9bcefde7451d1e1fb9e077cbde81b7dac35903f1ba889cdf",
+      "git": "38892b0aaab96ac526094e3f065c9997ef5ccf22"
+    },
+    "r126-wet-300.zip.b64": {
+      "bytes": 157239,
+      "sha256": "7522af3e3b2f3a1542fd3d1f5443184bef0d14ce81691bc8628ea00b2d3ab6db",
+      "git": "c232e598362548ceba06fc9a2f9dd70cb124c773"
+    }
+  }
+}
