@@ -1,0 +1,363 @@
+{
+  "scope": "actual independent native lineage run113 plus passive evidence-first next observation research; no production",
+  "soleParent": "7e4ca408dda0570f5cf96cf77e24298bf46e68ee",
+  "parentTree": "47e3b71d12cccd87734b6bcd00d835b717f1627a",
+  "actualOriginalZIPs": [
+    {
+      "artifactId": 17978705189,
+      "name": "native-real-100-mother-stock-wet-300",
+      "encodedPath": "native-real-100-mother-stock-wet-300.zip.b64",
+      "raw": {
+        "bytes": 70644,
+        "git": "79abeedf78c7da222449366fa14e56d4fe05436e",
+        "sha256": "67370c5edc4ebfa7fecfef8eb397bb6d2ebee0ff18f7bbb949d2c0d1c18916a0"
+      },
+      "entries": {
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 904266,
+          "git": "e34183a9621aee4bb61b85dcd303d028e98f4ab2",
+          "sha256": "203aa09dd936de7730992355077bbe54d159721c2427d1abf423be09be2e7fec"
+        },
+        "after.txt": {
+          "bytes": 350,
+          "git": "76af039406572256d863e27a9098add1be808d26",
+          "sha256": "4878f7e2df3d6963a819e5ea03db5d1a0e8575a30aa930d7d3aa1eaa78703bc1"
+        },
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 647747,
+          "git": "a6116a4bcf6e8bd1355e2049f5b9812924b79488",
+          "sha256": "666767d36119904e7461c00fa012d1abf5257512d5c83da1959f65ffc67894c9"
+        },
+        "before.txt": {
+          "bytes": 344,
+          "git": "3203dd8bea25591132283f66487bfb071bfa7cbd",
+          "sha256": "7a605e8476d6ad80e91e4fc80749542ce857c8fd80a89b80661890f2808b5cc5"
+        },
+        "evidence.sha256": {
+          "bytes": 963,
+          "git": "2c16b38af409ecb7086473b1c7ee7d2fd5917b45",
+          "sha256": "e606df0769c30b14e210d07e85ba07803b18562a11954aeef11cdfd80fe7a949"
+        },
+        "exact-test-only-module.rs": {
+          "bytes": 12727,
+          "git": "ea1e382d65362f867c982f9bc7c554ddbe43a612",
+          "sha256": "6e68f06b25bb8e726a873539c14b710cca05dc1d32b6bd18769c2cb56ceed0ad"
+        },
+        "inputs.json": {
+          "bytes": 534,
+          "git": "8f05d3a5f129471586a9bc23e9595cf34d868b68",
+          "sha256": "ba6f7b3699e5ef6ed4f1b79b8605d38066402ab00fd2a83310989ab85a4034e5"
+        },
+        "native-field.log": {
+          "bytes": 26848,
+          "git": "62937a324f0d12c95792ac9cb21a70c128fe5412",
+          "sha256": "050692bab1279c1c4fce24f112630cbf568282931311f76784d98530bde8985f"
+        },
+        "native-field.time": {
+          "bytes": 887,
+          "git": "bedfff5a25e35a885957e5008145a638443f1a96",
+          "sha256": "25bb3a6396e81c9e242ba3e482f93f1d51fffb2ba07162e589ab7bff54605e94"
+        },
+        "provenance.txt": {
+          "bytes": 518,
+          "git": "6703a2aea834381c9933d0e37fb45ea576c313a5",
+          "sha256": "8ffc3b27051f50aa6f0d3bb79274186923f1b547be70ebcc5e6569d0f43c715b"
+        },
+        "source-paths": {
+          "bytes": 75,
+          "git": "3283e92c03c68d7554bcc6b616138aa69e9882a9",
+          "sha256": "7bc251f8106ed0429ef34d796b05978c054cbefab4f2e2725ee12eb27959aeaf"
+        },
+        "status.txt": {
+          "bytes": 22,
+          "git": "ccac10205ffb4c1d31202a4199c6c687d6846ec1",
+          "sha256": "1cde45eba4acdc19ce5e8929d8e67be71207701b96c59ad6ac99578fbdbe22f3"
+        }
+      }
+    },
+    {
+      "artifactId": 17978406042,
+      "name": "native-real-100-mother-stock-grass-300",
+      "encodedPath": "native-real-100-mother-stock-grass-300.zip.b64",
+      "raw": {
+        "bytes": 93104,
+        "git": "dbc3901c835422823e1d848b2d115132a4fb41eb",
+        "sha256": "7a3cce6feb8e51d262a82b7b7aa8e46663649e3129a324626214dc5ae43e35bf"
+      },
+      "entries": {
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 1030745,
+          "git": "878b6bd06bbdd7b03fca57748ae78e92b73ec35b",
+          "sha256": "d8487354bd9c8494a23a8cc87116082d75a1f666844d257a3dd4e595df58b228"
+        },
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 822092,
+          "git": "43f7ee57a973f7b2be5314359c41ca979f5c5a20",
+          "sha256": "197f76cd0b389eda81822d2142dd711985ba44e764454f0f1c38c111661905b6"
+        },
+        "after.txt": {
+          "bytes": 349,
+          "git": "11f314f8ff1c5bde35d38b449d6c8e94502d810f",
+          "sha256": "5cb9a43c64dac87dd87181d62a471c2a577f82e8f56e13fe6f0751c2ae0726c5"
+        },
+        "before.txt": {
+          "bytes": 344,
+          "git": "ba0c6ecf365e904e105e0771f8748e3dcecb27cd",
+          "sha256": "76f0ad7a3b401ba8218af58bbbc70f2813fa40387037b15a950283d774b4300d"
+        },
+        "evidence.sha256": {
+          "bytes": 963,
+          "git": "2f487b1bf62824d290abb3fc4800fae9ba6f33d5",
+          "sha256": "c0fc51f67d10241740af7bc39b187a60f58b41274ceebcbfa7b7f63b008e6a3d"
+        },
+        "exact-test-only-module.rs": {
+          "bytes": 12727,
+          "git": "ea1e382d65362f867c982f9bc7c554ddbe43a612",
+          "sha256": "6e68f06b25bb8e726a873539c14b710cca05dc1d32b6bd18769c2cb56ceed0ad"
+        },
+        "inputs.json": {
+          "bytes": 536,
+          "git": "bc96bef1af76888e980c1738cce26a27d1104447",
+          "sha256": "3287d60b73d02f2ec80110262702d95b0423e1468709261deba87f9df09545ee"
+        },
+        "native-field.log": {
+          "bytes": 26848,
+          "git": "8456a900ad89c9308ad4e54db10c94a1aa93220c",
+          "sha256": "ba901f6b67bca2acde456fa36ffca309974683c1ad144365abc1f145a903bb44"
+        },
+        "native-field.time": {
+          "bytes": 888,
+          "git": "64f1725e2147cb4e73d9a88301f67fe3f818f6ad",
+          "sha256": "714c0e62787124088f673ac9a034108e70916ba7a8a30307dbc402a1d994f686"
+        },
+        "provenance.txt": {
+          "bytes": 520,
+          "git": "b93b52a343a4d26f7a35383fa4cf3c7f80b9e538",
+          "sha256": "99c2d5377a4f4d49140a572b233f81cd38c9bc747ac478b9682def71c3ddb514"
+        },
+        "source-paths": {
+          "bytes": 75,
+          "git": "3283e92c03c68d7554bcc6b616138aa69e9882a9",
+          "sha256": "7bc251f8106ed0429ef34d796b05978c054cbefab4f2e2725ee12eb27959aeaf"
+        },
+        "status.txt": {
+          "bytes": 22,
+          "git": "ccac10205ffb4c1d31202a4199c6c687d6846ec1",
+          "sha256": "1cde45eba4acdc19ce5e8929d8e67be71207701b96c59ad6ac99578fbdbe22f3"
+        }
+      }
+    },
+    {
+      "artifactId": 17978295981,
+      "name": "native-real-100-mother-priority-wet-300",
+      "encodedPath": "native-real-100-mother-priority-wet-300.zip.b64",
+      "raw": {
+        "bytes": 70174,
+        "git": "d74407f45cf789b47f0dce565f1a6be6bbe635d6",
+        "sha256": "d9fde128d5a1f0fb03ea0469bc7f856830e5c69de71c004326b56b00dae5db13"
+      },
+      "entries": {
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 647747,
+          "git": "a6116a4bcf6e8bd1355e2049f5b9812924b79488",
+          "sha256": "666767d36119904e7461c00fa012d1abf5257512d5c83da1959f65ffc67894c9"
+        },
+        "after.txt": {
+          "bytes": 349,
+          "git": "60e230012aaa2ec8792232a2b0741886d0626ecc",
+          "sha256": "756629f08ba8c84e10761f74077bbd8efaec29a7e0ed9c620f4763fac4dbb188"
+        },
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 904269,
+          "git": "460398acedb7e094d0cbc178398a21a8c26a8176",
+          "sha256": "aff91afffd2fe88c8a9040f91f530dd1af7217b0ad499ed57d7bafb87c00852b"
+        },
+        "before.txt": {
+          "bytes": 344,
+          "git": "aa6012cf540aa4f787857e0db53a5f9cb71d9ec1",
+          "sha256": "27cb3cd23c94ee0fa034b207e51344611cd86b6e994aebf870c399b363959ee5"
+        },
+        "evidence.sha256": {
+          "bytes": 963,
+          "git": "c93b56eddfdcad098f603c24c134169caced1fd3",
+          "sha256": "6f3af0f5f4c9229355733258be6bd783d37d7afe29de8ed0d11c12003e22e94e"
+        },
+        "exact-test-only-module.rs": {
+          "bytes": 12727,
+          "git": "ea1e382d65362f867c982f9bc7c554ddbe43a612",
+          "sha256": "6e68f06b25bb8e726a873539c14b710cca05dc1d32b6bd18769c2cb56ceed0ad"
+        },
+        "inputs.json": {
+          "bytes": 537,
+          "git": "dea148236c89422748a92e7accae537d7bec8470",
+          "sha256": "13b51841158da2df335cd10a86eeaf1c57a6dc9ca3b698d43b80e26148328ed7"
+        },
+        "native-field.log": {
+          "bytes": 25166,
+          "git": "76c30d111524e1c3a7513f0413ff42abe5fd89b7",
+          "sha256": "e4b34d199d4829bfef897c51e893065f97b5f5875f71b8d93f7b9f0673b9f78b"
+        },
+        "native-field.time": {
+          "bytes": 934,
+          "git": "722669cfab5d34470c974526a7d484df8afa4183",
+          "sha256": "a58b0f2fedf39b535b8668bc898c9b26020790d2f3f0f00a46e817b774c8890e"
+        },
+        "provenance.txt": {
+          "bytes": 596,
+          "git": "0f3f7338f9300caed4a88fd63e79798ae7b85dfc",
+          "sha256": "51e2677e9088ea6551b17410c49eed8c421a74b3720ad6d20c4a673c009ab03b"
+        },
+        "source-paths": {
+          "bytes": 136,
+          "git": "4f40b757c416648e3c86a76e2236fafc4c843c67",
+          "sha256": "9c8017e2606eaeeacc593e7be6c4b4beb86ff33f6cc75ad3e85bf5c96352575c"
+        },
+        "status.txt": {
+          "bytes": 22,
+          "git": "ccac10205ffb4c1d31202a4199c6c687d6846ec1",
+          "sha256": "1cde45eba4acdc19ce5e8929d8e67be71207701b96c59ad6ac99578fbdbe22f3"
+        }
+      }
+    },
+    {
+      "artifactId": 17977929078,
+      "name": "native-real-100-mother-priority-grass-300",
+      "encodedPath": "native-real-100-mother-priority-grass-300.zip.b64",
+      "raw": {
+        "bytes": 88761,
+        "git": "11daf291dc003dfe0f70819327d513060d02e378",
+        "sha256": "6c851323cdb1bc746cd42b66b95a087825144bf02966ac434d50e9981f08301d"
+      },
+      "entries": {
+        "actual-field/actual-native-lineage.ndjson": {
+          "bytes": 999174,
+          "git": "d5737b8f57470d020bd725e5faa23d0e8e872577",
+          "sha256": "a7c4ec0a00d4b666b326f650373489316b2b25e8552d7a94ffef50b3119f8d3e"
+        },
+        "actual-field/actual-terminal-trial.json": {
+          "bytes": 794888,
+          "git": "fbf88232eca27b589f0852ed2a4dda91f7620a43",
+          "sha256": "b52d504b52f5331502795942c5c79e88fba46346ec81a86993d496e92ec2ba2f"
+        },
+        "after.txt": {
+          "bytes": 348,
+          "git": "963cf389c24e9aaa468034ffcec0a12171f9150f",
+          "sha256": "f388f78b80860ed9025b1463b1cefcad2b429a9b080831674cde3eb1a509bee6"
+        },
+        "before.txt": {
+          "bytes": 345,
+          "git": "72e9137cf5fec2cb6a048b2636b7a43a87591e36",
+          "sha256": "b1a98146ee4d2d676d4d7075d3089f3c68e38002c75ac48989b4b4943dcd27e0"
+        },
+        "evidence.sha256": {
+          "bytes": 963,
+          "git": "b6dc15312e4b705327b23bb9bc4a19a8d8a9289a",
+          "sha256": "58bd500949800a2c6addd26507f5ebbc55009cb6f87008e3f9d2ae1177d676c2"
+        },
+        "exact-test-only-module.rs": {
+          "bytes": 12727,
+          "git": "ea1e382d65362f867c982f9bc7c554ddbe43a612",
+          "sha256": "6e68f06b25bb8e726a873539c14b710cca05dc1d32b6bd18769c2cb56ceed0ad"
+        },
+        "inputs.json": {
+          "bytes": 539,
+          "git": "a08fc3809aa407dbca7071c90070210e0411450b",
+          "sha256": "cdbef84f2d6509b1abca96bdddfaeb7477dcc21fd22efbb1de1a959f379e06ae"
+        },
+        "native-field.log": {
+          "bytes": 25166,
+          "git": "141af6c8ff98a95459b4e2d81751463199f7e1a8",
+          "sha256": "ae8b7c287627b513a87d4c0d4299f51869bf9c852d76ec112dc79f98a2970b72"
+        },
+        "native-field.time": {
+          "bytes": 934,
+          "git": "a7504959e1c48a825336853ba461faf47cf95cff",
+          "sha256": "4e309ac66d7e3ed6fa46eba576f8259279f8190df74e207b3bc909c4c33283d7"
+        },
+        "provenance.txt": {
+          "bytes": 598,
+          "git": "584446d81417bb6fd922a28655c684bbf700ec66",
+          "sha256": "2d4c8d45167f16118f3a534caed031d501f65ab0d3c7e3e916dbb91515a59270"
+        },
+        "source-paths": {
+          "bytes": 136,
+          "git": "4f40b757c416648e3c86a76e2236fafc4c843c67",
+          "sha256": "9c8017e2606eaeeacc593e7be6c4b4beb86ff33f6cc75ad3e85bf5c96352575c"
+        },
+        "status.txt": {
+          "bytes": 22,
+          "git": "ccac10205ffb4c1d31202a4199c6c687d6846ec1",
+          "sha256": "1cde45eba4acdc19ce5e8929d8e67be71207701b96c59ad6ac99578fbdbe22f3"
+        }
+      }
+    }
+  ],
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 3118,
+      "git": "7062e28da878bfb8983dc8a6c6a1538d04639b5e",
+      "sha256": "edcf80c47d186716456e866f239a8382a458c28d280a358ae8db926d805c234e"
+    },
+    {
+      "path": "actual-founder-bottleneck-review.json",
+      "bytes": 10394,
+      "git": "91807e2b638f883db25b9303d49342f63bf58d44",
+      "sha256": "bdf97988c491f405779656b8042e75cbd88f0b9659fe725e989c831ba75208d6"
+    },
+    {
+      "path": "actual-founder-bottleneck-review.py",
+      "bytes": 3266,
+      "git": "98e172b6b82a4dadadf355ec12c1b616edd45b25",
+      "sha256": "0436cbddbb8c8b5a97423e937edfa5b7f4556cea37b8a3dd02c5bbf8c865902d"
+    },
+    {
+      "path": "independent-native-review.json",
+      "bytes": 201521,
+      "git": "3866b1f0c4d0769ac3315dee259eb36884fdd022",
+      "sha256": "3e79f43643af06be226890517187d32879a0d6112c75fb7170e4f6d546720c4e"
+    },
+    {
+      "path": "independent-native-review.py",
+      "bytes": 8971,
+      "git": "ce134a87b916b5e44f6ec6960d297c6116149f65",
+      "sha256": "06416145b6d9f0de9a7bc4175d3e19fcdcee293b1488bfb8a52b793d178c3f5b"
+    },
+    {
+      "path": "native-real-100-mother-priority-grass-300.zip.b64",
+      "bytes": 118349,
+      "git": "e2e2b08c4dd0a0f0988104d8b2f70706cbb33abb",
+      "sha256": "75d346c7dc374265d805d11a8223982912b1e895d3dc9dcc58a52a686b35dbfc"
+    },
+    {
+      "path": "native-real-100-mother-priority-wet-300.zip.b64",
+      "bytes": 93569,
+      "git": "f640820ff5693ccf75964dcd0306e011f846fbeb",
+      "sha256": "b11a07c98d7a079426b9580da37efe1e4b6a361b09e5e6e320b75f45ecdef8e5"
+    },
+    {
+      "path": "native-real-100-mother-stock-grass-300.zip.b64",
+      "bytes": 124141,
+      "git": "3e09f7c2024760f686f2064bc01d1a60cc42b35f",
+      "sha256": "991feea1b7c22349baeda729ca7b4a5f9dda57c82c3cd248b882e602414f892f"
+    },
+    {
+      "path": "native-real-100-mother-stock-wet-300.zip.b64",
+      "bytes": 94193,
+      "git": "e5fe5c0e1cfe4d77615f39027302dbdad6d43ada",
+      "sha256": "3663e5869117cc7d3af038a6a5acce587852fce822ef292170e2b53ee09dcb0e"
+    },
+    {
+      "path": "passive-founder-gate-probe-plan.md",
+      "bytes": 4763,
+      "git": "7592406b44e51501101a7ac5c04eb5451ed1b6d7",
+      "sha256": "3e06243d57414c82c2a27f73044611a7cb19f395031f8b7510b1264283cd9e24"
+    },
+    {
+      "path": "workflow-run-metadata.json",
+      "bytes": 12816,
+      "git": "d93403c365b331f08fd1e870888b92ab799b2ac0",
+      "sha256": "eab21e33269d289296a158ac982233f2b3004d7c49613d6aea8599506d7b7ad2"
+    }
+  ]
+}
