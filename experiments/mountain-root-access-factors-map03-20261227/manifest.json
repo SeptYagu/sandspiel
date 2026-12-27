@@ -1,0 +1,118 @@
+{
+  "format": "sandspiel-independent-map03-root-contact-v1",
+  "directory": "experiments/mountain-root-access-factors-map03-20261227",
+  "parentCommit": "1fb01e210eb41fa3c3d8f1dee25fc732efc2c819",
+  "parentTree": "66820cedd8008455d84147aba9d6e6f4f7b670aa",
+  "existingResearchLine": "dot/test-visible-seed-own-water-r292",
+  "researchRefAsObserved": "b2445406234e30c2e17b32be9238159689a229fe",
+  "productionSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "productionWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "gitBlob": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "scope": "new independent evidence only; no default, no research ref move, no CI or release; unchanged official WASM offline actual simulation",
+  "cases": [
+    {
+      "size": 300,
+      "seed": "map03-root-buffer-01",
+      "openingBudget": [
+        14098,
+        17036,
+        17,
+        4
+      ],
+      "dose": [
+        32,
+        32
+      ]
+    },
+    {
+      "size": 300,
+      "seed": "map03-root-buffer-02",
+      "openingBudget": [
+        12766,
+        15389,
+        17,
+        4
+      ],
+      "dose": [
+        32,
+        32
+      ]
+    },
+    {
+      "size": 450,
+      "seed": "map03-root-buffer-01",
+      "openingBudget": [
+        31850,
+        38262,
+        27,
+        4
+      ],
+      "dose": [
+        32,
+        32
+      ]
+    },
+    {
+      "size": 450,
+      "seed": "map03-root-buffer-02",
+      "openingBudget": [
+        28876,
+        34632,
+        24,
+        4
+      ],
+      "dose": [
+        32,
+        32
+      ]
+    }
+  ],
+  "checkpointCounts": {
+    "worlds": 20,
+    "atD1": 20,
+    "atD4": 10,
+    "D1Roots": 105,
+    "D1NoWetSoilWithContact": 105,
+    "D1NoSoil": 0,
+    "D4Roots": 34,
+    "D4NoWetOrRichSoilWithContact": 34,
+    "D4NoSoil": 0
+  },
+  "actualCompute": {
+    "completed": 20,
+    "wallSumMs": 1155683,
+    "cpuUserSecs": 1166.6996430000002,
+    "cpuSystemSecs": 2.3167279999999995,
+    "processPeakKiB": 90712,
+    "parallel": 5
+  },
+  "files": [
+    {
+      "filename": "sand-map03-root-access-factors-20261227.cjs",
+      "bytes": 25636,
+      "sha256": "25c79f4fac13ad80f490335366c1e197f2fdac17abdf58a103be8144822d4672",
+      "gitBlob": "5123fd07c804cda5e55ac33c828b8ff911a8163d"
+    },
+    {
+      "filename": "sand-map03-root-access-D1-factors-20261227.json",
+      "bytes": 59143,
+      "sha256": "5780cedb148254507726f24fc502e1bf073b233998232782a0a37007bb7a8423",
+      "gitBlob": "48f59a0976c974a292dfa620e479532c3421891c"
+    },
+    {
+      "filename": "sand-map03-root-access-D4-factors-20261227.json",
+      "bytes": 75146,
+      "sha256": "449502dc637dd08e35e2b2fcf249751f4d024afa19e5b8e9cd41aed8428cd044",
+      "gitBlob": "0c78fa9d2ab519450bc31c1cb21ee4db2a97502f"
+    },
+    {
+      "filename": "README.md",
+      "bytes": 10198,
+      "sha256": "51816e461015b60bded0b1718b11bd50279dd62a2d08892ead1181928e8cbd34",
+      "gitBlob": "b3c28e919db8eb930a47e9168eb212f6ec5a1384"
+    }
+  ]
+}
