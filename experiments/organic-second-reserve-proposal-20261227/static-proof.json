@@ -1,0 +1,82 @@
+{
+  "scope": "Passive isolated new second reserve, actual #122 native parent; no new native run",
+  "originalMaster": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "oldActualRuntimeTree": {
+    "root": "53e6b728d8d95b87e5aae947bc00d8b7d1c8b25b",
+    "crate": "225186eaf55a5afd50eab273b19efa8ed0a1f375",
+    "src": "b90bdaef746516d54f6d5847d5da45121fe30378"
+  },
+  "oldActualTestTree": {
+    "root": "95772132abacec0e8ac5d418ad29dd8f0382105a",
+    "crate": "5caef6828537fc2040ac22d3e94e6409641cedf4",
+    "src": "a4ffc81ed09b088a6f3f914c2ca8ac3dc2f186a8"
+  },
+  "newRuntimeTree": {
+    "root": "4c07768beaec6e1aefa0db65aede9a150909caa6",
+    "crate": "d8f609ee2b2ba637f31101beb77b377e636badd1",
+    "src": "8e4bcbc30b4f0b8f5c0ed67526a929d2368f155c"
+  },
+  "oldOverlayIntermediateWithNewRuntime": {
+    "combinedBeforeOldTestRepair": {
+      "root": "36c8aced67bbddc7a5c0afe7ebd7b776cda91945",
+      "crate": "47acc8ba0bf199efdeb666778baf2ec1df724a2a",
+      "src": "6e4a8be06e502dc0795c48c1e423183a1d9b2a67"
+    },
+    "combinedAfterOldTestRepair": {
+      "root": "908019fcd499f687aa59274a1f9ebcfac911c125",
+      "crate": "2bb2d713dd01072e74a0d41400ee569e0ea72756",
+      "src": "efab6ffe6cfb03fb53c8a72d4b60b6f066013fe6"
+    },
+    "combinedAfterOldSoilTest": {
+      "root": "268cf6ec87580d07817f33f2f1fab9f7edd5b9ba",
+      "crate": "c229285fa12e95e11415b55ea9782101f5f8ad17",
+      "src": "d43b91c2407c569b8d8c316962a76522cd6593e1"
+    }
+  },
+  "newTestTree": {
+    "root": "96f56e18fc11c76123bb3ab4cfda5d8d6041b693",
+    "crate": "5af8e85fde406ab0cf9dd17a24b581fb9d49710c",
+    "src": "b5e597722a558011574c5202155388ec8104aabd"
+  },
+  "newFeatureDefaultOff": true,
+  "originalDrawProtectionAndAllOriginalPhysicsApartFromReserveCapacityUnchanged": true,
+  "candidateFiles": {
+    "crate/Cargo.toml": {
+      "oldGit": "f0c8e8e45d7d3d475bd73a75f0e880b8a42bb336",
+      "newGit": "75740e787d26de9906007a2e866f42b949d4ff05",
+      "newSHA256": "918eb0b9cdfded8c38c73d613a3052342ed86154a6b79460c35687013d74146b",
+      "bytes": 4899
+    },
+    "crate/src/root_organic_mineral_research.rs": {
+      "oldGit": "623a4b63d8cfc2a3776d76f9c69cf9fe2feecc5d",
+      "newGit": "6a14dd59c3fe29cbe205426167c9791fd21d7c41",
+      "newSHA256": "df5919396d204b3ffaa7edde216f24a3f590ac13df2162280563542ecb9e88e2",
+      "bytes": 8580
+    }
+  },
+  "testOnlyFiles": {
+    "crate/src/root_organic_mineral_research.rs": {
+      "oldGit": "6a14dd59c3fe29cbe205426167c9791fd21d7c41",
+      "newGit": "021af00613e869e2efde4e7c3748e4cdd3a2c7cc",
+      "newSHA256": "652396eea287421a4155015abc8d9ce243d587dc4d22739c211d423ea4120786",
+      "bytes": 15065
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": "a3882e6eab9959367744489c3d443a203ac012c1",
+      "newGit": "b5555fefa45f9226a5d72c66d1e2c6b4396c59cf",
+      "newSHA256": "6e9c6fde764a9491fe25e068f6aa8bf9a897c61eebb56844303bbec6ff30400e",
+      "bytes": 30238
+    }
+  },
+  "candidatePatch": {
+    "bytes": 1650,
+    "git": "5704fe3205c8152f34f78dbf12717f714cb58721",
+    "sha256": "922e217b6e6dabdea56f8a72be1bce4d01883c4622b0844dc6e91c9afd6800d8"
+  },
+  "testPatch": {
+    "bytes": 15392,
+    "git": "4d3db61297b6e9e6800f0bcee5c263ab490f2778",
+    "sha256": "1cb46a4f2986c45ff41c585d05d518659e17b772bedabdb6f020d65cb4df0f69"
+  },
+  "nativeNotRun": true
+}

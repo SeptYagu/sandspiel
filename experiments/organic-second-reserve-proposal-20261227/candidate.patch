@@ -1,0 +1,35 @@
+diff --git a/crate/Cargo.toml b/crate/Cargo.toml
+--- a/crate/Cargo.toml
++++ b/crate/Cargo.toml
+@@ -75,6 +75,8 @@
+ grass-follows-falling-litter = []
+ # Independently optional actual vertical/diagonal Soil support follows.
+ grass-follows-moving-soil = []
++# Separate optional paid litter working reserve N1 to N2.
++grass-root-organic-second-reserve = ["grass-root-organic-mineral"]
+ 
+ [dependencies]
+ cfg-if = "0.1.7"
+diff --git a/crate/src/root_organic_mineral_research.rs b/crate/src/root_organic_mineral_research.rs
+--- a/crate/src/root_organic_mineral_research.rs
++++ b/crate/src/root_organic_mineral_research.rs
+@@ -6,7 +6,9 @@
+ #[cfg(feature="grass-root-organic-mineral")]
+ pub(super) fn draw(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
+     let c=u.cells[i];
+-    if water(c.rb)==0||nutrient(c.rb)!=0{return;}
++    let n=nutrient(c.rb);
++    let limit=if cfg!(feature="grass-root-organic-second-reserve"){2}else{1};
++    if water(c.rb)==0||n>=limit{return;}
+     // Use only the same below/side physical contacts as the root-support
+     // graph. Organic stores the actual nutrient and water in ra, not rb.
+     let donor=near(x,y,w,h)[..3].iter().flatten().copied().find(|&j|{
+@@ -20,7 +22,7 @@
+     let Some(j)=donor else{return;};
+     let before=u.cells[j];let cn=nutrient(before.ra);let cw=water(before.ra);
+     u.cells[j].ra=pack(cw,cn-1);
+-    u.cells[i].rb=pack(water(c.rb),1);
++    u.cells[i].rb=pack(water(c.rb),n+1);
+     // Existing grass_mineral_flow SoilToReserve does not describe Organic;
+     // preserve that original telemetry schema rather than misclassify it.
+     #[cfg(test)] census::paid(u,i,j,c,before);
