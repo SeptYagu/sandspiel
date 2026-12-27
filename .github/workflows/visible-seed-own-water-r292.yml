@@ -1,5 +1,5 @@
 # INACTIVE: one existing narrow research workflow entry; no release or deployment.
-name: Sandspiel optional single living grass follows real falling litter (test-only compiler repair)
+name: Sandspiel independent single grass follows actual moving Soil (native)
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -34,8 +34,8 @@ jobs:
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Actual native controls, mineral baseline identical, only mechanical factor OFF and ON
-        run: bash research/experiments/single-grass-litter-follow-run120-failure-repair-20261227/run-repair-proposal.sh controls
+      - name: Actual native controls, mineral and Organic follow identical, only Soil factor OFF and ON
+        run: bash research/experiments/single-grass-soil-follow-proposal-20261227/run-proposal.sh controls
       - name: Seal actual complete or partial receipts
         if: always()
         run: |
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-single-grass-litter-follow-controls-after-test-compiler-repair
+          name: actual-single-grass-soil-follow-controls
           path: proof
           if-no-files-found: error
           retention-days: 30
@@ -77,7 +77,7 @@ jobs:
           run-id: 52029639011
           github-token: ${{ github.token }}
       - name: Actual new independent native D42 with original opening and sealed prior OFF receipts
-        run: bash research/experiments/single-grass-litter-follow-run120-failure-repair-20261227/run-repair-proposal.sh "${{ matrix.scene }}"
+        run: bash research/experiments/single-grass-soil-follow-proposal-20261227/run-proposal.sh "${{ matrix.scene }}"
       - name: Seal actual complete or partial receipts
         if: always()
         run: |
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-single-grass-litter-follow-field-after-test-compiler-repair-${{ matrix.scene }}
+          name: actual-single-grass-soil-follow-field-${{ matrix.scene }}
           path: proof
           if-no-files-found: error
           retention-days: 30
