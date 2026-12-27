@@ -1,0 +1,1981 @@
+{
+  "scope": "Observed support/material changes only. Original bed coordinate is not persistent material identity. No counterfactual benefit assumed.",
+  "rows": [
+    {
+      "id": 441,
+      "birth": 34984,
+      "terminal": [
+        43872,
+        "Detached"
+      ],
+      "duration": 8888,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 11,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral"
+      ],
+      "actualDirectAnchorRemovals": [],
+      "lastObservedAnchorRemoval": null,
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 500,
+      "birth": 42808,
+      "terminal": [
+        42824,
+        "Detached"
+      ],
+      "duration": 16,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 503,
+          "tick": 42819,
+          "actualSrc": 9170,
+          "actualDst": 9171,
+          "siteOfLivingG1": [
+            9169
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 5,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            3,
+            0,
+            18
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            40
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 503,
+        "tick": 42819,
+        "actualSrc": 9170,
+        "actualDst": 9171,
+        "siteOfLivingG1": [
+          9169
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 5,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          3,
+          0,
+          18
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          40
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 752,
+      "birth": 72120,
+      "terminal": [
+        72128,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 0,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 511,
+          "tick": 72120,
+          "actualSrc": 56268,
+          "actualDst": 56269,
+          "siteOfLivingG1": [
+            56267
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            16,
+            0,
+            18
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 511,
+        "tick": 72120,
+        "actualSrc": 56268,
+        "actualDst": 56269,
+        "siteOfLivingG1": [
+          56267
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          16,
+          0,
+          18
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 768,
+      "birth": 73904,
+      "terminal": [
+        73912,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 515,
+          "tick": 73905,
+          "actualSrc": 55369,
+          "actualDst": 55370,
+          "siteOfLivingG1": [
+            55368
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 7,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            0,
+            250
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            4
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 515,
+        "tick": 73905,
+        "actualSrc": 55369,
+        "actualDst": 55370,
+        "siteOfLivingG1": [
+          55368
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 7,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          2,
+          0,
+          250
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          4
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 769,
+      "birth": 73912,
+      "terminal": [
+        76080,
+        "Detached"
+      ],
+      "duration": 2168,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 521,
+          "tick": 73920,
+          "actualSrc": 55070,
+          "actualDst": 55071,
+          "siteOfLivingG1": [
+            55069
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 2160,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            0,
+            0,
+            248
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 521,
+        "tick": 73920,
+        "actualSrc": 55070,
+        "actualDst": 55071,
+        "siteOfLivingG1": [
+          55069
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 2160,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          0,
+          0,
+          248
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 2
+    },
+    {
+      "id": 817,
+      "birth": 82600,
+      "terminal": [
+        82608,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1182,
+          "tick": 82602,
+          "actualSrc": 53864,
+          "actualDst": 53865,
+          "siteOfLivingG1": [
+            53863
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            0,
+            242
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            246
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1182,
+        "tick": 82602,
+        "actualSrc": 53864,
+        "actualDst": 53865,
+        "siteOfLivingG1": [
+          53863
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          2,
+          0,
+          242
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          246
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 818,
+      "birth": 82616,
+      "terminal": [
+        82640,
+        "Detached"
+      ],
+      "duration": 24,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1187,
+          "tick": 82618,
+          "actualSrc": 53565,
+          "actualDst": 53566,
+          "siteOfLivingG1": [
+            53564
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 22,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            1,
+            248
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            22
+          ]
+        },
+        {
+          "eventOrdinal": 1192,
+          "tick": 82635,
+          "actualSrc": 53864,
+          "actualDst": 53865,
+          "siteOfLivingG1": [
+            53564
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 5,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            38,
+            0,
+            4
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            56
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1192,
+        "tick": 82635,
+        "actualSrc": 53864,
+        "actualDst": 53865,
+        "siteOfLivingG1": [
+          53564
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 5,
+        "originalPaidBedCoordinate": false,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": false,
+        "sourceCellBefore": [
+          23,
+          38,
+          0,
+          4
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          56
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 819,
+      "birth": 82616,
+      "terminal": [
+        82672,
+        "Detached"
+      ],
+      "duration": 56,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1191,
+          "tick": 82634,
+          "actualSrc": 53865,
+          "actualDst": 53866,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 38,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            2,
+            0,
+            248
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            54
+          ]
+        },
+        {
+          "eventOrdinal": 1197,
+          "tick": 82651,
+          "actualSrc": 53865,
+          "actualDst": 53866,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 21,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            38,
+            0,
+            58
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            88
+          ]
+        },
+        {
+          "eventOrdinal": 1199,
+          "tick": 82666,
+          "actualSrc": 54166,
+          "actualDst": 54167,
+          "siteOfLivingG1": [
+            54165
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            1,
+            8
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            118
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1199,
+        "tick": 82666,
+        "actualSrc": 54166,
+        "actualDst": 54167,
+        "siteOfLivingG1": [
+          54165
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          2,
+          1,
+          8
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          118
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 834,
+      "birth": 84272,
+      "terminal": [
+        84280,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1203,
+          "tick": 84272,
+          "actualSrc": 17869,
+          "actualDst": 17870,
+          "siteOfLivingG1": [
+            17868
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            1,
+            0,
+            244
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1203,
+        "tick": 84272,
+        "actualSrc": 17869,
+        "actualDst": 17870,
+        "siteOfLivingG1": [
+          17868
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          1,
+          0,
+          244
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 889,
+      "birth": 91544,
+      "terminal": [
+        96104,
+        "Detached"
+      ],
+      "duration": 4560,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 11,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [],
+      "lastObservedAnchorRemoval": null,
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 895,
+      "birth": 92200,
+      "terminal": [
+        92208,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1245,
+          "tick": 92200,
+          "actualSrc": 52063,
+          "actualDst": 52064,
+          "siteOfLivingG1": [
+            52062
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            3,
+            0,
+            226
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1245,
+        "tick": 92200,
+        "actualSrc": 52063,
+        "actualDst": 52064,
+        "siteOfLivingG1": [
+          52062
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          3,
+          0,
+          226
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 946,
+      "birth": 96776,
+      "terminal": [
+        96784,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 0,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1852,
+          "tick": 96776,
+          "actualSrc": 45766,
+          "actualDst": 45767,
+          "siteOfLivingG1": [
+            45765
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            0,
+            178
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1852,
+        "tick": 96776,
+        "actualSrc": 45766,
+        "actualDst": 45767,
+        "siteOfLivingG1": [
+          45765
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          2,
+          0,
+          178
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 977,
+      "birth": 101096,
+      "terminal": [
+        101112,
+        "Detached"
+      ],
+      "duration": 16,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 0,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "paidVisibleLitter",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1857,
+          "tick": 101104,
+          "actualSrc": 37355,
+          "actualDst": 37356,
+          "siteOfLivingG1": [
+            37354
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            6,
+            0,
+            114
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1857,
+        "tick": 101104,
+        "actualSrc": 37355,
+        "actualDst": 37356,
+        "siteOfLivingG1": [
+          37354
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          6,
+          0,
+          114
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1086,
+      "birth": 109512,
+      "terminal": [
+        109592,
+        "Detached"
+      ],
+      "duration": 80,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1863,
+          "tick": 109586,
+          "actualSrc": 50265,
+          "actualDst": 50266,
+          "siteOfLivingG1": [
+            50264
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            3,
+            1,
+            50
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            198
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1863,
+        "tick": 109586,
+        "actualSrc": 50265,
+        "actualDst": 50266,
+        "siteOfLivingG1": [
+          50264
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          3,
+          1,
+          50
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          198
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1091,
+      "birth": 110288,
+      "terminal": [
+        115584,
+        "Eaten"
+      ],
+      "duration": 5296,
+      "germinationBedSpecies": 22,
+      "belowBedAtGerminationSpecies": 22,
+      "oldSeatActualGateFailures": [
+        "hydratedPlant",
+        "openLateral",
+        "paidVisibleLitter"
+      ],
+      "actualDirectAnchorRemovals": [],
+      "lastObservedAnchorRemoval": null,
+      "unrootedTissueCount": 0
+    },
+    {
+      "id": 1101,
+      "birth": 111592,
+      "terminal": [
+        111608,
+        "Detached"
+      ],
+      "duration": 16,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "paidVisibleLitter",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1869,
+          "tick": 111594,
+          "actualSrc": 41858,
+          "actualDst": 41859,
+          "siteOfLivingG1": [
+            42158
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 14,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            34,
+            1,
+            106
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            118
+          ]
+        },
+        {
+          "eventOrdinal": 1871,
+          "tick": 111602,
+          "actualSrc": 42159,
+          "actualDst": 42160,
+          "siteOfLivingG1": [
+            42158
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            3,
+            0,
+            108
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            134
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 1871,
+        "tick": 111602,
+        "actualSrc": 42159,
+        "actualDst": 42160,
+        "siteOfLivingG1": [
+          42158
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          3,
+          0,
+          108
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          134
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1102,
+      "birth": 111608,
+      "terminal": [
+        117688,
+        "Detached"
+      ],
+      "duration": 6080,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "paidVisibleLitter",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 1875,
+          "tick": 111608,
+          "actualSrc": 42158,
+          "actualDst": 42159,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6080,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            38,
+            0,
+            146
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            136
+          ]
+        },
+        {
+          "eventOrdinal": 1877,
+          "tick": 111618,
+          "actualSrc": 41558,
+          "actualDst": 41559,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6070,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            18,
+            1,
+            120
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            166
+          ]
+        },
+        {
+          "eventOrdinal": 2329,
+          "tick": 117687,
+          "actualSrc": 41859,
+          "actualDst": 41560,
+          "siteOfLivingG1": [
+            41858
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 1,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": false,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            22,
+            0,
+            0,
+            120
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 2329,
+        "tick": 117687,
+        "actualSrc": 41859,
+        "actualDst": 41560,
+        "siteOfLivingG1": [
+          41858
+        ],
+        "actualMaterial": 22,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 1,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": false,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          22,
+          0,
+          0,
+          120
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 3
+    },
+    {
+      "id": 1308,
+      "birth": 138440,
+      "terminal": [
+        138448,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "paidVisibleLitter",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 2337,
+          "tick": 138441,
+          "actualSrc": 23854,
+          "actualDst": 23855,
+          "siteOfLivingG1": [
+            23853
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 7,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            5,
+            0,
+            50
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            52
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 2337,
+        "tick": 138441,
+        "actualSrc": 23854,
+        "actualDst": 23855,
+        "siteOfLivingG1": [
+          23853
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 7,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          5,
+          0,
+          50
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          52
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1312,
+      "birth": 138832,
+      "terminal": [
+        175000,
+        "Exhausted"
+      ],
+      "duration": 36168,
+      "germinationBedSpecies": 22,
+      "belowBedAtGerminationSpecies": 22,
+      "oldSeatActualGateFailures": [
+        "hydratedPlant",
+        "openLateral",
+        "paidVisibleLitter"
+      ],
+      "actualDirectAnchorRemovals": [],
+      "lastObservedAnchorRemoval": null,
+      "unrootedTissueCount": 0
+    },
+    {
+      "id": 1316,
+      "birth": 139968,
+      "terminal": [
+        139976,
+        "Detached"
+      ],
+      "duration": 8,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "paidVisibleLitter",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 2484,
+          "tick": 139969,
+          "actualSrc": 23255,
+          "actualDst": 23256,
+          "siteOfLivingG1": [
+            23254
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 7,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            5,
+            0,
+            34
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            36
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 2484,
+        "tick": 139969,
+        "actualSrc": 23255,
+        "actualDst": 23256,
+        "siteOfLivingG1": [
+          23254
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 7,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          23,
+          5,
+          0,
+          34
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          36
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1317,
+      "birth": 139976,
+      "terminal": [
+        150624,
+        "Eaten"
+      ],
+      "duration": 10648,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 2492,
+          "tick": 139992,
+          "actualSrc": 23257,
+          "actualDst": 23258,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 10632,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            18,
+            1,
+            36
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 2498,
+          "tick": 140008,
+          "actualSrc": 22958,
+          "actualDst": 22959,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 10616,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            2,
+            1,
+            38
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 2534,
+          "tick": 140129,
+          "actualSrc": 23257,
+          "actualDst": 23258,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 10495,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            5,
+            3,
+            86
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            100
+          ]
+        },
+        {
+          "eventOrdinal": 4313,
+          "tick": 146106,
+          "actualSrc": 23257,
+          "actualDst": 23558,
+          "siteOfLivingG1": [
+            22957
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 4518,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": false,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            22,
+            0,
+            0,
+            104
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 4313,
+        "tick": 146106,
+        "actualSrc": 23257,
+        "actualDst": 23558,
+        "siteOfLivingG1": [
+          22957
+        ],
+        "actualMaterial": 22,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 4518,
+        "originalPaidBedCoordinate": false,
+        "verticalDownward": false,
+        "directlyBelowLivingG1": false,
+        "sourceCellBefore": [
+          22,
+          0,
+          0,
+          104
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 0
+    },
+    {
+      "id": 1318,
+      "birth": 140000,
+      "terminal": [
+        140136,
+        "Detached"
+      ],
+      "duration": 136,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "spentLitter"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 2508,
+          "tick": 140040,
+          "actualSrc": 23557,
+          "actualDst": 23558,
+          "siteOfLivingG1": [
+            23556
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 96,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            16,
+            1,
+            52
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 2535,
+          "tick": 140130,
+          "actualSrc": 23256,
+          "actualDst": 23257,
+          "siteOfLivingG1": [
+            23556
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            38,
+            3,
+            88
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            102
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 2535,
+        "tick": 140130,
+        "actualSrc": 23256,
+        "actualDst": 23257,
+        "siteOfLivingG1": [
+          23556
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": false,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": false,
+        "sourceCellBefore": [
+          23,
+          38,
+          3,
+          88
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          102
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1359,
+      "birth": 146528,
+      "terminal": [
+        155256,
+        "Detached"
+      ],
+      "duration": 8728,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 23,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 4537,
+          "tick": 146538,
+          "actualSrc": 39757,
+          "actualDst": 39758,
+          "siteOfLivingG1": [
+            39457
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 8718,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            19,
+            1,
+            72
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            118
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 4537,
+        "tick": 146538,
+        "actualSrc": 39757,
+        "actualDst": 39758,
+        "siteOfLivingG1": [
+          39457
+        ],
+        "actualMaterial": 23,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 8718,
+        "originalPaidBedCoordinate": false,
+        "verticalDownward": true,
+        "directlyBelowLivingG1": false,
+        "sourceCellBefore": [
+          23,
+          19,
+          1,
+          72
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          118
+        ]
+      },
+      "unrootedTissueCount": 1
+    },
+    {
+      "id": 1484,
+      "birth": 175536,
+      "terminal": [
+        175616,
+        "Detached"
+      ],
+      "duration": 80,
+      "germinationBedSpecies": 23,
+      "belowBedAtGerminationSpecies": 15,
+      "oldSeatActualGateFailures": [
+        "firmSoilBelow",
+        "openLateral"
+      ],
+      "actualDirectAnchorRemovals": [
+        {
+          "eventOrdinal": 7205,
+          "tick": 175536,
+          "actualSrc": 22359,
+          "actualDst": 22360,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 80,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            16,
+            0,
+            242
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 7206,
+          "tick": 175537,
+          "actualSrc": 21759,
+          "actualDst": 21460,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 79,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": false,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            22,
+            0,
+            0,
+            254
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 7209,
+          "tick": 175544,
+          "actualSrc": 22060,
+          "actualDst": 22061,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 72,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            23,
+            0,
+            0,
+            244
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 7211,
+          "tick": 175553,
+          "actualSrc": 22359,
+          "actualDst": 22360,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 23,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 63,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": true,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            23,
+            19,
+            1,
+            6
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            36
+          ]
+        },
+        {
+          "eventOrdinal": 7219,
+          "tick": 175604,
+          "actualSrc": 22359,
+          "actualDst": 22060,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 12,
+          "originalPaidBedCoordinate": false,
+          "verticalDownward": false,
+          "directlyBelowLivingG1": false,
+          "sourceCellBefore": [
+            22,
+            0,
+            0,
+            40
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "eventOrdinal": 7221,
+          "tick": 175610,
+          "actualSrc": 22060,
+          "actualDst": 21761,
+          "siteOfLivingG1": [
+            22059
+          ],
+          "actualMaterial": 22,
+          "materialRemaining": 0,
+          "ticksBeforeTerminal": 6,
+          "originalPaidBedCoordinate": true,
+          "verticalDownward": false,
+          "directlyBelowLivingG1": true,
+          "sourceCellBefore": [
+            22,
+            0,
+            0,
+            140
+          ],
+          "destinationBefore": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "lastObservedAnchorRemoval": {
+        "eventOrdinal": 7221,
+        "tick": 175610,
+        "actualSrc": 22060,
+        "actualDst": 21761,
+        "siteOfLivingG1": [
+          22059
+        ],
+        "actualMaterial": 22,
+        "materialRemaining": 0,
+        "ticksBeforeTerminal": 6,
+        "originalPaidBedCoordinate": true,
+        "verticalDownward": false,
+        "directlyBelowLivingG1": true,
+        "sourceCellBefore": [
+          22,
+          0,
+          0,
+          140
+        ],
+        "destinationBefore": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "unrootedTissueCount": 1
+    }
+  ],
+  "counters": {
+    "actualG1Terminal": {
+      "Detached": 21,
+      "Eaten": 2,
+      "Exhausted": 1
+    },
+    "actualDetachedGerminationBed": {
+      "23": 21
+    },
+    "actualDetachedBelowBedAtGermination": {
+      "11": 2,
+      "23": 11,
+      "0": 3,
+      "15": 5
+    },
+    "actualDetachedOldSeatFailedCriteria": {
+      "firmSoilBelow": 21,
+      "openLateral": 8,
+      "spentLitter": 17,
+      "paidVisibleLitter": 5
+    },
+    "actualMovesByMaterial": {
+      "23": 34,
+      "22": 6
+    },
+    "actualMovesBodyPlant": 0,
+    "actualDetachedAnyDirectAnchorRemoval": 19,
+    "actualDetachedLastAnchorRemovalWithin8": 17,
+    "actualD19DetachedWithin8AfterGerminationAndOriginalBedDown": 8,
+    "actualDetachedLastRemovalDirectlyBelowLivingG1": 16,
+    "actualDetachedLastRemovalWithin8DirectlyBelowLivingG1": 15,
+    "actualDetachedLastRemovalWithin8OrganicVerticalDown": 13,
+    "actualDetachedNoObservedDirectAnchorRemoval": [
+      441,
+      889
+    ],
+    "actualUnrootedTissueWithoutDirectAnchor": 24,
+    "actualNonDetachedWithObservedAnchorRemoval": [
+      1317
+    ]
+  },
+  "actualRawInputsSHA256": {
+    "actual-support-summary.json": "3d91d1e0eaf71f5f78ca9018c2076c4f51c191e30c68d7c522e1edaefdaeafbe",
+    "actual-field/actual-g1-support-events.ndjson": "4eb9f3282fe2b268f4672fbf29587831a516f10722bb7cf5dba3482dd1c7f2db",
+    "actual-field/actual-D19-trial.json": "d1fcf0577c8a90de1eb11316cd2fc84ead1dc00a500cd828f6d7650d74bd52c4",
+    "actual-field/actual-probe-physical-lineage.ndjson": "9b19e4d7cc805f819d6a5071508f164b595a6c4d99adcd66d11404d167fd4c12"
+  }
+}
