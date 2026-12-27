@@ -1,0 +1,66 @@
+{
+  "scope": "inactive exact native option contracts and actual new local full JS proof, no ref/trigger",
+  "candidateTree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "files": {
+    "README.md": {
+      "bytes": 6970,
+      "git": "e91f71653900e3df46ac6c0538ae664348fa3f7c",
+      "sha256": "b73106a99b39e680a3ceac9d3c487c8c53dddaae9163579efa1c4f1dcfa870bd"
+    },
+    "generate-contract.py": {
+      "bytes": 6111,
+      "git": "f393ff44900c9aed84ca5cd2fd3d5c420af63e60",
+      "sha256": "a3dc5d3ae997e0e5c9e2e871d8e52c8671aaf9bc8b93ef73fe74da57ac700ae4"
+    },
+    "native-contract.rs": {
+      "bytes": 3483,
+      "git": "23e9ec1b19d4ad754f982a0559ef48ca2c4cd3d2",
+      "sha256": "288b8bf1dd7bf1755b676f4eed9b102ff75e092dd2d1936909535fe6a0afb5f0"
+    },
+    "js-option-selector.cjs": {
+      "bytes": 1125,
+      "git": "8294e0db24cc3c146611fd11e3b95c4a69613b3a",
+      "sha256": "ef69e377e7ebd2e9beaa2fbf99e84a2fd8b5960716352c8bff728a720b4ef55b"
+    },
+    "option-contract.patch": {
+      "bytes": 12550,
+      "git": "da077fcc4d253d3b2fdb2c4ef438d73fc7a563d3",
+      "sha256": "b215126869d8e26d0093228cce17ec952b0a924ab6a4a6ef92570da0902944f2"
+    },
+    "audit-prior-wasm.py": {
+      "bytes": 3972,
+      "git": "b0f162e97e93a11b0b8aca0df39381fd26d0ded8",
+      "sha256": "c36116bf0391983e8e6246a7691bee58bebeabd7488180e27330b972ab2a7a76"
+    },
+    "run-local-contract.py": {
+      "bytes": 1634,
+      "git": "657921368df3833320110bc2d0f8bbbadea20499",
+      "sha256": "970334853c8e1cde3481a5aaf5cc7a9067aee00817a6076d2244336a33470c3f"
+    },
+    "actual-local-logs.zip.b64": {
+      "bytes": 14663,
+      "git": "457907c318e1524c75cf38f705299bc3a6073ec4",
+      "sha256": "0c1042693d5e48c3d4c867e7b5a2d1db64593670d46af0904c110d07c37c15b3"
+    },
+    "actual-local-proof.json": {
+      "bytes": 6753,
+      "git": "4826ad62acab7797e5843524e0ff2cdf5672fba9",
+      "sha256": "25c0ddb2e9b865d272acbf975b55d08fce08601f28a77a5ebb75b1e70e1db8e8"
+    },
+    "static-proof.json": {
+      "bytes": 2951,
+      "git": "08898200dfdb5ec76fda19fbb19b0786469664a3",
+      "sha256": "a9600d0096b39f11decd3da6b9c5fbfe2b2e62a6dcd44fff916e7e48d78c899c"
+    },
+    "run-proposal.sh": {
+      "bytes": 6715,
+      "git": "5720dcc14591fadb2085b3a9e3921f448d9ac65c",
+      "sha256": "c9c374cafdef447e94a2b345439eeb6e57ef11f697850802547380a0f288445f"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 1922,
+      "git": "5c0556caac3c4e2ffe0718d0763c30ef6da0e0eb",
+      "sha256": "3cfdc47f8221507b43ba5a13d5a9ff973e6260aeba15c54d3b6f3ae6d01b2e68"
+    }
+  }
+}

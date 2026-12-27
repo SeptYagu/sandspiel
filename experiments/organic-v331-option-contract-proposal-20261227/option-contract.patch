@@ -1,0 +1,230 @@
+diff --git a/crate/src/replay.rs b/crate/src/replay.rs
+--- a/crate/src/replay.rs
++++ b/crate/src/replay.rs
+@@ -3,7 +3,7 @@
+ use super::{Species::*, Universe};
+ use sha2::{Digest,Sha256};
+ 
+-#[cfg(not(feature="soil-wet-upward-mineral"))]
++#[cfg(not(any(feature="soil-wet-upward-mineral", feature="grass-root-organic-mineral")))]
+ #[test]
+ fn native_replay() {
+     // The winter 300 end pins include the cold-rest debit change at step 120.
+@@ -107,6 +107,56 @@
+     }
+ }
+ 
++// Explicit standalone Organic options have measured physical histories that
++// intentionally differ from the original default. These independent #125
++// pins retain every original invariant and additionally pin hydrated ends.
++// The original default and Soil-specific test bodies remain unchanged. A
++// combined Soil+Organic option is NOT qualified by these standalone pins;
++// the existing Soil fixed test remains active for that configuration.
++#[cfg(all(feature="grass-root-organic-mineral", not(feature="soil-wet-upward-mineral")))]
++#[test]
++fn native_replay_organic_root() {
++    let pins:serde_json::Value=serde_json::from_str(include_str!("../../tests/organic-root-replay-pins.json")).unwrap();
++    assert_eq!(pins["schema"],1);
++    assert_eq!(pins["sourceCandidateTree"],"4b880c6688b60e2bc7978a9e19c02879269ebaaa");
++    let arm=if cfg!(feature="grass-root-organic-second-reserve") {"second"} else {"root"};
++    let chosen=&pins["arms"][arm];
++    let cases=chosen["cases"].as_array().unwrap();
++    assert_eq!(cases.len(),3);
++    for ((w,h,day,steps,first,hydration),p) in [(93,79,0u32,512u32,72usize,24usize),(300,300,30,160,80,16),(450,450,12,160,48,16)].iter().copied().zip(cases) {
++        assert_eq!([p["width"].as_u64().unwrap(),p["height"].as_u64().unwrap(),p["day"].as_u64().unwrap(),p["steps"].as_u64().unwrap()],[w as u64,h as u64,day as u64,steps as u64]);
++        assert_eq!(p["firstMealDifference"].as_u64().unwrap(),first as u64);
++        assert_eq!(p["firstHydrationDifference"].as_u64().unwrap(),hydration as u64);
++        let previous=replay(w,h,day,steps,true,false,false);
++        let current=replay(w,h,day,steps,false,false,false);
++        let hydrated=replay(w,h,day,steps,false,true,true);
++        assert_eq!([previous.len(),current.len(),hydrated.len()],[(steps/8)as usize;3]);
++        if w==93 {
++            let closed=replay(w,h,day,steps,false,true,false);
++            assert_eq!(closed.len(),hydrated.len());
++            assert_eq!(closed.last().unwrap().0.as_str(),chosen["closed93End"].as_str().unwrap());
++            assert_eq!(closed.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0),Some(4));
++            assert!(closed.iter().zip(&hydrated).all(|(a,b)|a.2==b.2));
++        }
++        let changed=current.iter().zip(&hydrated).position(|(a,b)|a.0!=b.0);
++        assert_eq!(changed.map(|i|(i+1)*8),Some(hydration));
++        assert_eq!(current[3].0.as_str(),p["currentPrefix"].as_str().unwrap());
++        assert_eq!(previous[3].0.as_str(),p["currentPrefix"].as_str().unwrap());
++        assert_eq!(current.last().unwrap().2.as_str(),p["currentLedger"].as_str().unwrap());
++        assert_eq!(previous.last().unwrap().2.as_str(),p["currentLedger"].as_str().unwrap());
++        assert_eq!(current.last().unwrap().0.as_str(),p["currentEnd"].as_str().unwrap());
++        assert_eq!(previous.last().unwrap().0.as_str(),p["previousEnd"].as_str().unwrap());
++        assert_eq!(hydrated[3].0.as_str(),p["openPrefix"].as_str().unwrap());
++        assert_eq!(hydrated.last().unwrap().0.as_str(),p["openEnd"].as_str().unwrap());
++        assert_eq!(hydrated.last().unwrap().2.as_str(),p["openLedger"].as_str().unwrap());
++        let i=previous.iter().zip(&current).position(|(a,b)|a.0!=b.0).unwrap();
++        assert_eq!((i+1)*8,first);
++        assert!(previous[i].1>current[i].1,"expected a deferred kill on {w} at {first}");
++        assert_eq!([previous[i].1,current[i].1],[1,0]);
++    }
++    println!("ORGANIC_OPTION_HISTORY {arm} actual measured contract passed");
++}
++
+ fn replay(w:i32,h:i32,day:u32,steps:u32,early:bool,hydrated:bool,open:bool)->Vec<(String,u32,String)> {
+         let mut checkpoints=Vec::new();
+         let mut u=Universe::new(w,h);
+diff --git a/tests/engine-replay.cjs b/tests/engine-replay.cjs
+--- a/tests/engine-replay.cjs
++++ b/tests/engine-replay.cjs
+@@ -24,6 +24,28 @@
+   [300,300,30,160,"5dfd7038e7c96b9ef21581816abfb64be147c88ef034cc9e2a3bed2c9934da08"],
+   [450,450,12,160,"11d09521d25cc8a655dfbe72217a1b946c32559486c91f991468586d451a8ec6"]
+ ];
++// The ordinary original command (no fourth argument) retains the exact old
++// default contract. An explicit research/opt-in mode selects only its already
++// independently measured new cumulative physical end hashes. All resource,
++// early prefix, brush, undo, fixture and 104 native parity checks below remain.
++const organicMode=process.argv[4];
++if(organicMode!==undefined){
++  assert(["root","second"].includes(organicMode),"unknown explicit Organic replay contract");
++  const measured=require("./organic-root-replay-pins.json");
++  assert.equal(measured.schema,1);
++  assert.equal(measured.sourceCandidateTree,"4b880c6688b60e2bc7978a9e19c02879269ebaaa");
++  const selected=measured.arms[organicMode].cases;
++  assert.equal(selected.length,cases.length);
++  for(let i=0;i<cases.length;i++){
++    const [x,y,d,t,oldEnd]=cases[i], p=selected[i];
++    assert.deepEqual([p.width,p.height,p.day,p.steps],[x,y,d,t]);
++    assert.equal(p.openPrefix,previous[x].prefix);
++    assert.equal(p.openLedger,previous[x].ledger);
++    assert.match(p.openEnd,/^[a-f0-9]{64}$/);
++    assert.notEqual(p.openEnd,oldEnd);
++    cases[i][4]=p.openEnd;
++  }
++}
+ if(nativeOnly){
+   for(const [x,,,steps,expected] of cases){
+     const row=t=>parity.find(line=>line.startsWith("ENGINE_PARITY "+x+" "+t+" ")).split(" ");
+diff --git a/tests/organic-root-replay-pins.json b/tests/organic-root-replay-pins.json
+new file mode 100644
+--- /dev/null
++++ b/tests/organic-root-replay-pins.json
+@@ -0,0 +1,124 @@
++{
++  "schema": 1,
++  "scope": "explicit standalone paid Organic optional histories only; existing default and soil contracts retained; fixed #124 failed evidence unchanged",
++  "originalSource": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
++  "sourceCandidateTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
++  "actualHistoryRun": 52153330582,
++  "actualOriginalRunFailed": 52150728475,
++  "arms": {
++    "root": {
++      "provenance": {
++        "rawBytes": 62850,
++        "rawSHA256": "2728f7b949a410db6db0982a2a06575f1316acf24becf891f1ebe2a476c31ba2",
++        "actualObservationSHA256": "e3ad4272f69420a9244d71bbd30073bd03eeaef7f5a20365046cd193acf50842",
++        "actualObservationGit": "0cdeca43a78ecbdbee7fa0bcec59bde28b2fe4fc",
++        "artifactId": 17993108071
++      },
++      "closed93End": "4d18057a73bbe65a9fc42be610919e0b874f8da2647791033f1d9c8b9b11d0a2",
++      "cases": [
++        {
++          "width": 93,
++          "height": 79,
++          "day": 0,
++          "steps": 512,
++          "firstMealDifference": 72,
++          "firstHydrationDifference": 24,
++          "currentPrefix": "30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
++          "currentLedger": "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11",
++          "previousEnd": "b82fa27bd51e2785b19dd88eb098333f2d38c075332c352c89a551b46e746cb4",
++          "currentEnd": "22a4d67b862e5d67f858e843cb92b485528ca748d715a4ad40b6fdafe3d4d3b2",
++          "openPrefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
++          "openEnd": "5d0fc141e0418ddff9664ef74ef423cc07c69f40c31bd6c5a2060a8921c377a8",
++          "openLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"
++        },
++        {
++          "width": 300,
++          "height": 300,
++          "day": 30,
++          "steps": 160,
++          "firstMealDifference": 80,
++          "firstHydrationDifference": 16,
++          "currentPrefix": "b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
++          "currentLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
++          "previousEnd": "dd7e7d98d4b42a1037fcf49e0fe71d19cbe112242922f420bcfabe7a3da9c523",
++          "currentEnd": "3543f8ed014a3fb45c949473903393ef9f5a85aa69a1e5f2209a6bbfa776d949",
++          "openPrefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
++          "openEnd": "54fdd28a1b2b447c86c6741bb66f52e9d5c2954126e1c62c3b9b042aba9486a7",
++          "openLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"
++        },
++        {
++          "width": 450,
++          "height": 450,
++          "day": 12,
++          "steps": 160,
++          "firstMealDifference": 48,
++          "firstHydrationDifference": 16,
++          "currentPrefix": "45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
++          "currentLedger": "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c",
++          "previousEnd": "43e4988f0e7c2af9a7de874e77629e05fa6ea8301ad02e815549635cbe0cf444",
++          "currentEnd": "907e6004142ac67426cdec578a2d50448f38990e7a039d999be353cef41038e8",
++          "openPrefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
++          "openEnd": "c091b3b2885f5cefe34c5868e979f6a06c069ec1a051b59b11563b887af1f8a3",
++          "openLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"
++        }
++      ]
++    },
++    "second": {
++      "provenance": {
++        "rawBytes": 62872,
++        "rawSHA256": "8d3af95311d16410cc584b366ed8b709b254a15583a539e259a42cb5fcfae1f9",
++        "actualObservationSHA256": "6ed86cc835916e12c39b4736f9525c318c7a6b6be3d2666ca2824f7fe28ff24d",
++        "actualObservationGit": "6b71a9a77247ddf7546b91e36543cbc19391a72b",
++        "artifactId": 17992844580
++      },
++      "closed93End": "90a414b4d43a16e0bc74cb56d9194d8229275155debc15a57ecb5f80d5fdb94c",
++      "cases": [
++        {
++          "width": 93,
++          "height": 79,
++          "day": 0,
++          "steps": 512,
++          "firstMealDifference": 72,
++          "firstHydrationDifference": 24,
++          "currentPrefix": "30c1af74637d82c1689691c105a4e4bccd11a23847654aee0f481318e1658cc9",
++          "currentLedger": "d8b0e32e12942e229aa68d206ac9f8504f075c2eb31d9e4fcc6b4c16c2628e11",
++          "previousEnd": "9730c13b30428f3136599e0adc20f9b5db32f39ddb920d1d81aa3d94d472acdb",
++          "currentEnd": "27bf47d1ce02a920a5ff8f987da8fbfd2a7817c069baf68ff4807a8f027ef5bd",
++          "openPrefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
++          "openEnd": "bf82c6ac773c76f3a2a8746fcd34981e948e88e5f7b27f898f445bbd3de2fe47",
++          "openLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"
++        },
++        {
++          "width": 300,
++          "height": 300,
++          "day": 30,
++          "steps": 160,
++          "firstMealDifference": 80,
++          "firstHydrationDifference": 16,
++          "currentPrefix": "b139b3101371d761cbe8bdec5cc26299feba32d86debfdaa32b9cb0bef9b4d5e",
++          "currentLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
++          "previousEnd": "f628c73df4004f6251dcaea19cfe89ebf6e9d61a1ebd5de70a182c4c08533ea7",
++          "currentEnd": "44d687592ad80b85c40f205cccf64d63ce8486af0f95c879441cb5b5624c01a7",
++          "openPrefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
++          "openEnd": "20d4af1c4008b2785cddf6c359f8d5ed44eadbfc48cb408710ae21080ff719a7",
++          "openLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"
++        },
++        {
++          "width": 450,
++          "height": 450,
++          "day": 12,
++          "steps": 160,
++          "firstMealDifference": 48,
++          "firstHydrationDifference": 16,
++          "currentPrefix": "45ee4ce9051be875be31340accfb33ac5f9ff7632dc954eb8cf97acf18413001",
++          "currentLedger": "75a2d252a08770cfc013f10a3f16b3cebe55bb895967a3e2225a03e0ecac2f1c",
++          "previousEnd": "0c17698ded2a4f824ec11484c5dc5674c2c7b0b622ce3062a20414d2c9859ad9",
++          "currentEnd": "66aa3edd81b25f3ce7ac39e8886f7c11c7398a6b41c353f6b56bd3245251fccc",
++          "openPrefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
++          "openEnd": "88a04efba9a19f0a67a507fb00b9d7738d96ab6524b895a5d52e4f8ccfb99b24",
++          "openLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"
++        }
++      ]
++    }
++  }
++}

@@ -1,0 +1,59 @@
+{
+  "scope": "existing actual source plus explicit measured optional test contract, exact tree object created no ref; static native contract not compiled yet",
+  "oldCommit": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "oldTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "exactUnchangedPhysicalCandidate": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "exactNewContractSourceTree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "exactSourceFiles": {
+    "crate/Cargo.toml": {
+      "oldGit": "4813e7196b77c39287848f8b58cde6cc42187a5c",
+      "bytes": 4736,
+      "git": "7f559149412f56c992cd87ed28499dcdea781cec",
+      "sha256": "856083127e6edfb96207a9671a3f720bba95433ab095a7c6da845b9ec6dd250d"
+    },
+    "crate/src/botany.rs": {
+      "oldGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "bytes": 87637,
+      "git": "26bcf26368f4a3fec8572e53edb9956142ef4f42",
+      "sha256": "a3ac450ee592c058355f3e1819f7107fb957fb42a3281009a1f207cf1e34f079"
+    },
+    "crate/src/root_organic_mineral_research.rs": {
+      "oldGit": null,
+      "bytes": 18194,
+      "git": "a6fe157613120cdcd3fbdb5987e61f150c8f26d5",
+      "sha256": "cde9790b8fc9acee177e8e2184b70998dea6068f2a3cb1e16ad77942f24685f6"
+    },
+    "crate/src/replay.rs": {
+      "oldGit": "3ba680cf4bb886159f7c2b0e31b883e7a76fcc74",
+      "bytes": 12390,
+      "git": "3c08736f588c6a0ca6ff4d7f16d94903ceedefa3",
+      "sha256": "e06d42cf8d8feedf694201cb7243cb9cb8a2a7f91e1755f3ecd90b180a20e4a6"
+    },
+    "tests/engine-replay.cjs": {
+      "oldGit": "ed825efeeb236c62a3f28b6da7b02abca0589347",
+      "bytes": 14666,
+      "git": "d8ef89036f902963cc870f2d8fea24e3e712a42f",
+      "sha256": "416082847c43eca4883d7c3637f3875559ba23b52b4721425e8ab4e9426a2c1c"
+    },
+    "tests/organic-root-replay-pins.json": {
+      "oldGit": null,
+      "bytes": 6429,
+      "git": "bdfab7e338392876dab1d7d02c6bb60d43a1c298",
+      "sha256": "020a3f09158e4dc99e225865e04186c9ad332ef42d08cd4bfb5336ed708bee5e"
+    }
+  },
+  "exactOriginalDefaultRustBodyUnchanged": true,
+  "exactOriginalSoilRustBodyAndCfgUnchanged": true,
+  "exactOriginalNativeReplayFunctionUnchanged": true,
+  "exactOriginalJSAllBytesUnchangedExceptExplicitSelectorInsertion": true,
+  "unknownOrWrongOptionActuallyRejected9": true,
+  "defaultCargoUnchanged": true,
+  "mechanicalResearchExcluded": true,
+  "originalFormalWorkflowGitUnchanged": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "actualLocalWasmFullAllThreePass": true,
+  "newNativeContractNotYetCompiled": true,
+  "rootOnlyStandaloneSecondOrdinaryRun126ActualEvidence": "57b25746582cb7431194b64487001784fedcb6f6",
+  "priorFixedOnHistoricalFailureRemains": true,
+  "firstRemoteTreeObjectAttempt": "prior local-only exact physical tree hash not a materialized remote object (API422 invalid base tree); no ref action. Corrected legitimate existing actual v331 base and verified all six exact source blobs to materialize detached tree",
+  "notFullFormalQualification": true
+}

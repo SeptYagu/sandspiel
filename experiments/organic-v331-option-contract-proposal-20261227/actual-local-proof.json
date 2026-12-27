@@ -1,0 +1,176 @@
+{
+  "scope": "new local complete JS explicit history contract on exact original #124 compiled WASM with actual previous #124/#125 complete original native samples, not new native execution, no new compilation and no formal all-gates claim",
+  "actualNewFullJSAllThreeSuccess": true,
+  "actualEachCrossEngineChecks": 104,
+  "actualNineWrongModeNegativeExit1": true,
+  "actualOriginalFixedHistoryFailureStillPreserved": true,
+  "actualOriginalDefaultAndOtherExistingBoundaryChecksRetained": true,
+  "actualResourceLogs": {
+    "scope": "actual new optional full JS contract on exact prior compiled WASM and original native measurements; no new native build or execution",
+    "node": "v24.24.0",
+    "firstLocalWrapperFailedBeforeExecution": "/usr/bin/time absent, exit127 for six commands; nine wrong-mode negatives did run, then this actual run used Python independent time/resource",
+    "commands": [
+      {
+        "arm": "off",
+        "test": "native-view",
+        "actualProcessExit": 0,
+        "wallSeconds": 0.16064,
+        "cpuUserSeconds": 0.09277999999999999,
+        "cpuSystemSeconds": 0.093042,
+        "childrenCumulativeMaxRSSKiB": 38212
+      },
+      {
+        "arm": "off",
+        "test": "new-full-wasm",
+        "actualProcessExit": 0,
+        "wallSeconds": 1.12038,
+        "cpuUserSeconds": 1.382965,
+        "cpuSystemSeconds": 0.23041199999999995,
+        "childrenCumulativeMaxRSSKiB": 74228
+      },
+      {
+        "arm": "root",
+        "test": "native-view",
+        "actualProcessExit": 0,
+        "wallSeconds": 0.16672,
+        "cpuUserSeconds": 0.10856500000000002,
+        "cpuSystemSeconds": 0.08244699999999999,
+        "childrenCumulativeMaxRSSKiB": 74228
+      },
+      {
+        "arm": "root",
+        "test": "new-full-wasm",
+        "actualProcessExit": 0,
+        "wallSeconds": 1.12969,
+        "cpuUserSeconds": 1.460937,
+        "cpuSystemSeconds": 0.217804,
+        "childrenCumulativeMaxRSSKiB": 74228
+      },
+      {
+        "arm": "second",
+        "test": "native-view",
+        "actualProcessExit": 0,
+        "wallSeconds": 0.15684,
+        "cpuUserSeconds": 0.10437900000000022,
+        "cpuSystemSeconds": 0.08068600000000004,
+        "childrenCumulativeMaxRSSKiB": 74228
+      },
+      {
+        "arm": "second",
+        "test": "new-full-wasm",
+        "actualProcessExit": 0,
+        "wallSeconds": 1.17754,
+        "cpuUserSeconds": 1.422828,
+        "cpuSystemSeconds": 0.34073699999999996,
+        "childrenCumulativeMaxRSSKiB": 80804
+      }
+    ]
+  },
+  "entries": {
+    "local-actual-measurements.json": {
+      "bytes": 1882,
+      "git": "4a1c029050f1d9cfc3c7094fef7341d80bea223e",
+      "sha256": "00c23ec2034a468e5139699b40894d23fe27e9779552d2ca366b2458a2b643b7"
+    },
+    "off-prior-actual-wasm.json": {
+      "bytes": 832,
+      "git": "fce7ddbbf21b3bafee67580dc91a8cf538475520",
+      "sha256": "1105afb098573b57545e13b9bb0d24c65ddf9367e3ff12fa4d2e1d0769b319b5"
+    },
+    "root-prior-actual-wasm.json": {
+      "bytes": 1093,
+      "git": "267ecde45b1875c3d3d96ba665d68bbec0cadf3f",
+      "sha256": "1b4171d14a14dfba5264f790c65cef127e411a5bef97043a68f8432c8afc1e75"
+    },
+    "second-prior-actual-wasm.json": {
+      "bytes": 1095,
+      "git": "381073468a579e9759da21c7219248530688d235",
+      "sha256": "c8e7f1d5b56733f293a46a60e9eff3ec00003838c283681429c7d819ec176fe6"
+    },
+    "off-local-native-view.log": {
+      "bytes": 34,
+      "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534",
+      "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace"
+    },
+    "off-local-new-full-wasm.log": {
+      "bytes": 724,
+      "git": "733b017ee8bd11a1ffcec789f72782dea87224b3",
+      "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369"
+    },
+    "root-local-native-view.log": {
+      "bytes": 34,
+      "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534",
+      "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace"
+    },
+    "root-local-new-full-wasm.log": {
+      "bytes": 724,
+      "git": "733b017ee8bd11a1ffcec789f72782dea87224b3",
+      "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369"
+    },
+    "second-local-native-view.log": {
+      "bytes": 34,
+      "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534",
+      "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace"
+    },
+    "second-local-new-full-wasm.log": {
+      "bytes": 724,
+      "git": "733b017ee8bd11a1ffcec789f72782dea87224b3",
+      "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369"
+    },
+    "wrong-off-as-root.log": {
+      "bytes": 1621,
+      "git": "880484dba1549e4e290b60cc556de15ecb7115e7",
+      "sha256": "2d5c0440419deeb65ca89086b851772db1babfd0f659fb900c45bab943e7b03f"
+    },
+    "wrong-off-as-second.log": {
+      "bytes": 1621,
+      "git": "1a9a2c104d5a89d6705787d3bf2f0388e1993f2b",
+      "sha256": "576e5d1bf168331c764ae4e1dc459f16e1d8e460e9e492063325c0ddfd940ffd"
+    },
+    "wrong-off-as-unknown.log": {
+      "bytes": 869,
+      "git": "703991c231cdb754150b84656984f1f56bb060e8",
+      "sha256": "9f832670d7ebb04ee7e9f34d5e84e9656247e955df087151b33fb7060ca24789"
+    },
+    "wrong-root-as-off.log": {
+      "bytes": 1621,
+      "git": "87d33dd2f864210a2b8466a0c1922f68648c2951",
+      "sha256": "33df8907899f831da203fbc0489a98cf1dd8be614508b54fe5e0e0270d915841"
+    },
+    "wrong-root-as-second.log": {
+      "bytes": 1621,
+      "git": "1445c10c66082af3ed062b346c55716d3bb58be3",
+      "sha256": "61812f0f6b92cbcd9578184062307939988475989e9e8846a895f5bc301cdd2c"
+    },
+    "wrong-root-as-unknown.log": {
+      "bytes": 869,
+      "git": "703991c231cdb754150b84656984f1f56bb060e8",
+      "sha256": "9f832670d7ebb04ee7e9f34d5e84e9656247e955df087151b33fb7060ca24789"
+    },
+    "wrong-second-as-off.log": {
+      "bytes": 1621,
+      "git": "6ea9c0106c0cdf1dcb646cbe5f1285385773028f",
+      "sha256": "862b4b577030e67220fe5c8c9c890114e590f10b282adffca2513e46958e620b"
+    },
+    "wrong-second-as-root.log": {
+      "bytes": 1621,
+      "git": "1b4d447e225d2378f7eaed1a21114fa4b37b50af",
+      "sha256": "b5aa6354badd6e0dc21bcbc44e9c3d91c5f33deb9aff863d685aa7fcef3997ab"
+    },
+    "wrong-second-as-unknown.log": {
+      "bytes": 869,
+      "git": "703991c231cdb754150b84656984f1f56bb060e8",
+      "sha256": "9f832670d7ebb04ee7e9f34d5e84e9656247e955df087151b33fb7060ca24789"
+    }
+  },
+  "rawZIP": {
+    "bytes": 10853,
+    "git": "548d174fe9e92aa2112316bdaa01317ba482ce5e",
+    "sha256": "5e083d509f06ae063c44b24b9277c00f86a17ab0ed32965df07fff02cb2e0ef8"
+  },
+  "encodedZIP": {
+    "bytes": 14663,
+    "git": "457907c318e1524c75cf38f705299bc3a6073ec4",
+    "sha256": "0c1042693d5e48c3d4c867e7b5a2d1db64593670d46af0904c110d07c37c15b3"
+  }
+}
