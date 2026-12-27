@@ -1,0 +1,167 @@
+{
+  "soleParent": "d23dc3c0c5ffd307b989d432acc69a654298a2f9",
+  "parentTree": "690a8e412859a2f2ded268a0079eda5091a5fcbb",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "actualResearchBuildRun": 52092129505,
+  "wasmStock": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "wasmMite": "a6cc82a7e075a3f8037596d391716413c02ac335f93eb94a3ea691b355eadb31",
+  "rawMembers": {
+    "sand-mite-diet-choice-mite-actual-20261227.ndjson": {
+      "bytes": 484374,
+      "sha256": "6c162e3db13be5865a30e14515967df47cfb8273188fac3831de5bf501488e8d",
+      "git": "f846b4584ed233d297fc1f08dfe7a9137c63ddb8"
+    },
+    "sand-mite-diet-choice-mite-resource-20261227.json": {
+      "bytes": 277,
+      "sha256": "f2e633bd18124385d665baac96505c55b49413543f8f55b69e39aab86700c6af",
+      "git": "aa033e59a116d82ccd6f65814863946f4ce836cf"
+    },
+    "sand-mite-diet-choice-mite-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-diet-choice-stock-actual-20261227.ndjson": {
+      "bytes": 484438,
+      "sha256": "d27dbdce007c0c4ba3e51dafbaf1e944e2a3933716d661c659904c94bfac4281",
+      "git": "c3e74025b295cfb9f6c9533c2a8fb1f60662d711"
+    },
+    "sand-mite-diet-choice-stock-resource-20261227.json": {
+      "bytes": 277,
+      "sha256": "cb1237ca6a7f36d67151b4e62642bd92da960d8a6ccd4a887cce71e8b99e6ee8",
+      "git": "6f06d0833e2f76f74b09c21c8712c8efc8c19b58"
+    },
+    "sand-mite-diet-choice-stock-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-diet-pressure-mite-fungal-450-actual-20261227.ndjson": {
+      "bytes": 474676,
+      "sha256": "ae6b342236854b36d4a17d6bb0dd915b035a6e4e90bb34683dadd6b597a93b6a",
+      "git": "718d552afa0656bccf535899443964081d5ec7b9"
+    },
+    "sand-mite-diet-pressure-mite-fungal-450-resource-20261227.json": {
+      "bytes": 225,
+      "sha256": "4c5334ff4620ac176292d00ef6c2436c6f29a931e4e7231175e549b76aad6bbe",
+      "git": "61a31372f4df3160f3ee244bcab435862c87539c"
+    },
+    "sand-mite-diet-pressure-mite-fungal-450-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-diet-pressure-mite-grass-300-actual-20261227.ndjson": {
+      "bytes": 475058,
+      "sha256": "0ab368675486d57cb529316c4c8e92679b5b9082d4ace36be558a2307478eed8",
+      "git": "5427b4c6e3edd65aa9856faeec8a9e42c3418528"
+    },
+    "sand-mite-diet-pressure-mite-grass-300-resource-20261227.json": {
+      "bytes": 223,
+      "sha256": "b31ba3cd03cd07a39c76abec1338fe3cb6c25722b645a88960bdda54460e5810",
+      "git": "c67aedb121a4a8623235e385a804a195a8c7e7a2"
+    },
+    "sand-mite-diet-pressure-mite-grass-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-diet-pressure-stock-fungal-450-actual-20261227.ndjson": {
+      "bytes": 476409,
+      "sha256": "5bf354b59108de2b73aa8435998823cb4aefad0fd1894a6f6ed3738e85ab82e0",
+      "git": "26238c68421c053cdcbba3d27b475aa1c592ef70"
+    },
+    "sand-mite-diet-pressure-stock-fungal-450-resource-20261227.json": {
+      "bytes": 226,
+      "sha256": "06871f57a37dd5dfcffb8a739237c6610d72c48ae37eea6db80e3f3deacdc861",
+      "git": "a14a40f992b5a2c100c9d2759ca8fabae0745013"
+    },
+    "sand-mite-diet-pressure-stock-fungal-450-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-diet-pressure-stock-grass-300-actual-20261227.ndjson": {
+      "bytes": 476578,
+      "sha256": "51a9ae2f29f3eaee74f6e81d15cae2e6d332de42891da0d3466b293676d1d33e",
+      "git": "7cefc05c51e624efe1192acaa27d108d2fe6345b"
+    },
+    "sand-mite-diet-pressure-stock-grass-300-resource-20261227.json": {
+      "bytes": 224,
+      "sha256": "3305dce5aca5690169d95e876c40ef04b6ccb959ece0d046a7eb52020f907705",
+      "git": "6a3ffd42c32ea1706e7d4ef097586cc1d6c15b86"
+    },
+    "sand-mite-diet-pressure-stock-grass-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-hidden-seed-diet-mite-actual-20261227.ndjson": {
+      "bytes": 416859,
+      "sha256": "864d9b387a7de836eb3561fd45832221f0016970a874143dc9712a830303979c",
+      "git": "ad0ee5f0a6c3727cd484ccb98068de663dd4a461"
+    },
+    "sand-mite-hidden-seed-diet-mite-resource-20261227.json": {
+      "bytes": 209,
+      "sha256": "8a94fff95c0b896adfab94c5de1d846364773deeff6becf5b48442a74b621989",
+      "git": "faa19531ff65f1c12f5a69c3f22f24770e33b156"
+    },
+    "sand-mite-hidden-seed-diet-mite-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-hidden-seed-diet-stock-actual-20261227.ndjson": {
+      "bytes": 416867,
+      "sha256": "c27e9afca18287861a93e46841dbd9cebf1bbed4353d99d0b1d9104fa16a4ee6",
+      "git": "7d6d4b0cfa4152cf09e9985fd44ce662c216ad22"
+    },
+    "sand-mite-hidden-seed-diet-stock-resource-20261227.json": {
+      "bytes": 200,
+      "sha256": "7ddbbe5e3e1bb90cab5dd06f020170460e02bb8789652b5592b0d9f01f424c6d",
+      "git": "b47daad2c4e3336b56f620b4e3a8b2e60a18de0b"
+    },
+    "sand-mite-hidden-seed-diet-stock-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    }
+  },
+  "gzipArchive": {
+    "bytes": 119907,
+    "sha256": "0349e8802bbb8b21270f518dd7ff0a39ae0cda3debf5bebdebcbf28f39ff1df1",
+    "git": "14d341d5e50b758385e4396f46e24443c37abdfd"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 7940,
+      "sha256": "01e465f8edd2fdf1f9c16011e7ae5d30204db2a1f41a46d667016ca545d4719b",
+      "git": "aa4a0329f343da5c4c4c4ec2dbc80171647345ed"
+    },
+    "actual-data.tar.gz.b64": {
+      "bytes": 159877,
+      "sha256": "d8b215be4bbcf6bda63348508f1ff4421a5b84753fcffaa3fbde58b1b4dd9f73",
+      "git": "0b6636833748cc74a8a4b2f2e96b63f2e3ced3ba"
+    },
+    "review.json": {
+      "bytes": 276171,
+      "sha256": "fccc8ed02c6e78738802ed150599b817d02954906aaa382b450f92edcbd7471c",
+      "git": "aabddfb7e8d0bd1dd4bafc92ef2bc960c1e79fdc"
+    },
+    "sand-mite-diet-choice-native-20261227.cjs": {
+      "bytes": 7419,
+      "sha256": "ab3f77c1989783b1b95e30e2b4768ae3ebd36c92b1a2c060853a8526fb8e5bff",
+      "git": "50f15247d352922fa9edf79aab174ec2b1f13522"
+    },
+    "sand-mite-diet-pressure-field-native-20261227.cjs": {
+      "bytes": 14557,
+      "sha256": "5947b799fb88416e801ae1e155e1be04b40f263ff5413486a9feef9a15d7384b",
+      "git": "6ac1d98494a53d1062d7dd89850fc8b984a140b4"
+    },
+    "sand-mite-hidden-seed-diet-native-20261227.cjs": {
+      "bytes": 6900,
+      "sha256": "185038ccf568677bd7e6713e867fe9427612eb67b3998f2108b9a31401387e6f",
+      "git": "3d83c71e3f781dbc95f16a5c4bab45f43379dbca"
+    }
+  }
+}
