@@ -1,0 +1,68 @@
+{
+  "scope": "inactive current v331 default-off independent source eligibility, no execution or publication",
+  "researchParent": "1f7945b2d0887f2f7f6bd3b79490a02109431c6b",
+  "researchParentTree": "a55540a5a9ef57889cdf4763cb050807325d6e6b",
+  "actualV331Master": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "actualV331Tree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "candidateTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "actualOfficialRun": 52134143946,
+  "officialLifeArtifact": {
+    "id": 17986396314,
+    "bytes": 2086520,
+    "sha256": "30a6c22b585f84e935dea29cb17c69f3a04d532b791f284235e1d076070334a2",
+    "git": "d89ed9a10dd25a7598537249b3894b61cb532aad"
+  },
+  "actualOfficialLifeMembers": 603,
+  "actualOfficialLifeJSONSeals": 280,
+  "verifiedActualPublicDefaultWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "newNativeOrWasmNotRun": true,
+  "defaultUnchanged": true,
+  "unrelatedResearchFactorsExcluded": true,
+  "files": {
+    "README.md": {
+      "bytes": 7379,
+      "sha256": "badd652d90b076c8b3a11a1594f12ae848123c6bc94058386c8c111a4bafdb22",
+      "git": "e1ab60f3e8e2f37f672ebf0c6dae61e165bb8fff"
+    },
+    "prepare.py": {
+      "bytes": 4845,
+      "sha256": "c7463dcabb27817d14fffcd17a102e757160b9f96eaa99c85b6d9cb45539eb2a",
+      "git": "f5536037d9e2c131613a4ee7d14a22329bfc0392"
+    },
+    "standalone-candidate.patch": {
+      "bytes": 20146,
+      "sha256": "16530a059fab83b9fe9150fa0f4370cb71fc239c6369849b7d4908c081919830",
+      "git": "154360ca0cbf650c2c7db5f221adb5987a6cfa84"
+    },
+    "static-proof.json": {
+      "bytes": 1903,
+      "sha256": "31cff5bb7e54a6c1af65e5d9124de7cf6ca7965501d5130fe2c66c59379ec86a",
+      "git": "2dbf66ca1fc9bd86e5a6263067ca72ab83938514"
+    },
+    "public-tick-controls.rs": {
+      "bytes": 3087,
+      "sha256": "071228b810e7391687dc8d9e4438b55baa2a2c3d0c586832bebc3a0606d1f150",
+      "git": "d70a713cf4fd482ec5a124813d52f14479929290"
+    },
+    "public-wasm-controls.cjs": {
+      "bytes": 3656,
+      "sha256": "62459552ffafb4bc5d77999a8c7549660a7bb4561c748b4782847b10ed7d9acf",
+      "git": "663d8626a8b948c52730629a03673c89ddbe67ac"
+    },
+    "compare.py": {
+      "bytes": 3922,
+      "sha256": "7200d1ea2de5078cf80898c6cb63d649c220197003b669de798c49726b717126",
+      "git": "6a41abd40cc13936b437480061659c05b33db61a"
+    },
+    "run-proposal.sh": {
+      "bytes": 6957,
+      "sha256": "e73b73795901a342faa3b38c91dc4e67dda08540d8687f9c7ffe62cfae080e11",
+      "git": "3dda257811c2615b2b4799034326e6c0853104a5"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 3579,
+      "sha256": "01a2c7afa5f2bd420299131c326a9b06c8e9f99f61599888c7c1f72db13d6290",
+      "git": "5e29bf2a996ff8d283997b969d2dfbcb5e2377aa"
+    }
+  }
+}

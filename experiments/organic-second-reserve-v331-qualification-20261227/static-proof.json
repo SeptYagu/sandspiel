@@ -1,0 +1,46 @@
+{
+  "scope": "static isolated current v331 three-file source and test-only native/WASM public tick controls; no actual execution or release",
+  "oldCommit": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "oldTree": {
+    "root": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+    "crate": "6f1b73dac5c2daaf3a6ef1887384dae70bfbcf2d",
+    "src": "9f2c490d809ad8f14324022ffed0cda992fcf4ae"
+  },
+  "newTree": {
+    "root": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+    "crate": "2046100f5e21289934e124d12282b39d2eeb9373",
+    "src": "e11620d697a03aacbe368bfa1390c6eb7c6507bf"
+  },
+  "sourceFiles": {
+    "crate/Cargo.toml": {
+      "oldGit": "4813e7196b77c39287848f8b58cde6cc42187a5c",
+      "newGit": "7f559149412f56c992cd87ed28499dcdea781cec",
+      "bytes": 4736,
+      "sha256": "856083127e6edfb96207a9671a3f720bba95433ab095a7c6da845b9ec6dd250d"
+    },
+    "crate/src/botany.rs": {
+      "oldGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "newGit": "26bcf26368f4a3fec8572e53edb9956142ef4f42",
+      "bytes": 87637,
+      "sha256": "a3ac450ee592c058355f3e1819f7107fb957fb42a3281009a1f207cf1e34f079"
+    },
+    "crate/src/root_organic_mineral_research.rs": {
+      "oldGit": null,
+      "newGit": "a6fe157613120cdcd3fbdb5987e61f150c8f26d5",
+      "bytes": 18194,
+      "sha256": "cde9790b8fc9acee177e8e2184b70998dea6068f2a3cb1e16ad77942f24685f6"
+    }
+  },
+  "patch": {
+    "bytes": 20146,
+    "git": "154360ca0cbf650c2c7db5f221adb5987a6cfa84",
+    "sha256": "16530a059fab83b9fe9150fa0f4370cb71fc239c6369849b7d4908c081919830"
+  },
+  "defaultUnchanged": true,
+  "exactResearchActualNonTestDraw": true,
+  "unrelatedMechanicalFactorsExcluded": true,
+  "originalBotanyLineNumbersAndWasmDefaultPreservedInText": true,
+  "existingCurrentCanopyGit": "580051e0590efd366a113cb4c273761015d9b777",
+  "existingResearchCombinedCore": "4c07768beaec6e1aefa0db65aede9a150909caa6",
+  "notNativeOrWasmBuilt": true
+}
