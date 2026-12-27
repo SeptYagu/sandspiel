@@ -1,0 +1,64 @@
+{
+  "format": "sandspiel-independent-map03-paid-grove-v1",
+  "directory": "experiments/mountain-paid-grove-map03-20261227",
+  "existingResearchLine": "dot/test-visible-seed-own-water-r292",
+  "baseRefAsObserved": "b2445406234e30c2e17b32be9238159689a229fe",
+  "parentCommit": "4e8fe250e9dff05c6ac066bd9e01af8a165966b3",
+  "parentTree": "c6f1ac56fe474cf658249fc31fb179c2b6309946",
+  "productionSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "productionWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "gitBlob": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "scope": "new MAP-03 evidence archive only; no default, no release, no new CI, no ref movement",
+  "structural": {
+    "independentlyRepeated": true,
+    "rows": 48,
+    "pass": 47,
+    "holdout300": 8,
+    "holdout450": 8,
+    "seal": "0b6eb739e8c0ffbb975d6e05f513008ac18751db1005fe10c27606bf7cc0b7cc"
+  },
+  "worlds": {
+    "worlds": 32,
+    "newVariant2": 20,
+    "atD4": 15,
+    "totalMs": 2034334,
+    "cpuUserSecs": 2036.7628000000002,
+    "cpuSysSecs": 3.9899329999999993,
+    "processHighRssKiB": 108992
+  },
+  "files": [
+    {
+      "filename": "sand-map03-mountain-paid-grove-probe-20261227.cjs",
+      "bytes": 17458,
+      "sha256": "ecf7b2e830cc30219ffd632dbaf695df2bbdf5cbd07e8a47cb62b4ce83563e03",
+      "gitBlob": "218c0df38ccb4a79a2f2fbb01280e3971a248bcf"
+    },
+    {
+      "filename": "sand-map03-mountain-paid-grove-neighborhood-20261227.cjs",
+      "bytes": 17829,
+      "sha256": "5a29820c59261234ba699a1bfaa627d63b6545f279401258a85d6c6c02355995",
+      "gitBlob": "fb0a0e97f3d3f86e219fe6152a4368cd03575c71"
+    },
+    {
+      "filename": "sand-map03-mountain-paid-grove-structure-20261227.json",
+      "bytes": 17479,
+      "sha256": "2556b4ac5e3355d3786b2e8de7734829575bc65fcbaef97c967ab66ec874bd93",
+      "gitBlob": "0ba106c0ba3ad7304609dc2dc8c85fbf7d1347de"
+    },
+    {
+      "filename": "sand-map03-mountain-paid-grove-all-runs-20261227.json",
+      "bytes": 68808,
+      "sha256": "58ed3673c7541a1ad039642957c53e53593b98dc3f211bdf56fd6070d7847c9a",
+      "gitBlob": "1240f51b0ab2acb63b39118113299842aae6be6a"
+    },
+    {
+      "filename": "README.md",
+      "bytes": 8841,
+      "sha256": "363e28bd6a6ad81fe61d3b27e9a184c1f5a90dd0e013ea764401b519213ed5bb",
+      "gitBlob": "137ffdb7b3f7fc747184dc4fb32141e5723b2c76"
+    }
+  ]
+}

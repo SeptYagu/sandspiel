@@ -1,0 +1,854 @@
+{
+ "sourceProduction": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+ "priorResearch": "4e8fe250e9dff05c6ac066bd9e01af8a165966b3",
+ "harness": "const fs=require(\"fs\"),crypto=require(\"crypto\");const source=fs.readFileSync(\"sand-map03-mountain-paid-grove-neighborhood-20261227.cjs\",\"utf8\");const end=source.indexOf(\"const n=Number(process.argv[2])\");if(end<0)throw Error(\"Missing entry\");\nconst pure=source.slice(0,end);\nconst code=`\nconst rows=[];\nfor(const n of [300,450])for(const kind of [\"baseline\",\"holdout\"])for(let i=1;i<=(kind===\"baseline\"?16:8);i++){\n const seed=\"map03-grove-\"+kind+\"-\"+String(i).padStart(2,\"0\"),original=generateWorld(n,seed,\"mountain\",S),q=ridge(original,n,\"pocket\"),g=grove(q.world,n,q.meta);\n const r=g.receipt,valid= r.treeCount>=2&&r.litterCount>=r.treeCount&&r.sites.filter(a=>a.type===\"tree\").every(a=>r.sites.filter(b=>b.type===\"tree\"&&b!==a).every(b=>Math.abs(a.x-b.x)>=Math.ceil(n*.12)));\n rows.push({n,kind,seed,valid,trees:r.treeCount,litter:r.litterCount,water:r.audit.pocket.w,minerals:r.audit.pocket.m,grass:r.audit.pocket.seed,treeLitterSha:sha(g.arms[\"tree-litter\"].cells),centers:r.chosen.map(p=>p.x)});\n}\nconst out={rows,seal:sha(JSON.stringify(rows))};console.log(JSON.stringify(out));`;\neval(pure+code);",
+ "repeatExact": true,
+ "window": "Fresh candidate-only MAP-03 structural test; not a repeated MAP-02 structural gate. Two independent Node processes exactly equal whole JSON. All independent stock and preserved pond/grass seed placement assertions passed; one 300 baseline had only 1 legal new tree site and fails distinct-habitat gate. No ecological long-run inference.",
+ "rows": [
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-01",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 12865,
+   "minerals": 15436,
+   "grass": 19,
+   "treeLitterSha": "653255b9446aaaf54e4d1375571e2bcbebb8bcd79e7ccc67dcd92fb368f1c28e",
+   "centers": [
+    152,
+    273,
+    28
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-02",
+   "valid": false,
+   "trees": 1,
+   "litter": 2,
+   "water": 14006,
+   "minerals": 16816,
+   "grass": 19,
+   "treeLitterSha": "fb0859fe048743873fb55a57982459e5f646aeb3c7967a18336911b970a2dbc6",
+   "centers": [
+    263
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-03",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 13445,
+   "minerals": 16270,
+   "grass": 10,
+   "treeLitterSha": "fe747b3618cf8b267efe11992b9374c63940043eedb17e4000defd8fd31bd921",
+   "centers": [
+    235,
+    151,
+    187
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-04",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 14436,
+   "minerals": 17405,
+   "grass": 11,
+   "treeLitterSha": "6d21da26f48d37a935cd17833c375f0d365870996c6b09ef3adfd88b4184816c",
+   "centers": [
+    206,
+    60,
+    252
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-05",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13671,
+   "minerals": 16523,
+   "grass": 17,
+   "treeLitterSha": "8b70812357b7737efa590c69efe2fa50f4d0b9404374d9f6b64964c591d7ce6a",
+   "centers": [
+    209,
+    57,
+    146,
+    21
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-06",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 11302,
+   "minerals": 13577,
+   "grass": 20,
+   "treeLitterSha": "e258ab334a51f48de761fce64f4023a41e97734d8b5cd32445a5349f39c3695d",
+   "centers": [
+    259,
+    181,
+    13
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-07",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 12716,
+   "minerals": 15249,
+   "grass": 21,
+   "treeLitterSha": "72477099b453d463f94235c1783563e99b2f18b3d46b6950a2c994a40e637a25",
+   "centers": [
+    34,
+    83,
+    174
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-08",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 12677,
+   "minerals": 14767,
+   "grass": 19,
+   "treeLitterSha": "64a09979ad953129d588604b8200aabf06d981d33dc53331f77864787f277c56",
+   "centers": [
+    271,
+    97,
+    204,
+    41
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-09",
+   "valid": true,
+   "trees": 4,
+   "litter": 7,
+   "water": 13381,
+   "minerals": 15838,
+   "grass": 19,
+   "treeLitterSha": "319911d69c69ba51c69da8160d92f99958b55ce56dafa721e74a78c64b0d9b57",
+   "centers": [
+    179,
+    139,
+    77,
+    215
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-10",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 12578,
+   "minerals": 15170,
+   "grass": 17,
+   "treeLitterSha": "0f38192dc6f890c22d53880960877e0ed6114bce124fa6d467e06a468436f91a",
+   "centers": [
+    121,
+    22,
+    159,
+    289
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-11",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13419,
+   "minerals": 16229,
+   "grass": 17,
+   "treeLitterSha": "2e23435367de194293029d33e087d66cfc9358e50abe82eb995fdb74d6d4aeca",
+   "centers": [
+    233,
+    5,
+    285,
+    154
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-12",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 11618,
+   "minerals": 13793,
+   "grass": 8,
+   "treeLitterSha": "b08f4a867f67b0ee7e43cb2171f026b72bbb28f42626f94106ae15af2451fa2c",
+   "centers": [
+    38,
+    235,
+    122,
+    174
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-13",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 12344,
+   "minerals": 14433,
+   "grass": 15,
+   "treeLitterSha": "133ed5105c011c966844b5959de97331b26ca5709cd8edcdc332d9873774a611",
+   "centers": [
+    278,
+    176,
+    242,
+    37
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-14",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 12862,
+   "minerals": 15515,
+   "grass": 14,
+   "treeLitterSha": "13eb883000428e77d9d87201e8ba41249a03f3f8f2b8e67afcb10ebc298e9c25",
+   "centers": [
+    176,
+    121,
+    268,
+    37
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-15",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 11434,
+   "minerals": 13879,
+   "grass": 19,
+   "treeLitterSha": "4bda829a8c7fccb515b78a5f3de6288189898ddbb1db280e05c2d9575badafc6",
+   "centers": [
+    55,
+    289,
+    122,
+    19
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-16",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 14048,
+   "minerals": 16746,
+   "grass": 21,
+   "treeLitterSha": "d77ddfd7814af734b05ddf4ad37219b1e093b3401c47a28d1f86f982288dcace",
+   "centers": [
+    205,
+    242,
+    26,
+    278
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-01",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 12348,
+   "minerals": 14834,
+   "grass": 17,
+   "treeLitterSha": "6685580577e41d7205a42613a6351591626764704ca163dd7a38fbe9155bc100",
+   "centers": [
+    263,
+    24,
+    61
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-02",
+   "valid": true,
+   "trees": 2,
+   "litter": 4,
+   "water": 13477,
+   "minerals": 16122,
+   "grass": 15,
+   "treeLitterSha": "56c7b258e87d28e5fc1cbffa977e2633328ecae9c453f1ec3801dced48a98890",
+   "centers": [
+    206,
+    251
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-03",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13462,
+   "minerals": 16266,
+   "grass": 15,
+   "treeLitterSha": "3f82d3356c3ede5191a4c07add2da037084215d9ba0ef09e2cffac66d4348950",
+   "centers": [
+    37,
+    145,
+    211,
+    73
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-04",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13849,
+   "minerals": 16373,
+   "grass": 14,
+   "treeLitterSha": "1eeea9175c16ecf4e4d74a56dedeb56fc97d767783f76185d3a7b4066a3dc4ad",
+   "centers": [
+    200,
+    242,
+    5,
+    281
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-05",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 12220,
+   "minerals": 14789,
+   "grass": 17,
+   "treeLitterSha": "4ac0622cf27d044ff8dc46e3b59d4bc7a355d5f9d60f98c0744b1d9425b79819",
+   "centers": [
+    145,
+    81,
+    200,
+    268
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-06",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13238,
+   "minerals": 15703,
+   "grass": 16,
+   "treeLitterSha": "0c5e369d979023c65e54473bbe377d7783133fed2501627985eb4ec13b0187e4",
+   "centers": [
+    266,
+    91,
+    52,
+    153
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-07",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 13126,
+   "minerals": 15766,
+   "grass": 10,
+   "treeLitterSha": "6c3e5f7f542393106ffc9e5c68687087b48c67099c0fac4ff37919ffdd33028d",
+   "centers": [
+    148,
+    92,
+    184,
+    246
+   ]
+  },
+  {
+   "n": 300,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-08",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 11473,
+   "minerals": 13660,
+   "grass": 19,
+   "treeLitterSha": "0bbcceea2dd1a9f951e222a5dc5795ef41ad19bf6a67cc5fcb038a5391dbda12",
+   "centers": [
+    290,
+    116,
+    242,
+    61
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-01",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 29214,
+   "minerals": 34685,
+   "grass": 32,
+   "treeLitterSha": "962aea22550746b7ebfde3cabdf15293b0d3f9e3ff60a29a48582dc6f5b60c6b",
+   "centers": [
+    217,
+    283,
+    413
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-02",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 31528,
+   "minerals": 37671,
+   "grass": 30,
+   "treeLitterSha": "756f7c4cc5c2e733f1dae49740939d88f3fb11b5d0f429cb4847f7c3eb17ab1d",
+   "centers": [
+    217,
+    380,
+    139
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-03",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 30401,
+   "minerals": 36569,
+   "grass": 17,
+   "treeLitterSha": "c9c7b1b851d0baa4234b1934a7a0e07e1fd46184b713acfa6fb3ef5a38bef77a",
+   "centers": [
+    227,
+    356,
+    423,
+    25
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-04",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 32645,
+   "minerals": 39162,
+   "grass": 18,
+   "treeLitterSha": "32a570612786454a0f70d445c71a9d965039fd313c48221885d9a8811266c9e0",
+   "centers": [
+    220,
+    92,
+    307,
+    414
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-05",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 31076,
+   "minerals": 37219,
+   "grass": 25,
+   "treeLitterSha": "033c721b8cec8b8a60a956ed89eb2fbfd675fc9bb16f09356a797ddd1521977d",
+   "centers": [
+    131,
+    315,
+    77,
+    229
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-06",
+   "valid": true,
+   "trees": 4,
+   "litter": 7,
+   "water": 25662,
+   "minerals": 30530,
+   "grass": 26,
+   "treeLitterSha": "e5ee04c90d682d25c56c4c04a025291e2293af8d852b3e503ffd7099b953f5e0",
+   "centers": [
+    247,
+    400,
+    140,
+    21
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-07",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 28816,
+   "minerals": 34329,
+   "grass": 30,
+   "treeLitterSha": "84f8f72cfef43c99755e428832c5772735ce66ff5193395c2cbd7169cdebbf5d",
+   "centers": [
+    163,
+    265,
+    60
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-08",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 28921,
+   "minerals": 33283,
+   "grass": 25,
+   "treeLitterSha": "3d27b61651a9b1d3cc88bb859f9b1806199746db1a04b50282c1d3caea97a39f",
+   "centers": [
+    365,
+    136,
+    419,
+    305
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-09",
+   "valid": true,
+   "trees": 2,
+   "litter": 4,
+   "water": 30351,
+   "minerals": 35682,
+   "grass": 30,
+   "treeLitterSha": "90983f3ca2dae78ab2c4fd21e53ac0b63ac138fad248d7f1e973fc64bee7c0d9",
+   "centers": [
+    317,
+    123
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-10",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 28501,
+   "minerals": 34168,
+   "grass": 25,
+   "treeLitterSha": "61008bd2ea41392f7472504096bb3cec7e1810cff9f2667b5d7d765c93bea323",
+   "centers": [
+    118,
+    187,
+    299,
+    28
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-11",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 30345,
+   "minerals": 36483,
+   "grass": 24,
+   "treeLitterSha": "15d56eaf180a2af76e47d8a03db5b9dffcf372c837cef2e9931257ed3dbb2765",
+   "centers": [
+    244,
+    354,
+    7,
+    433
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-12",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 26351,
+   "minerals": 31046,
+   "grass": 20,
+   "treeLitterSha": "0661fbd9bc28d1fe0a6c2b47cd56cc8088f9f7d84606fb67471615604ddfffdc",
+   "centers": [
+    97,
+    436,
+    213,
+    43
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-13",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 28197,
+   "minerals": 32685,
+   "grass": 21,
+   "treeLitterSha": "c3b98cdec7e21a70858cd3a99eef660620d1c0f4fb5b909d1fc9c545611d1497",
+   "centers": [
+    286,
+    382,
+    151,
+    18
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-14",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 29128,
+   "minerals": 34909,
+   "grass": 22,
+   "treeLitterSha": "92b2466e15d53f36c74197fb935fd7e14fd2446242b7c7c7b51730f5f4ed471e",
+   "centers": [
+    407,
+    37,
+    194,
+    248
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-15",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 25884,
+   "minerals": 31106,
+   "grass": 32,
+   "treeLitterSha": "35c83c7c688f4a6ac319a66c5ffc70529974eda542bd4ea38bb168f936b815f1",
+   "centers": [
+    277,
+    88,
+    442,
+    178
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "baseline",
+   "seed": "map03-grove-baseline-16",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 31711,
+   "minerals": 37491,
+   "grass": 27,
+   "treeLitterSha": "1a5e999faf3b20865aad7a85bce8c28cb79c9d7df939179afe01d987cdc2fe99",
+   "centers": [
+    337,
+    281,
+    40,
+    94
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-01",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 28062,
+   "minerals": 33420,
+   "grass": 24,
+   "treeLitterSha": "f75a0243d284f82b18d15efcb07fb1f6a2c070a37bb433e69f959129431e97d4",
+   "centers": [
+    314,
+    400,
+    43,
+    97
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-02",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 30490,
+   "minerals": 36137,
+   "grass": 29,
+   "treeLitterSha": "b8156c0895c04227221061602e50ea79f2a30c4cc1d6b2a4235f7f2e95ca559f",
+   "centers": [
+    239,
+    316,
+    370
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-03",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 30458,
+   "minerals": 36598,
+   "grass": 25,
+   "treeLitterSha": "5de79cfe832c0a8a32983e8dc70f61d9a81eebed3779059ba17674975526e09e",
+   "centers": [
+    353,
+    58,
+    218
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-04",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 31422,
+   "minerals": 36832,
+   "grass": 22,
+   "treeLitterSha": "47d9b6faeb9466ce009096bcc8a6105b49c66462fedc83001549a0750a8a9617",
+   "centers": [
+    305,
+    361,
+    433
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-05",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 27751,
+   "minerals": 33311,
+   "grass": 32,
+   "treeLitterSha": "d028b82676416e3d8e3a1eb4fc795a63cf06fbda440fad1f1c775db618125d30",
+   "centers": [
+    175,
+    97,
+    307,
+    410
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-06",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 30006,
+   "minerals": 35342,
+   "grass": 26,
+   "treeLitterSha": "6c332396b4273d1dd775941997c7cff38afb0efc42c0b6e20092075097dee089",
+   "centers": [
+    376,
+    133,
+    10,
+    78
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-07",
+   "valid": true,
+   "trees": 3,
+   "litter": 6,
+   "water": 29881,
+   "minerals": 35603,
+   "grass": 17,
+   "treeLitterSha": "a46f2809149589c442ec19fc32f2fc5dd976aeb9f67f7890fbda5ce58d70e5c2",
+   "centers": [
+    230,
+    444,
+    131
+   ]
+  },
+  {
+   "n": 450,
+   "kind": "holdout",
+   "seed": "map03-grove-holdout-08",
+   "valid": true,
+   "trees": 4,
+   "litter": 8,
+   "water": 26050,
+   "minerals": 30665,
+   "grass": 29,
+   "treeLitterSha": "3522caea48fb5e6d81a96cbaef5b7bfb7b24ee8656431369b39b04bad66c052d",
+   "centers": [
+    410,
+    9,
+    170,
+    353
+   ]
+  }
+ ],
+ "seal": "0b6eb739e8c0ffbb975d6e05f513008ac18751db1005fe10c27606bf7cc0b7cc"
+}
