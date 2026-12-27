@@ -1,0 +1,954 @@
+{
+ "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+ "wasmSha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+ "priorDetached": "f7c78b1a13712a10a1cfab8054f84e591f985369",
+ "probeSha256": "4b5401ee1c58662881c5f60ca95ec22e172e655be3bbb9efc5daf99cded315be",
+ "scope": "Five new actual isolated v330 released-WASM physical fixtures, real decomposition/mineral timing with equal wet resource budgets and a dry negative. No ecology long-run claim. A loop variable typo in the original fixture entry was detected, fixed before these five completed physical controls; no prior failed invocation counted as measured outcome. True live tick of first conversion and first actual neighbor N increase are logged.",
+ "nativeAbiCases": [
+  {
+   "kind": "soil",
+   "wet": true,
+   "progress": 0,
+   "firstSoil": 0,
+   "firstN": 8,
+   "rows": [
+    {
+     "tick": 0,
+     "source": [
+      22,
+      12,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 8,
+     "source": [
+      22,
+      11,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      2,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 64,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 256,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 1024,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 2048,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 4096,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 6144,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 9600,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    }
+   ]
+  },
+  {
+   "kind": "organic",
+   "wet": true,
+   "progress": 0,
+   "firstSoil": 6104,
+   "firstN": 6104,
+   "rows": [
+    {
+     "tick": 0,
+     "source": [
+      23,
+      195,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 8,
+     "source": [
+      23,
+      195,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 64,
+     "source": [
+      23,
+      195,
+      1,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 256,
+     "source": [
+      23,
+      195,
+      4,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 1024,
+     "source": [
+      23,
+      195,
+      16,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 2048,
+     "source": [
+      23,
+      195,
+      32,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 4096,
+     "source": [
+      23,
+      195,
+      64,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 6144,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 9600,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    }
+   ]
+  },
+  {
+   "kind": "organic",
+   "wet": true,
+   "progress": 48,
+   "firstSoil": 3032,
+   "firstN": 3032,
+   "rows": [
+    {
+     "tick": 0,
+     "source": [
+      23,
+      195,
+      48,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 8,
+     "source": [
+      23,
+      195,
+      48,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 64,
+     "source": [
+      23,
+      195,
+      49,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 256,
+     "source": [
+      23,
+      195,
+      52,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 1024,
+     "source": [
+      23,
+      195,
+      64,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 2048,
+     "source": [
+      23,
+      195,
+      80,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 4096,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 6144,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 9600,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    }
+   ]
+  },
+  {
+   "kind": "organic",
+   "wet": true,
+   "progress": 95,
+   "firstSoil": 24,
+   "firstN": 24,
+   "rows": [
+    {
+     "tick": 0,
+     "source": [
+      23,
+      195,
+      95,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 8,
+     "source": [
+      23,
+      195,
+      95,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 64,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 256,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 1024,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 2048,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 4096,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 6144,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 9600,
+     "source": [
+      22,
+      7,
+      3,
+      0
+     ],
+     "neighbor": [
+      22,
+      6,
+      3,
+      0
+     ],
+     "stock": [
+      6,
+      13
+     ],
+     "temp": 20
+    }
+   ]
+  },
+  {
+   "kind": "organic",
+   "wet": false,
+   "progress": 0,
+   "firstSoil": null,
+   "firstN": null,
+   "rows": [
+    {
+     "tick": 0,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 8,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 64,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 256,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 1024,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 2048,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 4096,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 6144,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    },
+    {
+     "tick": 9600,
+     "source": [
+      23,
+      192,
+      0,
+      0
+     ],
+     "neighbor": [
+      22,
+      1,
+      0,
+      0
+     ],
+     "stock": [
+      0,
+      13
+     ],
+     "temp": 20
+    }
+   ]
+  }
+ ]
+}

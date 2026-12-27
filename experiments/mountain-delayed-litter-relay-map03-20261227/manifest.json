@@ -1,0 +1,162 @@
+{
+  "format": "sandspiel-independent-map03-delayed-litter-relay-v1",
+  "directory": "experiments/mountain-delayed-litter-relay-map03-20261227",
+  "parentCommit": "f7c78b1a13712a10a1cfab8054f84e591f985369",
+  "parentTree": "42a8d97875cbf0fe74d0a85b78c1a887f073eaaa",
+  "existingResearchLine": "dot/test-visible-seed-own-water-r292",
+  "researchRefObserved": "b2445406234e30c2e17b32be9238159689a229fe",
+  "productionSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "productionWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "gitBlob": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "scope": "independent actual released-WASM candidate evidence, no CI/ref/default/rule/deployment change",
+  "physicalControls": {
+    "actualCount": 5,
+    "firstActualNeighborMineralTick": [
+      8,
+      6104,
+      3032,
+      24,
+      null
+    ]
+  },
+  "worlds": {
+    "actual": 16,
+    "D1": 16,
+    "D4": 8,
+    "actualCompute": {
+      "worlds": 16,
+      "wallSumMs": 917708,
+      "cpuUserSecs": 931.1751389999998,
+      "cpuSysSecs": 1.524594,
+      "maxRssKiB": 96580,
+      "parallel": 5
+    },
+    "openingContracts": [
+      {
+        "n": 300,
+        "seed": "map03-litter-relay-02",
+        "treeSites": [
+          119,
+          160,
+          268
+        ],
+        "positions": 6,
+        "material": [
+          30,
+          72
+        ],
+        "stock": {
+          "W": 14826,
+          "N": 17802,
+          "grass": 21,
+          "tree": 3,
+          "organic": 0
+        }
+      },
+      {
+        "n": 450,
+        "seed": "map03-litter-relay-02",
+        "treeSites": [
+          179,
+          233,
+          393
+        ],
+        "positions": 6,
+        "material": [
+          30,
+          72
+        ],
+        "stock": {
+          "W": 33487,
+          "N": 39951,
+          "grass": 27,
+          "tree": 3,
+          "organic": 0
+        }
+      },
+      {
+        "n": 300,
+        "seed": "map03-litter-relay-01",
+        "treeSites": [
+          45,
+          181,
+          141
+        ],
+        "positions": 6,
+        "material": [
+          30,
+          72
+        ],
+        "stock": {
+          "W": 13861,
+          "N": 16665,
+          "grass": 12,
+          "tree": 3,
+          "organic": 0
+        }
+      },
+      {
+        "n": 450,
+        "seed": "map03-litter-relay-01",
+        "treeSites": [
+          215,
+          38,
+          285
+        ],
+        "positions": 6,
+        "material": [
+          30,
+          72
+        ],
+        "stock": {
+          "W": 31396,
+          "N": 37466,
+          "grass": 26,
+          "tree": 3,
+          "organic": 0
+        }
+      }
+    ]
+  },
+  "files": [
+    {
+      "filename": "sand-map03-delayed-litter-relay-20261227.cjs",
+      "bytes": 39252,
+      "sha256": "4b5401ee1c58662881c5f60ca95ec22e172e655be3bbb9efc5daf99cded315be",
+      "gitBlob": "d9c0c9092c6bbb8c30fc119e2ec4d690c80b3f48"
+    },
+    {
+      "filename": "sand-map03-delayed-litter-timing-ABI-20261227.json",
+      "bytes": 11009,
+      "sha256": "9e1ade9be1247a09cbf248ad56b3605486f4f6399fac1a7d5da7e933f7b8f204",
+      "gitBlob": "494c9769160bf28df1cebeecd7567aa787a0477d"
+    },
+    {
+      "filename": "sand-map03-delayed-litter-relay-D1-20261227.json",
+      "bytes": 121971,
+      "sha256": "07108c9b92997052bf3a042e2804cda1e79d593b97bdd94c9c93cb007e0b8b66",
+      "gitBlob": "569e0e23798d3906d902b199f6aebf1fe02cdcc6"
+    },
+    {
+      "filename": "sand-map03-delayed-litter-relay-D4-plans-20261227.json",
+      "bytes": 59730,
+      "sha256": "7ece73126ca02d4da39edfc3cad65caaaca31836f7816efd1f55f05b15318329",
+      "gitBlob": "b47cbb1ed417beb91cba1163141720246570e597"
+    },
+    {
+      "filename": "sand-map03-delayed-litter-relay-D4-worlds-20261227.json",
+      "bytes": 81678,
+      "sha256": "2b9174cd92339efdcc975031809940c4c28f3d6b702876b3091b578c200f66c3",
+      "gitBlob": "50a80f8a379c4e705d22bffc0c91c80b2800b358"
+    },
+    {
+      "filename": "README.md",
+      "bytes": 10303,
+      "sha256": "1c0c52a5f3e0f1a3acda4373074a99b412d592da011d8f8ff492d94738f5f1f8",
+      "gitBlob": "ab3ac9085b44642c65f776db3cb22fb84278bff4"
+    }
+  ]
+}
