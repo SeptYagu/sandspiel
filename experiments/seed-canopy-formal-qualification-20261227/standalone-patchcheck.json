@@ -1,0 +1,36 @@
+{
+  "scope": "proposed standalone original v330 source overlay for default-OFF formal qualification only; no ref/workflow/build/deployment change",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "tree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "priorResearch": "64f04c970f03333a3ffa02e4a8cbd8b1d5f28d99",
+  "productionDefault": [
+    "console_error_panic_hook"
+  ],
+  "onlyAddedFeature": "seed-canopy-open-side-clearance",
+  "excludeUnrelated": [
+    "natural-arrival-mite-real-food",
+    "natural-arrival-predator-reachable-prey"
+  ],
+  "files": {
+    "crate/Cargo.toml": {
+      "beforeGit": "a599530be8c133981bc3474c5673be41f62eb294",
+      "afterGit": "4813e7196b77c39287848f8b58cde6cc42187a5c",
+      "afterSHA256": "ddea3dc6bcbb661583d3e5502b03adcf52184318e8e6dc84ea5d9900db339ee2"
+    },
+    "crate/src/species.rs": {
+      "beforeGit": "84bdfd51f2ad7307cf785a3f632108f54eeaed4a",
+      "afterGit": "580051e0590efd366a113cb4c273761015d9b777",
+      "afterSHA256": "49d8756c612aa346b82ee1593e4ea8e368f2c235dddacff56562120f8d21cd71"
+    },
+    "crate/src/scenarios.rs": {
+      "beforeGit": "6a6e5f0d65546c97f2bd18b127408f35a0d01c5f",
+      "afterGit": "888e9c8bad806986260119b727f35506bf53cad0",
+      "afterSHA256": "f3dde77b7c157bf5d524956a94b8041865b03039ed43758f3be6c5cf7feacfe3"
+    }
+  },
+  "patchBytes": 12243,
+  "patchGit": "b093df16e7c0ed6a13e69f9468dda6118de736e5",
+  "patchSHA256": "ca515a2dd356549df24dc0d5871ea24aad0897bd6453409ea7d87b2ea3a9eb32",
+  "engineBuilt": false,
+  "runtimeFlagEnabled": false
+}

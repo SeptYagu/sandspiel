@@ -1,0 +1,52 @@
+{
+  "scope": "inactive standalone qualification proposal; no source or release ref changed",
+  "parent": "64f04c970f03333a3ffa02e4a8cbd8b1d5f28d99",
+  "parentTree": "9d16052cc90fc46a984628937371193eed778127",
+  "candidateSourceTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "originalFormalWorkflowGit": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "workflowExecuted": false,
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 4681,
+      "sha256": "642f0959a43ebb0c7c81e93c51254e0aa1e06678933e6fdf725b7c4f5f251b74",
+      "git": "3134d95f524135a4b17d2381538e615d9f100d16"
+    },
+    {
+      "path": "original-tree-entries.json",
+      "bytes": 19586,
+      "sha256": "73b254e861b8ca06cc03ebbd2e37c3af5fd6e2591ad8057dc5bf50cfc2283d75",
+      "git": "aabd900a8f6878a49e75d38f29a9fa032d59ad08"
+    },
+    {
+      "path": "preflight.sh",
+      "bytes": 8412,
+      "sha256": "31ebcba6ccd85c6ad6a0f51510797eb54ae2ac6500ed6cd11e7d529382385d71",
+      "git": "1b436afa82d919594dcde4b35cf796c2fb7e5374"
+    },
+    {
+      "path": "sand-canopy-formal-standalone-candidate-20261227.patch",
+      "bytes": 12243,
+      "sha256": "ca515a2dd356549df24dc0d5871ea24aad0897bd6453409ea7d87b2ea3a9eb32",
+      "git": "b093df16e7c0ed6a13e69f9468dda6118de736e5"
+    },
+    {
+      "path": "standalone-patchcheck.json",
+      "bytes": 1539,
+      "sha256": "e7bf06ac657f39492d5f82cf6251d47235d6212f62ca2e0b52b199411aa10932",
+      "git": "5ed7a251ffb996903f86a21481ef6a327ce1803c"
+    },
+    {
+      "path": "standalone-tree-proof.json",
+      "bytes": 629,
+      "sha256": "f05664b533bbe3460f6101ffa84a6a45f4513b83c8727ac55c166127ac7e411d",
+      "git": "322c91e9cdbc7102f2e8a9a33bca74ae68b0b29b"
+    },
+    {
+      "path": "workflow-proposal.yml",
+      "bytes": 2730,
+      "sha256": "ce5aac6250444a87e3bdc1275eab51673a7564a2d33dded1af6bcb528e31180e",
+      "git": "e5cc7c51d3e974e8db80ddb22aabb53748bd51d5"
+    }
+  ]
+}

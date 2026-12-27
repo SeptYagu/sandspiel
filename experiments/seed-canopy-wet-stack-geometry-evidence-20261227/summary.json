@@ -1,0 +1,593 @@
+{
+  "sourceActualWasmSHA256": "7f786021258080245c8f04e43677c5680df26b83d8f2c811e701c025f32818d7",
+  "oldActualCandidateReferenceCommit": "64f04c970f03333a3ffa02e4a8cbd8b1d5f28d99",
+  "oldActualCandidateReferenceSHA256": "dd30aa702333b4a25cc4403ae41078fd1853a3fd8b5cae0ceaf4cd685d2f5101",
+  "exactExistingCandidateCheckpoints": 13,
+  "allNoBedSnapshotObservations": {
+    "11": 2556,
+    "19": 759,
+    "27": 2,
+    "3": 21
+  },
+  "sideOpenNoClaim": {
+    "19": 247
+  },
+  "openExitTerminal": {
+    "22": 1,
+    "19": 222,
+    "11": 6,
+    "3": 18
+  },
+  "columnLowerActualSoil": {
+    "11": 2483,
+    "19": 628
+  },
+  "columnLowerRealWetMineralSoil": {
+    "11": 0,
+    "19": 0
+  },
+  "daily": [
+    {
+      "tick": 1199,
+      "elapsedDays": 0,
+      "exactCandidateCellsSHA256": "5b07483705b48b11d55f45d4f8e4a243819531dd9c177089afc75bcd0d233ced",
+      "exactCandidateBirthSHA256": "983bb5e4ea0ed6f8fa4de5de9e573131bd9754c8ba17e12e35019de5eef5bd5f",
+      "countByBelow": {},
+      "openByBelow": {},
+      "exitTerminalBySpecies": {},
+      "lowerSoilByBelow": {},
+      "lowerSoilWetMineralByBelow": {},
+      "lowerSoilBothZeroByBelow": {},
+      "lowerSoilMineralZeroByBelow": {},
+      "realSeedSiteConditions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 10799,
+      "elapsedDays": 1,
+      "exactCandidateCellsSHA256": "4137cfd58148a0d487b6494f00fec9a231fdc1cfbc525c77ad2c98f854ce5c34",
+      "exactCandidateBirthSHA256": "98645e8709c50dccea029ffcc09cde397802fd235d6c60346ffeed991faeac0f",
+      "countByBelow": {
+        "11": 105,
+        "19": 6
+      },
+      "openByBelow": {},
+      "exitTerminalBySpecies": {},
+      "lowerSoilByBelow": {
+        "11": 102,
+        "19": 5
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 102,
+        "19": 5
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 102,
+        "19": 5
+      },
+      "realSeedSiteConditions": [
+        0,
+        111,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 20399,
+      "elapsedDays": 2,
+      "exactCandidateCellsSHA256": "c0ea83b67462ad25d137d4f71cda454c92d511e3d7b1bbccfa16a58b0ab3786b",
+      "exactCandidateBirthSHA256": "870ae53e6f5dc11c3a51acd5dd4c19a89c4de21718d9184bef11b0e83527af02",
+      "countByBelow": {
+        "27": 1,
+        "11": 156,
+        "19": 21
+      },
+      "openByBelow": {
+        "19": 3
+      },
+      "exitTerminalBySpecies": {
+        "22": 1,
+        "19": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 152,
+        "19": 19
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 148,
+        "19": 16
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 152,
+        "19": 18
+      },
+      "realSeedSiteConditions": [
+        0,
+        178,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 29999,
+      "elapsedDays": 3,
+      "exactCandidateCellsSHA256": "6b4a5794c5ff801ccd62f5ed5e6bd84d4694a79b37eb8b9d2a37a7b0c0d9c20c",
+      "exactCandidateBirthSHA256": "4c09ae4fb1615cbd30d0d5db30496471da7f8f251bc071f19863eb91e446b5a1",
+      "countByBelow": {
+        "27": 1,
+        "19": 57,
+        "11": 196,
+        "3": 3
+      },
+      "openByBelow": {
+        "19": 14
+      },
+      "exitTerminalBySpecies": {
+        "19": 11,
+        "11": 2,
+        "3": 1
+      },
+      "lowerSoilByBelow": {
+        "11": 191,
+        "19": 50
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 186,
+        "19": 45
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 191,
+        "19": 50
+      },
+      "realSeedSiteConditions": [
+        0,
+        257,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "tick": 39599,
+      "elapsedDays": 4,
+      "exactCandidateCellsSHA256": "5f4288bdcba253ed6997184ca9d1b4d9e921e69785368fbae0d953fc49020472",
+      "exactCandidateBirthSHA256": "0044659b8e561cb942949a365bba90745079aeb65363efe626dbb134896c8b34",
+      "countByBelow": {
+        "19": 72,
+        "11": 219,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 24
+      },
+      "exitTerminalBySpecies": {
+        "11": 4,
+        "19": 18,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 212,
+        "19": 59
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 203,
+        "19": 49
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 212,
+        "19": 58
+      },
+      "realSeedSiteConditions": [
+        0,
+        293,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ]
+    },
+    {
+      "tick": 49199,
+      "elapsedDays": 5,
+      "exactCandidateCellsSHA256": "476de52278d7f5eacd9d1422519eb63438a07532c0fa936da88b6f641038dd31",
+      "exactCandidateBirthSHA256": "9d7fc77c08621d43dbebaf294ae79fdc5fccd644cf11d3c95ed79cb39531d56d",
+      "countByBelow": {
+        "11": 229,
+        "19": 74,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 25
+      },
+      "exitTerminalBySpecies": {
+        "19": 23,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 222,
+        "19": 60
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 211,
+        "19": 49
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 222,
+        "19": 59
+      },
+      "realSeedSiteConditions": [
+        0,
+        305,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 58799,
+      "elapsedDays": 6,
+      "exactCandidateCellsSHA256": "05836c3ecd29fe546c0ce60f9f1e632551b7d3a9a72a1dd8bcaec76b235ad41e",
+      "exactCandidateBirthSHA256": "14b92a4492f053adc41a3dab806d807ac594cce9b51dc52d2fae5e0c105be5d7",
+      "countByBelow": {
+        "11": 235,
+        "19": 75,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 26
+      },
+      "exitTerminalBySpecies": {
+        "19": 24,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 228,
+        "19": 61
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 212,
+        "19": 49
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 228,
+        "19": 60
+      },
+      "realSeedSiteConditions": [
+        0,
+        312,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 68399,
+      "elapsedDays": 7,
+      "exactCandidateCellsSHA256": "258d7ce5f69636b3917d2077200560c9b18e5133917a798f12ad392785e12645",
+      "exactCandidateBirthSHA256": "c703655b9ee25ef7e3ebbbc227ef462c18e516cdae1830fc2b8b496cbc24963c",
+      "countByBelow": {
+        "11": 235,
+        "19": 76,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 28
+      },
+      "exitTerminalBySpecies": {
+        "19": 25,
+        "3": 3
+      },
+      "lowerSoilByBelow": {
+        "11": 228,
+        "19": 62
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 213,
+        "19": 51
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 228,
+        "19": 61
+      },
+      "realSeedSiteConditions": [
+        0,
+        313,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 77999,
+      "elapsedDays": 8,
+      "exactCandidateCellsSHA256": "05ca8af4437d35b18867b97c2be284322590fa8f51761ecff106e4825ef939f5",
+      "exactCandidateBirthSHA256": "380a5f4342ec86ac785b3eba4a520cdadfe05a2231c93b1d52210ee32d4d01a7",
+      "countByBelow": {
+        "11": 236,
+        "19": 76,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 26
+      },
+      "exitTerminalBySpecies": {
+        "19": 24,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 229,
+        "19": 62
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 212,
+        "19": 50
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 229,
+        "19": 61
+      },
+      "realSeedSiteConditions": [
+        0,
+        314,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 87599,
+      "elapsedDays": 9,
+      "exactCandidateCellsSHA256": "06e48aa0a5b6025bce0d69a10e21fb9d67eba1cc030b3310e0b6810b842b9e59",
+      "exactCandidateBirthSHA256": "380a5f4342ec86ac785b3eba4a520cdadfe05a2231c93b1d52210ee32d4d01a7",
+      "countByBelow": {
+        "11": 236,
+        "19": 76,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 26
+      },
+      "exitTerminalBySpecies": {
+        "19": 24,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 229,
+        "19": 62
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 212,
+        "19": 50
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 229,
+        "19": 61
+      },
+      "realSeedSiteConditions": [
+        0,
+        314,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 97199,
+      "elapsedDays": 10,
+      "exactCandidateCellsSHA256": "65d976791bcdcab693b95cba409a1c45bdf9c39941b19ac97082806e2eb4e86c",
+      "exactCandidateBirthSHA256": "f2b2eaac6b7bbf553f93d5f6c24fd76301fcbc765c5ca9c51a9ea5991116746c",
+      "countByBelow": {
+        "11": 236,
+        "19": 76,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 25
+      },
+      "exitTerminalBySpecies": {
+        "19": 24,
+        "3": 1
+      },
+      "lowerSoilByBelow": {
+        "11": 229,
+        "19": 62
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 214,
+        "19": 50
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 229,
+        "19": 61
+      },
+      "realSeedSiteConditions": [
+        0,
+        314,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 106799,
+      "elapsedDays": 11,
+      "exactCandidateCellsSHA256": "0b580a84463de7497e1f89d09e6e2f9e7aeab89dff76af377caf12b43fd930a6",
+      "exactCandidateBirthSHA256": "f2b2eaac6b7bbf553f93d5f6c24fd76301fcbc765c5ca9c51a9ea5991116746c",
+      "countByBelow": {
+        "11": 236,
+        "19": 76,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 26
+      },
+      "exitTerminalBySpecies": {
+        "19": 24,
+        "3": 2
+      },
+      "lowerSoilByBelow": {
+        "11": 230,
+        "19": 64
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 216,
+        "19": 54
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 230,
+        "19": 63
+      },
+      "realSeedSiteConditions": [
+        0,
+        314,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "tick": 116399,
+      "elapsedDays": 12,
+      "exactCandidateCellsSHA256": "4c1d9381649cc177fa5d88c7a7b0e790fc027dd18f46d1907f6255ba4fcfd32d",
+      "exactCandidateBirthSHA256": "e20be2b2415cd2e6f6ae3f329234308627f6538fdb7ac7ebcae867f7247878f3",
+      "countByBelow": {
+        "11": 237,
+        "19": 74,
+        "3": 2
+      },
+      "openByBelow": {
+        "19": 24
+      },
+      "exitTerminalBySpecies": {
+        "19": 23,
+        "3": 1
+      },
+      "lowerSoilByBelow": {
+        "11": 231,
+        "19": 62
+      },
+      "lowerSoilWetMineralByBelow": {
+        "11": 0,
+        "19": 0
+      },
+      "lowerSoilBothZeroByBelow": {
+        "11": 216,
+        "19": 54
+      },
+      "lowerSoilMineralZeroByBelow": {
+        "11": 231,
+        "19": 62
+      },
+      "realSeedSiteConditions": [
+        0,
+        313,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6
+      ]
+    }
+  ],
+  "scope": "new actual read-only geometry, no source change, no hypothetical movement or germination claimed; counts are repeated visible snapshots, not independent organisms"
+}

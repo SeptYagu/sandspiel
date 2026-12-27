@@ -1,0 +1,54 @@
+{
+  "scope": "new actual read-only native D0\u201312 geometry, not a new gameplay rule",
+  "parent": "64f04c970f03333a3ffa02e4a8cbd8b1d5f28d99",
+  "parentTree": "9d16052cc90fc46a984628937371193eed778127",
+  "original": {
+    "path": "sand-canopy-wet-stack-geometry-20261227-actual.ndjson",
+    "rawBytes": 1965272,
+    "rawSHA256": "686d4e2de813b856c598be79a57a5d8e206bcfb74669e2c7db1253b7b08435eb",
+    "rawGit": "840f3145f84c0c37a4abb1ab1c4e3c8778ffd029",
+    "xzBytes": 75448,
+    "xzSHA256": "b4df96c15c3fad58a18ec18a6750416082c8607fd131141cc92aa06d9f03e19d",
+    "base64Path": "actual.ndjson.xz.b64"
+  },
+  "actualCandidateSHA256": "7f786021258080245c8f04e43677c5680df26b83d8f2c811e701c025f32818d7",
+  "existingCandidateCheckpointsExact": 13,
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 1651,
+      "sha256": "e9041ef7b4edee01522bac10eb88ec07a59495e9cd9f0644b9fbfab87beb9d5d",
+      "git": "50f70a0f363cc1f77ae63badfebecf3badf11625"
+    },
+    {
+      "path": "actual.ndjson.xz.b64",
+      "bytes": 100600,
+      "sha256": "2bed0606ece3dfef81ded44f593a7d4c920dc29de942152911f826e42c9661c4",
+      "git": "66436f3d62878c8373291de6083d88f35b05afa0"
+    },
+    {
+      "path": "sand-canopy-wet-stack-geometry-20261227-resource.json",
+      "bytes": 200,
+      "sha256": "7660f92cbd56b1337c9c27462b3cb122b8d8a64bdcd09fc2f82fdc0b6e2f7bfc",
+      "git": "cc67c471a64458b0e2fa95b0f802126a5ea384d4"
+    },
+    {
+      "path": "sand-canopy-wet-stack-geometry-20261227-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "sand-canopy-wet-stack-geometry-native-20261227.cjs",
+      "bytes": 21128,
+      "sha256": "a91804c10e72b076aef9a07c408cb4bfbf0160d833a587705dc94a60b08033c7",
+      "git": "45cb841779f6c9eef4b9847bb2485cdc6d1b1f16"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 12684,
+      "sha256": "b4aa1212a5a1b498c7cb468a09f6bfb959c92b498c2fceb083f2c1371f774eb5",
+      "git": "b80118c8bdce4cef7902385deda1c1f1b3e7ebc1"
+    }
+  ]
+}

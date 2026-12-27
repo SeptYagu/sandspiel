@@ -1,0 +1,15 @@
+{
+  "actualOriginalRootTree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "actualOriginalCrateTree": "5eeb66d110cd9f4732c9d99b28cd54634cc8dd33",
+  "actualOriginalSrcTree": "11ade9e0b33074d4fe4fe773840585f9d6432c98",
+  "recomputedOriginalTreesExact": true,
+  "newSrcTree": "9f2c490d809ad8f14324022ffed0cda992fcf4ae",
+  "newCrateTree": "6f1b73dac5c2daaf3a6ef1887384dae70bfbcf2d",
+  "newRootTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "sourceTreeProof": "Git SHA-1 canonical binary tree entries from exact authorized repo read; no tree/ref created remotely",
+  "entryCounts": {
+    "r": 28,
+    "c": 4,
+    "s": 33
+  }
+}
