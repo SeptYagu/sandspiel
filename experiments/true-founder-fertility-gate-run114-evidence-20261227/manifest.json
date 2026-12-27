@@ -1,0 +1,122 @@
+{
+  "schema": "sandspiel-actual-gate-census-run114-v1",
+  "scope": "all raw actual complete/negative evidence, test-only",
+  "repo": "SeptYagu/sandspiel",
+  "branch": "dot/test-visible-seed-own-water-r292",
+  "parent": "b993c5e234f8f9d7e63678da70ad5cf179559e6a",
+  "parentTree": "f10543b9540d319afe274e7508c921e00391fb45",
+  "run": 52117594377,
+  "artifact": 17979601186,
+  "originalZip": {
+    "bytes": 520781,
+    "sha256": "ce9eac4b937b1ec78373d688258cf7ad23321f2c19dad5f35f02bf4825c006cf",
+    "git": "f4f3f585808443b4a55c56ac6cdc639919d8cc87"
+  },
+  "originals": {
+    "actual-gate-field/actual-D26-terminal-trial.json": {
+      "bytes": 590537,
+      "sha256": "763790e13672fc2b20fc17cbc1bdb49f85218a783e02f308ada16cfeee0137f0",
+      "git": "1f62b1b3eae72bf5a9394977d8e1c7429915ecbb"
+    },
+    "actual-gate-field/actual-founder-gate-census.ndjson": {
+      "bytes": 2614101,
+      "sha256": "b0a945abd31970e60db586de55041b48990ae10ea9d9fbe9e75a9acc24d743df",
+      "git": "2caba000190113e163fc3a9355968013f066d397"
+    },
+    "actual-gate-field/actual-probe-physical-lineage.ndjson": {
+      "bytes": 568846,
+      "sha256": "cb873dbff6b7cc4da3256fa768a2e8c986bd1f00bfc183272016336eda9a8432",
+      "git": "55e59309aa6acd0bf83648238d040b3b4001ded4"
+    },
+    "actual-native-inputs.json": {
+      "bytes": 420,
+      "sha256": "ef4cbfa7651b34c6102d8994eb94364b00e1f84785ca3c8680b44a564dfc92aa",
+      "git": "b6707f3f59c3617f1966301c0973f1017f126dc5"
+    },
+    "actual-wasm-inputs.json": {
+      "bytes": 534,
+      "sha256": "ba6f7b3699e5ef6ed4f1b79b8605d38066402ab00fd2a83310989ab85a4034e5",
+      "git": "8f05d3a5f129471586a9bc23e9595cf34d868b68"
+    },
+    "after.txt": {
+      "bytes": 351,
+      "sha256": "f6806756d707ee3aed0a59163b6223a7c033a9284b5526fb76b6e8a648e80af3",
+      "git": "86dfbf85e47b9bef90450bba43344f7591433491"
+    },
+    "before.txt": {
+      "bytes": 346,
+      "sha256": "bf554e4bc6eade18ad026346c9b6b615148afdfc58f97407c60677ebd3ec5bef",
+      "git": "89a01c7c778f5d15dffe0229c9907a76b532f4b5"
+    },
+    "evidence.sha256": {
+      "bytes": 1226,
+      "sha256": "af0240be40054cbc7dd482aebc7055bb86ca44385ce8dd4cfff34d471726a409",
+      "git": "a18afafe1c000012872129489b6bf49c60cc22d1"
+    },
+    "exact-test-only.patch": {
+      "bytes": 37638,
+      "sha256": "9da5e687edab14a6de6ef17806cc2952465848645b07f2f5b5834cf6c9e7c461",
+      "git": "2a0045d5fd990039dcc689e85cd0503f376e3cd0"
+    },
+    "independent-actual-summary.json": {
+      "bytes": 415927,
+      "sha256": "b1be15ed6b8c2d8cee5c014ea18acd898b21654700a948cce83672f7c7812616",
+      "git": "f505ca868ee1bce1260603d55f5ba0075aa7cd02"
+    },
+    "native-probe.log": {
+      "bytes": 26844,
+      "sha256": "a7f17806a7130aef4536004f2b5be90d539800c702689dd68e7f17ae35e446d3",
+      "git": "562bf293c01d96efb658c3c03cd92aa6f2d63a21"
+    },
+    "native-probe.time": {
+      "bytes": 886,
+      "sha256": "62a3f5e4f6b176b3c49acc768941f639e5f68050ee51e02c865b2b15a8f915ee",
+      "git": "ad9cfdf6c20243fc86baf57b79bf81109cec23e4"
+    },
+    "provenance.txt": {
+      "bytes": 547,
+      "sha256": "32fce5207cef43e1954943b1df10c5dead110846ae1bb2a6612fd3c7880a1c41",
+      "git": "995f0a8993aca96fde2201ab0df1d97e3bce5c17"
+    },
+    "status.txt": {
+      "bytes": 22,
+      "sha256": "2ea4aadad39f35a22239b88256293d2a73cfce2ae200d443202dca5353cdb4c6",
+      "git": "9dd5927ae6f6fb5ac1aefcb0816bc07729dca0e6"
+    }
+  },
+  "payload": {
+    "README.md": {
+      "bytes": 3206,
+      "sha256": "83800e86d3a52b51726b0e091a6f8ec149b5231625b2f7997221146aa18562fa",
+      "git": "de28acaeafd2d20fe52f1e66bf43b2d0840efe43"
+    },
+    "actual-wet-stock-f0-gate-observation.zip.b64": {
+      "bytes": 703513,
+      "sha256": "e991d66f6017e8ba5d97cbfc3dad79cb7d6f6d1b424f06752bb6815c00624e14",
+      "git": "4211b3257c46555c2ba48198af96793f456b96b8"
+    },
+    "independent-identity-and-distribution.json": {
+      "bytes": 24460,
+      "sha256": "61f46d621075fa9aacd7da8a3ecac48d563fd2e095d95f8ba369313bcd0cbb49",
+      "git": "15de7083ce2ec39ef8c07fbd819c64af035a8fc7"
+    },
+    "independent-identity-and-distribution.py": {
+      "bytes": 4365,
+      "sha256": "3df6f875919e3fced91b3e1aee9da873abd94c205907113684652f4540a0f23c",
+      "git": "71bdc905b2496377458c07d09dbf13ed6b2039eb"
+    },
+    "independent-original-review.py": {
+      "bytes": 8478,
+      "sha256": "f5140425674c56f1d262b5f6473363a3cf7e3a0654e88c65d03098ed34bb4c06",
+      "git": "76d5d9b0e80ca9a0d6e280497f4379135d06af2c"
+    },
+    "workflow-run-metadata.json": {
+      "bytes": 3641,
+      "sha256": "390bb23e7e8b9b760f4ded1cbb5270f414d9a4c9766d6073a6355da8fcf04202",
+      "git": "ad982599d19393a2fed82e9804e9f120600fa170"
+    }
+  },
+  "independentReaderOutputExact": true,
+  "notProduction": true,
+  "notFormalQualification": true
+}
