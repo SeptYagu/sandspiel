@@ -576,6 +576,9 @@ mod tests {
     fn grazers_suppress_the_colony() {
         let peak_for=|grazers:bool| {
             let mut s=forest_floor(2,8);
+            // Compare the optional canopy factor in the actual shipping shared-bed context.
+            #[cfg(feature="seed-canopy-open-side-clearance")]
+            {s.u.test_shared_bed=true;}
             if grazers {
                 for k in 0..6 {s.set(4+k*9,s.h-13,Species::Mite);}
             }
