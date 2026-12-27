@@ -1,0 +1,1030 @@
+{
+  "scope": "Actual controls and two real deterministic native D42 fields; fixed-age observations, no counterfactual inference or production readiness. Short late-born cohorts are excluded only from age-specific denominator; all raw terminal outcomes retained.",
+  "fields": {
+    "grass-300": {
+      "oldG1": {
+        "ids": 24,
+        "terminalAlive": 0,
+        "lifetimeObservedDaysMean": 0.3603472222222222,
+        "g1Deaths": {
+          "Detached": 21,
+          "Eaten": 2,
+          "Exhausted": 1
+        },
+        "ageSpecificAtRisk": {
+          "8": {
+            "eligible": 24,
+            "observedAtLeast": 24
+          },
+          "136": {
+            "eligible": 24,
+            "observedAtLeast": 9
+          },
+          "1200": {
+            "eligible": 24,
+            "observedAtLeast": 8
+          },
+          "9600": {
+            "eligible": 24,
+            "observedAtLeast": 2
+          },
+          "28800": {
+            "eligible": 24,
+            "observedAtLeast": 1
+          },
+          "67200": {
+            "eligible": 24,
+            "observedAtLeast": 0
+          },
+          "134400": {
+            "eligible": 24,
+            "observedAtLeast": 0
+          }
+        }
+      },
+      "newG1": {
+        "ids": 27,
+        "terminalAlive": 0,
+        "lifetimeObservedDaysMean": 0.4104320987654321,
+        "g1Deaths": {
+          "Eaten": 12,
+          "Detached": 15
+        },
+        "ageSpecificAtRisk": {
+          "8": {
+            "eligible": 27,
+            "observedAtLeast": 27
+          },
+          "136": {
+            "eligible": 27,
+            "observedAtLeast": 20
+          },
+          "1200": {
+            "eligible": 27,
+            "observedAtLeast": 13
+          },
+          "9600": {
+            "eligible": 27,
+            "observedAtLeast": 3
+          },
+          "28800": {
+            "eligible": 27,
+            "observedAtLeast": 0
+          },
+          "67200": {
+            "eligible": 27,
+            "observedAtLeast": 0
+          },
+          "134400": {
+            "eligible": 27,
+            "observedAtLeast": 0
+          }
+        }
+      },
+      "oldMite": {
+        "trueParentBirths": 934,
+        "naturalRoots": 12,
+        "realNoParent": 12,
+        "alive": 0,
+        "trueParentsEverBrood": 446,
+        "maxIndividualBrood": 12,
+        "parentsAtLeast10": 2,
+        "directBirthsPerNaturalFounder": {
+          "100": 2,
+          "197": 4,
+          "244": 1,
+          "276": 4,
+          "328": 1,
+          "331": 0,
+          "343": 0,
+          "492": 4,
+          "505": 5,
+          "539": 2,
+          "896": 1,
+          "1104": 0
+        }
+      },
+      "newMite": {
+        "trueParentBirths": 985,
+        "naturalRoots": 14,
+        "realNoParent": 14,
+        "alive": 0,
+        "trueParentsEverBrood": 488,
+        "maxIndividualBrood": 12,
+        "parentsAtLeast10": 1,
+        "directBirthsPerNaturalFounder": {
+          "100": 1,
+          "197": 4,
+          "244": 1,
+          "276": 5,
+          "328": 1,
+          "331": 0,
+          "343": 0,
+          "507": 4,
+          "573": 8,
+          "586": 9,
+          "1382": 1,
+          "1582": 3,
+          "1640": 0,
+          "1645": 3
+        }
+      },
+      "actualMovedOwners": [
+        {
+          "owner": 481,
+          "group": "OtherPlant",
+          "directSeedParent": 446,
+          "birth": 41264,
+          "finish": [
+            74592,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            41269
+          ],
+          "ticksFromLastMoveToTerminal": 33323,
+          "observedLifeAfterLastMoveTicks": 33323
+        },
+        {
+          "owner": 486,
+          "group": "OtherPlant",
+          "directSeedParent": 205,
+          "birth": 41272,
+          "finish": [
+            85296,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            41277
+          ],
+          "ticksFromLastMoveToTerminal": 44019,
+          "observedLifeAfterLastMoveTicks": 44019
+        },
+        {
+          "owner": 487,
+          "group": "OtherPlant",
+          "directSeedParent": 354,
+          "birth": 41272,
+          "finish": [
+            68456,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            41277
+          ],
+          "ticksFromLastMoveToTerminal": 27179,
+          "observedLifeAfterLastMoveTicks": 27179
+        },
+        {
+          "owner": 569,
+          "group": "G1",
+          "directSeedParent": 313,
+          "birth": 53928,
+          "finish": [
+            54360,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            53939,
+            53947
+          ],
+          "ticksFromLastMoveToTerminal": 413,
+          "observedLifeAfterLastMoveTicks": 413
+        },
+        {
+          "owner": 574,
+          "group": "G1",
+          "directSeedParent": 383,
+          "birth": 54400,
+          "finish": [
+            54504,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            54416
+          ],
+          "ticksFromLastMoveToTerminal": 88,
+          "observedLifeAfterLastMoveTicks": 88
+        },
+        {
+          "owner": 599,
+          "group": "G1",
+          "directSeedParent": 348,
+          "birth": 56920,
+          "finish": [
+            56936,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            56924
+          ],
+          "ticksFromLastMoveToTerminal": 12,
+          "observedLifeAfterLastMoveTicks": 12
+        },
+        {
+          "owner": 798,
+          "group": "G1",
+          "directSeedParent": 134,
+          "birth": 81664,
+          "finish": [
+            82656,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            81664,
+            81672,
+            81680,
+            81688
+          ],
+          "ticksFromLastMoveToTerminal": 968,
+          "observedLifeAfterLastMoveTicks": 968
+        },
+        {
+          "owner": 847,
+          "group": "OtherPlant",
+          "directSeedParent": 410,
+          "birth": 87688,
+          "finish": [
+            96224,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            87709
+          ],
+          "ticksFromLastMoveToTerminal": 8515,
+          "observedLifeAfterLastMoveTicks": 8515
+        },
+        {
+          "owner": 1039,
+          "group": "OtherPlant",
+          "directSeedParent": 179,
+          "birth": 112240,
+          "finish": [
+            112312,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            112242
+          ],
+          "ticksFromLastMoveToTerminal": 70,
+          "observedLifeAfterLastMoveTicks": 70
+        },
+        {
+          "owner": 1183,
+          "group": "OtherPlant",
+          "directSeedParent": 1055,
+          "birth": 121856,
+          "finish": [
+            122192,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            121864,
+            121888
+          ],
+          "ticksFromLastMoveToTerminal": 304,
+          "observedLifeAfterLastMoveTicks": 304
+        },
+        {
+          "owner": 1284,
+          "group": "OtherPlant",
+          "directSeedParent": 168,
+          "birth": 131456,
+          "finish": [
+            132728,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            131480
+          ],
+          "ticksFromLastMoveToTerminal": 1248,
+          "observedLifeAfterLastMoveTicks": 1248
+        },
+        {
+          "owner": 1359,
+          "group": "G1",
+          "directSeedParent": 195,
+          "birth": 140264,
+          "finish": [
+            140728,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            140266,
+            140282,
+            140322
+          ],
+          "ticksFromLastMoveToTerminal": 406,
+          "observedLifeAfterLastMoveTicks": 406
+        },
+        {
+          "owner": 1400,
+          "group": "G1",
+          "directSeedParent": 1330,
+          "birth": 144384,
+          "finish": [
+            145160,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            144392
+          ],
+          "ticksFromLastMoveToTerminal": 768,
+          "observedLifeAfterLastMoveTicks": 768
+        },
+        {
+          "owner": 1483,
+          "group": "G1",
+          "directSeedParent": 1455,
+          "birth": 159408,
+          "finish": [
+            165552,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            159425
+          ],
+          "ticksFromLastMoveToTerminal": 6127,
+          "observedLifeAfterLastMoveTicks": 6127
+        },
+        {
+          "owner": 1488,
+          "group": "G1",
+          "directSeedParent": 1460,
+          "birth": 160000,
+          "finish": [
+            163752,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            160232,
+            160248
+          ],
+          "ticksFromLastMoveToTerminal": 3504,
+          "observedLifeAfterLastMoveTicks": 3504
+        },
+        {
+          "owner": 1514,
+          "group": "G1",
+          "directSeedParent": 1457,
+          "birth": 166824,
+          "finish": [
+            166848,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            166825
+          ],
+          "ticksFromLastMoveToTerminal": 23,
+          "observedLifeAfterLastMoveTicks": 23
+        },
+        {
+          "owner": 1524,
+          "group": "OtherPlant",
+          "directSeedParent": 1395,
+          "birth": 169296,
+          "finish": [
+            171288,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            169299,
+            169300,
+            169772
+          ],
+          "ticksFromLastMoveToTerminal": 1516,
+          "observedLifeAfterLastMoveTicks": 1516
+        },
+        {
+          "owner": 1654,
+          "group": "OtherPlant",
+          "directSeedParent": 1652,
+          "birth": 269192,
+          "finish": [
+            276192,
+            "Eaten"
+          ],
+          "actualMoveTicks": [
+            273728,
+            274192
+          ],
+          "ticksFromLastMoveToTerminal": 2000,
+          "observedLifeAfterLastMoveTicks": 2000
+        }
+      ],
+      "movedByGroup": {
+        "F0": {
+          "owners": 0,
+          "moves": 0,
+          "terminalCauses": {},
+          "observedAtLeastNext8AfterLastMove": 0,
+          "observedAtLeastNext136AfterLastMove": 0,
+          "observedAtLeastNextDayAfterLastMove": 0
+        },
+        "G1": {
+          "owners": 9,
+          "moves": 16,
+          "terminalCauses": {
+            "Detached": 4,
+            "Eaten": 5
+          },
+          "observedAtLeastNext8AfterLastMove": 9,
+          "observedAtLeastNext136AfterLastMove": 6,
+          "observedAtLeastNextDayAfterLastMove": 0
+        },
+        "OtherPlant": {
+          "owners": 9,
+          "moves": 13,
+          "terminalCauses": {
+            "Eaten": 4,
+            "Detached": 5
+          },
+          "observedAtLeastNext8AfterLastMove": 9,
+          "observedAtLeastNext136AfterLastMove": 8,
+          "observedAtLeastNextDayAfterLastMove": 3
+        }
+      },
+      "actualOldTerminalField": {
+        "tick": 404399,
+        "F0Seeds": 286,
+        "actualSeedsAllParents": 460,
+        "actualF0Alive": 0,
+        "F0Germinated": 24,
+        "rootedG1": 0,
+        "grass": 40,
+        "mites": 0,
+        "fungus": 0,
+        "predator": 0,
+        "animalBirth": [
+          1199,
+          15,
+          40,
+          0,
+          16,
+          31,
+          0,
+          17,
+          28,
+          0,
+          18,
+          24,
+          0,
+          19,
+          21,
+          0,
+          20,
+          15,
+          0,
+          21,
+          20,
+          0,
+          22,
+          16,
+          0,
+          23,
+          15,
+          0,
+          24,
+          21,
+          0,
+          25,
+          0,
+          0,
+          26,
+          1,
+          0,
+          27,
+          0,
+          0,
+          28,
+          0,
+          0,
+          29,
+          0,
+          0,
+          30,
+          0,
+          0,
+          31,
+          0,
+          0,
+          32,
+          0,
+          0,
+          33,
+          0,
+          0,
+          34,
+          0,
+          0,
+          35,
+          0,
+          0,
+          36,
+          0,
+          0,
+          37,
+          0,
+          0,
+          38,
+          0,
+          0,
+          39,
+          0,
+          0,
+          40,
+          0,
+          0,
+          41,
+          0,
+          0,
+          42,
+          0,
+          0
+        ]
+      },
+      "actualNewTerminalField": {
+        "tick": 404399,
+        "F0Seeds": 271,
+        "actualSeedsAllParents": 417,
+        "actualF0Alive": 0,
+        "F0Germinated": 27,
+        "rootedG1": 0,
+        "grass": 30,
+        "mites": 0,
+        "fungus": 0,
+        "predator": 0,
+        "animalBirth": [
+          1199,
+          15,
+          47,
+          0,
+          16,
+          43,
+          0,
+          17,
+          34,
+          0,
+          18,
+          14,
+          0,
+          19,
+          6,
+          0,
+          20,
+          10,
+          0,
+          21,
+          7,
+          0,
+          22,
+          3,
+          0,
+          23,
+          12,
+          0,
+          24,
+          16,
+          0,
+          25,
+          7,
+          0,
+          26,
+          0,
+          0,
+          27,
+          0,
+          0,
+          28,
+          1,
+          0,
+          29,
+          3,
+          0,
+          30,
+          0,
+          0,
+          31,
+          0,
+          0,
+          32,
+          0,
+          0,
+          33,
+          0,
+          0,
+          34,
+          0,
+          0,
+          35,
+          0,
+          0,
+          36,
+          0,
+          0,
+          37,
+          0,
+          0,
+          38,
+          0,
+          0,
+          39,
+          0,
+          0,
+          40,
+          0,
+          0,
+          41,
+          0,
+          0,
+          42,
+          0,
+          0
+        ]
+      },
+      "pairedMotherSeedGain": 20,
+      "pairedMotherSeedLoss": 31,
+      "pairedMotherSeedUnchanged": 49,
+      "actualOldReferenceSHA256": "de4ceee595de709a5233f809f548d40d015f0f08f9be54bd0bd178e248e91fac",
+      "actualNewTerminalSHA256": "fd7fa9561ee3d2fba942e5782cebeffe40d8f4dd001fd6d8db25ebc88ea45a6f"
+    },
+    "wet-300": {
+      "oldG1": {
+        "ids": 48,
+        "terminalAlive": 18,
+        "lifetimeObservedDaysMean": 8.962235243055556,
+        "g1Deaths": {
+          "Expired": 1,
+          "Detached": 5,
+          "LeafFall": 4,
+          "Alive": 18,
+          "Eaten": 14,
+          "SeedSet": 2,
+          "Exhausted": 4
+        },
+        "ageSpecificAtRisk": {
+          "8": {
+            "eligible": 48,
+            "observedAtLeast": 48
+          },
+          "136": {
+            "eligible": 48,
+            "observedAtLeast": 46
+          },
+          "1200": {
+            "eligible": 48,
+            "observedAtLeast": 44
+          },
+          "9600": {
+            "eligible": 48,
+            "observedAtLeast": 40
+          },
+          "28800": {
+            "eligible": 42,
+            "observedAtLeast": 30
+          },
+          "67200": {
+            "eligible": 42,
+            "observedAtLeast": 21
+          },
+          "134400": {
+            "eligible": 40,
+            "observedAtLeast": 16
+          }
+        }
+      },
+      "newG1": {
+        "ids": 57,
+        "terminalAlive": 23,
+        "lifetimeObservedDaysMean": 6.3434667397660816,
+        "g1Deaths": {
+          "Exhausted": 5,
+          "Detached": 7,
+          "Eaten": 20,
+          "Alive": 23,
+          "LeafFall": 1,
+          "SeedSet": 1
+        },
+        "ageSpecificAtRisk": {
+          "8": {
+            "eligible": 57,
+            "observedAtLeast": 57
+          },
+          "136": {
+            "eligible": 57,
+            "observedAtLeast": 56
+          },
+          "1200": {
+            "eligible": 57,
+            "observedAtLeast": 54
+          },
+          "9600": {
+            "eligible": 57,
+            "observedAtLeast": 47
+          },
+          "28800": {
+            "eligible": 46,
+            "observedAtLeast": 29
+          },
+          "67200": {
+            "eligible": 46,
+            "observedAtLeast": 15
+          },
+          "134400": {
+            "eligible": 42,
+            "observedAtLeast": 10
+          }
+        }
+      },
+      "oldMite": {
+        "trueParentBirths": 451,
+        "naturalRoots": 10,
+        "realNoParent": 10,
+        "alive": 1,
+        "trueParentsEverBrood": 212,
+        "maxIndividualBrood": 8,
+        "parentsAtLeast10": 0,
+        "directBirthsPerNaturalFounder": {
+          "205": 0,
+          "320": 2,
+          "335": 0,
+          "589": 3,
+          "784": 0,
+          "910": 0,
+          "916": 0,
+          "933": 0,
+          "937": 0,
+          "978": 0
+        }
+      },
+      "newMite": {
+        "trueParentBirths": 426,
+        "naturalRoots": 9,
+        "realNoParent": 9,
+        "alive": 4,
+        "trueParentsEverBrood": 205,
+        "maxIndividualBrood": 11,
+        "parentsAtLeast10": 1,
+        "directBirthsPerNaturalFounder": {
+          "205": 0,
+          "320": 2,
+          "335": 0,
+          "563": 0,
+          "595": 6,
+          "602": 0,
+          "622": 2,
+          "939": 0,
+          "992": 2
+        }
+      },
+      "actualMovedOwners": [
+        {
+          "owner": 526,
+          "group": "G1",
+          "directSeedParent": 213,
+          "birth": 123504,
+          "finish": [
+            123576,
+            "Detached"
+          ],
+          "actualMoveTicks": [
+            123504
+          ],
+          "ticksFromLastMoveToTerminal": 72,
+          "observedLifeAfterLastMoveTicks": 72
+        }
+      ],
+      "movedByGroup": {
+        "F0": {
+          "owners": 0,
+          "moves": 0,
+          "terminalCauses": {},
+          "observedAtLeastNext8AfterLastMove": 0,
+          "observedAtLeastNext136AfterLastMove": 0,
+          "observedAtLeastNextDayAfterLastMove": 0
+        },
+        "G1": {
+          "owners": 1,
+          "moves": 1,
+          "terminalCauses": {
+            "Detached": 1
+          },
+          "observedAtLeastNext8AfterLastMove": 1,
+          "observedAtLeastNext136AfterLastMove": 0,
+          "observedAtLeastNextDayAfterLastMove": 0
+        },
+        "OtherPlant": {
+          "owners": 0,
+          "moves": 0,
+          "terminalCauses": {},
+          "observedAtLeastNext8AfterLastMove": 0,
+          "observedAtLeastNext136AfterLastMove": 0,
+          "observedAtLeastNextDayAfterLastMove": 0
+        }
+      },
+      "actualOldTerminalField": {
+        "tick": 404399,
+        "F0Seeds": 253,
+        "actualSeedsAllParents": 329,
+        "actualF0Alive": 0,
+        "F0Germinated": 48,
+        "rootedG1": 17,
+        "grass": 63,
+        "mites": 1,
+        "fungus": 0,
+        "predator": 0,
+        "animalBirth": [
+          1199,
+          15,
+          0,
+          0,
+          16,
+          0,
+          0,
+          17,
+          0,
+          0,
+          18,
+          0,
+          0,
+          19,
+          0,
+          0,
+          20,
+          0,
+          0,
+          21,
+          0,
+          0,
+          22,
+          1,
+          0,
+          23,
+          11,
+          0,
+          24,
+          45,
+          0,
+          25,
+          94,
+          0,
+          26,
+          72,
+          0,
+          27,
+          27,
+          0,
+          28,
+          11,
+          0,
+          29,
+          6,
+          0,
+          30,
+          0,
+          0,
+          31,
+          0,
+          0,
+          32,
+          0,
+          0,
+          33,
+          0,
+          0,
+          34,
+          0,
+          0,
+          35,
+          0,
+          0,
+          36,
+          0,
+          0,
+          37,
+          0,
+          0,
+          38,
+          0,
+          0,
+          39,
+          0,
+          0,
+          40,
+          0,
+          0,
+          41,
+          0,
+          0,
+          42,
+          0,
+          0
+        ]
+      },
+      "actualNewTerminalField": {
+        "tick": 404399,
+        "F0Seeds": 271,
+        "actualSeedsAllParents": 355,
+        "actualF0Alive": 0,
+        "F0Germinated": 57,
+        "rootedG1": 23,
+        "grass": 93,
+        "mites": 4,
+        "fungus": 0,
+        "predator": 0,
+        "animalBirth": [
+          1199,
+          15,
+          5,
+          0,
+          16,
+          2,
+          0,
+          17,
+          1,
+          0,
+          18,
+          0,
+          0,
+          19,
+          0,
+          0,
+          20,
+          0,
+          0,
+          21,
+          1,
+          0,
+          22,
+          7,
+          0,
+          23,
+          34,
+          0,
+          24,
+          73,
+          0,
+          25,
+          85,
+          0,
+          26,
+          19,
+          0,
+          27,
+          7,
+          0,
+          28,
+          0,
+          0,
+          29,
+          3,
+          0,
+          30,
+          0,
+          0,
+          31,
+          0,
+          0,
+          32,
+          0,
+          0,
+          33,
+          0,
+          0,
+          34,
+          0,
+          0,
+          35,
+          0,
+          0,
+          36,
+          0,
+          0,
+          37,
+          0,
+          0,
+          38,
+          0,
+          0,
+          39,
+          0,
+          0,
+          40,
+          0,
+          0,
+          41,
+          2,
+          0,
+          42,
+          1,
+          0
+        ]
+      },
+      "pairedMotherSeedGain": 11,
+      "pairedMotherSeedLoss": 8,
+      "pairedMotherSeedUnchanged": 81,
+      "actualOldReferenceSHA256": "84d9ac0ca09af0123f7d27e761d1574c505b1d2efcaac384c5b9a4ce86880039",
+      "actualNewTerminalSHA256": "bb18086b18cf355d263109d4dd0bfe7a672ff5abf4d18e1084e0e768d77af572"
+    }
+  }
+}
