@@ -1,5 +1,5 @@
-# Inactive, next independent identity proof. Existing research entry only.
-name: Sandspiel real native 100-founder individual lineage paired with actual WASM
+# INACTIVE: single existing research entry, no publisher.
+name: Sandspiel true F0 wet-field passive reproduction gate observation
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,15 +11,9 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  native-identity:
+  actual-wet-stock-passive-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        arm: [stock, priority]
-        map: [grass-300, wet-300]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,9 +34,9 @@ jobs:
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Genuine audited native lineages with complete physical comparator
-        run: bash research/experiments/shared-bed-priority-run112-evidence-20261227/native-field-run-proposal.sh "${{ matrix.arm }}" "${{ matrix.map }}"
-      - name: Seal all real partial or complete receipts
+      - name: Actual native stock wet D26 passive gate/identity/physical observation
+        run: bash research/experiments/true-founder-fertility-gate-probe-proposal-20261227/run-proposal.sh
+      - name: Seal all actual complete or partial receipts
         if: always()
         run: |
           mkdir -p proof
@@ -50,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-real-100-mother-${{ matrix.arm }}-${{ matrix.map }}
+          name: actual-wet-stock-f0-gate-observation
           path: proof
           if-no-files-found: error
           retention-days: 30
