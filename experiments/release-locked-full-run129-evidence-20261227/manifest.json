@@ -1,0 +1,219 @@
+{
+  "scope": "Actual original fresh locked full #129 nonpublishing qualification; no master or public deployment claim",
+  "parent": "35f16166c772aa39dfbd0a0193593ed2b9196d19",
+  "parentTree": "34a72a2ff811fb4fa840f4f10e247d48d1e21ef4",
+  "candidate": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "candidateTree": "b2d64abc6c85461ecbc43b87c6914ae123d0b2d4",
+  "actualRun": 52172863449,
+  "actualJob": 161331840535,
+  "actualFullArtifact": {
+    "id": 18002876411,
+    "bytes": 1651822,
+    "sha256": "a1d89e3978f42e4bc427884f8a75bb6eb5f593deedcc8741462fd18cf424f265",
+    "actual64RawMembers": 64,
+    "actual63InnerSeals": 63,
+    "compactLosslessSource": "b04e3126236d74c4f52dad2f247d1998fb8d3f2d"
+  },
+  "actualLifeArtifact": {
+    "id": 18000169787,
+    "bytes": 2086578,
+    "sha256": "173c762ba62f2d51854a73e28060129e1b3cbdcd3816a83c1ae9627be06e1fe6",
+    "actual603": 603,
+    "actual280TrueStatesIdentical": 280,
+    "actual7167LinkedIndividualsExact": 7167
+  },
+  "actualQualifiedWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "actualSamePrior": true
+  },
+  "actualRawLog": {
+    "scope": "Actual locked #129 original decoded job log UTF8, lossless archive",
+    "run": 52172863449,
+    "job": 161331840535,
+    "rawUTF8Bytes": 6579311,
+    "rawSHA256": "cf28e454626dfaa94b647b1fd6a3088087247c3304a71454f9860cd91b1a1ef9",
+    "compressedBytes": 787523,
+    "compressedSHA256": "857ff7cb099a7a694f06ad6e3f7cf8673f7e43f44038ae373cbd1ef379967a92",
+    "codec": "dot-lz-v1: literal 0,u16LE; match 1,u24LE distance,u16LE length",
+    "exactRestoredByteEquality": true,
+    "parts": [
+      {
+        "path": "locked-job-log-lz-part-00.b64",
+        "offset": 0,
+        "compressedBytes": 262144,
+        "compressedSHA256": "91a5aeb03a2d82e6da87f5f01218a69f8f5fcb48069d5248eb7ac47c1e18655d",
+        "storedBytes": 349529
+      },
+      {
+        "path": "locked-job-log-lz-part-01.b64",
+        "offset": 262144,
+        "compressedBytes": 262144,
+        "compressedSHA256": "0e0b5d05be97904b1551d03fd52fde04820e1a7fac286105eee5127cb606d8ef",
+        "storedBytes": 349529
+      },
+      {
+        "path": "locked-job-log-lz-part-02.b64",
+        "offset": 524288,
+        "compressedBytes": 262144,
+        "compressedSHA256": "6ccc15482a0f5cc9cc84eafb0d5cfd33324ef2e803104bb1b6837ae1ca71b0b0",
+        "storedBytes": 349529
+      },
+      {
+        "path": "locked-job-log-lz-part-03.b64",
+        "offset": 786432,
+        "compressedBytes": 1091,
+        "compressedSHA256": "69794e675da5f5f9168b9173f7059187f8f93a0dff470931ef45398fa722b357",
+        "storedBytes": 1457
+      }
+    ]
+  },
+  "payloadCount": 24,
+  "payloadBytes": 4451515,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4601,
+      "sha256": "09f878cf170f3a6f6643304fc73bb5696a2493317ad4421807281296248ccb6b",
+      "git": "909c5416543cd2d1cc633c853873e7c10477f9ff"
+    },
+    {
+      "path": "review-locked-proof.py",
+      "bytes": 5693,
+      "sha256": "5e7c78e9f07d15e3383319e2801e9406244a6008e3747b782121d9387a7387cc",
+      "git": "1d541a5f199388c2bd2413175018487b61f6bdf3"
+    },
+    {
+      "path": "independent-locked-life-review.py",
+      "bytes": 5551,
+      "sha256": "bb262661a1b647bacaa28e701480ddb818021432eaa8d804f2a892086c42e8ea",
+      "git": "de2e0e75a0f8d06babc2b915ea232214e71ebdab"
+    },
+    {
+      "path": "actual-complete-locked-proof.json",
+      "bytes": 34366,
+      "sha256": "9dcb62c85b0210f6c24c0df78427825b28b093e13a718ffe6f5beb5048192d57",
+      "git": "10ece402df47da64aeb8e02a0fea74ff2a2e604c"
+    },
+    {
+      "path": "actual-life-comparison.json",
+      "bytes": 239172,
+      "sha256": "c04635553d3830c6291b7683306516abebb026e0b600b12b156fec978d59134d",
+      "git": "c8e16a390c6dae0a5d4a95306ae314fd913fade7"
+    },
+    {
+      "path": "compact-full-zip.py",
+      "bytes": 2929,
+      "sha256": "5c8dd33595bd82faf71b2b16051a4d828eb57ce490d9d7e400c03ade76ef900e",
+      "git": "10b195356e98c355e164c7f9de9e9c717b49f22f"
+    },
+    {
+      "path": "actual-full-compact.json",
+      "bytes": 305396,
+      "sha256": "bc5b8e4553c8f659ab2bd81a1bf297c492e554f330d87ed9300967e2dca9f348",
+      "git": "49979b6744e723603fe5074f0a93caa4163313a9"
+    },
+    {
+      "path": "locked-life-parts.json",
+      "bytes": 2024,
+      "sha256": "9ddde65fc6c68133e370ce391160bb99a59579c98bf8037e86d569d4b799006f",
+      "git": "f936f4fab84d0dfbc4944ba1ec6d79a02bfa9ba7"
+    },
+    {
+      "path": "restore-locked-life.py",
+      "bytes": 854,
+      "sha256": "c62602c8ee3997690bec6f7ca340c979437de4c46aabea7e7492a4f5fd601912",
+      "git": "164da2b64b66008b82e4fc2508ee5fea9ab4159b"
+    },
+    {
+      "path": "restore-locked-job-log.py",
+      "bytes": 1616,
+      "sha256": "9f306f8c589c14d82e2133cd4f067e56bc8e0b5ace5e28df0b2f03523aaf9ea2",
+      "git": "9066b2263e15cca3d7f62314a7153dbbfc48d61e"
+    },
+    {
+      "path": "locked-life-part-00.b64",
+      "bytes": 349529,
+      "sha256": "bc4acb48fd2183f02969df032a919a9ab48cea83f5cca0779bff2b3c670b00a6",
+      "git": "b82bac4ea520de88288844a849baa9d188214a4d"
+    },
+    {
+      "path": "locked-life-part-01.b64",
+      "bytes": 349529,
+      "sha256": "183bd46257ce359631c30fb2471dd05c5214aa81af6ff1dd34549a9432a2c98a",
+      "git": "78c5fc8201b1ae8cc48175bb6a607d0e9c1a590f"
+    },
+    {
+      "path": "locked-life-part-02.b64",
+      "bytes": 349529,
+      "sha256": "fb89c5bb782ab4343a71b8c80a681b6aac54b7c8b6e4fd072a91c8ebf28b3461",
+      "git": "4b634c91776d3b8f2af8739298fdea6a1578d934"
+    },
+    {
+      "path": "locked-life-part-03.b64",
+      "bytes": 349529,
+      "sha256": "535f8327125d0397de1aa702ababf1deeec3bfecd4ae0b947e9ac44bd7f5811f",
+      "git": "7757449b9ffb845b7f3ce4132b444d8b1c515cc7"
+    },
+    {
+      "path": "locked-life-part-04.b64",
+      "bytes": 349529,
+      "sha256": "0c32680562fd7cd235f8e6a177807b8c51a4a8dc6b775616247fbc7337d44615",
+      "git": "112b376ef900c5c1e61628ab3ffba50b4135fb67"
+    },
+    {
+      "path": "locked-life-part-05.b64",
+      "bytes": 349529,
+      "sha256": "fb6dbd93eb34b33a245e3f060388afcb4c1a30e6c1e1a17b83a969f481428962",
+      "git": "4cda7bd2f7a1bd20edfb25c1c9b92e4752b7cf53"
+    },
+    {
+      "path": "locked-life-part-06.b64",
+      "bytes": 349529,
+      "sha256": "42e48029ac25bc1ede3d0f77834e45d74dd6468bff6ec3e598ca69ccf2ada67e",
+      "git": "09322fd4e590c1b912894bfa37f5fcd0eeca6161"
+    },
+    {
+      "path": "locked-life-part-07.b64",
+      "bytes": 335429,
+      "sha256": "2da962ce4cee7987211638057696eba9648ee880a6321d2eb8c99723ef2f518e",
+      "git": "f0b3aebd66042f305a31f62c8ea8c36d44f2d831"
+    },
+    {
+      "path": "locked-job-log-lz-manifest.json",
+      "bytes": 1437,
+      "sha256": "5046f7f45044e7301ba0f7323850ed59fdc0c7081344672bde6355491be5e028",
+      "git": "39e4cde70fc80e5afc46799121740d3831732a49"
+    },
+    {
+      "path": "locked-job-log-lz-part-00.b64",
+      "bytes": 349529,
+      "sha256": "51f007f5df3066ee28bac59da896cf64afca65305dc6a5f390426557f0b0ae74",
+      "git": "7fcfa50fb0c8c48fa7f6745433b331907cc613b8"
+    },
+    {
+      "path": "locked-job-log-lz-part-01.b64",
+      "bytes": 349529,
+      "sha256": "eac6a8aa63e53848b3116e78c5e5bd86238a0e96bf4e51c87fec309a9a17d29a",
+      "git": "39c1d325283a8d26b0635055903622de287822be"
+    },
+    {
+      "path": "locked-job-log-lz-part-02.b64",
+      "bytes": 349529,
+      "sha256": "c069b162fc0f4209231042e6a0584409699aebad55636f5936b0c52adcfa85d0",
+      "git": "ad053960319e111fd0bdec0cb1c8030ec08c7fe5"
+    },
+    {
+      "path": "locked-job-log-lz-part-03.b64",
+      "bytes": 1457,
+      "sha256": "53b0cff9324eca445feb892ae4f2bce682a8b341ba774c36af01239e448f2fd2",
+      "git": "8db1587fcae85b5b1ca17626ea759d139d40ebb9"
+    },
+    {
+      "path": "actual-run-gate-receipts.json",
+      "bytes": 15700,
+      "sha256": "d485fa9279807b663824c1082ed3a51ba79ada321b93d886586f99f6575c5166",
+      "git": "ebe3c2e2aae167bc7db0651f9fe8a5e9f522eda4"
+    }
+  ]
+}

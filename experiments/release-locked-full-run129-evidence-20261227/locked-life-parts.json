@@ -1,0 +1,64 @@
+{
+  "scope": "Actual original LIFE #129 raw ZIP exact across original raw ranges; no repeated physical experiment",
+  "actualArtifact": 18000169787,
+  "rawBytes": 2086578,
+  "rawSHA256": "173c762ba62f2d51854a73e28060129e1b3cbdcd3816a83c1ae9627be06e1fe6",
+  "parts": [
+    {
+      "path": "locked-life-part-00.b64",
+      "offset": 0,
+      "rawBytes": 262144,
+      "rawSHA256": "e3ea46c1089174cfc8696e7462a63277f8ffc38bcc44c634c0b8ef6c9f7344d7",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-01.b64",
+      "offset": 262144,
+      "rawBytes": 262144,
+      "rawSHA256": "42e88146821fa8e4fce8f63538c223ccf0af42495eeda38bd19b5762411f5fdd",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-02.b64",
+      "offset": 524288,
+      "rawBytes": 262144,
+      "rawSHA256": "0685a4ba6e51d313f9cc8a76bd8b1190a26c25e4b53d9ae45a79b6b94eb73c64",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-03.b64",
+      "offset": 786432,
+      "rawBytes": 262144,
+      "rawSHA256": "0064fb63272fdedb298c240fb20d299f1982568391f32d3296fc0c8ac7b60754",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-04.b64",
+      "offset": 1048576,
+      "rawBytes": 262144,
+      "rawSHA256": "7721e24842d64252671c3a2df973fed3ae8b51729ded900f274107498aa0eab7",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-05.b64",
+      "offset": 1310720,
+      "rawBytes": 262144,
+      "rawSHA256": "091bf989817e00a5331089abd04cd51bdb601b4dda88faadee176c2f5b94b1c9",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-06.b64",
+      "offset": 1572864,
+      "rawBytes": 262144,
+      "rawSHA256": "9d2d4555d5c49954681955b904ad15fdecc15c08bd984fc7d61dfe7a7acde43e",
+      "storedBytes": 349529
+    },
+    {
+      "path": "locked-life-part-07.b64",
+      "offset": 1835008,
+      "rawBytes": 251570,
+      "rawSHA256": "29eeaa53783ad4a053c36e33c4afa40972b3b53f2396f5bd51f356337305969e",
+      "storedBytes": 335429
+    }
+  ]
+}
