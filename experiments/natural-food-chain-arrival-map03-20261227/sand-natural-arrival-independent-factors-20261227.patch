@@ -1,0 +1,271 @@
+diff --git a/crate/Cargo.toml b/crate/Cargo.toml
+--- a/crate/Cargo.toml
++++ b/crate/Cargo.toml
+@@ -8,6 +8,9 @@
+ 
+ [features]
+ default = ["console_error_panic_hook"]
++# Independent research flags. Shipping defaults intentionally unchanged.
++natural-arrival-mite-real-food = []
++natural-arrival-predator-reachable-prey = []
+ # Explicit opt-in carried dry seed physiology, never enabled by default.
+ carried-visible-seed = []
+ # Explicitly opt into the experimentally measured crown seed renewal mechanism.
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -26,7 +26,7 @@
+     { true }
+ }
+ pub fn is_animal(s:Species)->bool {matches!(s,Species::Mite|Species::Predator)}
+-fn food(s:Species,t:Species)->bool {
++pub(super) fn food(s:Species,t:Species)->bool {
+     // Mites graze plants, seeds and fungal tissue: the colony's natural
+     // consumer, so a bloom can be suppressed by animals rather than only by
+     // erasing it.
+@@ -211,6 +211,17 @@
+     search::<7,15,113>(u,x,y,offset)
+ }
+ 
++// Experimental natural arrival shares the actual hunter's reachability
++// mechanism. Adjacent live prey are already reachable without path search.
++// Fixed neighbor order draws no RNG; do not require two immediate bites.
++#[cfg(feature="natural-arrival-predator-reachable-prey")]
++pub(super) fn predator_arrival_has_reachable_prey(u:&Universe,site:usize)->bool {
++    let h=u.height as usize;
++    let (x,y)=((site/h) as i32,(site%h) as i32);
++    ADJ.iter().any(|&(dx,dy)|species(u,x+dx,y+dy)==Species::Mite) ||
++        hunt_step(u,x,y,0).is_some()
++}
++
+ // A Manhattan ball contains 1 + 2r(r+1) cells. Reject visited positions
+ // before testing their temperature and all eight neighbours again.
+ fn search<const R:i32,const W:usize,const CAP:usize>(u:&Universe,x:i32,y:i32,offset:usize)->Option<usize> {
+diff --git a/crate/src/colonization.rs b/crate/src/colonization.rs
+--- a/crate/src/colonization.rs
++++ b/crate/src/colonization.rs
+@@ -38,15 +38,26 @@
+     litter:u8, grass:u8, leaves:u8, stems:u8,
+     seeds:u8, trees:u8, fungi:u8, mites:u8, predators:u8,
+     fertile_wet:u8,
++    #[cfg(feature="natural-arrival-mite-real-food")]
++    mite_food:u8,
+ }
+ 
+-fn patch(u:&Universe,x:i32,y:i32,check_fertile:bool)->Patch {
++fn patch(u:&Universe,x:i32,y:i32,check_fertile:bool,check_mite_food:bool)->Patch {
++    #[cfg(not(feature="natural-arrival-mite-real-food"))]
++    let _=check_mite_food;
+     let mut p=Patch::default();
+     for dx in -4i32..=4 {
+         if x+dx<0 || x+dx>=u.width {continue;}
+         let span=4-dx.abs();
+         for b in (y-span).max(0)..=(y+span).min(u.height-1) {
+             let pos=u.get_index(x+dx,b);let c=u.cells[pos];
++            #[cfg(feature="natural-arrival-mite-real-food")]
++            if check_mite_food && super::fauna::food(Mite,c.species) &&
++                (c.species!=Plant || c.ra>=40) {
++                // Preserve the existing living-grass quality floor while
++                // admitting the actual other foods the grazer can eat.
++                p.mite_food+=1;
++            }
+             match c.species {
+                 Organic if nutrient(c.ra)>0=>p.litter+=1,
+                 Soil if check_fertile&&c.ra>=2&&c.rb>0&&u.temperatures[pos]>0=>p.fertile_wet+=1,
+@@ -86,6 +97,26 @@
+     true
+ }
+ 
++fn mite_arrival_food_ready(p:&Patch)->bool {
++    #[cfg(feature="natural-arrival-mite-real-food")]
++    { p.mite_food>=4 }
++    #[cfg(not(feature="natural-arrival-mite-real-food"))]
++    { p.grass>=4 }
++}
++
++fn predator_arrival_food_ready(u:&Universe,site:usize,p:&Patch)->bool {
++    #[cfg(feature="natural-arrival-predator-reachable-prey")]
++    {
++        p.mites>=2 && p.predators==0 &&
++            super::fauna::predator_arrival_has_reachable_prey(u,site)
++    }
++    #[cfg(not(feature="natural-arrival-predator-reachable-prey"))]
++    {
++        let _=(u,site);
++        p.leaves>=3 && p.stems>0 && p.predators==0
++    }
++}
++
+ fn establish(u:&mut Universe,i:usize,roll:u32) {
+     let h=u.height as usize;
+     let y=i%h;
+@@ -95,7 +126,7 @@
+     let ground=matches!(base,Organic|Soil);
+     // Keep the historical test-only original profile as an actual comparator.
+     // Gameplay always uses generous_ecology(); no new gameplay setting.
+-    let p=patch(u,(i/h) as i32,y as i32,ground&&roll%4==0&&u.generous_ecology());
++    let p=patch(u,(i/h) as i32,y as i32,ground&&roll%4==0&&u.generous_ecology(),roll%4==3);
+     let s=match roll%4 {
+         // A sparse bare, fertile and hydrated bed can support a paid
+         // independent grass arrival before any plants have made litter.
+@@ -103,8 +134,8 @@
+         0 if ground && (p.litter>=3 || p.fertile_wet>=4) && p.seeds==0 && p.grass<4=>Seed,
+         1 if ground && p.litter>=3 && p.fungi<2=>Fungus,
+         2 if base==Soil && p.grass>=4 && p.trees==0 && p.stems==0=>TreeSeed,
+-        3 if p.leaves>=3 && p.stems>0 && p.predators==0=>Predator,
+-        3 if p.grass>=4 && p.mites<2=>Mite,
++        3 if predator_arrival_food_ready(u,i-1,&p)=>Predator,
++        3 if mite_arrival_food_ready(&p) && p.mites<2=>Mite,
+         _=>return,
+     };
+     let site=i-1;
+@@ -184,6 +215,15 @@
+             Predator=>{
+                 put(1,0,TreeStem,70,pack(2,1));
+                 for dy in -3..= -1 {put(1,dy,TreeLeaf,70,pack(2,1));}
++                // The historical stock canopy fixture remains exact with
++                // defaults OFF. When explicitly evaluating prey-aware
++                // arrival, give this positive fixture genuine nearby prey.
++                // A separate negative fixture below keeps the zero-prey case.
++                #[cfg(feature="natural-arrival-predator-reachable-prey")]
++                {
++                    put(-1,-1,Mite,40,pack(1,0));
++                    put(-2,-1,Mite,40,pack(1,0));
++                }
+                 3
+             }
+             _=>unreachable!(),
+@@ -318,6 +358,133 @@
+         }
+         println!("ARRIVAL_ORIGINAL_FIVE_NATIVE count_after_real_commit no_paint_or_parent no_fake_restore");
+     }
++
++    // Native direct establishment checks the paid action in isolation;
++    // real whole-tick WASM fixtures independently exercise the scheduled visit.
++    fn check_research_arrival(mut u:Universe,i:usize,expected:Species) {
++        u.restore_simulation_ticks(2416);
++        let rng=u.simulation_random_state();
++        let ledger=u.ecology_stats()[25..=26].to_vec();
++        let old=u.cells.clone();
++        let old_birth=u.birth.clone();
++        let births=u.animal_birth_observation();
++        let grass=u.grass_seed_birth_observation();
++        let arr=u.natural_colony_arrivals();
++        establish(&mut u,i,3);
++        assert_eq!(u.cells[i-1].species,expected);
++        assert_eq!(u.simulation_random_state(),rng);
++        assert_eq!(&u.ecology_stats()[25..=26],ledger.as_slice());
++        assert_eq!(u.animal_birth_observation(),births);
++        assert_eq!(u.grass_seed_birth_observation(),grass);
++        let mut wanted=arr;
++        if expected==Empty {
++            assert_eq!(u.cells,old);
++            assert_eq!(u.birth,old_birth);
++        } else {
++            wanted[if expected==Mite{5}else{6}]+=1;
++            assert_eq!(old[i].species,Soil);
++            assert_eq!(u.cells[i].ra+1,old[i].ra);
++            assert_eq!(u.cells[i].rb+1,old[i].rb);
++            assert_eq!(u.cells[i-1].rb,1);
++            for j in 0..old.len() {
++                if j!=i && j!=i-1 {
++                    assert_eq!(u.cells[j],old[j]);
++                    assert_eq!(u.birth[j],old_birth[j]);
++                }
++            }
++        }
++        assert_eq!(u.natural_colony_arrivals(),wanted);
++    }
++
++    #[test]
++    fn independent_real_mite_food_natural_arrival_factor(){
++        let alt=cfg!(feature="natural-arrival-mite-real-food");
++        for (s,expected) in [
++            ([Plant;4],true),([Fungus;4],alt),([Seed;4],alt),
++            ([TreeSeed;4],alt),([TreeLeaf;4],alt),
++            ([Plant,Plant,Plant,Fungus],alt),
++            ([Plant,Plant,Plant,Seed],alt),
++            ([Organic;4],false),
++            ([Plant,Plant,Plant,Organic],false),
++        ] {
++            let (mut u,i,_)=bed(Mite);
++            for (dx,species) in [-2i32,-1,1,2].iter().copied().zip(s.iter().copied()) {
++                let j=u.get_index(5+dx,5);
++                u.cells[j]=Cell{species,ra:if species==Organic{pack(2,2)}else{80},rb:if species==Organic{0}else{pack(2,1)},clock:0};
++            }
++            check_research_arrival(u,i,if expected{Mite}else{Empty});
++        }
++        let (mut u,i,_)=bed(Mite);
++        let j=u.get_index(7,5);u.cells[j].ra=39;
++        check_research_arrival(u,i,Empty);
++        // A real alternative food patch still cannot mint an unpaid animal.
++        let (mut u,i,_)=bed(Mite);
++        for dx in [-2i32,-1,1,2] {
++            let j=u.get_index(5+dx,5);
++            u.cells[j].species=Fungus;
++        }
++        u.cells[i].rb=0;
++        check_research_arrival(u,i,Empty);
++        let (mut u,i,_)=bed(Mite);
++        for x in [4,6] {
++            let j=u.get_index(x,4);
++            u.cells[j]=Cell{species:Mite,ra:40,rb:1,clock:0};
++        }
++        let j=u.get_index(4,3);u.cells[j]=Cell{species:Predator,ra:40,rb:1,clock:0};
++        check_research_arrival(u,i,Empty);
++        println!("RESEARCH_NATURAL_MITE_FOOD_FACTOR actual_paid_local_food no_extra_draw default_unchanged feature={}",alt);
++    }
++
++    #[test]
++    fn independent_reachable_prey_natural_arrival_factor(){
++        let prey=cfg!(feature="natural-arrival-predator-reachable-prey");
++        fn habitat(canopy:bool,blocked:bool,count:usize,distant:bool)->(Universe,usize){
++            let mut u=Universe::new(11,8);u.temperatures.fill(20);
++            let i=u.get_index(5,5);
++            for x in 3..=7 {
++                let j=u.get_index(x,5);
++                u.cells[j]=Cell{species:Soil,ra:4,rb:4,clock:0};
++            }
++            if canopy {
++                let j=u.get_index(6,5);u.cells[j]=Cell{species:TreeStem,ra:70,rb:pack(2,1),clock:0};
++                for y in [4,3,2] {let j=u.get_index(6,y);u.cells[j]=Cell{species:TreeLeaf,ra:70,rb:pack(2,1),clock:0};}
++            }
++            if blocked {
++                for dx in -1..=1 {for dy in -1..=1 {
++                    if dx==0&&dy==0 || dx==0&&dy==1 {continue;}
++                    let j=u.get_index(5+dx,4+dy);
++                    u.cells[j]=Cell{species:Wall,ra:0,rb:0,clock:0};
++                }}
++            }
++            let xs=if distant{[3,7]}else{[4,3]};
++            for &x in xs.iter().take(count) {
++                let j=u.get_index(x,4);
++                u.cells[j]=Cell{species:Mite,ra:40,rb:1,clock:0};
++            }
++            (u,i)
++        }
++        let (u,i)=habitat(true,false,0,false);
++        check_research_arrival(u,i,if prey{Empty}else{Predator});
++        let (u,i)=habitat(true,false,1,false);
++        check_research_arrival(u,i,if prey{Empty}else{Predator});
++        // One actual adjacent prey and one more local prey: unlike the
++        // rejected old two-immediate rule this must be accepted.
++        let (u,i)=habitat(true,false,2,false);
++        check_research_arrival(u,i,Predator);
++        // No tree proxy at all, and both live prey reachable by actual
++        // native hunting steps rather than already immediately adjacent.
++        let (u,i)=habitat(false,false,2,true);
++        check_research_arrival(u,i,if prey{Predator}else{Empty});
++        // Physically present but boxed-in prey cannot qualify.
++        let (u,i)=habitat(false,true,2,true);
++        check_research_arrival(u,i,Empty);
++        let (mut u,i)=habitat(false,false,2,true);u.cells[i].rb=0;
++        check_research_arrival(u,i,Empty);
++        let (mut u,i)=habitat(false,false,2,true);
++        let j=u.get_index(5,3);u.cells[j]=Cell{species:Predator,ra:40,rb:1,clock:0};
++        check_research_arrival(u,i,Empty);
++        println!("RESEARCH_NATURAL_PREDATOR_FACTOR real_reachable_prey no_habitat_proxy no_extra_draw feature={}",prey);
++    }
+ }
+ 
+ #[cfg(test)]

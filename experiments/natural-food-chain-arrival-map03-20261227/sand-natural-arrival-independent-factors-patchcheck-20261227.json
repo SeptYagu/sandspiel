@@ -1,0 +1,48 @@
+{
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "patch": {
+    "bytes": 12061,
+    "sha256": "94f9c9c6293b451e1ec9cffb44723e30e110d5845f29f98651cd7375cd95625e",
+    "git": "7b0f4a17aa19f771f83a76eb1425ee45066b2051"
+  },
+  "sourceFiles": {
+    "crate/Cargo.toml": {
+      "bytes": 4453,
+      "sha256": "7f7347a0e0f426ef779e75fe1734a58eacbd164b7c5edea6d5eb027fe2715f2e",
+      "git": "a599530be8c133981bc3474c5673be41f62eb294"
+    },
+    "crate/src/fauna.rs": {
+      "bytes": 63834,
+      "sha256": "9dae7bd5929be04d807c6520bb83835da64f536736adbdd611535f17016487e5",
+      "git": "461730a378d20e69e0d78ab6e48170a1bc6fcd61"
+    },
+    "crate/src/colonization.rs": {
+      "bytes": 16315,
+      "sha256": "26fea2abf3b78c54fa3a180d2b6292bc3356ac0b56898c0e2ceb2f1f713af363",
+      "git": "695fe9506cf8ba3e4e8432a974dd84552d6eec7e"
+    }
+  },
+  "afterPatch": {
+    "crate/Cargo.toml": {
+      "bytes": 4607,
+      "sha256": "61df7d1b71ce6bd31058b0579c3632ffe4e8483cfa206f888dba0ee5ccb5b173",
+      "git": "54f529b781efc830172629ee66f3ee8288e9250b"
+    },
+    "crate/src/fauna.rs": {
+      "bytes": 64394,
+      "sha256": "909c26579aff28841182ff4fd80b1c49ad81119ca8c43efe12d08145d302e6f2",
+      "git": "1976336c765baf7fc16aeedbb44a1adb33a11907"
+    },
+    "crate/src/colonization.rs": {
+      "bytes": 23885,
+      "sha256": "5e307e196fd4befb380f27ac329d45ecaa70c30970185f32be02997bb667ec2c",
+      "git": "b84056316a330708e2950e86f94a319a962b16cd"
+    }
+  },
+  "numstat": "3\t0\tcrate/Cargo.toml\n12\t1\tcrate/src/fauna.rs\n171\t4\tcrate/src/colonization.rs\n",
+  "applyCheck": true,
+  "reverseCheck": true,
+  "nativeBuildExecuted": false,
+  "ciTriggered": false,
+  "refMoved": false
+}

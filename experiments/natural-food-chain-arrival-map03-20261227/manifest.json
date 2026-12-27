@@ -1,0 +1,134 @@
+{
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "soleParent": "0df23b4c66f2e4ffe9d36fc14d9499eaf7fffef7",
+  "sourceTree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "actualStockWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "completedActualStockVisits": 9216,
+  "completedActualStockWorlds": 12,
+  "candidateNativeExecuted": false,
+  "ciTriggered": false,
+  "runtimeDefaultChanged": false,
+  "deployed": false,
+  "files": [
+    {
+      "local": "sand-native-mite-food-recruitment-20261227.cjs",
+      "path": "sand-native-mite-food-recruitment-20261227.cjs",
+      "role": "completed real stock test harness",
+      "bytes": 6716,
+      "sha256": "7ec73c38e6332400981e9127e642db8a667bc0070b4b77192f16d121b8593d97",
+      "git": "fb646b3c2e4a02b3f7d639a33e79ae85819fd3a1"
+    },
+    {
+      "local": "sand-native-mite-food-recruitment-actual-20261227.ndjson",
+      "path": "sand-native-mite-food-recruitment-actual-20261227.ndjson",
+      "role": "completed 9216 actual v330 visits",
+      "bytes": 263995,
+      "sha256": "92d90ea3467eef7a01ee1542bc3ed1f7b49b102bfb78e3b1ad387228a39c33ff",
+      "git": "61d55cedfe6dcac84943acb687cbee4a294bb500"
+    },
+    {
+      "local": "sand-map03-fungal-food-access-20261227.cjs",
+      "path": "sand-map03-fungal-food-access-20261227.cjs",
+      "role": "completed real stock field harness",
+      "bytes": 46014,
+      "sha256": "c37818f1d03326cdc1f060d2016c6f6c740c4fe0229848554b7df39620286d5b",
+      "git": "888074fd4a7c9f1753526afa87e3cb401db08da0"
+    },
+    {
+      "local": "sand-map03-fungal-food-access-D1-20261227.json",
+      "path": "sand-map03-fungal-food-access-D1-20261227.json",
+      "role": "six real D1-only stock worlds",
+      "bytes": 84141,
+      "sha256": "dde23a7b67989cf7f31eab2caa894f601c5f522b13a9e3de2e158947e09b6b13",
+      "git": "d2f636627e02ae2d6bf4e6ec7829e756f87643e3"
+    },
+    {
+      "local": "sand-map03-fungal-food-access-D4-20261227.json",
+      "path": "sand-map03-fungal-food-access-D4-20261227.json",
+      "role": "six real D4 stock worlds, twelve-world aggregate",
+      "bytes": 105327,
+      "sha256": "0c76d7368bf1bd99b5ab005bad3d73003e14b53b7d63baca684ac8550678def1",
+      "git": "55210e990152bd1a67a143b51103921224293b73"
+    },
+    {
+      "local": "sand-natural-arrival-independent-factors-20261227.patch",
+      "path": "sand-natural-arrival-independent-factors-20261227.patch",
+      "role": "unexecuted optional candidate",
+      "bytes": 12061,
+      "sha256": "94f9c9c6293b451e1ec9cffb44723e30e110d5845f29f98651cd7375cd95625e",
+      "git": "7b0f4a17aa19f771f83a76eb1425ee45066b2051"
+    },
+    {
+      "local": "sand-natural-arrival-independent-factors-patchcheck-20261227.json",
+      "path": "sand-natural-arrival-independent-factors-patchcheck-20261227.json",
+      "role": "static actual patch check receipt",
+      "bytes": 1694,
+      "sha256": "77742683d4b58ae4fb8bc5af2ab8ef572c811036e2b8211f11e5d1c5a56af8ab",
+      "git": "58c52a698ddafbcc61af34017bbc132657d8a5e0"
+    },
+    {
+      "local": "sand-natural-arrival-factor-controlled-20261227.cjs",
+      "path": "sand-natural-arrival-factor-controlled-20261227.cjs",
+      "role": "unexecuted proposed controlled test",
+      "bytes": 7119,
+      "sha256": "6522f6eeded9f9b99083ed50a3bce29bb5ad2c01e46ecb98c4e2cc3ec26dabe6",
+      "git": "0d56b0ce1bc145165d803b9ff13dd1f54682715a"
+    },
+    {
+      "local": "sand-natural-arrival-factor-fields-20261227.cjs",
+      "path": "sand-natural-arrival-factor-fields-20261227.cjs",
+      "role": "unexecuted proposed field test",
+      "bytes": 12613,
+      "sha256": "d30c16378b874903994b3cb659853d6f41dfff734d1093fd2ea0863b392c10c5",
+      "git": "0fd603e6fba628146df7378b533c8a3241272fc1"
+    },
+    {
+      "local": "sand-natural-arrival-factor-paired-replay-20261227.cjs",
+      "path": "sand-natural-arrival-factor-paired-replay-20261227.cjs",
+      "role": "unexecuted same-source replay comparator",
+      "bytes": 6096,
+      "sha256": "b66d69253fba2e0f18a502a744178680fc25762b81f2c5e805dcf6176e5bf8ce",
+      "git": "4ea5b3aa0d2cc6c496587d779e2969e6690ff6c0"
+    },
+    {
+      "local": "sand-natural-arrival-run-factor-20261227.sh",
+      "path": "run-factor.sh",
+      "role": "unexecuted proposed CI runner",
+      "bytes": 6413,
+      "sha256": "38f298e9ad8e011aa69e579979a2c38d1e1241dd7ca15ca09866540fa417d8aa",
+      "git": "fec8793a5e89e5b35e20cb52327368a4fe874a7d"
+    },
+    {
+      "local": "sand-natural-arrival-compare-factors-20261227.py",
+      "path": "compare-factors.py",
+      "role": "unexecuted proposed comparison",
+      "bytes": 7124,
+      "sha256": "873f1dfecf8e0bde431faa250280e194834424a131067692a6f7f57b375f6266",
+      "git": "03895bdee2952e7ea697ee6d3795c08e9545d786"
+    },
+    {
+      "local": "sand-natural-arrival-workflow-proposal-20261227.yml",
+      "path": "workflow-proposal.yml",
+      "role": "inactive workflow proposal",
+      "bytes": 3556,
+      "sha256": "e69c10f9b668d11e1a1479af82a097395a6893bd5dda5508185262c8f68bd487",
+      "git": "a4188a2842a02b545f031a8c3d6cad1f9955950b"
+    },
+    {
+      "local": "sand-natural-arrival-research-README-20261227.md",
+      "path": "README.md",
+      "role": "research findings and limits",
+      "bytes": 8332,
+      "sha256": "7bd26195078a14696abd629efd16c57696c6461948070b715ff116757469dfc8",
+      "git": "09c2e9f99214aec2c83e647e9587f6e564d55933"
+    },
+    {
+      "local": "sand-natural-arrival-predeclared-openings-20261227.ndjson",
+      "path": "sand-natural-arrival-predeclared-openings-20261227.ndjson",
+      "role": "static approved candidate opening plan; no native run",
+      "bytes": 4423,
+      "sha256": "e398d7d18aef71a96a4a8b46e79ce2137ea20edd403c700beb167fbd51d1a9a7",
+      "git": "e42c189f41188c046232759f11167f3f8b78b60e"
+    }
+  ]
+}
