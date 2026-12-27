@@ -1,5 +1,5 @@
-# INACTIVE alternative to the paired diagnosis; separate root approval.
-name: Sandspiel independent shared-bed seed priority isolated research build
+# Inactive, next independent identity proof. Existing research entry only.
+name: Sandspiel real native 100-founder individual lineage paired with actual WASM
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,14 +11,15 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  isolated-pair:
+  native-identity:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
-        factor: [off, priority]
+        arm: [stock, priority]
+        map: [grass-300, wet-300]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,31 +31,18 @@ jobs:
           ref: "${{ github.sha }}"
           path: research
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.101.0'
-          targets: wasm32-unknown-unknown
-      - uses: actions/cache/restore@v4
-        id: wasm-cache
-        with:
-          path: ~/.cargo/bin/wasm-pack
-          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
-      - name: Restore previously pinned WASM package tool
-        if: steps.wasm-cache.outputs.cache-hit != 'true'
-        run: cargo install wasm-pack --version 0.15.1 --locked
-      - run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
       - uses: actions/download-artifact@v4
         with:
           name: r392-exact-off-preflight
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Build exact isolated OFF or ON, full native release and actual parity tests
-        run: bash research/experiments/independent-debug-and-shared-bed-entry-20261227/run-shared-bed-isolated.sh "${{ matrix.factor }}"
-      - name: Seal all actual positive, negative, or incomplete receipts
+      - name: Genuine audited native lineages with complete physical comparator
+        run: bash research/experiments/shared-bed-priority-run112-evidence-20261227/native-field-run-proposal.sh "${{ matrix.arm }}" "${{ matrix.map }}"
+      - name: Seal all real partial or complete receipts
         if: always()
         run: |
           mkdir -p proof
@@ -62,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shared-bed-priority-${{ matrix.factor }}
+          name: native-real-100-mother-${{ matrix.arm }}-${{ matrix.map }}
           path: proof
           if-no-files-found: error
           retention-days: 30
