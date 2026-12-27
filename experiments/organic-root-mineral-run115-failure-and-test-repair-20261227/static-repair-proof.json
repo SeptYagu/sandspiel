@@ -1,0 +1,37 @@
+{
+  "scope": "actual compiler test-only identity access correction, no production physics or verification requirement change",
+  "actualFailedRun": 52120498345,
+  "originalPhysics": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "originalCandidateTree": {
+    "src": "67528d2c29e5b4ac294e1000324e059ac73a36f3",
+    "crate": "c04d5185c7ef2d49351c5610f1c819726009c047",
+    "root": "40f1f01ed75378429b3636952c43b9ddeece382c"
+  },
+  "originalFieldTestTree": {
+    "src": "f553b68f71c05b7ff6c6630835b3215bc5d7298f",
+    "crate": "4b0546f3b994c972034350753ce1be5f8e638653",
+    "root": "33615710736901e6dca3a2848ded6c8b9936b615"
+  },
+  "newCandidateTree": {
+    "root": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+    "crate": "7c7ff8fe4d3557d8fb98a1d87c345df7d78677c2",
+    "src": "8ebc42446d08faf14b39f4987e496b01c1ccde17"
+  },
+  "newFieldTestTree": {
+    "root": "24f50e46940037297ad11461071c2a18ed1a981d",
+    "crate": "561e032e635f35879b69f9dbf5060bf5c3bd2ab9",
+    "src": "19dac799f506c2ead1cbb7d1436d80e5c24bd06c"
+  },
+  "path": "crate/src/root_organic_mineral_research.rs",
+  "oldGit": "c139b38ddb6cdc0568cf5a92cb4265e92a5f721d",
+  "newGit": "623a4b63d8cfc2a3776d76f9c69cf9fe2feecc5d",
+  "newSHA256": "02f7da435d30a62c13a1fcc5606a1bbd49483989d406faf70a21af5d7646b4bd",
+  "patchGit": "892cd3b5ea5bbbf0add83f902513c855440e5285",
+  "patchSHA256": "bb4a368547187ccf5c7458df4f6215596056a73e0bce9891d5257aab7851a722",
+  "patchBytes": 1114,
+  "changedLine": 116,
+  "allTextBeforeTestModuleExact": true,
+  "identityCheck": "all actual direct Seed IDs from the genuine mother are individually asserted against the same true serialized native birth tick5376, not dropped by filtering or inferred from stamp",
+  "exactOriginalControlAndFieldTestRequirementsPreserved": true,
+  "nativeNotRun": true
+}

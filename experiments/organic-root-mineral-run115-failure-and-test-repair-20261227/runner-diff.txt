@@ -1,0 +1,26 @@
+--- original-run115-runner
++++ test-identity-access-repair
+@@ -34,6 +34,14 @@
+ test "$(git write-tree)" = 40f1f01ed75378429b3636952c43b9ddeece382c
+ printf '%s\n' crate/Cargo.toml crate/src/botany.rs crate/src/root_organic_mineral_research.rs | diff - <(git diff --cached --name-only | LC_ALL=C sort)
+ cp "$E/candidate.patch" "$P/exact-candidate.patch"
++REPAIR="$R/experiments/organic-root-mineral-run115-failure-and-test-repair-20261227"
++test "$(git hash-object "$REPAIR/test-only-identity-read.patch")" = 892cd3b5ea5bbbf0add83f902513c855440e5285
++test "$(sha256sum "$REPAIR/test-only-identity-read.patch"|cut -d' ' -f1)" = bb4a368547187ccf5c7458df4f6215596056a73e0bce9891d5257aab7851a722
++git apply --check "$REPAIR/test-only-identity-read.patch";git apply "$REPAIR/test-only-identity-read.patch"
++git add -- crate/src/root_organic_mineral_research.rs
++test "$(git hash-object crate/src/root_organic_mineral_research.rs)" = 623a4b63d8cfc2a3776d76f9c69cf9fe2feecc5d
++test "$(git write-tree)" = d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7
++cp "$REPAIR/test-only-identity-read.patch" "$P/exact-test-only-identity-read.patch"
+ snapshot(){
+  { date -u --iso-8601=seconds;cat /proc/loadavg;head -n1 /proc/stat;grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
+  for n in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak;do if test -r "$n";then printf '%s\n' "$n";cat "$n";fi;done
+@@ -71,7 +79,7 @@
+ git add -- crate/src/lifetime.rs crate/src/root_organic_mineral_field_research.rs
+ test "$(git hash-object crate/src/lifetime.rs)" = da8ba0ab035fd9ac3b387cb6cba319670d34ae89
+ test "$(git hash-object crate/src/root_organic_mineral_field_research.rs)" = 2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599
+-test "$(git write-tree)" = 33615710736901e6dca3a2848ded6c8b9936b615
++test "$(git write-tree)" = 24f50e46940037297ad11461071c2a18ed1a981d
+ printf '%s\n' crate/Cargo.toml crate/src/botany.rs crate/src/lifetime.rs crate/src/root_organic_mineral_field_research.rs crate/src/root_organic_mineral_research.rs | diff - <(git diff --cached --name-only | LC_ALL=C sort)
+ cp "$E/native-field-test.patch" "$P/exact-native-field-test.patch"
+ printf 'observerTestTree=%s\n' "$(git write-tree)" >>"$P/provenance.txt"

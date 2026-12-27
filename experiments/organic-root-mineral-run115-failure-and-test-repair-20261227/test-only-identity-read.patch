@@ -1,0 +1,12 @@
+diff --git a/crate/src/root_organic_mineral_research.rs b/crate/src/root_organic_mineral_research.rs
+--- a/crate/src/root_organic_mineral_research.rs
++++ b/crate/src/root_organic_mineral_research.rs
+@@ -113,7 +113,7 @@
+             q.u.life_trial.as_ref().unwrap().audit(&q.u);
+             assert_eq!(q.u.ecology_stats()[25..=26],stock[..]);
+             let tr=q.u.life_trial.as_ref().unwrap();
+-            let ids:Vec<_>=tr.records.iter().enumerate().filter(|(_,r)|r.species==Seed&&r.parent==Some(owner)&&r.birth==5376).map(|(id,_)|id).collect();
++            let ids:Vec<_>=tr.records.iter().enumerate().filter(|(_,r)|r.species==Seed&&r.parent==Some(owner)).map(|(id,r)|{assert_eq!(serde_json::to_value(r).unwrap()["birth"].as_u64(),Some(5376));id}).collect();
+             assert!(ids.len()<=1);if should_pay{direct+=ids.len() as u32;}
+             println!("ORGANIC_ROOT_ACTUAL {}",json!({"case":case,"seed":random,"feature":enabled,"receiptPaid":nutrient(pre.ra)-nutrient(after.ra)==1,
+                 "rootAfter":cell(root_after),"donorBefore":cell(pre),"donorAfter":cell(after),"directTrueSeedIds":ids,

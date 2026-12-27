@@ -1,0 +1,125 @@
+{
+  "scope": "actual failed run115 originals and exact passive test-only access correction",
+  "parent": "3a28f898fdfea129657a612e0b9ace02cfc6f9ca",
+  "parentTree": "cb67e9f552cd4c7f5e0e2eab7a0a25895f4b1d12",
+  "run": 52120498345,
+  "artifact": 17980716963,
+  "originalZip": {
+    "bytes": 11606,
+    "sha256": "7f1b86dd4035fbe225a56e5803e34f4ea74ff272f64995c5471c5a0abf783d60",
+    "git": "9b9e62d99c1044879294b9d3a04a7c7880b3b506"
+  },
+  "actualFailure": "E0616 private Individual.birth in both controlled compile; zero executed fixtures; field skipped",
+  "actualOriginals": {
+    "after-off.txt": {
+      "bytes": 345,
+      "sha256": "1472778b39a5a46fa3878de1b073d036404640350ae22423ff8e4c31cf59bda0",
+      "git": "a30f379d5680cb76efcae92c9cbae554c913037b"
+    },
+    "before-off.txt": {
+      "bytes": 345,
+      "sha256": "a8d980f59c9c4ff4b7450543ee7a2c72d376907b7ca2321085e69d4ee4835e04",
+      "git": "65d0b343de5e5997cedc10d79192b32a36a64676"
+    },
+    "after-on.txt": {
+      "bytes": 345,
+      "sha256": "3a19bf7d7f638d8420008f794c8e4981abdfc81486fcb742d59c000fa0dca432",
+      "git": "f6eb091b038797e5bc4a82ba4b815da40dff8013"
+    },
+    "before-on.txt": {
+      "bytes": 345,
+      "sha256": "0bc56aa88be44a919d81325929a4d25cbf8a63b84787bd37ebeacbabd77de953",
+      "git": "9de79e506b3d784c55371bcd45bab48850d8e11d"
+    },
+    "evidence.sha256": {
+      "bytes": 912,
+      "sha256": "94a474fc2a6eb54cb6e17953f70c13b834f983e8c00dfa81e4ff673ddad6fa64",
+      "git": "8eff703813859f7ae611b34f71d58ec2cd7f0e9d"
+    },
+    "exact-candidate.patch": {
+      "bytes": 10152,
+      "sha256": "73d24bd4337188b00901e66d9ec8769f19da1d9f0dbdf87f6274afe0abe22089",
+      "git": "6b05fac0b3146c76268225b9f91542c5b9d4f2c7"
+    },
+    "native-off.log": {
+      "bytes": 10271,
+      "sha256": "80fb1ef1d615f179f573b7c2d01fe7f55b0e10ffb30d085c816e1efe00baaee8",
+      "git": "92d30b64bfcf65ee89a4f524e386f2958d752637"
+    },
+    "native-off.time": {
+      "bytes": 923,
+      "sha256": "97da19636804c5177a002c95a26fa11ce182bef23b8a2869968401a2d3bcf514",
+      "git": "86a5258b426a591dc27b3954d71ce4fb4d05d9e7"
+    },
+    "native-on.log": {
+      "bytes": 5068,
+      "sha256": "b1453be7f695a9a6ee3bf5ac3940419c60c3eadd4b5a2d7bd6bd41dce9cf2641",
+      "git": "73db7b44abc43a7225c19474717c47058121ea6d"
+    },
+    "native-on.time": {
+      "bytes": 946,
+      "sha256": "23ba0847001c0b1e8a4fd03d77dc5adcbac1b0cec04ab36450dd9d0b497f7b5e",
+      "git": "7e6dc02d77e2c4e0065a4a6db0130ae29d03abf7"
+    },
+    "provenance.txt": {
+      "bytes": 458,
+      "sha256": "fb1758b011f5b79263725c25503923829e478927c91b39887a9e75d7b960a256",
+      "git": "a3c8dacfc139e5ee7bcceffab84222b058f438c8"
+    },
+    "status.txt": {
+      "bytes": 43,
+      "sha256": "02682b2b30f533ec1327b6df0b4eebf164860d4dcdc39ce1b6ae8ffbb93bddb8",
+      "git": "c03c7e44b1be81922719e53bb71459b83d4556ed"
+    }
+  },
+  "payload": {
+    "README.md": {
+      "bytes": 3122,
+      "sha256": "6d04455713870d7375b967dcffa4c4dc6b73cfab10b43b55717eb9509ead9bd4",
+      "git": "d3e5289ddd86cd274bb9da3ed075e6c8dae5b966"
+    },
+    "actual-paid-organic-mineral-controls.zip.b64": {
+      "bytes": 15680,
+      "sha256": "cf94c36b8274ebefca10f89a87779f4ae469dec16c40a4ef860c2355ec64edd5",
+      "git": "830b3acfd93c1278037eb61192bbeb66b2b43c70"
+    },
+    "prepare-test-repair.py": {
+      "bytes": 3646,
+      "sha256": "73b07438212fa03610bd4db97fa99c762e6d83dedf8cb03088f25bea5f0bcf93",
+      "git": "cd2b56f62deb2b0e5b768f67983625b0b92899e9"
+    },
+    "run-repair-proposal.sh": {
+      "bytes": 7174,
+      "sha256": "22e5ac8ca08339826a77d671365b843c9caf2bb3977661014f1ffb59daf95406",
+      "git": "4c7968c0f3c80e2c745095d3ee560c36416be4cf"
+    },
+    "runner-diff.txt": {
+      "bytes": 2244,
+      "sha256": "378780077465c8fd890dc19637395ca2ef5b80428bd9c7de160ebeb21e26bf48",
+      "git": "36c4df1b0ff7bc409b998aef1f86e050d2d52864"
+    },
+    "static-repair-proof.json": {
+      "bytes": 1791,
+      "sha256": "285cd4436ccd971ffdad8eeb9854d905bd2300b939ef660e34f6e24d438cc4c3",
+      "git": "59bf66ff2b57b114e56095279c9874b973383982"
+    },
+    "test-only-identity-read.patch": {
+      "bytes": 1114,
+      "sha256": "bb4a368547187ccf5c7458df4f6215596056a73e0bce9891d5257aab7851a722",
+      "git": "892cd3b5ea5bbbf0add83f902513c855440e5285"
+    },
+    "workflow-repair-proposal.yml": {
+      "bytes": 3322,
+      "sha256": "7468e49bd65bbe70e5c1186c1311127755a54d9ac01765c73ed2966f52e45e7c",
+      "git": "2429879595532b06b5ec13e2feae41501d5644ea"
+    },
+    "workflow-run-metadata.json": {
+      "bytes": 3868,
+      "sha256": "23694d45d6a9462736906ab65cb96282947cb38e820b5962394f6e670657a6f4",
+      "git": "092a70152bfcee3abce7075fa2e67071d9d0fa33"
+    }
+  },
+  "notProduction": true,
+  "notFormalQualification": true,
+  "newNativeNotRun": true
+}
