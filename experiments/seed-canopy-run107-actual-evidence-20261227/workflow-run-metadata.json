@@ -1,0 +1,470 @@
+{
+  "run": {
+    "workflow_runs": [
+      {
+        "id": 52099308083,
+        "name": "Sandspiel isolated canopy side-clearance actual build and physical factor controls",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 107,
+        "jobs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52099308083/jobs",
+        "logs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52099308083/logs",
+        "workflow_id": 467347246
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 161096222077,
+        "name": "isolated-build (both)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52099308083,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously used exact WASM packaging tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Exact locked source and real physical controls; only build/formal native checks",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 10
+          },
+          {
+            "name": "Retain actual complete and partial evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 22
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      },
+      {
+        "id": 161096222183,
+        "name": "isolated-build (off)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52099308083,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously used exact WASM packaging tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Exact locked source and real physical controls; only build/formal native checks",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 10
+          },
+          {
+            "name": "Retain actual complete and partial evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 22
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      },
+      {
+        "id": 161096222233,
+        "name": "isolated-build (canopy)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52099308083,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously used exact WASM packaging tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Exact locked source and real physical controls; only build/formal native checks",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 10
+          },
+          {
+            "name": "Retain actual complete and partial evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 22
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      },
+      {
+        "id": 161096832553,
+        "name": "compare-physical",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52099308083,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Verify new real controls versus archived actual baseline",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 4
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 17972685269,
+        "name": "canopy-side-physical-comparison",
+        "size_in_bytes": 8027,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17972685269",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17972685269/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:09:23Z",
+        "expires_at": "2027-01-26T11:09:22Z",
+        "updated_at": "2026-12-27T11:09:23Z",
+        "digest": "sha256:854be457f7af75e770ab2a245bf70e3a5a6b303387c6cd4770df0f47a9696c8e",
+        "workflow_run": {
+          "id": 52099308083,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "4f8aa646786e8e5edbd061223bb586cfa530f854"
+        }
+      },
+      {
+        "id": 17972116596,
+        "name": "canopy-side-factor-both",
+        "size_in_bytes": 351068,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17972116596",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17972116596/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:09:06Z",
+        "expires_at": "2027-01-26T11:09:04Z",
+        "updated_at": "2026-12-27T11:09:06Z",
+        "digest": "sha256:dd6a50b18bfd5134df2bfde4d79fc954bcb91d0393d4e15a41c70e38d563f82a",
+        "workflow_run": {
+          "id": 52099308083,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "4f8aa646786e8e5edbd061223bb586cfa530f854"
+        }
+      },
+      {
+        "id": 17971304090,
+        "name": "canopy-side-factor-off",
+        "size_in_bytes": 344646,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17971304090",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17971304090/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:09:07Z",
+        "expires_at": "2027-01-26T11:09:06Z",
+        "updated_at": "2026-12-27T11:09:07Z",
+        "digest": "sha256:30fd2a74a6e02817ecf16b1982d846701fe9ebb1984a7f8b27b82f710e3907ce",
+        "workflow_run": {
+          "id": 52099308083,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "4f8aa646786e8e5edbd061223bb586cfa530f854"
+        }
+      },
+      {
+        "id": 17971179183,
+        "name": "canopy-side-factor-canopy",
+        "size_in_bytes": 350861,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17971179183",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17971179183/zip",
+        "expired": false,
+        "created_at": "2026-12-27T11:08:49Z",
+        "expires_at": "2027-01-26T11:08:48Z",
+        "updated_at": "2026-12-27T11:08:49Z",
+        "digest": "sha256:9afee26bc9ae3f28441fbb405708953815cac5b5adf66149aaa9c567f08eebab",
+        "workflow_run": {
+          "id": 52099308083,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "4f8aa646786e8e5edbd061223bb586cfa530f854"
+        }
+      }
+    ]
+  }
+}

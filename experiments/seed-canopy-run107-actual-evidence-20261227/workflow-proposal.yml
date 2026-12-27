@@ -1,0 +1,55 @@
+# Inactive isolated repair-validation proposal; reuse the established research workflow only.
+name: Sandspiel isolated canopy native context repair validation
+on:
+  push:
+    branches: [dot/test-visible-seed-own-water-r292]
+    paths:
+      - .github/workflows/visible-seed-own-water-r292.yml
+      - experiments/seed-canopy-run107-actual-evidence-20261227/sand-canopy-run107-test-context-repair-20261227.patch
+      - experiments/seed-canopy-run107-actual-evidence-20261227/native-context-verify.sh
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: visible-seed-own-water-r292
+  cancel-in-progress: false
+jobs:
+  validate-native-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        factor: [off, canopy, both]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01, path: source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: 'canopy-side-factor-${{ matrix.factor }}'
+          path: previous-factor
+          run-id: 52099308083
+          github-token: ${{ github.token }}
+      - name: Verify repaired native fixtures against exact previously built actual WASM
+        run: bash research/experiments/seed-canopy-run107-actual-evidence-20261227/native-context-verify.sh "${{ matrix.factor }}"
+      - name: Retain native tests and exact provenance even on failures
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'canopy-native-context-${{ matrix.factor }}', path: proof, if-no-files-found: error, retention-days: 30}

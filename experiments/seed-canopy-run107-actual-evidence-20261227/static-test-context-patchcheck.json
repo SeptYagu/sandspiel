@@ -1,0 +1,24 @@
+{
+  "scope": "test-only correction of two exact actual #107 failures; no runtime change, no new build/CI; static exact apply/reverse only",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "researchHead": "4f8aa646786e8e5edbd061223bb586cfa530f854",
+  "run": 52099308083,
+  "files": {
+    "crate/src/species.rs": {
+      "beforeGit": "f7f8ee550573b8fbf5f7630f9b29f6d897022d6e",
+      "afterGit": "580051e0590efd366a113cb4c273761015d9b777",
+      "beforeSHA256": "8258fdf902309a3c2836bfebb19131bb6f4f7008bada62746149b93a862b11db",
+      "afterSHA256": "49d8756c612aa346b82ee1593e4ea8e368f2c235dddacff56562120f8d21cd71"
+    },
+    "crate/src/scenarios.rs": {
+      "beforeGit": "6a6e5f0d65546c97f2bd18b127408f35a0d01c5f",
+      "afterGit": "888e9c8bad806986260119b727f35506bf53cad0",
+      "beforeSHA256": "0431c142e2b582059c3d01ca89e84960146c100d50b0495a8c58d8c2ba0008f0",
+      "afterSHA256": "f3dde77b7c157bf5d524956a94b8041865b03039ed43758f3be6c5cf7feacfe3"
+    }
+  },
+  "patchBytes": 1677,
+  "patchSHA256": "520155e06485d6aa45d07967596a26e81b761885646c96d68ff5382d163648c2",
+  "patchGit": "a460b1262606c0dbc5173eb98a62cfffb0e047a3",
+  "sourceCompilerOrCIExecuted": false
+}

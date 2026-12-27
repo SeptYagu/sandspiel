@@ -1,0 +1,33 @@
+diff --git a/crate/src/scenarios.rs b/crate/src/scenarios.rs
+--- a/crate/src/scenarios.rs
++++ b/crate/src/scenarios.rs
+@@ -576,6 +576,9 @@
+     fn grazers_suppress_the_colony() {
+         let peak_for=|grazers:bool| {
+             let mut s=forest_floor(2,8);
++            // Compare the optional canopy factor in the actual shipping shared-bed context.
++            #[cfg(feature="seed-canopy-open-side-clearance")]
++            {s.u.test_shared_bed=true;}
+             if grazers {
+                 for k in 0..6 {s.set(4+k*9,s.h-13,Species::Mite);}
+             }
+diff --git a/crate/src/species.rs b/crate/src/species.rs
+--- a/crate/src/species.rs
++++ b/crate/src/species.rs
+@@ -1034,6 +1034,8 @@
+                 _=>unreachable!()
+             }
+             let src=s.idx(3,2);let left=s.idx(2,3);let right=s.idx(4,3);
++            // This is an already-born real founder, not an unaged raw brush fixture.
++            crate::lifecycle::born(&mut s.u,src);
+             s.u.temperatures[src]=17;s.u.temperatures[left]=24;s.u.temperatures[right]=28;
+             s.u.thermal_tick=if mode==3{1}else{0};
+             Trial::start(&mut s.u,false);
+@@ -1059,6 +1061,7 @@
+                 assert_eq!((claim[1]>>8)&255,cells[src].ra as u32);
+                 assert_eq!((claim[1]>>16)&255,cells[src].rb as u32);
+                 assert_eq!((claim[2]>>16) as u16,birth[src]);
++                assert_eq!((claim[2] as u16) as i16,heat[src]);
+             }else if enabled&&matches!(mode,0|1|2|3|7) {
+                 moves+=1;let dst=if mode==1||mode==3{right}else{left};let side=dst-1;
+                 let a=cells[src];let b=s.u.cells[dst];let d=cells[dst];let l=s.u.cells[src];
