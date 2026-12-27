@@ -1,0 +1,365 @@
+{
+ "label": "Sandspiel MAP-02 mountain retained positive and negative paired follow-up",
+ "base": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+ "sourceSha256": "f71175524a3bce3405938bdd8c87b8ad034975c1a780799376cf9c90413e337f",
+ "wasmSha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+ "shortResultSha256": "20772a5cedfb121289991f2bf28c2d7b1f624032f2c7d23e2874dd324bc0ea89",
+ "dayTicks": 9600,
+ "columnOrder": [
+  "tick",
+  "cumulative actual germinations",
+  "cumulative actual grass seed births",
+  "Plant cells",
+  "Seed cells",
+  "liquid cells from native census",
+  "total W",
+  "total N",
+  "liquid in original pond footprint/range",
+  "largest connected component intersecting original pond footprint/range",
+  "all liquid cells from independent scan"
+ ],
+ "conditions": "Two sizes x two ordinary holdouts; remote and bed have identical initial source, heat, seed cells, finite N/W, and actual amount of W deducted. Both use pocket geometry. Only recipient location changes. No runtime change or additions, no release. Holdout-01 run to 38,400 elapsed ticks, holdout-02 to 9,600.",
+ "summary": "At D1 bed vs remote both paid controls retain 1/8/1/9 original-pond contacted water component vs 0/0/0/0, but actual germinations respectively 43->41,68->56,52->40,78->60; actual seed births 21->18,42->30,34->27,50->39. At D4 both 300/450 original ponds have zero contacted liquid in both arms. 300: germinations tied 85, seed births 104->111, live Plant cells 362->491. 450: germinations 119->112, actual seed births 178->161, live Plant cells 666->529 and whole-world liquid cells 110->2; therefore no general long-run retention nor producer-default improvement. Geometry structure independently retained. Actual user-device/native Rust/browser acceptance not performed. No maternal lineage or LIFE claims.",
+ "runs": [
+  {
+   "n": 300,
+   "seed": "rw2-holdout-01",
+   "arm": "remote",
+   "dose": 336,
+   "beds": 132,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     21,
+     26,
+     12720,
+     15363,
+     26,
+     26,
+     26
+    ],
+    [
+     9600,
+     43,
+     21,
+     335,
+     20,
+     4,
+     12720,
+     15363,
+     0,
+     0,
+     4
+    ],
+    [
+     38400,
+     85,
+     104,
+     362,
+     67,
+     0,
+     12720,
+     15363,
+     0,
+     0,
+     0
+    ]
+   ],
+   "ms": 35711
+  },
+  {
+   "n": 300,
+   "seed": "rw2-holdout-01",
+   "arm": "bed",
+   "dose": 336,
+   "beds": 132,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     21,
+     26,
+     12720,
+     15363,
+     26,
+     26,
+     26
+    ],
+    [
+     9600,
+     41,
+     18,
+     290,
+     18,
+     2,
+     12720,
+     15363,
+     1,
+     1,
+     2
+    ],
+    [
+     38400,
+     85,
+     111,
+     491,
+     96,
+     1,
+     12720,
+     15363,
+     0,
+     0,
+     1
+    ]
+   ],
+   "ms": 46197
+  },
+  {
+   "n": 450,
+   "seed": "rw2-holdout-01",
+   "arm": "remote",
+   "dose": 878,
+   "beds": 347,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     28,
+     75,
+     28879,
+     34570,
+     75,
+     75,
+     75
+    ],
+    [
+     9600,
+     68,
+     42,
+     545,
+     39,
+     91,
+     28879,
+     34570,
+     0,
+     0,
+     91
+    ],
+    [
+     38400,
+     119,
+     178,
+     666,
+     148,
+     110,
+     28879,
+     34570,
+     0,
+     0,
+     110
+    ]
+   ],
+   "ms": 74880
+  },
+  {
+   "n": 450,
+   "seed": "rw2-holdout-01",
+   "arm": "bed",
+   "dose": 878,
+   "beds": 347,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     28,
+     75,
+     28879,
+     34570,
+     75,
+     75,
+     75
+    ],
+    [
+     9600,
+     56,
+     30,
+     395,
+     30,
+     10,
+     28879,
+     34570,
+     8,
+     8,
+     10
+    ],
+    [
+     38400,
+     112,
+     161,
+     529,
+     115,
+     2,
+     28879,
+     34570,
+     0,
+     0,
+     2
+    ]
+   ],
+   "ms": 65613
+  },
+  {
+   "n": 300,
+   "seed": "rw2-holdout-02",
+   "arm": "remote",
+   "dose": 295,
+   "beds": 116,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     22,
+     21,
+     12129,
+     14707,
+     21,
+     21,
+     21
+    ],
+    [
+     9600,
+     52,
+     34,
+     410,
+     28,
+     3,
+     12129,
+     14707,
+     0,
+     0,
+     3
+    ]
+   ],
+   "ms": 7329
+  },
+  {
+   "n": 300,
+   "seed": "rw2-holdout-02",
+   "arm": "bed",
+   "dose": 295,
+   "beds": 116,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     22,
+     21,
+     12129,
+     14707,
+     21,
+     21,
+     21
+    ],
+    [
+     9600,
+     40,
+     27,
+     263,
+     25,
+     1,
+     12129,
+     14707,
+     1,
+     1,
+     1
+    ]
+   ],
+   "ms": 8194
+  },
+  {
+   "n": 450,
+   "seed": "rw2-holdout-02",
+   "arm": "remote",
+   "dose": 630,
+   "beds": 249,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     30,
+     58,
+     27529,
+     33111,
+     58,
+     58,
+     58
+    ],
+    [
+     9600,
+     78,
+     50,
+     524,
+     45,
+     96,
+     27529,
+     33111,
+     0,
+     0,
+     96
+    ]
+   ],
+   "ms": 14975
+  },
+  {
+   "n": 450,
+   "seed": "rw2-holdout-02",
+   "arm": "bed",
+   "dose": 630,
+   "beds": 249,
+   "rows": [
+    [
+     0,
+     0,
+     0,
+     0,
+     30,
+     58,
+     27529,
+     33111,
+     58,
+     58,
+     58
+    ],
+    [
+     9600,
+     60,
+     39,
+     517,
+     38,
+     11,
+     27529,
+     33111,
+     9,
+     9,
+     11
+    ]
+   ],
+   "ms": 15151
+  }
+ ]
+}

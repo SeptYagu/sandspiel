@@ -1,0 +1,49 @@
+{
+  "format": "sandspiel-independent-map02-archive-v1",
+  "scope": "experiments/mountain-ridge-pocket-map02-20261227",
+  "existingResearchBranch": "dot/test-visible-seed-own-water-r292",
+  "parentCommit": "b2445406234e30c2e17b32be9238159689a229fe",
+  "productionSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "productionWasm": {
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "gitBlob": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1",
+    "bytes": 208104
+  },
+  "qualification": "independent structural and exact released WASM research only; no default/deploy/CI/native-Rust/device acceptance",
+  "testCounts": {
+    "structural": 48,
+    "heldoutBySize": [
+      8,
+      8
+    ],
+    "shortWorlds": 20,
+    "longWorlds": 8
+  },
+  "files": [
+    {
+      "filename": "sand-map02-mountain-ridge-probe-20261227.cjs",
+      "bytes": 14009,
+      "sha256": "f71175524a3bce3405938bdd8c87b8ad034975c1a780799376cf9c90413e337f",
+      "gitBlob": "21f7a3373859aab5973368bd16f95a56723fb2d9"
+    },
+    {
+      "filename": "sand-map02-mountain-ridge-2048-20261227.json",
+      "bytes": 15065,
+      "sha256": "20772a5cedfb121289991f2bf28c2d7b1f624032f2c7d23e2874dd324bc0ea89",
+      "gitBlob": "9bedcfdcaa8e6b456cbf627aa636c1068e69c01f"
+    },
+    {
+      "filename": "sand-map02-mountain-ridge-d1d4-20261227.json",
+      "bytes": 5247,
+      "sha256": "f47b6686337788d34177c44bfc9a21cec40e0f655c9d44aca6a89cf623a85047",
+      "gitBlob": "6b40d695a3db9cce080e3a92653bc25edfb72f19"
+    },
+    {
+      "filename": "README.md",
+      "bytes": 5718,
+      "sha256": "a12cc7851ae3101e7a228bf64b1d715d063badda90c73f9d99aa2290179b78f4",
+      "gitBlob": "812e2bf07bce8e48821a5929e1ab9d22b92c105b"
+    }
+  ],
+  "parentTree": "7f217250e733b49a9a5db356e7c3c6749684132b"
+}
