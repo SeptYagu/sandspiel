@@ -1,0 +1,34 @@
+{
+  "scope": "Actual locked official #333 original decoded job log UTF8 exact lossless archive",
+  "run": 52177510405,
+  "job": 161346959203,
+  "rawUTF8Bytes": 6565149,
+  "rawSHA256": "a320171edad0842f0ed42bc86ddf9e5bd3fdfe986eb66f9e1138af3660caa7e5",
+  "compressedBytes": 782792,
+  "compressedSHA256": "b0a0d6c4f81adeae56513ede692d4a250f41967222818037354786e7dab5742c",
+  "codec": "dot-lz-v1: literal 0,u16LE; match 1,u24LE distance,u16LE length",
+  "exactRestoredByteEquality": true,
+  "parts": [
+    {
+      "path": "v333-official-job-log-lz-part-00.b64",
+      "offset": 0,
+      "compressedBytes": 262144,
+      "compressedSHA256": "d9b32b5d590ec25276c4af0a8868d28cd62143e8195921fdf2aee77a54a0dcf8",
+      "storedBytes": 349529
+    },
+    {
+      "path": "v333-official-job-log-lz-part-01.b64",
+      "offset": 262144,
+      "compressedBytes": 262144,
+      "compressedSHA256": "0b30a92a5f044a94a72d34e294da4558d03803fdb4b89cc8a13dd3d4c56695a5",
+      "storedBytes": 349529
+    },
+    {
+      "path": "v333-official-job-log-lz-part-02.b64",
+      "offset": 524288,
+      "compressedBytes": 258504,
+      "compressedSHA256": "3528f798db2d62f6fb31e84376e0a39375acf7d15befcfc60b1ed9b1b28c48fd",
+      "storedBytes": 344673
+    }
+  ]
+}

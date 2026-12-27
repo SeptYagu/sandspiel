@@ -1,0 +1,800 @@
+{
+  "scope": "Actual official original #333 run and same-job actual two sets of 55 path checksum receipts; actual browser raw module separate",
+  "run": {
+    "workflow_runs": [
+      {
+        "id": 52177510405,
+        "name": "UZ801 static release",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 333,
+        "jobs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52177510405/jobs",
+        "logs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52177510405/logs",
+        "workflow_id": 450365803
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 161346959203,
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 52177510405,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Restore cloud WASM packaging tool",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install wasm-pack",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6
+          },
+          {
+            "name": "Verify wasm-pack",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Install web dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Seeded terrain determinism and resource ledger",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Animal observation CSV coverage and ordering",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "World evolution seed opening and portable replay",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Private save checkpoint compatibility",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Report native state and resource checkpoints for review",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Verify grass recovery uses real water rather than free energy",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Rust ecology unit tests",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16
+          },
+          {
+            "name": "Compare generous and original eco profiles in sealed scenarios",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Compare predator encounters at matched search ranges",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Verify emergency animal vitality on matched terrain without new resources",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          },
+          {
+            "name": "Confirm reviewed native replay before longer trials",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Compare predator meal capacity and pursuit across four seasons",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Compare light and leaf interception with and without animals",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Compare LIFE-120 intervention arms in matched habitats",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Measure production tick phases and verify traced worlds",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Compare inert particle dispatch on the same runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Compare four-day ecology across seeded basins",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Check LIFE-120 founder tracking against the reference habitat",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Compare dormant seed survival and test copies for germination",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          },
+          {
+            "name": "Validate static output",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32
+          },
+          {
+            "name": "Check release WASM against scalar particles, wind and heat",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33
+          },
+          {
+            "name": "Browser smoke test",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34
+          },
+          {
+            "name": "Verify prequalified default WASM and immutable dependency locks",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35
+          },
+          {
+            "name": "Publish static build branch",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 36
+          },
+          {
+            "name": "Post Restore cloud WASM packaging tool",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 70
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 71
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 72
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 73
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 18002932537,
+        "name": "life-reference-b3c50469510db35da72c80f4edbbe55bfe9caf03",
+        "size_in_bytes": 2086578,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/18002932537",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/18002932537/zip",
+        "expired": false,
+        "created_at": "2026-12-27T22:06:01Z",
+        "expires_at": "2027-01-10T22:06:00Z",
+        "updated_at": "2026-12-27T22:06:01Z",
+        "digest": "sha256:36b2e3dc10b3e901165876e8de28345d5114344d54db2654bc7c2091796c43da",
+        "workflow_run": {
+          "id": 52177510405,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "master",
+          "head_sha": "b3c50469510db35da72c80f4edbbe55bfe9caf03"
+        }
+      }
+    ]
+  },
+  "actualRuntimeEvidence": [
+    "2026-12-27T21:57:23.9094519Z node: v22.24.0",
+    "2026-12-27T21:57:33.4172210Z   1.101.0-x86_64-unknown-linux-gnu installed - rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "2026-12-27T21:57:33.4619012Z   1.101.0-x86_64-unknown-linux-gnu unchanged - rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "2026-12-27T21:57:33.6140758Z rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "2026-12-27T21:57:33.9967609Z ##[group]Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+    "2026-12-27T21:57:33.9968196Z wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+    "2026-12-27T21:57:34.0087301Z wasm-pack 0.15.1",
+    "2026-12-27T21:57:34.0124201Z pnpm install --frozen-lockfile",
+    "2026-12-27T21:57:34.0124789Z cargo metadata --locked --manifest-path crate/Cargo.toml --format-version 1 >/dev/null",
+    "2026-12-27T21:57:35.4014642Z Lockfile is up to date, resolution step is skipped",
+    "2026-12-27T21:57:43.6822205Z Done in 8.7s using pnpm v9.15.9",
+    "2026-12-27T21:57:55.6020430Z    Compiling proc-macro2 v1.0.109",
+    "2026-12-27T21:57:56.3404260Z    Compiling syn v3.0.10",
+    "2026-12-27T21:59:07.4431434Z    Compiling proc-macro2 v1.0.109",
+    "2026-12-27T21:59:08.2532760Z    Compiling syn v3.0.10",
+    "2026-12-27T21:59:29.5322969Z test bench::tests::perf_empty_world_tick_stays_cheap ... ok",
+    "2026-12-27T22:01:01.7614702Z test result: ok. 222 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 90.63s",
+    "2026-12-27T22:15:04.9710496Z ✅  Your crate has been correctly compiled",
+    "2026-12-27T22:15:20.5187713Z asset 867aef13b9199a2a132b.module.wasm 203 KiB [emitted] [immutable]",
+    "2026-12-27T22:17:36.2863536Z     console.log('Desktop and responsive layout, touch drawing, language and world size smoke passed');",
+    "2026-12-27T22:33:10.4728490Z Desktop and responsive layout, touch drawing, language and world size smoke passed",
+    "2026-12-27T22:33:59.6557049Z dist/867aef13b9199a2a132b.module.wasm: OK",
+    "2026-12-27T22:33:59.6744643Z check_release_source() {",
+    "2026-12-27T22:33:59.6745749Z check_release_source",
+    "2026-12-27T22:33:59.6755090Z check_release_source",
+    "2026-12-27T22:34:00.9468624Z [detached HEAD fadef47] Build b3c50469510db35da72c80f4edbbe55bfe9caf03",
+    "2026-12-27T22:34:02.6159327Z    b0c7c76..fadef47  HEAD -> uz801-dist"
+  ],
+  "actualFullSameJob55ChecksTwice": [
+    {
+      "date": "2026-12-27T22:33:59.6679227Z",
+      "path": "338.d9f44f3cd1d5e81ae0fa.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6681059Z",
+      "path": "35.966221734372b0c050b4.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6681654Z",
+      "path": "35.966221734372b0c050b4.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6682262Z",
+      "path": "381.b770b62ee590e9ae6038.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6687603Z",
+      "path": "453.9d4a2f9070a8b913b5eb.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6688260Z",
+      "path": "453.9d4a2f9070a8b913b5eb.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6688916Z",
+      "path": "685.d337d111d09a0c9cd280.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6689539Z",
+      "path": "685.d337d111d09a0c9cd280.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6690012Z",
+      "path": "7.c13bf82a4ff75795b93e.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6690395Z",
+      "path": "774.c2a368aaa01ea58c326c.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6690978Z",
+      "path": "867aef13b9199a2a132b.module.wasm"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6693733Z",
+      "path": "957.050ac0fe3871dd02d7b8.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6694255Z",
+      "path": "LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6694782Z",
+      "path": "assets/App_Store_Badge.svg.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6695284Z",
+      "path": "assets/ChiKareGo2.ttf"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6695807Z",
+      "path": "assets/PPMondwest-Regular.otf"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6697045Z",
+      "path": "assets/PPNeueBit-Bold.otf"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6697854Z",
+      "path": "assets/PPNeueBit-Regular.otf"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6698458Z",
+      "path": "assets/SSStudio ColorLined Big.svg"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6699002Z",
+      "path": "assets/ads.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6699494Z",
+      "path": "assets/android-chrome-192x192.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6700095Z",
+      "path": "assets/android-chrome-256x256.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6700709Z",
+      "path": "assets/apple-touch-icon-120x120.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6701329Z",
+      "path": "assets/apple-touch-icon-152x152.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6702121Z",
+      "path": "assets/apple-touch-icon-180x180.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6702915Z",
+      "path": "assets/apple-touch-icon-60x60.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6703508Z",
+      "path": "assets/apple-touch-icon-76x76.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6704089Z",
+      "path": "assets/apple-touch-icon.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6704569Z",
+      "path": "assets/arrow.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6705008Z",
+      "path": "assets/browserconfig.xml"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6705330Z",
+      "path": "assets/favicon-16x16.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6705859Z",
+      "path": "assets/favicon-32x32.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6706316Z",
+      "path": "assets/favicon.ico"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6706650Z",
+      "path": "assets/html_code.html"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6706944Z",
+      "path": "assets/icon-128x128.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6707366Z",
+      "path": "assets/icon-144x144.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6707784Z",
+      "path": "assets/icon-152x152.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6708242Z",
+      "path": "assets/icon-192x192.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6708705Z",
+      "path": "assets/icon-384x384.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6709377Z",
+      "path": "assets/icon-512x512.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6709857Z",
+      "path": "assets/icon-72x72.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6710307Z",
+      "path": "assets/icon-96x96.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6710788Z",
+      "path": "assets/mstile-150x150.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6711256Z",
+      "path": "assets/price.png"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6711741Z",
+      "path": "assets/safari-pinned-tab.svg"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6712251Z",
+      "path": "assets/site.webmanifest"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6712863Z",
+      "path": "build-commit.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6713107Z",
+      "path": "index.html"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6713374Z",
+      "path": "main.6399b8f5e984f5b09a3a.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6713736Z",
+      "path": "main.6399b8f5e984f5b09a3a.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6714062Z",
+      "path": "manifest.json"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6714305Z",
+      "path": "service-worker.js"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6714606Z",
+      "path": "styles.120cfa3db2155ab6.css"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6714879Z",
+      "path": "styles.css"
+    },
+    {
+      "date": "2026-12-27T22:33:59.6715254Z",
+      "path": "workbox-4ba40bb3.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9121509Z",
+      "path": "338.d9f44f3cd1d5e81ae0fa.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9123603Z",
+      "path": "35.966221734372b0c050b4.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9124198Z",
+      "path": "35.966221734372b0c050b4.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9124781Z",
+      "path": "381.b770b62ee590e9ae6038.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9129720Z",
+      "path": "453.9d4a2f9070a8b913b5eb.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9130310Z",
+      "path": "453.9d4a2f9070a8b913b5eb.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9131076Z",
+      "path": "685.d337d111d09a0c9cd280.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9131657Z",
+      "path": "685.d337d111d09a0c9cd280.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9132093Z",
+      "path": "7.c13bf82a4ff75795b93e.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9132699Z",
+      "path": "774.c2a368aaa01ea58c326c.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9133321Z",
+      "path": "867aef13b9199a2a132b.module.wasm"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9135965Z",
+      "path": "957.050ac0fe3871dd02d7b8.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9136437Z",
+      "path": "LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9136907Z",
+      "path": "assets/App_Store_Badge.svg.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9137417Z",
+      "path": "assets/ChiKareGo2.ttf"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9138138Z",
+      "path": "assets/PPMondwest-Regular.otf"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9139333Z",
+      "path": "assets/PPNeueBit-Bold.otf"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9140099Z",
+      "path": "assets/PPNeueBit-Regular.otf"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9140693Z",
+      "path": "assets/SSStudio ColorLined Big.svg"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9141211Z",
+      "path": "assets/ads.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9141695Z",
+      "path": "assets/android-chrome-192x192.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9142278Z",
+      "path": "assets/android-chrome-256x256.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9143028Z",
+      "path": "assets/apple-touch-icon-120x120.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9143850Z",
+      "path": "assets/apple-touch-icon-152x152.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9144467Z",
+      "path": "assets/apple-touch-icon-180x180.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9145068Z",
+      "path": "assets/apple-touch-icon-60x60.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9145649Z",
+      "path": "assets/apple-touch-icon-76x76.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9146212Z",
+      "path": "assets/apple-touch-icon.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9146692Z",
+      "path": "assets/arrow.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9147162Z",
+      "path": "assets/browserconfig.xml"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9147663Z",
+      "path": "assets/favicon-16x16.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9148094Z",
+      "path": "assets/favicon-32x32.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9148379Z",
+      "path": "assets/favicon.ico"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9148811Z",
+      "path": "assets/html_code.html"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9149267Z",
+      "path": "assets/icon-128x128.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9149677Z",
+      "path": "assets/icon-144x144.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9149950Z",
+      "path": "assets/icon-152x152.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9150216Z",
+      "path": "assets/icon-192x192.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9150483Z",
+      "path": "assets/icon-384x384.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9150919Z",
+      "path": "assets/icon-512x512.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9151385Z",
+      "path": "assets/icon-72x72.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9151826Z",
+      "path": "assets/icon-96x96.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9152478Z",
+      "path": "assets/mstile-150x150.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9152943Z",
+      "path": "assets/price.png"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9153428Z",
+      "path": "assets/safari-pinned-tab.svg"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9153927Z",
+      "path": "assets/site.webmanifest"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9154388Z",
+      "path": "build-commit.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9154771Z",
+      "path": "index.html"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9155215Z",
+      "path": "main.6399b8f5e984f5b09a3a.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9155805Z",
+      "path": "main.6399b8f5e984f5b09a3a.js.LICENSE.txt"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9156314Z",
+      "path": "manifest.json"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9156563Z",
+      "path": "service-worker.js"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9156847Z",
+      "path": "styles.120cfa3db2155ab6.css"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9157112Z",
+      "path": "styles.css"
+    },
+    {
+      "date": "2026-12-27T22:34:00.9157344Z",
+      "path": "workbox-4ba40bb3.js"
+    }
+  ],
+  "actualAll55PathIdentityTwice": true,
+  "actualOfficialDecodedLog": {
+    "scope": "Actual locked official #333 original decoded job log UTF8 exact lossless archive",
+    "run": 52177510405,
+    "job": 161346959203,
+    "rawUTF8Bytes": 6565149,
+    "rawSHA256": "a320171edad0842f0ed42bc86ddf9e5bd3fdfe986eb66f9e1138af3660caa7e5",
+    "compressedBytes": 782792,
+    "compressedSHA256": "b0a0d6c4f81adeae56513ede692d4a250f41967222818037354786e7dab5742c",
+    "codec": "dot-lz-v1: literal 0,u16LE; match 1,u24LE distance,u16LE length",
+    "exactRestoredByteEquality": true,
+    "parts": [
+      {
+        "path": "v333-official-job-log-lz-part-00.b64",
+        "offset": 0,
+        "compressedBytes": 262144,
+        "compressedSHA256": "d9b32b5d590ec25276c4af0a8868d28cd62143e8195921fdf2aee77a54a0dcf8",
+        "storedBytes": 349529
+      },
+      {
+        "path": "v333-official-job-log-lz-part-01.b64",
+        "offset": 262144,
+        "compressedBytes": 262144,
+        "compressedSHA256": "0b30a92a5f044a94a72d34e294da4558d03803fdb4b89cc8a13dd3d4c56695a5",
+        "storedBytes": 349529
+      },
+      {
+        "path": "v333-official-job-log-lz-part-02.b64",
+        "offset": 524288,
+        "compressedBytes": 258504,
+        "compressedSHA256": "3528f798db2d62f6fb31e84376e0a39375acf7d15befcfc60b1ed9b1b28c48fd",
+        "storedBytes": 344673
+      }
+    ]
+  }
+}

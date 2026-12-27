@@ -1,0 +1,31 @@
+{
+  "scope": "Actual normal cloud Chrome public home/direct build marker and one actual raw public browser WASM download. No user browser or canvas edits; no anti-bot changes. Actual full public 55 raw not established.",
+  "actualPublicOrigin": "https://sandspiel.yagu1.us.ci/",
+  "actualPublicVersion": "v0.1.333",
+  "actualFullSourceMarker": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "actualDirectPublicBuildCommitText": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+  "actualPubDOMFingerprintReferences": [
+    "/styles.120cfa3db2155ab6.css",
+    "/main.6399b8f5e984f5b09a3a.js"
+  ],
+  "actualPubDOMInteraction": "Water selected -> Seed selected and associated help text -> Water restored, no canvas/world edit.",
+  "actualRawPublicWasmURL": "https://sandspiel.yagu1.us.ci/867aef13b9199a2a132b.module.wasm",
+  "actualRawPublicWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "git": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "actualRawGitWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "git": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "actualPriorQualifiedWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "git": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "actualRawThreeWayEqual": true,
+  "actualPublicFull55RawNotEstablished": true,
+  "observedTime": "2026-12-27 approximately 22:35\u201322:37 UTC"
+}
