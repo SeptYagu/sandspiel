@@ -1,0 +1,190 @@
+{
+  "scope": "Exact original artifacts, one archived copy of each #119 raw ZIP as ordered Base64 ranges. Prior official EVIDENCE refs verified by raw SHA256; no duplicate baseline copy here.",
+  "newOriginals": [
+    {
+      "artifactId": 17985584072,
+      "name": "exact-full-candidate-preflight-no-publish",
+      "rawSize": 1619731,
+      "rawSha256": "ee0fd569dd8af03e5239aac3874d38a7df15dd5d666ccdca5b6b48ea38a95938",
+      "parts": [
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part000.b64",
+          "offset": 0,
+          "rawSize": 262144,
+          "rawSha256": "85ab3bb522fb24aac76ef9762c87e6333c7d80b54a4ccad169bb33241b80cd53",
+          "encodedGitBlob": "6782222e4f488625b732198564b27471a25102b7",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part001.b64",
+          "offset": 262144,
+          "rawSize": 262144,
+          "rawSha256": "6fabf8e1c17cb0f60feddcac0125bb3bda7e2fb4fec71957dde3990f84480ada",
+          "encodedGitBlob": "30e9e0c6acbaffea026de9a451dc2ba7111a5bf3",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part002.b64",
+          "offset": 524288,
+          "rawSize": 262144,
+          "rawSha256": "9ab81f0d72eeb3a0ad8ca59ec15ce38568c78fead4eb8815e47afa5ce5b3a175",
+          "encodedGitBlob": "810be85ff7b2743d62196585dbaa0bf87a56efa0",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part003.b64",
+          "offset": 786432,
+          "rawSize": 262144,
+          "rawSha256": "2f49eea86b5430252311f13b1c6ac2dfa8d61c051a983aa28cc24ada0171c3c8",
+          "encodedGitBlob": "ef14bfbfd0cbd4aa122ec39799a4fc33478a65f4",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part004.b64",
+          "offset": 1048576,
+          "rawSize": 262144,
+          "rawSha256": "6c9bc2213c92c97b8300c8c2c3cac035504ee0365c14acff3177c52559302573",
+          "encodedGitBlob": "45f16f7ca363fbbbc6f8d7c31e67c8a3bf1e5d6a",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part005.b64",
+          "offset": 1310720,
+          "rawSize": 262144,
+          "rawSha256": "550f13d08bee589b145313e845025c8a5cfde9719ce9309487a2cd9d7d89abd1",
+          "encodedGitBlob": "38878b3d1e7c955cf424eadff6948baa552a01e8",
+          "encodedSize": 349529
+        },
+        {
+          "file": "exact-full-candidate-preflight-no-publish.zip.part006.b64",
+          "offset": 1572864,
+          "rawSize": 46867,
+          "rawSha256": "f08353021574185a690489b51f0fa88be2f5c9a13732a3a2a0ecc2eb001d7602",
+          "encodedGitBlob": "ba5f323b7653aee2b15ae4b137a6ea257b7bc8c2",
+          "encodedSize": 62493
+        }
+      ]
+    },
+    {
+      "artifactId": 17984123637,
+      "name": "life-reference-preflight-cf73d78a",
+      "rawSize": 2086520,
+      "rawSha256": "96639c65c2c6bffbc7aaa66744894291ed84fc37247e68c4573987bb59f3177b",
+      "parts": [
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part000.b64",
+          "offset": 0,
+          "rawSize": 262144,
+          "rawSha256": "fc2cf430891826191c0f7cc3fa82048e4d816130cce68238fdc777d544c970cb",
+          "encodedGitBlob": "5ed59c0bbc58139f1f9bacedce889321c12d25ff",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part001.b64",
+          "offset": 262144,
+          "rawSize": 262144,
+          "rawSha256": "ec52e682fbcdd509ebbb64754f81dde28fc0f5f8cd8390918699582369e94e88",
+          "encodedGitBlob": "c0164adf56ed7bfdcdb88e65c51b95cdaa7b3930",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part002.b64",
+          "offset": 524288,
+          "rawSize": 262144,
+          "rawSha256": "34d4d0bcdf59f7eb5d86c5eeb5f44d282acd9b8abe79a3ecd164e6287ef0d729",
+          "encodedGitBlob": "cf8cc666600e8ef811d22d7d7dd6d509c11ba79a",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part003.b64",
+          "offset": 786432,
+          "rawSize": 262144,
+          "rawSha256": "aa54c88e69ec9b8db0b1bef1cd4c60d2fed076e49d9a4de08ba7ff1c3c6b0697",
+          "encodedGitBlob": "e4998b7dc5144ec143fbfb1984102f02a56de15a",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part004.b64",
+          "offset": 1048576,
+          "rawSize": 262144,
+          "rawSha256": "423b7965c872267e355c153b1f581317c9bd41e07da8d217d3d5fe126515d96d",
+          "encodedGitBlob": "a1976877510ebc45a0877c603d148fe8bd208459",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part005.b64",
+          "offset": 1310720,
+          "rawSize": 262144,
+          "rawSha256": "88e064f8ce16d346c4bd7a6d08fcf8edc734e08030212ce7dc2006bec15d10e9",
+          "encodedGitBlob": "ed24ca93efbd8b73038bdb46d9669593d6c6af7f",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part006.b64",
+          "offset": 1572864,
+          "rawSize": 262144,
+          "rawSha256": "64a7078fdb2c9d478712b61f514efc954ad2781ad21bbd9ae304b07d168c2d49",
+          "encodedGitBlob": "534f839f8ee4f45b4d3684affec5039035b71d53",
+          "encodedSize": 349529
+        },
+        {
+          "file": "life-reference-preflight-cf73d78a.zip.part007.b64",
+          "offset": 1835008,
+          "rawSize": 251512,
+          "rawSha256": "73065e738083e4afedface27c1d4fd827c26f6e393a24267761b4579dd7c7988",
+          "encodedGitBlob": "8a28b57f50613ad972bed250aa952f3b0c27bbf9",
+          "encodedSize": 335353
+        }
+      ]
+    }
+  ],
+  "baselineRefs": [
+    {
+      "artifactId": 17945995866,
+      "runId": 52034113832,
+      "name": "life-reference-b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+      "rawSize": 2086246,
+      "rawSha256": "2f6b2f1c5cc4308c8dad6ed12bd05926ac905d8cafe6baf3769020a1f931f1ec",
+      "verifiedAll603Members": true
+    },
+    {
+      "artifactId": 17945072262,
+      "runId": 52029639011,
+      "name": "r392-exact-off-preflight",
+      "rawSize": 206462,
+      "rawSha256": "3893c727459705ce58a82350135c717586da67bdf9e9792b6ab1df3cb27c1acf",
+      "verifiedAll17Entries": true
+    }
+  ],
+  "priorFailedAndDiagnosticRefs": [
+    {
+      "id": 52106489539,
+      "conclusion": "failure",
+      "nativePassed": 219,
+      "nativeFailed": 1,
+      "ignored": 21,
+      "guardMeasuredMsPrinted": 20.1,
+      "thresholdMsStrictLessThan": 20,
+      "subsequentLongLIFEStaticBrowser": "skipped",
+      "notQualified": true,
+      "artifactId": 17975281639,
+      "artifactSHA256": "24f182a2fc7acd370d09b7ca8084927787a3f3fabde82868615ea46fa25ad309"
+    },
+    {
+      "id": 52109855404,
+      "conclusion": "success",
+      "scope": "same-new-runner ABBA original command diagnostic, not formal",
+      "baselinePassed": [
+        218,
+        218
+      ],
+      "candidatePassed": [
+        220,
+        220
+      ],
+      "perTickSuccessTimingNotPrinted": true,
+      "artifactId": 17976184328,
+      "artifactSHA256": "145da10b7914ec39c8fd3e65e5df70e2aa8f42df9162ef87075182977912f7ef"
+    }
+  ]
+}

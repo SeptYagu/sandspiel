@@ -1,0 +1,438 @@
+{
+  "scope": "Actual #119 job metadata and selected directly observed runtime log receipts, not a duplicate full job log",
+  "jobId": 161191466639,
+  "runId": 52129093773,
+  "status": "completed",
+  "conclusion": "success",
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1
+    },
+    {
+      "name": "Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2
+    },
+    {
+      "name": "Verify exact detached candidate and non-publishing research boundary",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3
+    },
+    {
+      "name": "Run actions/download-artifact@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4
+    },
+    {
+      "name": "Verify and pin already reviewed candidate lockchain",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5
+    },
+    {
+      "name": "Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6
+    },
+    {
+      "name": "Run dtolnay/rust-toolchain@stable",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7
+    },
+    {
+      "name": "Restore cloud WASM packaging tool",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8
+    },
+    {
+      "name": "Install wasm-pack",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 9
+    },
+    {
+      "name": "Verify wasm-pack",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 10
+    },
+    {
+      "name": "Install web dependencies",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 11
+    },
+    {
+      "name": "Seeded terrain determinism and resource ledger",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 12
+    },
+    {
+      "name": "Animal observation CSV coverage and ordering",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 13
+    },
+    {
+      "name": "World evolution seed opening and portable replay",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 14
+    },
+    {
+      "name": "Private save checkpoint compatibility",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 15
+    },
+    {
+      "name": "Report native state and resource checkpoints for review",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 16
+    },
+    {
+      "name": "Check up to three days of evaporation, rainfall, clear spells and water conservation",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 17
+    },
+    {
+      "name": "Verify grass recovery uses real water rather than free energy",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 18
+    },
+    {
+      "name": "Rust ecology unit tests",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 19
+    },
+    {
+      "name": "Compare generous and original eco profiles in sealed scenarios",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 20
+    },
+    {
+      "name": "Compare predator encounters at matched search ranges",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 21
+    },
+    {
+      "name": "Verify emergency animal vitality on matched terrain without new resources",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 22
+    },
+    {
+      "name": "Confirm reviewed native replay before longer trials",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 23
+    },
+    {
+      "name": "Verify 50 days of LIFE-120 across seven processes and four starting seasons",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 24
+    },
+    {
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 25
+    },
+    {
+      "name": "Compare predator meal capacity and pursuit across four seasons",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 26
+    },
+    {
+      "name": "Compare light and leaf interception with and without animals",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 27
+    },
+    {
+      "name": "Compare LIFE-120 intervention arms in matched habitats",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 28
+    },
+    {
+      "name": "Measure production tick phases and verify traced worlds",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 29
+    },
+    {
+      "name": "Compare inert particle dispatch on the same runner",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 30
+    },
+    {
+      "name": "Compare four-day ecology across seeded basins",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 31
+    },
+    {
+      "name": "Check LIFE-120 founder tracking against the reference habitat",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 32
+    },
+    {
+      "name": "Compare dormant seed survival and test copies for germination",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 33
+    },
+    {
+      "name": "Build",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 34
+    },
+    {
+      "name": "Validate static output",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 35
+    },
+    {
+      "name": "Check release WASM against scalar particles, wind and heat",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 36
+    },
+    {
+      "name": "Browser smoke test",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 37
+    },
+    {
+      "name": "Verify exact candidate full build with default-off public WASM parity",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 38
+    },
+    {
+      "name": "Retain exact full candidate and partial results without any publish step",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 39
+    },
+    {
+      "name": "Run actions/upload-artifact@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 40
+    },
+    {
+      "name": "Post Run actions/setup-node@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 79
+    },
+    {
+      "name": "Post Run actions/checkout@v4",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 80
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 81
+    }
+  ],
+  "selectedRuntimeLogLines": [
+    "2026-12-27T15:21:41.9133616Z test bench::tests::perf_empty_world_tick_stays_cheap ... ok",
+    "2026-12-27T15:23:00.7029726Z test result: ok. 220 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 78.24s",
+    "2026-12-27T15:23:20.3155320Z LIFE_CHECKPOINT segment=0 elapsed=137 worlds=40",
+    "2026-12-27T15:23:25.0573934Z LIFE_CHECKPOINT segment=1 elapsed=9737 worlds=40",
+    "2026-12-27T15:24:09.7184138Z LIFE_CHECKPOINT segment=2 elapsed=96000 worlds=40",
+    "2026-12-27T15:25:00.2270589Z LIFE_CHECKPOINT segment=3 elapsed=192000 worlds=40",
+    "2026-12-27T15:25:52.0396061Z LIFE_CHECKPOINT segment=4 elapsed=288000 worlds=40",
+    "2026-12-27T15:26:45.4450001Z LIFE_CHECKPOINT segment=5 elapsed=384000 worlds=40",
+    "2026-12-27T15:27:40.1482927Z LIFE_CHECKPOINT segment=6 elapsed=480000 worlds=40",
+    "2026-12-27T15:27:41.1029727Z LIFE_REPORT 7167 individuals 557 groups",
+    "2026-12-27T15:36:35.2505929Z WASM_REPLAY 93 79 matched reviewed dispatch and resource ledger at 64 checkpoints",
+    "2026-12-27T15:36:35.3402423Z WASM_REPLAY 300 300 matched reviewed dispatch and resource ledger at 20 checkpoints",
+    "2026-12-27T15:36:35.5016104Z WASM_REPLAY 450 450 matched reviewed dispatch and resource ledger at 20 checkpoints",
+    "2026-12-27T15:36:35.5510033Z MINERAL_LEDGER_WASM {\"size\":300,\"found\":[26,18,4,13,14,6,9,8,4],\"total\":102,\"sharedWords\":6,\"unchanged\":true}",
+    "2026-12-27T15:36:35.5598514Z MINERAL_LEDGER_WASM {\"size\":450,\"found\":[26,18,4,13,14,6,9,8,4],\"total\":102,\"sharedWords\":6,\"unchanged\":true}",
+    "2026-12-27T15:37:39.0004218Z PARTICLE_WASM 300 empty scalar/release us per tick 468 284 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:39.4301433Z PARTICLE_WASM 300 water scalar/release us per tick 1848 351 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:39.7011021Z PARTICLE_WASM 300 sand scalar/release us per tick 1010 305 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:39.9028766Z PARTICLE_WASM 300 ground scalar/release us per tick 625 300 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:40.3975461Z PARTICLE_WASM 300 mixed scalar/release us per tick 1288 1003 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:40.9684624Z PARTICLE_WASM 300 strata scalar/release us per tick 2457 542 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:41.5058784Z PARTICLE_WASM 300 seams scalar/release us per tick 2027 806 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:42.0006450Z PARTICLE_WASM 300 channels scalar/release us per tick 2115 467 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:42.6271505Z PARTICLE_WASM 300 falling scalar/release us per tick 2124 1696 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:42.9490509Z WIND_MOTION_WASM 300 gust unfiltered/release us per tick 847 530 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:43.2289137Z WIND_SPANS_WASM 300 gust scalar/release us per tick 604 533 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:43.9068823Z WIND_MOTION_WASM 300 storm unfiltered/release us per tick 1949 1993 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:44.5873114Z WIND_SPANS_WASM 300 storm scalar/release us per tick 1979 1973 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:44.7996780Z WIND_MOTION_WASM 300 fire unfiltered/release us per tick 569 428 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:44.9980610Z WIND_SPANS_WASM 300 fire scalar/release us per tick 532 435 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:45.1654195Z WIND_MOTION_WASM 300 sky unfiltered/release us per tick 396 291 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:45.3224728Z WIND_SPANS_WASM 300 sky scalar/release us per tick 391 287 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:46.0996893Z WIND_MOTION_WASM 300 mixed-wind unfiltered/release us per tick 2060 1780 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:46.8093510Z WIND_SPANS_WASM 300 mixed-wind scalar/release us per tick 1763 1771 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:47.1581958Z WIND_MOTION_WASM 300 dense-wind unfiltered/release us per tick 1126 652 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:47.4225235Z WIND_SPANS_WASM 300 dense-wind scalar/release us per tick 641 660 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:47.6717297Z PARTICLE_WASM 450 empty scalar/release us per tick 644 323 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:48.6319406Z PARTICLE_WASM 450 water scalar/release us per tick 4332 869 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:49.2124227Z PARTICLE_WASM 450 sand scalar/release us per tick 2249 629 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:49.6387477Z PARTICLE_WASM 450 ground scalar/release us per tick 1378 613 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:50.8173292Z PARTICLE_WASM 450 mixed scalar/release us per tick 3234 2575 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:52.0929383Z PARTICLE_WASM 450 strata scalar/release us per tick 5610 1203 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:53.3145341Z PARTICLE_WASM 450 seams scalar/release us per tick 4664 2012 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:54.4705649Z PARTICLE_WASM 450 channels scalar/release us per tick 5024 1214 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:55.7434058Z PARTICLE_WASM 450 falling scalar/release us per tick 4268 3241 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:56.3098917Z WIND_MOTION_WASM 450 gust unfiltered/release us per tick 1705 1082 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:56.7864569Z WIND_SPANS_WASM 450 gust scalar/release us per tick 1197 1080 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:58.1340218Z WIND_MOTION_WASM 450 storm unfiltered/release us per tick 3918 3787 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:59.4845097Z WIND_SPANS_WASM 450 storm scalar/release us per tick 3826 3792 12 matching snapshots including edits and undo",
+    "2026-12-27T15:37:59.9216030Z WIND_MOTION_WASM 450 fire unfiltered/release us per tick 1226 900 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:00.3441337Z WIND_SPANS_WASM 450 fire scalar/release us per tick 1125 904 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:00.6994956Z WIND_MOTION_WASM 450 sky unfiltered/release us per tick 877 637 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:01.0550666Z WIND_SPANS_WASM 450 sky scalar/release us per tick 866 671 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:02.8334073Z WIND_MOTION_WASM 450 mixed-wind unfiltered/release us per tick 4856 4156 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:04.4867572Z WIND_SPANS_WASM 450 mixed-wind scalar/release us per tick 4143 4184 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:05.2586154Z WIND_MOTION_WASM 450 dense-wind unfiltered/release us per tick 2484 1434 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:05.8360094Z WIND_SPANS_WASM 450 dense-wind scalar/release us per tick 1393 1440 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:06.4744834Z FALL_WASM 300 falling scalar/release us per tick 2119 1688 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:07.1450568Z MINERAL_WASM 300 falling scalar/release us per tick 1675 1694 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:07.7368568Z FALL_WASM 300 shower scalar/release us per tick 1818 1395 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:08.2465065Z MINERAL_WASM 300 shower scalar/release us per tick 1478 1394 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:08.6846982Z FALL_WASM 300 mixed scalar/release us per tick 1009 988 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:09.1620435Z MINERAL_WASM 300 mixed scalar/release us per tick 1233 989 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:09.4740013Z FALL_WASM 300 seams scalar/release us per tick 795 838 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:09.8315314Z MINERAL_WASM 300 seams scalar/release us per tick 1094 798 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:09.9724437Z FALL_WASM 300 ground scalar/release us per tick 300 303 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:10.1163736Z MINERAL_WASM 300 ground scalar/release us per tick 325 302 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:10.2724280Z FALL_WASM 300 water scalar/release us per tick 349 351 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:10.4285586Z MINERAL_WASM 300 water scalar/release us per tick 342 343 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:10.5683879Z FALL_WASM 300 sand scalar/release us per tick 301 302 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:10.7202624Z MINERAL_WASM 300 sand scalar/release us per tick 370 302 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:11.9224099Z FALL_WASM 450 falling scalar/release us per tick 3884 3239 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:13.0701860Z MINERAL_WASM 450 falling scalar/release us per tick 3506 3282 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:14.5126825Z FALL_WASM 450 shower scalar/release us per tick 4580 3438 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:15.7275225Z MINERAL_WASM 450 shower scalar/release us per tick 3442 3439 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:16.7839035Z FALL_WASM 450 mixed scalar/release us per tick 2600 2576 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:17.9277699Z MINERAL_WASM 450 mixed scalar/release us per tick 3111 2586 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:18.6560823Z FALL_WASM 450 seams scalar/release us per tick 1976 2024 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:19.4847402Z MINERAL_WASM 450 seams scalar/release us per tick 2690 2007 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:19.7755245Z FALL_WASM 450 ground scalar/release us per tick 614 614 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:20.0704306Z MINERAL_WASM 450 ground scalar/release us per tick 633 616 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:20.4209323Z FALL_WASM 450 water scalar/release us per tick 860 867 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:20.7704054Z MINERAL_WASM 450 water scalar/release us per tick 844 872 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:21.0670482Z FALL_WASM 450 sand scalar/release us per tick 621 630 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:21.3778968Z MINERAL_WASM 450 sand scalar/release us per tick 703 621 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:21.5872871Z DEPTH_WASM 300 water scalar/release us per tick 637 352 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:21.7908330Z BANKS_WASM 300 water scalar/release us per tick 591 352 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:21.9933271Z DEPTH_WASM 300 channels scalar/release us per tick 495 469 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:22.2405127Z BANKS_WASM 300 channels scalar/release us per tick 752 466 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:22.3544570Z DEPTH_WASM 300 shallow scalar/release us per tick 177 177 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:22.4547474Z BANKS_WASM 300 shallow scalar/release us per tick 186 178 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:22.6817442Z DEPTH_WASM 300 strata scalar/release us per tick 560 542 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:22.9046349Z BANKS_WASM 300 strata scalar/release us per tick 538 541 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:23.0458792Z DEPTH_WASM 300 sand scalar/release us per tick 301 303 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:23.1876612Z BANKS_WASM 300 sand scalar/release us per tick 313 305 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:23.6308525Z DEPTH_WASM 300 mixed scalar/release us per tick 1001 991 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:24.0789934Z BANKS_WASM 300 mixed scalar/release us per tick 1060 1017 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:24.6169109Z DEPTH_WASM 300 falling scalar/release us per tick 1673 1693 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:25.1592301Z BANKS_WASM 300 falling scalar/release us per tick 1707 1686 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:25.4744960Z DEPTH_WASM 300 seams scalar/release us per tick 817 812 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:25.7871187Z BANKS_WASM 300 seams scalar/release us per tick 803 800 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:26.1492373Z DEPTH_WASM 450 water scalar/release us per tick 913 864 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:26.4984699Z BANKS_WASM 450 water scalar/release us per tick 842 869 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:27.0000541Z DEPTH_WASM 450 channels scalar/release us per tick 1305 1228 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:27.6140167Z BANKS_WASM 450 channels scalar/release us per tick 1916 1214 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:27.8400482Z DEPTH_WASM 450 shallow scalar/release us per tick 441 470 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:28.0688919Z BANKS_WASM 450 shallow scalar/release us per tick 455 456 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:28.5730934Z DEPTH_WASM 450 strata scalar/release us per tick 1245 1202 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:29.0655784Z BANKS_WASM 450 strata scalar/release us per tick 1196 1199 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:29.3605204Z DEPTH_WASM 450 sand scalar/release us per tick 620 625 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:29.6546561Z BANKS_WASM 450 sand scalar/release us per tick 633 624 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:30.7074597Z DEPTH_WASM 450 mixed scalar/release us per tick 2608 2589 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:31.7660725Z BANKS_WASM 450 mixed scalar/release us per tick 2608 2590 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:32.8623535Z DEPTH_WASM 450 falling scalar/release us per tick 3226 3406 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:33.9691762Z BANKS_WASM 450 falling scalar/release us per tick 3303 3230 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:34.7209182Z DEPTH_WASM 450 seams scalar/release us per tick 2042 2026 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:35.4544782Z BANKS_WASM 450 seams scalar/release us per tick 2005 2037 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:35.6848390Z ENCLOSED_WASM 300 water scalar/release us per tick 778 350 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:35.8833768Z TRANSFER_WASM 300 water scalar/release us per tick 578 351 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:36.0871121Z ENCLOSED_WASM 300 channels scalar/release us per tick 514 463 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:36.2860167Z TRANSFER_WASM 300 channels scalar/release us per tick 470 467 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:36.8281791Z ENCLOSED_WASM 300 falling scalar/release us per tick 1686 1698 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:37.3728152Z TRANSFER_WASM 300 falling scalar/release us per tick 1720 1694 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:37.7967014Z ENCLOSED_WASM 300 seams scalar/release us per tick 1536 806 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:38.1095351Z TRANSFER_WASM 300 seams scalar/release us per tick 804 811 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:38.5575552Z ENCLOSED_WASM 300 mixed scalar/release us per tick 1071 991 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:38.9930078Z TRANSFER_WASM 300 mixed scalar/release us per tick 999 986 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:39.3913911Z ENCLOSED_WASM 450 water scalar/release us per tick 1128 866 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:39.7473122Z TRANSFER_WASM 450 water scalar/release us per tick 875 862 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:40.2393663Z ENCLOSED_WASM 450 channels scalar/release us per tick 1238 1219 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:40.7285325Z TRANSFER_WASM 450 channels scalar/release us per tick 1228 1235 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:41.8490037Z ENCLOSED_WASM 450 falling scalar/release us per tick 3431 3282 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:42.9530753Z TRANSFER_WASM 450 falling scalar/release us per tick 3325 3416 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:44.0222158Z ENCLOSED_WASM 450 seams scalar/release us per tick 3937 2017 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:44.7581580Z TRANSFER_WASM 450 seams scalar/release us per tick 2030 2024 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:45.8278545Z ENCLOSED_WASM 450 mixed scalar/release us per tick 2715 2568 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:46.8788143Z TRANSFER_WASM 450 mixed scalar/release us per tick 2586 2566 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:47.0935360Z SETTLED_WASM 300 water scalar/release us per tick 720 347 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:47.2459016Z SETTLED_WASM 300 sand scalar/release us per tick 376 301 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:47.4914339Z SETTLED_WASM 300 strata scalar/release us per tick 644 539 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:47.8063252Z SETTLED_WASM 300 seams scalar/release us per tick 818 800 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:48.2414816Z SETTLED_WASM 300 mixed scalar/release us per tick 1002 988 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:48.6176752Z SETTLED_WASM 450 water scalar/release us per tick 988 861 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:48.9393072Z SETTLED_WASM 450 sand scalar/release us per tick 785 625 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:49.4789469Z SETTLED_WASM 450 strata scalar/release us per tick 1469 1201 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:50.2158731Z SETTLED_WASM 450 seams scalar/release us per tick 2032 2011 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:51.2706865Z SETTLED_WASM 450 mixed scalar/release us per tick 2596 2582 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:51.4171696Z THERMAL_WASM 300 empty scalar/release us per tick 406 155 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:51.5935431Z THERMAL_WASM 300 water scalar/release us per tick 441 350 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:52.0339186Z THERMAL_WASM 300 mixed scalar/release us per tick 1027 997 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:52.2392369Z THERMAL_WASM 300 fire scalar/release us per tick 522 429 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:52.3967312Z THERMAL_WASM 300 ground scalar/release us per tick 390 303 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:52.6168896Z THERMAL_WASM 300 phase-edge scalar/release us per tick 476 397 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:52.8911915Z THERMAL_WASM 300 gradient scalar/release us per tick 660 668 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:53.1280029Z THERMAL_WASM 450 empty scalar/release us per tick 580 319 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:53.5077581Z THERMAL_WASM 450 water scalar/release us per tick 1054 880 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:54.5690219Z THERMAL_WASM 450 mixed scalar/release us per tick 2668 2556 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:54.9924002Z THERMAL_WASM 450 fire scalar/release us per tick 1127 898 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:55.3169844Z THERMAL_WASM 450 ground scalar/release us per tick 820 611 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:55.7959107Z THERMAL_WASM 450 phase-edge scalar/release us per tick 1096 900 12 matching snapshots including edits and undo",
+    "2026-12-27T15:38:56.3524851Z THERMAL_WASM 450 gradient scalar/release us per tick 1428 1441 12 matching snapshots including edits and undo",
+    "2026-12-27T15:41:43.0805124Z PASS ecology CSV desktop en actual download, retained data, unchanged clock/undo/RNG/canvas",
+    "2026-12-27T15:41:44.7954000Z PASS birth observation desktop en actual panel, read-only interaction and retained checkpoint",
+    "2026-12-27T15:41:46.0916866Z PASS ecology CSV portrait zh actual download, retained data, unchanged clock/undo/RNG/canvas",
+    "2026-12-27T15:41:46.2184551Z PASS birth observation portrait zh actual panel, read-only interaction and retained checkpoint",
+    "2026-12-27T15:41:47.4386420Z PASS ecology CSV landscape en actual download, retained data, unchanged clock/undo/RNG/canvas",
+    "2026-12-27T15:41:47.5618671Z PASS birth observation landscape en actual panel, read-only interaction and retained checkpoint",
+    "2026-12-27T15:45:56.1101235Z EXACT_ONE_DAY_BROWSER {\"start\":7205,\"stop\":16805,\"actualSteps\":9600,\"activeWindSteps\":32,\"originalPhysicalParity\":true,\"resumeRestoresLimit\":true,\"rateChangeKeepsLimit\":true,\"undoCancelsLimit\":true,\"explicitCancel\":true,\"clockLimitRejected\":true}",
+    "2026-12-27T15:57:29.2319226Z Desktop and responsive layout, touch drawing, language and world size smoke passed"
+  ]
+}

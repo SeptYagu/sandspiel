@@ -1,0 +1,100 @@
+{
+  "scope": "Read-only independent audit of #119; nonpublishing complete gate, not official #331 or an activated ecosystem change",
+  "runId": 52129093773,
+  "jobId": 161191466639,
+  "runNumber": 119,
+  "head": "74636f347d4ed85ff996e37dd312dae05751bb89",
+  "researchTree": "7ace9b02fcc7a58d114b06b5bc5229e1be6cef65",
+  "workflowBlob": "8569ef1ef424dfc3ed1bfeacfb7ce0fde937a1ba",
+  "source": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "sourceTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "soleSourceParent": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "officialWorkflowBlob": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "allOriginalFormalPrepublishGatesPassed": true,
+  "onlySkipped": "Install wasm-pack (successful cache restore and version gate)",
+  "nativeTests": {
+    "passed": 220,
+    "failed": 0,
+    "ignored": 21,
+    "elapsedSeconds": 78.24,
+    "originalDebugEmptyTickThresholdSeconds": 0.02,
+    "guardPassed": true
+  },
+  "wasmReplay": {
+    "w93h79": 64,
+    "w300h300": 20,
+    "w450h450": 20,
+    "total": 104
+  },
+  "browserSmoke": "complete success including desktop, responsive touch, storage and worker checks",
+  "life": {
+    "filesPerSource": 603,
+    "worlds": 40,
+    "checkpoints": 280,
+    "individuals": 7167,
+    "groups": 557,
+    "allNormalizedStateAndLineageExact": true,
+    "cohortsAndTimelineByteExact": true,
+    "shaAndChainIndependentlyChecked": true
+  },
+  "static": {
+    "files": 55,
+    "wasmBytes": 208104,
+    "wasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "exactPriorLockWasm": true,
+    "exactActuallyPublicV330WasmAtReview": true,
+    "publicMarkerAtReview": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+    "exactPriorCargoLock": true,
+    "pnpmLockSHA256": "1e093629398ce630300726c24ce4c50e7dc6b9efec0dd00fbd3837a146b28e11",
+    "pnpmLockMatchesRun110": true,
+    "proofInternalChecks": 59
+  },
+  "actualJobWallTimestampStart": "2026-12-27T15:19:22.1299490Z",
+  "actualJobWallTimestampEnd": "2026-12-27T15:58:24.9252193Z",
+  "baselineRollback": {
+    "actualOldDistCommit": "61de27b0acd9811db7052c09c3de1edd558dc680",
+    "tree": "d285c30fcba65e2605d0a6a344b02c3f57e38799",
+    "olderParent": "6f8fff2f03f39646ae9beec010ad9de71ae608e4",
+    "liveActualFilesMatched": 55,
+    "liveActualFilesTotal": 55,
+    "markerStable": true,
+    "isolatedOldDistNotAssumedEqualToOfficial": true,
+    "isolatedOldVsOfficialPrepublish55Match": 51,
+    "isolatedOldIndexAndJSPathsDiffer": true
+  },
+  "prior": {
+    "fullRun110": {
+      "id": 52106489539,
+      "conclusion": "failure",
+      "nativePassed": 219,
+      "nativeFailed": 1,
+      "ignored": 21,
+      "guardMeasuredMsPrinted": 20.1,
+      "thresholdMsStrictLessThan": 20,
+      "subsequentLongLIFEStaticBrowser": "skipped",
+      "notQualified": true,
+      "artifactId": 17975281639,
+      "artifactSHA256": "24f182a2fc7acd370d09b7ca8084927787a3f3fabde82868615ea46fa25ad309"
+    },
+    "diagnosticRun111": {
+      "id": 52109855404,
+      "conclusion": "success",
+      "scope": "same-new-runner ABBA original command diagnostic, not formal",
+      "baselinePassed": [
+        218,
+        218
+      ],
+      "candidatePassed": [
+        220,
+        220
+      ],
+      "perTickSuccessTimingNotPrinted": true,
+      "artifactId": 17976184328,
+      "artifactSHA256": "145da10b7914ec39c8fd3e65e5df70e2aa8f42df9162ef87075182977912f7ef"
+    }
+  },
+  "noPublicationByThisRun": true,
+  "noDeploymentByThisRun": true,
+  "noDefaultActivation": true,
+  "notWholeLife120OrRepro10Acceptance": true
+}
