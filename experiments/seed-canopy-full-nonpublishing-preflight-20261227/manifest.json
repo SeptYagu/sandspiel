@@ -1,0 +1,42 @@
+{
+  "scope": "read-only static complete formal-gate preflight plan, no CI run and no publish",
+  "parent": "d9ba2bdd6adbe4e58aaa94966c2d94bbf5a61506",
+  "parentTree": "df2ef71a1240aacfff47572702587a7d7b2447fc",
+  "candidate": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "candidateTree": "e6386a067e9278e6003db3cae6fdd68275d360b6",
+  "originalWorkflowBlob": "26267c49aa72e5fab9d9df69f7fe6de040e46ea1",
+  "workflowExecuted": false,
+  "actualDeploymentCompleted": false,
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 3372,
+      "sha256": "c8b1c6fb156dcca39698ca841383965b0274e8d799f0d4b1338bca3ca92bcc1b",
+      "git": "128fdb5a87c6efebd5b8429b5ee94c16dbfd787f"
+    },
+    {
+      "path": "browser-network-audit.json",
+      "bytes": 10982,
+      "sha256": "3596693f35d256439ef18a6ddb44c687d159d4c55f105c1c6fa1cdee5415872c",
+      "git": "10020cf66bfcca91257ece340c2499a098b51cb0"
+    },
+    {
+      "path": "generate-mirror.py",
+      "bytes": 11476,
+      "sha256": "9940c1570bc0a95366da84ef5482a15b9230904894453c994aa5b6df51889e33",
+      "git": "02ebd71f834cc3cc6657568751a6c959c63c1fda"
+    },
+    {
+      "path": "mirror-audit.json",
+      "bytes": 8264,
+      "sha256": "6829ea5923835479e0c334c3eb4b4d8dc20277c24e4956663d4767d52e365e1a",
+      "git": "c3701656d324391773479a4c106550f6943c572c"
+    },
+    {
+      "path": "workflow-proposal.yml",
+      "bytes": 66961,
+      "sha256": "b1f6cf6871fb73b2c4b7d92c6a5bef248a03daa18066d9485955a2b5fa404158",
+      "git": "8569ef1ef424dfc3ed1bfeacfb7ce0fde937a1ba"
+    }
+  ]
+}

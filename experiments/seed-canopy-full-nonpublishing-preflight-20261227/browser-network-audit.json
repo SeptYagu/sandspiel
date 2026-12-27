@@ -1,0 +1,351 @@
+{
+  "scope": "read-only source review of official browser tests, not executed browser",
+  "candidate": "cf73d78a2c3fee45b278e8b75c3c3d4600ac9645",
+  "actualOfficialBrowserSources": [
+    {
+      "path": "tests/map00-backup-browser.cjs",
+      "sha": "2fedd022f4a903608b53595ebb796be6bd320aad",
+      "rows": [
+        {
+          "line": 7,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-safety.cjs",
+      "sha": "7c8110d42951723e086114a8629c1b0432c66604",
+      "rows": [
+        {
+          "line": 14,
+          "text": "  const svg = '<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"300\" height=\"300\" fill=\"black\"/></svg>';"
+        },
+        {
+          "line": 223,
+          "text": "    await page.route(\"**/save-api/**\", route => {"
+        }
+      ]
+    },
+    {
+      "path": "tests/draft-readback.cjs",
+      "sha": "0d457a2bfdb389c59a4be5204cdd6022b0022663",
+      "rows": [
+        {
+          "line": 6,
+          "text": "    if(attach)await context.route(\"**/*\",attach);"
+        },
+        {
+          "line": 85,
+          "text": "    if(attach) await context.route(\"**/*\",attach);"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-recovery-list.cjs",
+      "sha": "d84f79393e7fd85d3e6b76b08c9d2f2b1cf4d08d",
+      "rows": [
+        {
+          "line": 6,
+          "text": "    if(attach)await context.route(\"**/*\",attach);"
+        },
+        {
+          "line": 92,
+          "text": "      if(attach)await c.route(\"**/*\",attach);"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-target-preflight.cjs",
+      "sha": "6e73950db1984979d46ac7de946b89a1a1e37000",
+      "rows": [
+        {
+          "line": 10,
+          "text": "      await p.route(/^https?:/,r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/recovery-fork.cjs",
+      "sha": "a5a2c942576308ee3f12364b6520b71bd54027c9",
+      "rows": [
+        {
+          "line": 8,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/cloud-and-probe.cjs",
+      "sha": "7b40ca6ddd57727fe7e052cf416a58542acc42fe",
+      "rows": [
+        {
+          "line": 14,
+          "text": "    await page.route(\"**/save-api/**\",route=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-dialog-shortcuts.cjs",
+      "sha": "749246586dabd84f4888f1a9ccd396f1250bc297",
+      "rows": [
+        {
+          "line": 7,
+          "text": "   await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        },
+        {
+          "line": 64,
+          "text": "   await context.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        },
+        {
+          "line": 103,
+          "text": "    await context.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/palette-search.cjs",
+      "sha": "fb04c748efd3346a68fb8e28cacb01026d2a91a7",
+      "rows": [
+        {
+          "line": 12,
+          "text": "   await c.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/ecology-csv.cjs",
+      "sha": "032fc9bf7c5637a24f62723bdcd9c20c0027d7b0",
+      "rows": [
+        {
+          "line": 11,
+          "text": "   await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/grass-seed-birth-browser.cjs",
+      "sha": "9c7ac4e0fc01c561c901856f3dd760256ad9df05",
+      "rows": [
+        {
+          "line": 64,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        },
+        {
+          "line": 175,
+          "text": "        await p.route(\"**/save-api/**\",async route=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/grass-seed-conditions-browser.cjs",
+      "sha": "3695000b03537edbe9ff0c5b7ceec613a7b18fb8",
+      "rows": [
+        {
+          "line": 41,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/natural-arrivals-browser.cjs",
+      "sha": "39428df17382000217f0aba56dc5ec81030b33fe",
+      "rows": [
+        {
+          "line": 32,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/water-flow-observation-browser.cjs",
+      "sha": "e76ca6cdb8c36358a6b08b723f34f4b1bca663cd",
+      "rows": [
+        {
+          "line": 25,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/mineral-ledger-browser.cjs",
+      "sha": "49501c8cd8a5bb3f8c0f83e21d12ec302309a128",
+      "rows": [
+        {
+          "line": 14,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/grass-stage-browser.cjs",
+      "sha": "3f6cde03898237f758c97a5906eaae630def1f24",
+      "rows": [
+        {
+          "line": 14,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/animal-event-browser.cjs",
+      "sha": "56ebebc8bf11078410ad65921a4478fcde839727",
+      "rows": [
+        {
+          "line": 35,
+          "text": "       await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/straight-material-browser.cjs",
+      "sha": "348296e69ac72562fc648fae326799145ad5b4e7",
+      "rows": [
+        {
+          "line": 14,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-copy-live-browser.cjs",
+      "sha": "3f9333125551712c99a0631d37e32741e03ede6b",
+      "rows": [
+        {
+          "line": 65,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        },
+        {
+          "line": 66,
+          "text": "      const fakeCloud=page=>page.route(\"**/save-api/**\",r=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-recipe-browser.cjs",
+      "sha": "562e7d2f2e910721f4b2a20bbfdc9689e60f5ef5",
+      "rows": [
+        {
+          "line": 66,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===origin ? r.continue() : r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-preset-browser.cjs",
+      "sha": "bb5a08d6dead3ffd217245d8875f444ca4a6a6df",
+      "rows": [
+        {
+          "line": 30,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-opening-season-browser.cjs",
+      "sha": "ab413f1de07d94d3ebe0620658091c64c51b62f5",
+      "rows": [
+        {
+          "line": 19,
+          "text": "      await context.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        },
+        {
+          "line": 172,
+          "text": "        await page.route(\"**/save-api/**\",route=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-evolution-seed-browser.cjs",
+      "sha": "f30ca1193b113c94993cde7baca920e9aa9b1f51",
+      "rows": [
+        {
+          "line": 24,
+          "text": "      await context.route(\"**/*\",r=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-saved-backup-browser.cjs",
+      "sha": "596f6e67e602ab0e5db34e1509f99879d5882095",
+      "rows": [
+        {
+          "line": 109,
+          "text": "      await c.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        },
+        {
+          "line": 113,
+          "text": "      await pg.route(\"**/save-api/**\",route=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/interactive-load.cjs",
+      "sha": "4ca9b39c587980db0887891e15876736c2482da5",
+      "rows": [
+        {
+          "line": 13,
+          "text": "      await page.route(\"**/save-api/**\",route=>route.fulfill({json:{authenticated:false}}));"
+        }
+      ]
+    },
+    {
+      "path": "tests/startup.cjs",
+      "sha": "165313d047678d78a6986570618a5eb64bc866c8",
+      "rows": [
+        {
+          "line": 33,
+          "text": "    await page.route(/^https?:/,route=>{"
+        }
+      ]
+    },
+    {
+      "path": "tests/world-reopen-undo.cjs",
+      "sha": "6c139cf2de0aaff7cbe7c2b86b5c6b3af132043f",
+      "rows": [
+        {
+          "line": 4,
+          "text": "const root=path.resolve(process.argv[2]),origin='https://sandspiel.yagu1.us.ci/';"
+        },
+        {
+          "line": 17,
+          "text": "  await c.route('**/*',routeExact);"
+        }
+      ]
+    },
+    {
+      "path": "tests/idle-graph.cjs",
+      "sha": "5f38c3c31038a61c415419b20ec440beaa2d926a",
+      "rows": [
+        {
+          "line": 5,
+          "text": "const origin='https://sandspiel.yagu1.us.ci/', candidate=process.env.CANDIDATE==='1';"
+        },
+        {
+          "line": 23,
+          "text": " const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('**/*',artifact(pathTo,sha).serve);"
+        }
+      ]
+    },
+    {
+      "path": "tests/vegetation-cover.cjs",
+      "sha": "da1faa70906f6bbb0d77699136c61c4715474c57",
+      "rows": [
+        {
+          "line": 4,
+          "text": "const origin=process.env.SAND_TEST_URL||\"http://127.0.0.1:8080\";"
+        },
+        {
+          "line": 10,
+          "text": "      await ctx.route(\"**/*\",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());"
+        }
+      ]
+    }
+  ],
+  "explicitLocalAndMockCloudEvidence": {
+    "world-reopen-undo.cjs": "routeExact serves only local dist files and GET, aborts nonlocal/POST; serviceWorkers blocked",
+    "idle-graph.cjs": "artifact.serve fulfils exact local dist file and GET only, aborts nonlocal and other methods",
+    "cloud-and-probe.cjs": "save-api methods fulfilled using isolated mock local route and in-memory upload array",
+    "startup.cjs": "aborts external host requests; confirms no firebase or Sentry"
+  },
+  "publicDeploymentUnperformed": true
+}
