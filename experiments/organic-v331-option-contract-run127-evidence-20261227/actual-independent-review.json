@@ -1,0 +1,202 @@
+{
+  "scope": "actual #127 all modes new native complete explicit contract; full WASM prior exact compiled runtime and actual new native; no formal whole-release eligibility or reinterpretation of #124 original fixed failure",
+  "actualAllFourNativeAndExistingModeTestsPass": true,
+  "actualThreeNewNativeSuites": 3,
+  "actual312NewNativeWasmReplay": true,
+  "actualOldSoilNative104": true,
+  "actualNineRejectWrongMode": true,
+  "actual3072NewRootControlRecordsMatchOld": true,
+  "actual1152NewSecondControlRecordsMatchOld": true,
+  "actual1728NewNativePublicSnapshotsMatchPriorActualWasm": true,
+  "actualSecondReservePaid": 224,
+  "actualOrdinaryOldFirstPaid": 32,
+  "actualPairedTrueSeeds": {
+    "root": 448,
+    "second": 504,
+    "gainedCases": 56,
+    "lostCases": 0,
+    "equalCases": 520
+  },
+  "arms": {
+    "off": {
+      "actualNativeResult": "test result: ok. 222 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 4.64s",
+      "actualNewNativeSampleCount": 104,
+      "actualNewNativeLineReceipt": {
+        "bytes": 16825,
+        "sha256": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+        "git": "3281584a044df20db645b46ed1da7585c42c7209"
+      },
+      "actualNewNativeFullWasmMatches": 104,
+      "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+      "actualRootPaid": 0,
+      "actualTrueSeedFromPayingRootFixtures": 0,
+      "allNewControlsExactPrior": {
+        "ORGANIC_ROOT_ACTUAL": 1024,
+        "ACTUAL_SECOND_RESERVE_CONTROL": 0,
+        "ACTUAL_PUBLIC_ROOT": 144
+      },
+      "wrongModesRejected": 3,
+      "actualStatus": {
+        "actual-native-suite": "0",
+        "actual-104-native-history-identical": "0",
+        "actual-native-history-selector": "0",
+        "actual-full-wasm-new-native-contract": "0",
+        "negative-off-as-root": "1",
+        "negative-off-as-second": "1",
+        "negative-off-as-unknown": "1"
+      },
+      "actualPriorCompiledWasm": {
+        "arm": "off",
+        "actualCompiledRun": 52150728475,
+        "actualCompiledArtifact": 17992263968,
+        "actualCompiledArchiveSHA": "41123bebc1aad1d5e29ed399d0a067c444d26befe465953947670483aeb3c54d",
+        "wasmSHA": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+        "wasmBytes": 208104,
+        "wasmGit": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1",
+        "actualOriginalNativeLogGit": "1b19e73e565ac41af8346d756bfeb36200c27329",
+        "actualOriginalNativeSampleCount": 104,
+        "actualMissingNativeSampleCount": 0,
+        "actualOriginalFixedHistorySucceeded": true,
+        "actualPriorCompleteNativeLines": 104,
+        "actualNativeInputSHA": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+        "actualNativeInputGit": "3281584a044df20db645b46ed1da7585c42c7209",
+        "notNewNativeMeasurement": true,
+        "notNewWasmCompilation": true
+      }
+    },
+    "root": {
+      "actualNativeResult": "test result: ok. 223 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 2.90s",
+      "actualNewNativeSampleCount": 104,
+      "actualNewNativeLineReceipt": {
+        "bytes": 16825,
+        "sha256": "18a26b0f656743b3b747dc4ca0d1b9fb13f9c5e9d1692c62fd15c8aa005894d6",
+        "git": "da96ee3b922ac47cdac41f82100b896ad13ae60f"
+      },
+      "actualNewNativeFullWasmMatches": 104,
+      "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+      "actualRootPaid": 384,
+      "actualTrueSeedFromPayingRootFixtures": 66,
+      "allNewControlsExactPrior": {
+        "ORGANIC_ROOT_ACTUAL": 1024,
+        "ACTUAL_SECOND_RESERVE_CONTROL": 576,
+        "ACTUAL_PUBLIC_ROOT": 144
+      },
+      "wrongModesRejected": 3,
+      "actualStatus": {
+        "actual-native-suite": "0",
+        "actual-104-native-history-identical": "0",
+        "actual-native-history-selector": "0",
+        "actual-full-wasm-new-native-contract": "0",
+        "negative-root-as-off": "1",
+        "negative-root-as-second": "1",
+        "negative-root-as-unknown": "1"
+      },
+      "actualPriorCompiledWasm": {
+        "arm": "root",
+        "actualCompiledRun": 52150728475,
+        "actualCompiledArtifact": 17992194395,
+        "actualCompiledArchiveSHA": "7186977c56847929838503f28100eb3368fdebdaa5aa907763a04077576b6cfe",
+        "wasmSHA": "c730e072716704299b2929ca740a21ff46eb245cef341d187884dd333badf609",
+        "wasmBytes": 209715,
+        "wasmGit": "4ce25c2128607e586fcb072a0b57b7bc9006e8d1",
+        "actualOriginalNativeLogGit": "ecf49ff3e09c06827fd79fa06c94f87bfaa352a9",
+        "actualOriginalNativeSampleCount": 64,
+        "actualMissingNativeSampleCount": 40,
+        "actualOriginalFixedHistorySucceeded": false,
+        "actualMissingNativeRun": 52153330582,
+        "actualMissingNativeArtifact": 17993108071,
+        "actualMissingArchiveSHA": "2728f7b949a410db6db0982a2a06575f1316acf24becf891f1ebe2a476c31ba2",
+        "actualMissingNativeLogGit": "6563daa68d1480ec51ef4d47c04dcced2e864ecd",
+        "actualPriorCompleteNativeLines": 104,
+        "actualNativeInputSHA": "18a26b0f656743b3b747dc4ca0d1b9fb13f9c5e9d1692c62fd15c8aa005894d6",
+        "actualNativeInputGit": "da96ee3b922ac47cdac41f82100b896ad13ae60f",
+        "notNewNativeMeasurement": true,
+        "notNewWasmCompilation": true
+      }
+    },
+    "second": {
+      "actualNativeResult": "test result: ok. 223 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 3.79s",
+      "actualNewNativeSampleCount": 104,
+      "actualNewNativeLineReceipt": {
+        "bytes": 16825,
+        "sha256": "fabf016eb5ddc1f2260da5a386aa76a4de1fe4bfe9eff84140ab74be3f6abf79",
+        "git": "b72c0154385e1812a50db9574c1788309b07f920"
+      },
+      "actualNewNativeFullWasmMatches": 104,
+      "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+      "actualRootPaid": 512,
+      "actualTrueSeedFromPayingRootFixtures": 88,
+      "allNewControlsExactPrior": {
+        "ORGANIC_ROOT_ACTUAL": 1024,
+        "ACTUAL_SECOND_RESERVE_CONTROL": 576,
+        "ACTUAL_PUBLIC_ROOT": 144
+      },
+      "wrongModesRejected": 3,
+      "actualStatus": {
+        "actual-native-suite": "0",
+        "actual-104-native-history-identical": "0",
+        "actual-native-history-selector": "0",
+        "actual-full-wasm-new-native-contract": "0",
+        "negative-second-as-off": "1",
+        "negative-second-as-root": "1",
+        "negative-second-as-unknown": "1"
+      },
+      "actualPriorCompiledWasm": {
+        "arm": "second",
+        "actualCompiledRun": 52150728475,
+        "actualCompiledArtifact": 17992042487,
+        "actualCompiledArchiveSHA": "83b3c3027ba411830bbe7d6264b330920ef9accf244d977dbfbb0d1598ab1dff",
+        "wasmSHA": "13568be85188a0fef8f7ba1d653f467521c64010f395f93f1d7abbd9902954d5",
+        "wasmBytes": 209723,
+        "wasmGit": "3cc69cd56cca5f6c4e6d656ce142156bf03b5b7d",
+        "actualOriginalNativeLogGit": "1aa11c696460e2172f9a1204fe0dd89b52587b31",
+        "actualOriginalNativeSampleCount": 64,
+        "actualMissingNativeSampleCount": 40,
+        "actualOriginalFixedHistorySucceeded": false,
+        "actualMissingNativeRun": 52153330582,
+        "actualMissingNativeArtifact": 17992844580,
+        "actualMissingArchiveSHA": "8d3af95311d16410cc584b366ed8b709b254a15583a539e259a42cb5fcfae1f9",
+        "actualMissingNativeLogGit": "df2791962f7ad0ec583e03ef8f517879a44f6d5a",
+        "actualPriorCompleteNativeLines": 104,
+        "actualNativeInputSHA": "fabf016eb5ddc1f2260da5a386aa76a4de1fe4bfe9eff84140ab74be3f6abf79",
+        "actualNativeInputGit": "b72c0154385e1812a50db9574c1788309b07f920",
+        "notNewNativeMeasurement": true,
+        "notNewWasmCompilation": true
+      }
+    },
+    "soil-legacy": {
+      "actualOriginalNativeSoilTestPass": true,
+      "actualOriginalSoilNativeSamples": 104,
+      "actualOldFinals": [
+        [
+          "93",
+          "512",
+          "0485215831b839ef8c22bd77bde859c2da16f3cd853d0d60317a47210bc7e39a",
+          "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f",
+          "4332",
+          "3635"
+        ],
+        [
+          "300",
+          "160",
+          "faa9ee24ad858e6df58c79099865636cfaade7cc51ccf72c818428b452cff7fb",
+          "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+          "13681",
+          "11708"
+        ],
+        [
+          "450",
+          "160",
+          "e6e8239e3e03acfa5f486fba9dfe5653ecb90b5cacbd091b72b244dda0ed143c",
+          "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5",
+          "20448",
+          "17546"
+        ]
+      ],
+      "actualStatus": {
+        "actual-original-soil-native-history": "0"
+      },
+      "scope": "original single Soil native history only; no combined Soil+Organic or soil JS claim"
+    }
+  }
+}

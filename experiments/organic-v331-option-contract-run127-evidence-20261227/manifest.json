@@ -1,0 +1,667 @@
+{
+  "scope": "actual #127 all four explicit native/legacy soil arms passed, prior #124 original fixed failure unchanged, exact physical source default OFF, not full formal release",
+  "run": 52159106080,
+  "head": "a90f4ac95e2c7e7a5a9b1454a14bc96a8a905fde",
+  "candidateTree": "9d7e4ef89431763f7522146fb5e951cd2976c887",
+  "physicalTree": "4b880c6688b60e2bc7978a9e19c02879269ebaaa",
+  "actualAllFourJobsSuccess": true,
+  "actualThreeCompleteNativeSuites": true,
+  "actualNativeWasmReplay312": true,
+  "actualLegacySoilNative104": true,
+  "actualNineWrongModeRejections": true,
+  "actualAllNewControlsExactPrior": true,
+  "actualIndependentReview": {
+    "scope": "actual #127 all modes new native complete explicit contract; full WASM prior exact compiled runtime and actual new native; no formal whole-release eligibility or reinterpretation of #124 original fixed failure",
+    "actualAllFourNativeAndExistingModeTestsPass": true,
+    "actualThreeNewNativeSuites": 3,
+    "actual312NewNativeWasmReplay": true,
+    "actualOldSoilNative104": true,
+    "actualNineRejectWrongMode": true,
+    "actual3072NewRootControlRecordsMatchOld": true,
+    "actual1152NewSecondControlRecordsMatchOld": true,
+    "actual1728NewNativePublicSnapshotsMatchPriorActualWasm": true,
+    "actualSecondReservePaid": 224,
+    "actualOrdinaryOldFirstPaid": 32,
+    "actualPairedTrueSeeds": {
+      "root": 448,
+      "second": 504,
+      "gainedCases": 56,
+      "lostCases": 0,
+      "equalCases": 520
+    },
+    "arms": {
+      "off": {
+        "actualNativeResult": "test result: ok. 222 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 4.64s",
+        "actualNewNativeSampleCount": 104,
+        "actualNewNativeLineReceipt": {
+          "bytes": 16825,
+          "sha256": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+          "git": "3281584a044df20db645b46ed1da7585c42c7209"
+        },
+        "actualNewNativeFullWasmMatches": 104,
+        "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+        "actualRootPaid": 0,
+        "actualTrueSeedFromPayingRootFixtures": 0,
+        "allNewControlsExactPrior": {
+          "ORGANIC_ROOT_ACTUAL": 1024,
+          "ACTUAL_SECOND_RESERVE_CONTROL": 0,
+          "ACTUAL_PUBLIC_ROOT": 144
+        },
+        "wrongModesRejected": 3,
+        "actualStatus": {
+          "actual-native-suite": "0",
+          "actual-104-native-history-identical": "0",
+          "actual-native-history-selector": "0",
+          "actual-full-wasm-new-native-contract": "0",
+          "negative-off-as-root": "1",
+          "negative-off-as-second": "1",
+          "negative-off-as-unknown": "1"
+        },
+        "actualPriorCompiledWasm": {
+          "arm": "off",
+          "actualCompiledRun": 52150728475,
+          "actualCompiledArtifact": 17992263968,
+          "actualCompiledArchiveSHA": "41123bebc1aad1d5e29ed399d0a067c444d26befe465953947670483aeb3c54d",
+          "wasmSHA": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+          "wasmBytes": 208104,
+          "wasmGit": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1",
+          "actualOriginalNativeLogGit": "1b19e73e565ac41af8346d756bfeb36200c27329",
+          "actualOriginalNativeSampleCount": 104,
+          "actualMissingNativeSampleCount": 0,
+          "actualOriginalFixedHistorySucceeded": true,
+          "actualPriorCompleteNativeLines": 104,
+          "actualNativeInputSHA": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+          "actualNativeInputGit": "3281584a044df20db645b46ed1da7585c42c7209",
+          "notNewNativeMeasurement": true,
+          "notNewWasmCompilation": true
+        }
+      },
+      "root": {
+        "actualNativeResult": "test result: ok. 223 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 2.90s",
+        "actualNewNativeSampleCount": 104,
+        "actualNewNativeLineReceipt": {
+          "bytes": 16825,
+          "sha256": "18a26b0f656743b3b747dc4ca0d1b9fb13f9c5e9d1692c62fd15c8aa005894d6",
+          "git": "da96ee3b922ac47cdac41f82100b896ad13ae60f"
+        },
+        "actualNewNativeFullWasmMatches": 104,
+        "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+        "actualRootPaid": 384,
+        "actualTrueSeedFromPayingRootFixtures": 66,
+        "allNewControlsExactPrior": {
+          "ORGANIC_ROOT_ACTUAL": 1024,
+          "ACTUAL_SECOND_RESERVE_CONTROL": 576,
+          "ACTUAL_PUBLIC_ROOT": 144
+        },
+        "wrongModesRejected": 3,
+        "actualStatus": {
+          "actual-native-suite": "0",
+          "actual-104-native-history-identical": "0",
+          "actual-native-history-selector": "0",
+          "actual-full-wasm-new-native-contract": "0",
+          "negative-root-as-off": "1",
+          "negative-root-as-second": "1",
+          "negative-root-as-unknown": "1"
+        },
+        "actualPriorCompiledWasm": {
+          "arm": "root",
+          "actualCompiledRun": 52150728475,
+          "actualCompiledArtifact": 17992194395,
+          "actualCompiledArchiveSHA": "7186977c56847929838503f28100eb3368fdebdaa5aa907763a04077576b6cfe",
+          "wasmSHA": "c730e072716704299b2929ca740a21ff46eb245cef341d187884dd333badf609",
+          "wasmBytes": 209715,
+          "wasmGit": "4ce25c2128607e586fcb072a0b57b7bc9006e8d1",
+          "actualOriginalNativeLogGit": "ecf49ff3e09c06827fd79fa06c94f87bfaa352a9",
+          "actualOriginalNativeSampleCount": 64,
+          "actualMissingNativeSampleCount": 40,
+          "actualOriginalFixedHistorySucceeded": false,
+          "actualMissingNativeRun": 52153330582,
+          "actualMissingNativeArtifact": 17993108071,
+          "actualMissingArchiveSHA": "2728f7b949a410db6db0982a2a06575f1316acf24becf891f1ebe2a476c31ba2",
+          "actualMissingNativeLogGit": "6563daa68d1480ec51ef4d47c04dcced2e864ecd",
+          "actualPriorCompleteNativeLines": 104,
+          "actualNativeInputSHA": "18a26b0f656743b3b747dc4ca0d1b9fb13f9c5e9d1692c62fd15c8aa005894d6",
+          "actualNativeInputGit": "da96ee3b922ac47cdac41f82100b896ad13ae60f",
+          "notNewNativeMeasurement": true,
+          "notNewWasmCompilation": true
+        }
+      },
+      "second": {
+        "actualNativeResult": "test result: ok. 223 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 3.79s",
+        "actualNewNativeSampleCount": 104,
+        "actualNewNativeLineReceipt": {
+          "bytes": 16825,
+          "sha256": "fabf016eb5ddc1f2260da5a386aa76a4de1fe4bfe9eff84140ab74be3f6abf79",
+          "git": "b72c0154385e1812a50db9574c1788309b07f920"
+        },
+        "actualNewNativeFullWasmMatches": 104,
+        "actualPublicControlSnapshotsMatchPriorActualWasm": 576,
+        "actualRootPaid": 512,
+        "actualTrueSeedFromPayingRootFixtures": 88,
+        "allNewControlsExactPrior": {
+          "ORGANIC_ROOT_ACTUAL": 1024,
+          "ACTUAL_SECOND_RESERVE_CONTROL": 576,
+          "ACTUAL_PUBLIC_ROOT": 144
+        },
+        "wrongModesRejected": 3,
+        "actualStatus": {
+          "actual-native-suite": "0",
+          "actual-104-native-history-identical": "0",
+          "actual-native-history-selector": "0",
+          "actual-full-wasm-new-native-contract": "0",
+          "negative-second-as-off": "1",
+          "negative-second-as-root": "1",
+          "negative-second-as-unknown": "1"
+        },
+        "actualPriorCompiledWasm": {
+          "arm": "second",
+          "actualCompiledRun": 52150728475,
+          "actualCompiledArtifact": 17992042487,
+          "actualCompiledArchiveSHA": "83b3c3027ba411830bbe7d6264b330920ef9accf244d977dbfbb0d1598ab1dff",
+          "wasmSHA": "13568be85188a0fef8f7ba1d653f467521c64010f395f93f1d7abbd9902954d5",
+          "wasmBytes": 209723,
+          "wasmGit": "3cc69cd56cca5f6c4e6d656ce142156bf03b5b7d",
+          "actualOriginalNativeLogGit": "1aa11c696460e2172f9a1204fe0dd89b52587b31",
+          "actualOriginalNativeSampleCount": 64,
+          "actualMissingNativeSampleCount": 40,
+          "actualOriginalFixedHistorySucceeded": false,
+          "actualMissingNativeRun": 52153330582,
+          "actualMissingNativeArtifact": 17992844580,
+          "actualMissingArchiveSHA": "8d3af95311d16410cc584b366ed8b709b254a15583a539e259a42cb5fcfae1f9",
+          "actualMissingNativeLogGit": "df2791962f7ad0ec583e03ef8f517879a44f6d5a",
+          "actualPriorCompleteNativeLines": 104,
+          "actualNativeInputSHA": "fabf016eb5ddc1f2260da5a386aa76a4de1fe4bfe9eff84140ab74be3f6abf79",
+          "actualNativeInputGit": "b72c0154385e1812a50db9574c1788309b07f920",
+          "notNewNativeMeasurement": true,
+          "notNewWasmCompilation": true
+        }
+      },
+      "soil-legacy": {
+        "actualOriginalNativeSoilTestPass": true,
+        "actualOriginalSoilNativeSamples": 104,
+        "actualOldFinals": [
+          [
+            "93",
+            "512",
+            "0485215831b839ef8c22bd77bde859c2da16f3cd853d0d60317a47210bc7e39a",
+            "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f",
+            "4332",
+            "3635"
+          ],
+          [
+            "300",
+            "160",
+            "faa9ee24ad858e6df58c79099865636cfaade7cc51ccf72c818428b452cff7fb",
+            "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+            "13681",
+            "11708"
+          ],
+          [
+            "450",
+            "160",
+            "e6e8239e3e03acfa5f486fba9dfe5653ecb90b5cacbd091b72b244dda0ed143c",
+            "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5",
+            "20448",
+            "17546"
+          ]
+        ],
+        "actualStatus": {
+          "actual-original-soil-native-history": "0"
+        },
+        "scope": "original single Soil native history only; no combined Soil+Organic or soil JS claim"
+      }
+    }
+  },
+  "actualArchives": {
+    "off": {
+      "artifactId": 17996041158,
+      "rawZIP": {
+        "bytes": 120841,
+        "sha256": "625038db05da7f3dc74f79d8d1a1b2f538ad9966f2834b6807418630e8df9dd5",
+        "git": "a57735c9708fe7dfab92f0c349e95a0e3c13b302"
+      },
+      "encoded": "r127-off.zip.b64",
+      "encodedReceipt": {
+        "bytes": 163245,
+        "sha256": "b3392394415fd471f1baaa68ba092e9922d2783358ae4dd989efdb65cbad1e94",
+        "git": "e138292455a48d1507dae5265e5ef4f1714dd1a2"
+      },
+      "actualInnerSealCount": 19,
+      "actualEntries": {
+        "actual-104-native-history-identical.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        "actual-104-native-history-identical.time": {
+          "bytes": 856,
+          "sha256": "68644f94eff6cf64550124a090e57cd7acd7d0a73df765df1770f98fbe445e7c",
+          "git": "d5ded9aab801967249dd934517763d1f8c8b7858"
+        },
+        "actual-full-wasm-new-native-contract.log": {
+          "bytes": 724,
+          "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+          "git": "733b017ee8bd11a1ffcec789f72782dea87224b3"
+        },
+        "actual-full-wasm-new-native-contract.time": {
+          "bytes": 876,
+          "sha256": "055f120a8f47b06033a1e2a05006109407c7a2e38c387e1b9d11e228bdfc47e5",
+          "git": "8dc7deece63975c809b4e0aaaf90b192e0b7b26f"
+        },
+        "actual-native-history-selector.log": {
+          "bytes": 34,
+          "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+          "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534"
+        },
+        "actual-native-history-selector.time": {
+          "bytes": 827,
+          "sha256": "b36b16521f489e82c3f1b917e2ac24179c9391381de5b0cfff0fd7f1ccf8d1ee",
+          "git": "e6b7383be68d06dc6b979b35d12343bb6ae5fbe1"
+        },
+        "actual-native-suite.log": {
+          "bytes": 4962973,
+          "sha256": "9f570405ba2d41383a0c2b6383f7989f646cd4240d0f42149835c2337b038ad6",
+          "git": "cfe85ff1a0fc6c2b9d87113fcca945cb040d2463"
+        },
+        "actual-native-suite.time": {
+          "bytes": 823,
+          "sha256": "4ea69f512bd3e39e2b4e93c479ec2a58452133714496375c026f09173c39bb2e",
+          "git": "2b449116295cc86d59bf20ec0fca216f434f36b3"
+        },
+        "actual-new-native-lines.log": {
+          "bytes": 16825,
+          "sha256": "d44dc5373932bab5be573d0f73376a141e329d583dcd4e029f0045b9c97ff96e",
+          "git": "3281584a044df20db645b46ed1da7585c42c7209"
+        },
+        "after.txt": {
+          "bytes": 348,
+          "sha256": "99789acc5753a388883fd77c853e0b1c4c2e3e9008921f58a0db682ac74193d1",
+          "git": "a0b3c44e3fae9ce569de39d6ac1b5111f1700090"
+        },
+        "before.txt": {
+          "bytes": 344,
+          "sha256": "cc3fa9c1d28cb076f41cb347ca9d8e85873202f9573b4f6e10bbbab5939c8ccd",
+          "git": "6afff810ce295dc3e98b756103e144f379b3c416"
+        },
+        "evidence.sha256": {
+          "bytes": 1803,
+          "sha256": "369b63a3259a0c385daa3962d0ab9a9be1033d881ef62d7a02492f8faeb8acf8",
+          "git": "bd9083e268b932ba75716ed2f04029a164c18ca2"
+        },
+        "exact-measured-pins.json": {
+          "bytes": 6429,
+          "sha256": "020a3f09158e4dc99e225865e04186c9ad332ef42d08cd4bfb5336ed708bee5e",
+          "git": "bdfab7e338392876dab1d7d02c6bb60d43a1c298"
+        },
+        "exact-test-contract.patch": {
+          "bytes": 12550,
+          "sha256": "b215126869d8e26d0093228cce17ec952b0a924ab6a4a6ef92570da0902944f2",
+          "git": "da077fcc4d253d3b2fdb2c4ef438d73fc7a563d3"
+        },
+        "negative-off-as-root.log": {
+          "bytes": 1579,
+          "sha256": "953b5c3ea634dc53bf22cb93434fa3cc5dffc30053856e59ae1714d2c3e5716d",
+          "git": "39435581a96ed2627a272896c815032e1c8a728e"
+        },
+        "negative-off-as-second.log": {
+          "bytes": 1579,
+          "sha256": "2c899bc7aa6c3897c8769c552ad90170d575ec94968cc69b4e1887a032aa28ee",
+          "git": "1fc16b6c4ff79fa1d9dbd54c70371c85e58a6602"
+        },
+        "negative-off-as-unknown.log": {
+          "bytes": 827,
+          "sha256": "fdd8a41fa4a4be24c03b04cd3413243751ecfd0082471032a08f046dc6ba2592",
+          "git": "4a40dd29378fa7507f902f6ae18fde8fa7257e85"
+        },
+        "prior-real-wasm.json": {
+          "bytes": 832,
+          "sha256": "1105afb098573b57545e13b9bb0d24c65ddf9367e3ff12fa4d2e1d0769b319b5",
+          "git": "fce7ddbbf21b3bafee67580dc91a8cf538475520"
+        },
+        "provenance.txt": {
+          "bytes": 771,
+          "sha256": "dcf96b5f734e29875894b209b4d8f0a2fe794d5d8ff9f9e2fed2b2eca5e6e825",
+          "git": "9c981dfa69585a00da2ca2da07b78012e52b0387"
+        },
+        "status.txt": {
+          "bytes": 206,
+          "sha256": "05564a50fb445f03fa64d86a4734f07a3356c611e3e6aeb9374b2e12e3b7d812",
+          "git": "429b9e87b1ff091d7ef37941488cb2a9f5db7333"
+        }
+      }
+    },
+    "root": {
+      "artifactId": 17994843837,
+      "rawZIP": {
+        "bytes": 166905,
+        "sha256": "d12d018af9959d279d1882a6b96e301ad9d4d26775a4d61918303a59eb9962d5",
+        "git": "53529a2a23d38e111dd91e80651d5649b1a30bc5"
+      },
+      "encoded": "r127-root.zip.b64",
+      "encodedReceipt": {
+        "bytes": 225469,
+        "sha256": "81c3011a72af79302577be7c09d74484b1f442321fc5e04eab0661690b2aa6bb",
+        "git": "59dfacc4742d71ae8102ec146957440fb199eea1"
+      },
+      "actualInnerSealCount": 19,
+      "actualEntries": {
+        "actual-104-native-history-identical.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        "actual-104-native-history-identical.time": {
+          "bytes": 856,
+          "sha256": "a8fddc738f53be3d44ec4e60e9f9e4a0cec5127a878fc462d81bb35a77a4f4be",
+          "git": "ac54f57e6e554110f01f374a5a1fe215f7b1f28c"
+        },
+        "actual-full-wasm-new-native-contract.log": {
+          "bytes": 724,
+          "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+          "git": "733b017ee8bd11a1ffcec789f72782dea87224b3"
+        },
+        "actual-full-wasm-new-native-contract.time": {
+          "bytes": 882,
+          "sha256": "b0667c3fa6eae242f38f8de5dc08855a41168e4607e6a1ce6ef45d94aadac2fe",
+          "git": "67baf7aa2d9ac3ca661387adc9042a366c429516"
+        },
+        "actual-native-history-selector.log": {
+          "bytes": 34,
+          "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+          "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534"
+        },
+        "actual-native-history-selector.time": {
+          "bytes": 833,
+          "sha256": "4053cb7f0963a34d9d0966f91d6c28898d73584bf10ce3001cc9dbe55b1d5d1a",
+          "git": "accb8c92ca6587338c1411cdea4122db1733cabe"
+        },
+        "actual-native-suite.log": {
+          "bytes": 7730851,
+          "sha256": "e9db1a415ac152155e3fe5cc66b787e844ae492ce296aea0910d08b918ecb70c",
+          "git": "136932aa2c2ae5eeb33d5308032c02da6dd2b8a1"
+        },
+        "actual-native-suite.time": {
+          "bytes": 861,
+          "sha256": "98cb5b88d5cbd641f46f4cb78721927c9ea8bb7d17849a8018d377aa477e2557",
+          "git": "79dbca7b755ca1bf489a78ca75ed715401069978"
+        },
+        "actual-new-native-lines.log": {
+          "bytes": 16825,
+          "sha256": "18a26b0f656743b3b747dc4ca0d1b9fb13f9c5e9d1692c62fd15c8aa005894d6",
+          "git": "da96ee3b922ac47cdac41f82100b896ad13ae60f"
+        },
+        "after.txt": {
+          "bytes": 348,
+          "sha256": "8d754bfabaf1fba695c85c5116a80a53dc3ea9294a8ab418422d5c93e1a330bf",
+          "git": "0259d6377499cb183c4440057450cfc06d67f221"
+        },
+        "before.txt": {
+          "bytes": 344,
+          "sha256": "3f76200c71a0f33356cd912d508d1856b18f883c2257a9029f667e197822f3b5",
+          "git": "0f63a2527bb23bfde993ed714acb238cef9b19ef"
+        },
+        "evidence.sha256": {
+          "bytes": 1805,
+          "sha256": "d75ec12452c952ec5e543d1f220913ced8286e6f5412397838f1180b06041552",
+          "git": "4bc6407d1e39b8a9ad0cc66917d6b3281fba8fe1"
+        },
+        "exact-measured-pins.json": {
+          "bytes": 6429,
+          "sha256": "020a3f09158e4dc99e225865e04186c9ad332ef42d08cd4bfb5336ed708bee5e",
+          "git": "bdfab7e338392876dab1d7d02c6bb60d43a1c298"
+        },
+        "exact-test-contract.patch": {
+          "bytes": 12550,
+          "sha256": "b215126869d8e26d0093228cce17ec952b0a924ab6a4a6ef92570da0902944f2",
+          "git": "da077fcc4d253d3b2fdb2c4ef438d73fc7a563d3"
+        },
+        "negative-root-as-off.log": {
+          "bytes": 1579,
+          "sha256": "1275ba3527840369f8da3eb79d18ff0a4b420dec8f35f46ae33dd13456e91aa2",
+          "git": "a7b96f9f70e61913a2316b2f95deec8b6486da7e"
+        },
+        "negative-root-as-second.log": {
+          "bytes": 1579,
+          "sha256": "dffd52db2ab4d3e2e2b91e27d1e1f027e644e69fffa425e63b5e1030e5946f75",
+          "git": "3878aac10ac0d458554b3ef69b96afa8876bbea6"
+        },
+        "negative-root-as-unknown.log": {
+          "bytes": 827,
+          "sha256": "fdd8a41fa4a4be24c03b04cd3413243751ecfd0082471032a08f046dc6ba2592",
+          "git": "4a40dd29378fa7507f902f6ae18fde8fa7257e85"
+        },
+        "prior-real-wasm.json": {
+          "bytes": 1093,
+          "sha256": "1b4171d14a14dfba5264f790c65cef127e411a5bef97043a68f8432c8afc1e75",
+          "git": "267ecde45b1875c3d3d96ba665d68bbec0cadf3f"
+        },
+        "provenance.txt": {
+          "bytes": 772,
+          "sha256": "d854a9d69ec34c1f5383178af44dfbc14cf2968e2a083a13ba9f3862a89b50c4",
+          "git": "87914650a3ba8b9969c0a88c12e58cc0611e889e"
+        },
+        "status.txt": {
+          "bytes": 208,
+          "sha256": "22bde05d02d3910c52070dea32026f430328081ba1c6bc2396573391be1b8d6c",
+          "git": "dce88103a3ac0396b6c374e40a51e2172eadbf6d"
+        }
+      }
+    },
+    "second": {
+      "artifactId": 17994539931,
+      "rawZIP": {
+        "bytes": 169105,
+        "sha256": "73e13e4822f733154413f18c6a6b329c9f3bafbeccf9aa1b0396ac633eb55d49",
+        "git": "22710da0baf4323e538c753a82617283a272aa4d"
+      },
+      "encoded": "r127-second.zip.b64",
+      "encodedReceipt": {
+        "bytes": 228443,
+        "sha256": "ba30fa641b53b399e2c1a9b6dfc6163c28a686524780ad843b2ff942e32b0865",
+        "git": "1de1d89cca0c263b7d58c5a4bdac83d5ac77340f"
+      },
+      "actualInnerSealCount": 19,
+      "actualEntries": {
+        "actual-104-native-history-identical.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        "actual-104-native-history-identical.time": {
+          "bytes": 857,
+          "sha256": "05cca699a1c4e3fa3d9f76f88a7242449dad4654d34a716e8cb349bb5da2413b",
+          "git": "ec6c867aa4ce9cd3249c3589c649fdfc2198e95d"
+        },
+        "actual-full-wasm-new-native-contract.log": {
+          "bytes": 724,
+          "sha256": "d2e10462addeec0131cf1669f8aa945be0607492067511c939d8c052b7345369",
+          "git": "733b017ee8bd11a1ffcec789f72782dea87224b3"
+        },
+        "actual-full-wasm-new-native-contract.time": {
+          "bytes": 883,
+          "sha256": "8e0c471a443609d0d410df94a3ca44fb721847e63f0166ad4e2fc88a35c6e915",
+          "git": "bdbfe4420ad258d5b70e8e211f4facc63aa9916a"
+        },
+        "actual-native-history-selector.log": {
+          "bytes": 34,
+          "sha256": "9361848972e65fc88de066760f642ac8fe7f3da1c4735760c9f1a91910e0aace",
+          "git": "f13e62ab9809938193c7b8cc290a28b89b7b4534"
+        },
+        "actual-native-history-selector.time": {
+          "bytes": 834,
+          "sha256": "be3c64242e0e6b3bee6aa1f38d8bea587e4b5eac5d484b773171098ebb00f780",
+          "git": "12230940485b79739ca4030abe9d50ceedf4ef79"
+        },
+        "actual-native-suite.log": {
+          "bytes": 7789056,
+          "sha256": "b0c4185eaae48a4a98c1bc1d309c0f39676a020f9f02d9fe8fa6eb17d040106f",
+          "git": "f9aa6d98c95e0b8724b2ab3a8fa4b6854e28a186"
+        },
+        "actual-native-suite.time": {
+          "bytes": 868,
+          "sha256": "ee0e0eea1e5dce65c9b4bdcc529f037e44015e7381c5eaba8c4d2fc0fb80d7c0",
+          "git": "c71890bb5bdfd5d077e53138a04083f4cac4d95f"
+        },
+        "actual-new-native-lines.log": {
+          "bytes": 16825,
+          "sha256": "fabf016eb5ddc1f2260da5a386aa76a4de1fe4bfe9eff84140ab74be3f6abf79",
+          "git": "b72c0154385e1812a50db9574c1788309b07f920"
+        },
+        "after.txt": {
+          "bytes": 349,
+          "sha256": "b50c856673408b67ed4af7aa6cb6b04b42520f8a023fb2dc6f4fa0e3c8aec6b1",
+          "git": "09d7280fb409f20a439bd18bb65cf8606be9993f"
+        },
+        "before.txt": {
+          "bytes": 346,
+          "sha256": "4580a89efc4e25d53a566ae485f0331871e9a40b67f84a19a79f050f9c549318",
+          "git": "a8d6a53594d65deb1b0b04e942d4177a48f1e735"
+        },
+        "evidence.sha256": {
+          "bytes": 1809,
+          "sha256": "58c6cdf505b8c2cac55fc1a92535791ce9bc4dc92c72e3f6e5eb87cfd4bf4806",
+          "git": "ede46c4909cbb5a8cdeb5d512c69b634967a4f2d"
+        },
+        "exact-measured-pins.json": {
+          "bytes": 6429,
+          "sha256": "020a3f09158e4dc99e225865e04186c9ad332ef42d08cd4bfb5336ed708bee5e",
+          "git": "bdfab7e338392876dab1d7d02c6bb60d43a1c298"
+        },
+        "exact-test-contract.patch": {
+          "bytes": 12550,
+          "sha256": "b215126869d8e26d0093228cce17ec952b0a924ab6a4a6ef92570da0902944f2",
+          "git": "da077fcc4d253d3b2fdb2c4ef438d73fc7a563d3"
+        },
+        "negative-second-as-off.log": {
+          "bytes": 1579,
+          "sha256": "88c2ef9e284d09b4ac13dbb9c59e509371d00e232af2daa277a5ec5a04e8eb4b",
+          "git": "9c21dbfecd1c7bf575db80fa5afb51bb26188f87"
+        },
+        "negative-second-as-root.log": {
+          "bytes": 1579,
+          "sha256": "a5eaf81f9e76ac037101f507c422758aafe8e864c236f4c90979b5daff9d787d",
+          "git": "26cba7afd2e17a5cbc01f15cb568e55aa1d7837f"
+        },
+        "negative-second-as-unknown.log": {
+          "bytes": 827,
+          "sha256": "fdd8a41fa4a4be24c03b04cd3413243751ecfd0082471032a08f046dc6ba2592",
+          "git": "4a40dd29378fa7507f902f6ae18fde8fa7257e85"
+        },
+        "prior-real-wasm.json": {
+          "bytes": 1095,
+          "sha256": "c8e7f1d5b56733f293a46a60e9eff3ec00003838c283681429c7d819ec176fe6",
+          "git": "381073468a579e9759da21c7219248530688d235"
+        },
+        "provenance.txt": {
+          "bytes": 774,
+          "sha256": "68e38930eb75447d03e5ceedf45d1694247aa7d4418e4fc2eabd3b785411d170",
+          "git": "f6fc6fef625e5f45b6f9b33b774008ccd108a440"
+        },
+        "status.txt": {
+          "bytes": 212,
+          "sha256": "c9e079972126be720d090bb7dc69f52b7607acea44cdd7155eab5a9ce09aa3df",
+          "git": "028c0e76e9e8a40f791c41c3aa869dd83b96ffac"
+        }
+      }
+    },
+    "soil-legacy": {
+      "artifactId": 17994559738,
+      "rawZIP": {
+        "bytes": 22023,
+        "sha256": "d7e85148bdb260d48938048063db1de437bd03a323f971fcdf955d531c87c36f",
+        "git": "85eed39e7672963b542dd91939e38676583e0d71"
+      },
+      "encoded": "r127-soil-legacy.zip.b64",
+      "encodedReceipt": {
+        "bytes": 29751,
+        "sha256": "7f4a1cd702a270faddbe81baf04775a9d3b0901942092956a6c29eb4663b063b",
+        "git": "df930f2d7d1827ea91d595e14797d8a257385a9e"
+      },
+      "actualInnerSealCount": 8,
+      "actualEntries": {
+        "actual-original-soil-native-history.log": {
+          "bytes": 45275,
+          "sha256": "aabfef0d624393c35619a1b5942eca61d2f232c41d4ec43df77a542fd53811e9",
+          "git": "c194655b73b651d99557609759272e4feccac48c"
+        },
+        "actual-original-soil-native-history.time": {
+          "bytes": 869,
+          "sha256": "4523f80579f7541f2fdff8109e782f7a896cb528a5a3964b219cb1776f91d047",
+          "git": "dcca874cc4d555c8f67ca7141e298915e38062a4"
+        },
+        "after.txt": {
+          "bytes": 347,
+          "sha256": "d6d57819187923fbb48b4f1f8452dc3e11fc0d0f8a485c77b7008ba9e2abd454",
+          "git": "300023170094302ad2c261cba6bbf1825d2211c3"
+        },
+        "before.txt": {
+          "bytes": 345,
+          "sha256": "9b8023ee5c3c24edbd6f3108eda41b103ef1ffdec0a28119d15a3bd14341c8f1",
+          "git": "3baf6ff5f511de53eb1444c7136fbb6503033b4c"
+        },
+        "evidence.sha256": {
+          "bytes": 723,
+          "sha256": "4f13770b1b34680255152943489fcc7e078a0af54e8300fddf1b38a5e9a995c6",
+          "git": "e5b6350b51c960127c2829a44fdaa720af072ee3"
+        },
+        "exact-measured-pins.json": {
+          "bytes": 6429,
+          "sha256": "020a3f09158e4dc99e225865e04186c9ad332ef42d08cd4bfb5336ed708bee5e",
+          "git": "bdfab7e338392876dab1d7d02c6bb60d43a1c298"
+        },
+        "exact-test-contract.patch": {
+          "bytes": 12550,
+          "sha256": "b215126869d8e26d0093228cce17ec952b0a924ab6a4a6ef92570da0902944f2",
+          "git": "da077fcc4d253d3b2fdb2c4ef438d73fc7a563d3"
+        },
+        "provenance.txt": {
+          "bytes": 779,
+          "sha256": "d043d2a1b70f4bfed81e38d76303f70c267f585fc14a1e7017933a24eb9b7037",
+          "git": "041f798764114ac5f1e2c1b7d6a054eb1526c4df"
+        },
+        "status.txt": {
+          "bytes": 38,
+          "sha256": "d3df0043be98bc796036bcd83e48a4ff7aa064bb6a863f94e85f0bd0f52e2e48",
+          "git": "8d80ab9a847e4a4a645f60a89ea7786c217d2532"
+        }
+      }
+    }
+  },
+  "payload": {
+    "README.md": {
+      "bytes": 4481,
+      "sha256": "152a320e70a29e87d922a3bee1d2422321d3583c8eeacef46d062ed2477d2bdc",
+      "git": "92835b4961711e81e68fd8e184f9fcc3b97e29cd"
+    },
+    "actual-independent-review.json": {
+      "bytes": 8742,
+      "sha256": "443761441420a577ccdfc3bb515249e1f743a8064b3d7184729a212caee46287",
+      "git": "d56d5a0fd04fc1809f4178f1d0e5f8966b4d4060"
+    },
+    "r127-off.zip.b64": {
+      "bytes": 163245,
+      "sha256": "b3392394415fd471f1baaa68ba092e9922d2783358ae4dd989efdb65cbad1e94",
+      "git": "e138292455a48d1507dae5265e5ef4f1714dd1a2"
+    },
+    "r127-root.zip.b64": {
+      "bytes": 225469,
+      "sha256": "81c3011a72af79302577be7c09d74484b1f442321fc5e04eab0661690b2aa6bb",
+      "git": "59dfacc4742d71ae8102ec146957440fb199eea1"
+    },
+    "r127-second.zip.b64": {
+      "bytes": 228443,
+      "sha256": "ba30fa641b53b399e2c1a9b6dfc6163c28a686524780ad843b2ff942e32b0865",
+      "git": "1de1d89cca0c263b7d58c5a4bdac83d5ac77340f"
+    },
+    "r127-soil-legacy.zip.b64": {
+      "bytes": 29751,
+      "sha256": "7f4a1cd702a270faddbe81baf04775a9d3b0901942092956a6c29eb4663b063b",
+      "git": "df930f2d7d1827ea91d595e14797d8a257385a9e"
+    },
+    "review-actual-contract.py": {
+      "bytes": 7087,
+      "sha256": "0c37b267f44eb6e1229aa85346287b435132e97439913c5a9278a3dd98d7c2f6",
+      "git": "2886c985b8743a7b7542c22e08e180b230279559"
+    }
+  }
+}
