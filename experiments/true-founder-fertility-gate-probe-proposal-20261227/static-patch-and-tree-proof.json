@@ -1,0 +1,49 @@
+{
+  "scope": "passive test-only wet F0 actual gate probe, no production/CI, no runtime execution",
+  "originalSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "originalTree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "oldPhysicalBranchesAndRngTextUnchanged": true,
+  "newBotanyHookLines": 11,
+  "files": {
+    "crate/src/botany.rs": {
+      "oldGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "newGit": "f55b42f9b3f44f046163fcad3e0bd23044cb3136",
+      "newSHA256": "e47a13f786966c8e27e75bb4000ba0d9d6498c50cd621f0cf257655609f70726",
+      "bytes": 88565
+    },
+    "crate/src/lifetime.rs": {
+      "oldGit": "da3f318f7717edf11690fb30ae1b90594504962a",
+      "newGit": "061d34f1521a314e6094f4448817ea3044f07f43",
+      "newSHA256": "451d94b41751e33ffcc8c4c0b1d714c0137d0506c215c9489a8034f399fa158a",
+      "bytes": 67988
+    },
+    "crate/src/lifetime/founder_gate_probe.rs": {
+      "oldGit": null,
+      "newGit": "42ceb1110eec490cce148c4a8ff7a63725e48129",
+      "newSHA256": "e6678b5baf2b17de3d0358821dbe3939aa0df774a7dc3dc8034232fd147ee9e0",
+      "bytes": 12538
+    },
+    "crate/src/lifetime/shared_bed_actual_mother_field.rs": {
+      "oldGit": null,
+      "newGit": "90e28d56b1635b2659556fdd5f3c741ee9612719",
+      "newSHA256": "8011570bdecdff49d5a0f0dd095baed606b4fdc481cf8561480632cfb98082d7",
+      "bytes": 19401
+    }
+  },
+  "patchSHA256": "9da5e687edab14a6de6ef17806cc2952465848645b07f2f5b5834cf6c9e7c461",
+  "patchGit": "2a0045d5fd990039dcc689e85cd0503f376e3cd0",
+  "patchBytes": 37638,
+  "treeProof": {
+    "originalFourTreesRehashed": {
+      "root": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+      "crate": "5eeb66d110cd9f4732c9d99b28cd54634cc8dd33",
+      "src": "11ade9e0b33074d4fe4fe773840585f9d6432c98",
+      "life": "02c99cdb00e3b44999aa455f9bba5c3a2db19515"
+    },
+    "predictedNewTree": "6e5ad40286cf5544531c298fd1dc0defc0988e18",
+    "predictedCrateTree": "c1b67b27ddb12cfb74aab4ea32aa494d31bf2a5d",
+    "predictedSrcTree": "a11d1268c562a3dd07badb793f6f08750ce519a8",
+    "predictedLifetimeTree": "b406239dc95163c718df960d12158fbeb0423dff",
+    "actualRemoteSourceNotCreated": true
+  }
+}

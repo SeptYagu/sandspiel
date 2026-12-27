@@ -1,0 +1,13 @@
+{
+  "scope": "passive decoder actually verified four prior native refs where necessary and this exact stock-wet original native raw artifact, no simulation",
+  "originalNativeRun": 52114088007,
+  "nativeArtifact": 17978705189,
+  "originalZIPBytes": 70644,
+  "originalZIPSHA256": "67370c5edc4ebfa7fecfef8eb397bb6d2ebee0ff18f7bbb949d2c0d1c18916a0",
+  "actualNativeDailyRows": 40,
+  "decodedReferenceBytes": 904266,
+  "decodedReferenceSHA256": "203aa09dd936de7730992355077bbe54d159721c2427d1abf423be09be2e7fec",
+  "decodedReferenceGit": "e34183a9621aee4bb61b85dcd303d028e98f4ab2",
+  "exactExistingRawByteMatch": true,
+  "existingTerminalTrialSHA256": "666767d36119904e7461c00fa012d1abf5257512d5c83da1959f65ffc67894c9"
+}

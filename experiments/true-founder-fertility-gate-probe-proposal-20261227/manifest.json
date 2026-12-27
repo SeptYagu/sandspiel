@@ -1,0 +1,73 @@
+{
+  "scope": "passive exact source and existing research entry proposal; no compile/runtime/CI",
+  "soleParent": "557793a1d789460e2f1966684fc86adb105fd5af",
+  "parentTree": "b1ea0779a183b46615af665446e52b33bb52d24f",
+  "payload": [
+    {
+      "path": "README.md",
+      "bytes": 4160,
+      "git": "32efe2a2e4f70afbe49122214719e96d052e30a3",
+      "sha256": "a8284ab84835bd45b9920530a7adad74eea30dfcf1f1edd5a042767beb4e49c6"
+    },
+    {
+      "path": "founder-gate-probe.rs",
+      "bytes": 12538,
+      "git": "42ceb1110eec490cce148c4a8ff7a63725e48129",
+      "sha256": "e6678b5baf2b17de3d0358821dbe3939aa0df774a7dc3dc8034232fd147ee9e0"
+    },
+    {
+      "path": "independent-review-probe.py",
+      "bytes": 8478,
+      "git": "76d5d9b0e80ca9a0d6e280497f4379135d06af2c",
+      "sha256": "f5140425674c56f1d262b5f6473363a3cf7e3a0654e88c65d03098ed34bb4c06"
+    },
+    {
+      "path": "native-field-test-append.rs",
+      "bytes": 6674,
+      "git": "79da9e2daeb94a8b5a00593a009645532403ca21",
+      "sha256": "715220b22198972aeeb80690ee14b3c6264e55f098a2e21d17ee07495fd86e28"
+    },
+    {
+      "path": "native-reference-decoder.py",
+      "bytes": 2365,
+      "git": "f04e60c47c905dd1321a0572b8affecedf99551d",
+      "sha256": "e71d44b7959116272a46d6ae680cb53683ad786605fb1e46efd18d7c0320306d"
+    },
+    {
+      "path": "prepare-static-patch.py",
+      "bytes": 6013,
+      "git": "ada9fcc21a8f72f50a84be42cd546ce189928bac",
+      "sha256": "3f3d131bb475f8abc4dc2507a4222c76aac4c80fc38bd493de98ab562056b9fc"
+    },
+    {
+      "path": "run-proposal.sh",
+      "bytes": 4918,
+      "git": "b858710e2864f230bcfdee94a45964a5daaf7a7c",
+      "sha256": "4d88f792238108e672b103540713b4eaacf307714ce4bd9e1f51ea9fc8397844"
+    },
+    {
+      "path": "static-patch-and-tree-proof.json",
+      "bytes": 2138,
+      "git": "930dc0bb8955981d3a626283ac8d37c201b51a48",
+      "sha256": "6ed40c77c3f0e05bb0979457f2332c4048d076baf03762940e250d042b4b616e"
+    },
+    {
+      "path": "static-reference-proof.json",
+      "bytes": 717,
+      "git": "06dac7b12a4832882e149e920f608ad51a8b3dc3",
+      "sha256": "90503f8893c2fe46404a0c70423f9e1f3d4808b8e49169b35776caa435cf33d4"
+    },
+    {
+      "path": "test-only-gate-probe.patch",
+      "bytes": 37638,
+      "git": "2a0045d5fd990039dcc689e85cd0503f376e3cd0",
+      "sha256": "9da5e687edab14a6de6ef17806cc2952465848645b07f2f5b5834cf6c9e7c461"
+    },
+    {
+      "path": "workflow-proposal.yml",
+      "bytes": 1737,
+      "git": "8e8a1c39f2a137155b13bc11f11239c85cd70354",
+      "sha256": "628db2a6f49a4d98bce11e00be41affdc807fd2e5f16426fd85df22b6fe70f0a"
+    }
+  ]
+}
