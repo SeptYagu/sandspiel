@@ -1,0 +1,544 @@
+{
+  "realBaseline": "released v330 and already approved GitHub run52092129505 mite-only, actual all group raw seals identical",
+  "stockActualWASMSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "miteActualWASMSHA256": "a6cc82a7e075a3f8037596d391716413c02ac335f93eb94a3ea691b355eadb31",
+  "actualPerEngineWorlds": 2048,
+  "groups": [
+    {
+      "depth": 1,
+      "flip": false,
+      "stock": [
+        8,
+        17
+      ],
+      "stateRngSeal": "41f8993eb49ede8095b97a8d390a7cca499a539bf77205d8aa1f10ef16c1e30d",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 55,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 9,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 64,
+            "terminalDryBed": 0,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "a8bdb56491bae08f31fd06d7c06c156f3125ec4c6049b65fc0784480a906545a",
+          "firstParked": 64
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 55,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 9,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 64,
+            "terminalDryBed": 0,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "1daf6a87306b6071745bcf5ee523c4cf71afb684336db5622647e27aaf7e1252",
+          "firstParked": 64
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 64,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "b0865570031fb8a44c20813f9b7558e3c692e41ac2d61f540316cccef04b8b0c",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 64,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "a048fbeea392a4532ae98c1341f33b9f4db7b63abf47ee7b26b42f9485514a8b",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 1,
+      "flip": true,
+      "stock": [
+        8,
+        17
+      ],
+      "stateRngSeal": "20137d69a21c6e6715d9c924462e23f4fd4bc931e53b82d6d96365b9a4b32d46",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 55,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 9,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 64,
+            "terminalDryBed": 0,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "aa0bbfd613246b99e4092ccc2361481816e8641e9b550272f4989ca4fe489206",
+          "firstParked": 64
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 55,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 9,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 64,
+            "terminalDryBed": 0,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "329fe69d9997c6b4b58d933a4008c96959c2ddf39a6b0e24e5571aa9718dc820",
+          "firstParked": 64
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 64,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "68e47ea003c785618dc77953b6199c41e6517195f00dcd5835163537e5414a5b",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 64,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "ae21fda98c69719778c8eb302e867a4eac670ee403325fc4ff80fef22ac8e60b",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 2,
+      "flip": false,
+      "stock": [
+        6,
+        19
+      ],
+      "stateRngSeal": "0c8871948cdb7a7a22c479045af66885dd9f49bf686efbca1fd46f44f4b293e8",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "afa8d156bf1768ce7f32ff16e4a8d08d65ebef4c651f45f2e3133f2d52558c0e",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "86e5a4b45d0ce87963761bd4aa4eb774b07ff57d92cccdf82e2d9d82ad948786",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "79b673c4808158d824220a17fe5b857b14745066a7d85ec3fa496ddf60b7ec2c",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "fae7bb6784ae7c013a2a8c4e1fce23eea4867231ef3970679dca041319ef0ed6",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 2,
+      "flip": true,
+      "stock": [
+        6,
+        19
+      ],
+      "stateRngSeal": "d683d0dfca40ed538e5312bdbe726eeb1fc07085626eb6e03b095d4c5c61f401",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "18aef68c236fe7b51385166ab2ee0a10d01f9551c6ccb2e148c6a19f63ee45b2",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "0263ce17c39f9ca6b40dc9478e395d6c228a07d4ce695e8dc4772d1c908f2fad",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "a8f036bf56a427908b387273225e234aae1d26656f21aa57acfddd34baa39781",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "91a89252cd54a7fe44b120500034f43ebd707dfa9569d1c6228f2b999372f7f7",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 5,
+      "flip": false,
+      "stock": [
+        9,
+        25
+      ],
+      "stateRngSeal": "cb62a8d306efd405576288d310904f6ec5e2382cca266b35eb89a455fac3852c",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "97066ae36e7cfc60533313b2f4fca593e55076ab1d6fcfcfa6080b9c17e3c788",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "3e1e524272445c23a9279a4c83175d8718aa7018dd561871b114428f2a60ba38",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "f5a183ffd20c30cfd40fe307d0eb9419c8db2b808e513d17d303d359c3fd9119",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "18b7e40208a6c62a6501e826de99fa3dbc6201e0050119283e8c6ce6c3468875",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 5,
+      "flip": true,
+      "stock": [
+        9,
+        25
+      ],
+      "stateRngSeal": "663db5e0715696fb2f4611a6d89bcfb70c3cb5213f7691f8edf14588a44a7d2e",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "4a6fa591c6aa6eb5c139d2540e80728732f2441e1cc7ce4a334d82fc5e54ce38",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "7a834fe8f73837660886d2ef9ed51d61379e080b48c80e5504a444f1021787a5",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "1fdfcf6515dc0c2671e7f1d480473f4b69b7c397f0b2a35fd216131d0f422f8b",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "9fa110890aff05111f62404c23ad26c6e401d751b3944b8966214e74fce1bcbe",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 9,
+      "flip": false,
+      "stock": [
+        13,
+        33
+      ],
+      "stateRngSeal": "04b434032815da3a12145331ae0f28ca623cf517dec5f3c371d2dee05f70476f",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "36fee4f38598ed0d08bcba72b641721d244cbf708ccac913e33d4e753bf9d7f4",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "919912b97782eab7a0ccd4939f7db9d41099a993dd74b1117d376f82fc4890ef",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "8138e1e4b379f58ada429286150459200e1b591df4173e9188f6e609f2aba9a5",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "6e566d8a03e45686de9e498f9e28e5812be268b5d1ab7ef49290509be932d4af",
+          "firstParked": 0
+        }
+      }
+    },
+    {
+      "depth": 9,
+      "flip": true,
+      "stock": [
+        13,
+        33
+      ],
+      "stateRngSeal": "0dbb29c90fbe4700e0e2cd3cd0effc0da08e6d34360e0385501b71b4e0955d98",
+      "mode": {
+        "canopy-open": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "7ae6471f6ab43882a13ac38720a5dcfeda3d740846166b456456b80316abbc8e",
+          "firstParked": 0
+        },
+        "canopy-closed": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 64,
+            "actualParked": 0,
+            "otherVisibleLocation": 0,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "dab2d7020d57a5a8eec287608738eb740b1a7894d2e0bb1a55a4588fbced5bb3",
+          "firstParked": 0
+        },
+        "path-wet": {
+          "counts": {
+            "actualGerm": 47,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 17,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "0a83f2a2361c2c19fcb8a5052a888185d29a87229ad107f30dd677267c693fbd",
+          "firstParked": 0
+        },
+        "path-dry": {
+          "counts": {
+            "actualGerm": 0,
+            "seedRemainedAtOriginal": 0,
+            "actualParked": 0,
+            "otherVisibleLocation": 64,
+            "actualNaturalArrivalUnexpected": 0,
+            "terminalWetBed": 0,
+            "terminalDryBed": 64,
+            "other": 0
+          },
+          "actualRowsCanonicalSHA256": "5050519735f9dae7b6196290606cb6e56061caf8b2ae9097ea99a0980c16d1d9",
+          "firstParked": 0
+        }
+      }
+    }
+  ]
+}

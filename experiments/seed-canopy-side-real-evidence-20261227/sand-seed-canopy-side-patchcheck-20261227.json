@@ -1,0 +1,39 @@
+{
+  "baseOfficial": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "previousActualResearchPatchSHA256": "94f9c9c6293b451e1ec9cffb44723e30e110d5845f29f98651cd7375cd95625e",
+  "previousActualBuildRun": 52092129505,
+  "newPatch": {
+    "bytes": 11473,
+    "sha256": "8f129876bbc7ab3a374c1cd25c24713787d2d40430de30e43939739154751b97",
+    "git": "331cab0af7c96354f3198d2b07f5dd1980fd01a8"
+  },
+  "beforeAfterPreviousOverlay": {
+    "crate/Cargo.toml": {
+      "bytes": 4607,
+      "sha256": "61df7d1b71ce6bd31058b0579c3632ffe4e8483cfa206f888dba0ee5ccb5b173",
+      "git": "54f529b781efc830172629ee66f3ee8288e9250b"
+    },
+    "crate/src/species.rs": {
+      "bytes": 32277,
+      "sha256": "58545c4a845ca4ad89e7a4beb8a606ffdd7cfb0ade51441e53fc7d1001c8cda0",
+      "git": "84bdfd51f2ad7307cf785a3f632108f54eeaed4a"
+    }
+  },
+  "afterNewPatch": {
+    "crate/Cargo.toml": {
+      "bytes": 4718,
+      "sha256": "1906ea397e7f2e62f21e5660f2dd7b50d59cae91f120dcbf4355fcf0c81b19c9",
+      "git": "a9b117dfb75706624d3783e1658df52dce378303"
+    },
+    "crate/src/species.rs": {
+      "bytes": 41090,
+      "sha256": "8258fdf902309a3c2836bfebb19131bb6f4f7008bada62746149b93a862b11db",
+      "git": "f7f8ee550573b8fbf5f7630f9b29f6d897022d6e"
+    }
+  },
+  "numstat": "2\t0\tcrate/Cargo.toml\n144\t3\tcrate/src/species.rs\n",
+  "applyCheck": true,
+  "reverseCheck": true,
+  "nativeBuildExecuted": false,
+  "ciTriggered": false
+}

@@ -1,0 +1,292 @@
+{
+  "soleParent": "d73794f3e3ad98cea1989fedd86ba1324a8017c5",
+  "parentTree": "4e51858ba1f8dd28cdbaa1887242f3f971b958d5",
+  "baseSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "previousBuildRun": 52092129505,
+  "candidateExecuted": false,
+  "ciTriggered": false,
+  "rawOriginalMembers": {
+    "sand-mite-100mother-continuous-mite-grass-300-actual-20261227.ndjson": {
+      "bytes": 149497,
+      "sha256": "5bb33744900f2abd6332d141eeb54eaec32fe88e12cb5e59a203a56233c064a0",
+      "git": "4d631f0686bbc2afd499954dd928c3b7373df7de"
+    },
+    "sand-mite-100mother-continuous-mite-grass-300-resource-20261227.json": {
+      "bytes": 224,
+      "sha256": "17d92babdd33a71f37715604e7efb50031865348bf1931cca1d5f9d645e49e11",
+      "git": "80fd23eb60788eb0419d41c62bc43f931d4f1e77"
+    },
+    "sand-mite-100mother-continuous-mite-grass-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-100mother-continuous-mite-wet-300-actual-20261227.ndjson": {
+      "bytes": 148253,
+      "sha256": "fd0d997939398ef8d7d190fe212fca1d2ce50018a36e537dc362e33dcb731c7d",
+      "git": "ed5c6b4fd54ace7343bb00320fe540a0e37bbdab"
+    },
+    "sand-mite-100mother-continuous-mite-wet-300-resource-20261227.json": {
+      "bytes": 222,
+      "sha256": "8de9d1df67305f11e360186ec8fd9915454ab8ba0fb00a236ec933d7a794c0d8",
+      "git": "c89dc3d27cfcb3816cdfd76cf6412afb0c9e46c3"
+    },
+    "sand-mite-100mother-continuous-mite-wet-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-100mother-continuous-stock-grass-300-actual-20261227.ndjson": {
+      "bytes": 150666,
+      "sha256": "2b37e16f8040718bd3972b461f53b424cc7ec1d804f19a887f1a1f05c4d007c8",
+      "git": "fc5fbb57a914db2c2f68ccee97ec85048eca53f3"
+    },
+    "sand-mite-100mother-continuous-stock-grass-300-resource-20261227.json": {
+      "bytes": 224,
+      "sha256": "5e59abe44653192024b931a2de99e81f7878937042cadaad75b03c148e588406",
+      "git": "2aeede97bdc886de239c7ba51032897d9659fce5"
+    },
+    "sand-mite-100mother-continuous-stock-grass-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-100mother-continuous-stock-wet-300-actual-20261227.ndjson": {
+      "bytes": 148255,
+      "sha256": "10d7badebd6c9f2e07a1e8556604a427262cd1780337f61fbc628c0cdeb5dbc8",
+      "git": "8bb818a1a200088e0365e89a86855c1967ad2be1"
+    },
+    "sand-mite-100mother-continuous-stock-wet-300-resource-20261227.json": {
+      "bytes": 223,
+      "sha256": "999601cf52dc6bfde65b50a961a124a154cc5e6f31e390fa9adb0575e0ba4f44",
+      "git": "565d2047ac4e756cbf92fe311e0891c6d615a07e"
+    },
+    "sand-mite-100mother-continuous-stock-wet-300-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-100mother-mite-grass-300-actual-20261227.ndjson": {
+      "bytes": 60478,
+      "sha256": "06d6c5b32a11cc3389c8b2d72d6ad7dc514ca03038e0a7281111c1ed286f4f02",
+      "git": "03f01e7a9667e7ac6b4791588e539514ea04996b"
+    },
+    "sand-mite-100mother-mite-grass-300-resource-20261227.json": {
+      "bytes": 223,
+      "sha256": "63e47a01c3373c8a0fa64d29a08f92828625573ccdc9fc29172e1b9242ca779e",
+      "git": "afb0155670cb2f732f4fe01ce22064d15720c268"
+    },
+    "sand-mite-100mother-mite-grass-300-stderr-20261227.txt": {
+      "bytes": 916,
+      "sha256": "87cf71dde78334aa5c61a03b4f939afcc4cd7a2097e1aff3ccf75c4c3534b367",
+      "git": "a0257ea62c5539d9b6c948636f3bff1cbc92a27f"
+    },
+    "sand-mite-100mother-mite-wet-300-actual-20261227.ndjson": {
+      "bytes": 66276,
+      "sha256": "f61a33442bc65db12ad9b9415265765304f1438087a175e66bda78a1389f6310",
+      "git": "6c84875fcb442712e9b994dd2168fad4de8a925a"
+    },
+    "sand-mite-100mother-mite-wet-300-resource-20261227.json": {
+      "bytes": 222,
+      "sha256": "8b3c0fde8990a773f95c6a4e4c2421ff6ba516c18452fd6c4cf951a39fe6215d",
+      "git": "362db1f55ad678f903721626cd97bfbdc067e0d9"
+    },
+    "sand-mite-100mother-mite-wet-300-stderr-20261227.txt": {
+      "bytes": 916,
+      "sha256": "504e061e297bde9e1620f934b3994710a263513e14da29067bedaf99f84ad5f5",
+      "git": "02ad85de6461f5586fb5b5f66b4eefca0145326f"
+    },
+    "sand-mite-100mother-stock-grass-300-actual-20261227.ndjson": {
+      "bytes": 60763,
+      "sha256": "962f7dcb965c3f898683341324012637971603c4e17b85e45e296c2ddc84c5de",
+      "git": "3d131dbeb7230b720fd12a16dc29bfb8c1e1052a"
+    },
+    "sand-mite-100mother-stock-grass-300-resource-20261227.json": {
+      "bytes": 224,
+      "sha256": "df7933912a371e38ae4ce85e3a8a52df33281e9c5749e539dbfbc22d98665b74",
+      "git": "1ed9359205d01b85aa7e3c7750837dac1f9bd9f5"
+    },
+    "sand-mite-100mother-stock-grass-300-stderr-20261227.txt": {
+      "bytes": 916,
+      "sha256": "87cf71dde78334aa5c61a03b4f939afcc4cd7a2097e1aff3ccf75c4c3534b367",
+      "git": "a0257ea62c5539d9b6c948636f3bff1cbc92a27f"
+    },
+    "sand-mite-100mother-stock-wet-300-actual-20261227.ndjson": {
+      "bytes": 66277,
+      "sha256": "82efc30c5759c980f97b51dda06c52491c03d2fdf2e42d17d30abea607d08c38",
+      "git": "f01b212ccdd193b494055a38b803da0794f49141"
+    },
+    "sand-mite-100mother-stock-wet-300-resource-20261227.json": {
+      "bytes": 222,
+      "sha256": "69f815952c4bda2614ade068ac71ead40dfc9d8cf20203159738cdb75af89edf",
+      "git": "30cee82d96d45a2560e75f55d9f207cc3e99e852"
+    },
+    "sand-mite-100mother-stock-wet-300-stderr-20261227.txt": {
+      "bytes": 916,
+      "sha256": "504e061e297bde9e1620f934b3994710a263513e14da29067bedaf99f84ad5f5",
+      "git": "02ad85de6461f5586fb5b5f66b4eefca0145326f"
+    },
+    "sand-mite-100mother-wet-canopy-side-geometry-actual-20261227.ndjson": {
+      "bytes": 259835,
+      "sha256": "21f61ece87dae58870abd7dbb9a31f887770d34a1dead3d644c2edde1e9b4745",
+      "git": "08f83539c43486f248e69cec36c09d412bc84f91"
+    },
+    "sand-mite-100mother-wet-canopy-side-geometry-resource-20261227.json": {
+      "bytes": 150,
+      "sha256": "3e9c4dfb9fa0719a5df9572dc166bb64c3a9719a020634be698a157543292fa5",
+      "git": "f85b28902bea9829b3124a72f6add0b82bf66fe1"
+    },
+    "sand-mite-100mother-wet-canopy-side-geometry-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-mite-100mother-wet-seed-blocker-actual-20261227.ndjson": {
+      "bytes": 530151,
+      "sha256": "f67e2a0eb98b215102e054d3a9cc79e398aa12bdf2364d389413049f46b292d3",
+      "git": "a5ab6ce430a6efd9bf17cc1a5a38e62b8830b315"
+    },
+    "sand-mite-100mother-wet-seed-blocker-attempt1-actual-20261227.ndjson": {
+      "bytes": 14508,
+      "sha256": "4a189d814a6fa1d96cd5704def3a82dcfd053053ea1140200e4349bd158b4a09",
+      "git": "2a1996b89b282da491c0cb04d205053b95a2d8c1"
+    },
+    "sand-mite-100mother-wet-seed-blocker-attempt1-resource-20261227.json": {
+      "bytes": 148,
+      "sha256": "7ababe4c061273f779d026c751afe79c3ca89793200ed58029655276a871fa6c",
+      "git": "f8aaa1bb5a3e1d6e0e13e22f48a975ca80e356df"
+    },
+    "sand-mite-100mother-wet-seed-blocker-attempt1-stderr-20261227.txt": {
+      "bytes": 855,
+      "sha256": "947d020f36ba083c7fd21657ab71eb06f6bdd388a718835f7eea9395ee730054",
+      "git": "bd242d903e571d8abd1f172566741f51f80ce8c6"
+    },
+    "sand-mite-100mother-wet-seed-blocker-resource-20261227.json": {
+      "bytes": 153,
+      "sha256": "f130d0ae6a2583cb86cfddc41270a08cf801ef386eb31048f890773d6d661cb6",
+      "git": "af5aee240915994c7b374b3ca15e04d0c8ce20a3"
+    },
+    "sand-mite-100mother-wet-seed-blocker-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-seed-canopy-lodging-mite-actual-20261227.ndjson": {
+      "bytes": 3644384,
+      "sha256": "c5697c8b5558c53b338c861304dd6e58be55604adcf1349cb22cfec6dac527fa",
+      "git": "c96c706a09187736b7eeac2ca841775717ab3bba"
+    },
+    "sand-seed-canopy-lodging-mite-resource-20261227.json": {
+      "bytes": 200,
+      "sha256": "b1b80a23d05852bef25c23911f5ecc079a8daf85f3ec38d3b90aba6214dd98cc",
+      "git": "1a92304d84b4b0868f83a1fda7f9720ae6b68a47"
+    },
+    "sand-seed-canopy-lodging-mite-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "sand-seed-canopy-lodging-stock-actual-20261227.ndjson": {
+      "bytes": 3644392,
+      "sha256": "881003d7a6b8f4c7401d62dece73fe776109e5ee9c194c26d4811f2e9eb2d21e",
+      "git": "ff767d89d03c512cb7631d0f2d2b15ef8d019331"
+    },
+    "sand-seed-canopy-lodging-stock-resource-20261227.json": {
+      "bytes": 199,
+      "sha256": "bb2275d93aaa6422e70329419b740c7ba7159802a6fd190b6f3d473005f58c7c",
+      "git": "3eed4a6f37c81e62b9bc846fca635c497c3d709f"
+    },
+    "sand-seed-canopy-lodging-stock-stderr-20261227.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    }
+  },
+  "xzArchive": {
+    "bytes": 121280,
+    "sha256": "65292ada726d22a7e67ac2d9489c125555c46648ca8c3685e37aadfe33418959",
+    "git": "5d988b9f5c877cfe2ff809e6dc1e38b2565d0797"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 12736,
+      "sha256": "e2c2e64cd53085be665c56b471c8205bc39ebce45ef79a4528fdf29a8c6a1651",
+      "git": "e5f4f7fead76aefdb348687a7fabfdc4251c0937"
+    },
+    "actual-data.tar.xz.b64": {
+      "bytes": 161709,
+      "sha256": "69158d633c7cf23bf30a1110119fdb4cec8bbcc1ea8f9901591e575037907009",
+      "git": "4de42d6e5abe4affd4709b79b8a84c07e77747c7"
+    },
+    "compare-canopy-factors.py": {
+      "bytes": 4112,
+      "sha256": "7384115c150cadd52f30363f838e9f97b86d99e656311232eb56664504315786",
+      "git": "110813211ca9e47e616148fef10cfe65d0134637"
+    },
+    "review.json": {
+      "bytes": 555834,
+      "sha256": "c2d26142b271089110d9a06b8c77694ad45bedc523cbda4e7475b403b39df291",
+      "git": "0667f46c8a5a3bf7a14f27fc130d2f4ba7743917"
+    },
+    "run-canopy-factor.sh": {
+      "bytes": 6313,
+      "sha256": "8c347a5ada50c7ea00f663a6427a586488e774d1ea8b7340d15c0ea72cec5e1f",
+      "git": "c4647b4c3c006b5da8d6ade86ffbf3ec913fa3a6"
+    },
+    "sand-mite-100-mother-normal-cycle-continuous-20261227.cjs": {
+      "bytes": 16040,
+      "sha256": "2c4909c5dcaa6c4d01e027857af5b813bad192509b758cb8709f024dda1e7137",
+      "git": "0053196453bde19f59ccceda6eaad8a9c6aa665c"
+    },
+    "sand-mite-100-mother-normal-cycle-native-20261227.cjs": {
+      "bytes": 12748,
+      "sha256": "7e4b01c834f4368cb04e705c8a7580bae8c06458349665faeabd39dafe980857",
+      "git": "ef281d5c1933e94e7a23ef9032868a748fcf844c"
+    },
+    "sand-mite-100mother-wet-canopy-side-geometry-native-20261227.cjs": {
+      "bytes": 17712,
+      "sha256": "350d12a82bd434fe7c70353e059264e24a9a6cd81e0342ae19fd89d74a2d3878",
+      "git": "b34657f1ed966f4ca3fa12a99e61db64b16438b1"
+    },
+    "sand-mite-100mother-wet-seed-blocker-native-20261227.cjs": {
+      "bytes": 16065,
+      "sha256": "5ccad4c25d51b0edf5c5ce7c1a14614acad45755bf6278fab3045cf0976eb932",
+      "git": "228eb92f5c8078c6c08f8f6626d5f88707082f77"
+    },
+    "sand-seed-canopy-actual-baseline-summary-20261227.json": {
+      "bytes": 17569,
+      "sha256": "1b3e73b29bc05ea4fdadaf045b8f41e8ae0309a2639e55c2684fa4c1aed7bf2a",
+      "git": "444a9acfc2ac4a7fd3a43ea02a33252c57b73d8f"
+    },
+    "sand-seed-canopy-factor-controlled-20261227.cjs": {
+      "bytes": 5032,
+      "sha256": "ae5bef6d2ffe367135bb9b0e34ae91d301899f807a583d79c239bfa119c08734",
+      "git": "21cf7609dae910c8cc991113bc253df9e0aa0d26"
+    },
+    "sand-seed-canopy-factor-normal-cycle-native-20261227.cjs": {
+      "bytes": 18641,
+      "sha256": "d4b82e543d15b39bfaa64e7de2a27bce45a9e991b9a58644c2db6217e7ab27ba",
+      "git": "c57f9f2233a7fb2abd782d077a310b5f78f20d81"
+    },
+    "sand-seed-canopy-lodging-native-20261227.cjs": {
+      "bytes": 4918,
+      "sha256": "5fe48263a01a4246dc1bc12b97c5ec4ffefa5a704f6b2be5b04e0cacc71797a8",
+      "git": "d8c8597f6747f531a5b67581e472256f8c4a1cd8"
+    },
+    "sand-seed-canopy-side-followon-candidate-20261227.patch": {
+      "bytes": 11473,
+      "sha256": "8f129876bbc7ab3a374c1cd25c24713787d2d40430de30e43939739154751b97",
+      "git": "331cab0af7c96354f3198d2b07f5dd1980fd01a8"
+    },
+    "sand-seed-canopy-side-patchcheck-20261227.json": {
+      "bytes": 1412,
+      "sha256": "952b3ca82f0f8dae611f6ed4ac2c7cdbd195b3dca8f3411064fbffac63229738",
+      "git": "84852069b809abd08645ccef3e7f3a4595951dd2"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 3533,
+      "sha256": "8f411e55a80a143b13aecdab85a200c55d4aec4d723a9e96b8f704cbe249bcf1",
+      "git": "617949fcb47fe4b167bc1b3df592b2cdd06aea8c"
+    }
+  }
+}
