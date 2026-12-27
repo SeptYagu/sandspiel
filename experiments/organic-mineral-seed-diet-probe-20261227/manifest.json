@@ -1,0 +1,79 @@
+{
+  "scope": "new actual terminal fate readback and passive proposed native meal opportunity diagnosis only",
+  "parent": "e94bd642fab598d5578de149e6ea8cdf329edc2d",
+  "parentTree": "5f778261f9d91cf9c3ced23d7312146a694e8337",
+  "payload": {
+    "README.md": {
+      "bytes": 6037,
+      "sha256": "94001f731a2a37a5cd302086210b7cabca0d855d2f3dbd8c99dd94efcb3eb66c",
+      "git": "5bc7ea89cd70dec381166ab65e2aaed2ab092ec3"
+    },
+    "actual-terminal-fate-review.py": {
+      "bytes": 2243,
+      "sha256": "7b0bb981683448d19356197697543e77158551cec13797d6cdb31fcb2451fece",
+      "git": "0b70399f9454f2fe2d99f286bee8ea974bf88716"
+    },
+    "actual-terminal-fate-review.json": {
+      "bytes": 195328,
+      "sha256": "5181b355b1e350b8296808d0c4963579107e5828f69c5b00cf5d9c2407e23618",
+      "git": "aa8b5b0fb6084acab2bba32f804f35ab2ab6d1bd"
+    },
+    "f0-seed-meal-probe.rs": {
+      "bytes": 5480,
+      "sha256": "f2747062e00fb8838105dd647851c8fc549f5fd725f0f11a3a354e71c707f93a",
+      "git": "22247dc0dfc491b336b76fc069842631c12ff73e"
+    },
+    "field-test-append.rs": {
+      "bytes": 4239,
+      "sha256": "1c5133e466083808311092bc0064cbc22168ea2f5539f04bade5337b8be9727a",
+      "git": "8a9f977d2465ffb093f73d06e54d17d5d339afb9"
+    },
+    "prepare-patch.py": {
+      "bytes": 4457,
+      "sha256": "80836ba20c435426a9778d8d7e7b5fe25f67cbeb4a73abf651e76b300d34caa9",
+      "git": "8bb1c01a32763ed0d896248c17d2d743c322bdbd"
+    },
+    "passive-seed-meal-probe.patch": {
+      "bytes": 11994,
+      "sha256": "ff45dd91bc3efe3d6d4e6556ef6123fb96fe0866b47e6d0a40342d7bc677b557",
+      "git": "d2ea3e6b76ad1a740e5081b511a825fc846177ad"
+    },
+    "static-probe-proof.json": {
+      "bytes": 2093,
+      "sha256": "5eceebac7c1295463ef699c0712ee7ecd412c204c1c8f90dc78a5cf982f049c8",
+      "git": "9736ef846a4bd01b2b00928af0072b16730d8e8f"
+    },
+    "decode-actual-candidate.py": {
+      "bytes": 2194,
+      "sha256": "4a16eb7c3ff406cf845650e49bdfc8fad48c0d4e21976f1f8a64fec296a76f67",
+      "git": "b8808a30b87ba5ce0bb8e5e04774e125d4ced546"
+    },
+    "independent-opportunity-review.py": {
+      "bytes": 5055,
+      "sha256": "980c17320fe2f6e6c122dbd0d8e56e7796819624b822eae34946da5ab4d30e11",
+      "git": "335b81011da2fc15c9a558a5e2e8cca63568b9ff"
+    },
+    "run-proposal.sh": {
+      "bytes": 8603,
+      "sha256": "4edf170542b73840f221ec2dd899ddd09cfc17d2846f32cb446ce37a6c73c889",
+      "git": "4b06c2dcd8bfc58b387db0f61dc2492c840ea6ad"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 1764,
+      "sha256": "e7b37a581fa655e64ce6ca41baa2561a49896683fc8dfc9bd59f03bbf2313b68",
+      "git": "33a864abcf57bb3810f2cc20bbbbeca308e61b0f"
+    }
+  },
+  "staticChecks": {
+    "patchForwardReverseExact": true,
+    "oldAndNewTreeRecomputed": true,
+    "pythonAST": true,
+    "bashSyntax": true,
+    "yamlParsed": true,
+    "realPriorFieldZIPReverified": true,
+    "newNativeCompile": false,
+    "newPolicy": false
+  },
+  "notProduction": true,
+  "notFormalQualification": true
+}

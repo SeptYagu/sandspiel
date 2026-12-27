@@ -1,0 +1,48 @@
+{
+  "scope": "passive test-only actual F0 consumed seed and real adjacent food opportunity diagnostic, one previously actual grass candidate field; no changed physics or CI",
+  "baseSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "candidateAlreadyRealNative": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+  "previousActualTestTree": {
+    "root": "24f50e46940037297ad11461071c2a18ed1a981d",
+    "crate": "561e032e635f35879b69f9dbf5060bf5c3bd2ab9",
+    "src": "19dac799f506c2ead1cbb7d1436d80e5c24bd06c"
+  },
+  "newObserverTestTree": {
+    "root": "27acf2dc09b071c72c967e267a8b80c43256779a",
+    "crate": "e64e5b99289144a921d46f79000c02dac934c070",
+    "src": "5c10025658d50c70929c9c4910b395edbf5dd72c"
+  },
+  "oldPhysicalMealBranchExact": true,
+  "oldPhysicalRngExact": true,
+  "oldParkedBedStateExact": true,
+  "files": {
+    "crate/src/fauna.rs": {
+      "oldGit": "461730a378d20e69e0d78ab6e48170a1bc6fcd61",
+      "newGit": "aee45b6347279a1421c29faf28f279b85e002198",
+      "newSHA256": "d8c0ad295659bcaec6080ba57b94b6844e432399077484c1ccffb8d5d99a09a6",
+      "bytes": 64094
+    },
+    "crate/src/shared_bed.rs": {
+      "oldGit": "4b9a1cdae6081dca3c8350a4a36f294c410bc9ca",
+      "newGit": "3bafbb0fc690b3804564b9656ecd86bc2435ec29",
+      "newSHA256": "e8668d6f573124bacbabe98cef05da8576bce90c3c28e33bbcf24fec0c595155",
+      "bytes": 25738
+    },
+    "crate/src/f0_seed_meal_probe_research.rs": {
+      "oldGit": null,
+      "newGit": "22247dc0dfc491b336b76fc069842631c12ff73e",
+      "newSHA256": "f2747062e00fb8838105dd647851c8fc549f5fd725f0f11a3a354e71c707f93a",
+      "bytes": 5480
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": "2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599",
+      "newGit": "f110950583af39fb802e5d53b9a378f24c02d4fb",
+      "newSHA256": "b966f20f2bdeaa13db02645422d881a057b8b0eae1a8f0e038c3006326375ae7",
+      "bytes": 20479
+    }
+  },
+  "patchGit": "d2ea3e6b76ad1a740e5081b511a825fc846177ad",
+  "patchSHA256": "ff45dd91bc3efe3d6d4e6556ef6123fb96fe0866b47e6d0a40342d7bc677b557",
+  "patchBytes": 11994,
+  "nativeNotRun": true
+}

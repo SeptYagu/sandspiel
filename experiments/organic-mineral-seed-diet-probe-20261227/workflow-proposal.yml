@@ -1,0 +1,50 @@
+# INACTIVE: one existing research entry; test-only actual food observation.
+name: Sandspiel actual grass F0 seed meal alternative context (passive native)
+on:
+  push:
+    branches: [dot/test-visible-seed-own-water-r292]
+    paths: [.github/workflows/visible-seed-own-water-r292.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: visible-seed-own-water-r292
+  cancel-in-progress: false
+jobs:
+  actual-grass-seed-meal-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ github.sha }}"
+          path: research
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r392-exact-off-preflight
+          path: prior-v330
+          run-id: 52029639011
+          github-token: ${{ github.token }}
+      - name: Actual unchanged prior grass native candidate, passive F0 seed consumption context
+        run: bash research/experiments/organic-mineral-seed-diet-probe-20261227/run-proposal.sh
+      - name: Seal all actual complete or partial receipts
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-grass-f0-seed-meal-context-probe
+          path: proof
+          if-no-files-found: error
+          retention-days: 30

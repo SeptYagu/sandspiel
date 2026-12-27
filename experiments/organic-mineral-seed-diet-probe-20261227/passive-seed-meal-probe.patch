@@ -1,0 +1,192 @@
+diff --git a/crate/src/fauna.rs b/crate/src/fauna.rs
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -490,7 +490,9 @@
+         for (dx,dy) in adjacent() {
+             if let Some(j)=index(u,x+dx,y+dy) {
+                 if food(c.species,u.cells[j].species) {
++                    #[cfg(test)] let meal_probe=f0_seed_meal_probe::before(u,i,j,x,y,offset);
+                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
++                    #[cfg(test)] f0_seed_meal_probe::after(u,i,meal_probe);
+                     return;
+                 }
+             }
+@@ -1303,3 +1305,7 @@
+         println!("R392_MILD_BROOD_FULL_ENGINE {}",serde_json::json!({"seed":seed,"mode":mode,"index":i,"target":j,"before":before,"after":after}));
+     }}
+ }
++
++#[cfg(test)]
++#[path="f0_seed_meal_probe_research.rs"]
++pub(super) mod f0_seed_meal_probe;
+diff --git a/crate/src/shared_bed.rs b/crate/src/shared_bed.rs
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -441,3 +441,10 @@
+     assert_eq!((consumed,hazard,detached,changed),(32,32,32,32));
+     println!("R376_ACTUAL_ATOMIC_HOST parkedMiteConsumption=32 actualHazardProjection=32 actualDetachmentProjection=32 trueNeighborReplacementRejected=32 identicalPhysicalIdentityAndRng=true");
+ }
++
++#[cfg(test)]
++impl Bank {
++    pub(crate) fn f0_seed_meal_probe_peek(&self,k:usize)->Option<(Cell,Option<usize>)>{
++        self.slots.get(&k).filter(|q|q.cell.species==Seed).map(|q|(q.cell,q.id))
++    }
++}
+diff --git a/crate/src/f0_seed_meal_probe_research.rs b/crate/src/f0_seed_meal_probe_research.rs
+new file mode 100644
+--- /dev/null
++++ b/crate/src/f0_seed_meal_probe_research.rs
+@@ -0,0 +1,88 @@
++// Test-only passive census on the exact candidate. ONLY actual committed
++// F0 seed meals, never alternate choices, mutations or RNG draws.
++use super::*;
++use serde_json::{json,Value};
++use std::cell::RefCell;
++thread_local!{static ACTIVE:RefCell<Option<Vec<Value>>>=RefCell::new(None);}
++pub(crate) fn begin(){ACTIVE.with(|s|{assert!(s.borrow().is_none());*s.borrow_mut()=Some(Vec::new());});}
++pub(crate) fn drain()->Vec<Value>{ACTIVE.with(|s|std::mem::take(s.borrow_mut().as_mut().expect("active test-only census")))}
++pub(crate) fn finish(){ACTIVE.with(|s|{let a=s.borrow_mut().take().unwrap();assert!(a.is_empty());});}
++fn active()->bool{ACTIVE.with(|s|s.borrow().is_some())}
++fn edible_actual(u:&Universe,j:usize)->(Cell,bool,Option<usize>){
++    let c=u.cells[j];
++    if c.species==Species::Plant{
++        if let Some((seed,id))=u.shared_bed.f0_seed_meal_probe_peek(j){return (seed,true,id);}
++    }
++    let id=u.life_trial.as_ref().unwrap().positions[j];
++    (c,false,id)
++}
++fn resources(c:Cell)->[u8;3]{[c.ra,water(c.rb),nutrient(c.rb)]}
++fn physical(c:Cell)->[u8;4]{[c.species as u8,c.ra,c.rb,c.clock]}
++// Exact ordinary eat() consumer arithmetic, no change to the actual meal.
++// Other optional grazing features are disabled in this isolated combination.
++fn modeled_after(a:Cell,b:Cell,partial:bool)->[u8;3]{
++    let (w,n)=(water(a.rb),nutrient(a.rb));
++    if partial{
++        [(a.ra+24).min(100),w+water(b.rb).min(1).min(MAX_WATER-w),
++            n+nutrient(b.rb).min(1).min(MAX_RESERVE-n)]
++    }else{
++        [a.ra.saturating_add(30).min(100),w+water(b.rb).min(MAX_WATER-w),
++            n+(nutrient(b.rb)+1).min(MAX_RESERVE-n)]
++    }
++}
++fn label(c:Cell,hidden:bool,part:bool)->&'static str{
++    match c.species{
++        Species::Seed=>if hidden{"hidden-seed"}else{"visible-seed"},
++        Species::TreeSeed=>"tree-seed",
++        Species::Fungus=>"whole-fungus",
++        Species::Plant=>if part{"partial-plant"}else{"whole-plant"},
++        Species::TreeLeaf=>if part{"partial-tree-leaf"}else{"whole-tree-leaf"},
++        _=>panic!("not actual edible alternative")
++    }
++}
++pub(super) struct Meal{seed:usize,tick:u32,expected:[u8;3],row:Value}
++pub(super) fn before(u:&Universe,i:usize,j:usize,x:i32,y:i32,offset:usize)->Option<Meal>{
++    if !active(){return None;}
++    let a=u.cells[i];if a.species!=Species::Mite{return None;}
++    assert!(a.ra<=79);assert!(u.test_partial_leaf_grazing);
++    assert!(!cfg!(feature="grazing-capacity-conservation")&&!cfg!(feature="mite-paid-low-plant-graze"));
++    let first=ADJ.iter().cycle().skip(offset).take(8).filter_map(|&(dx,dy)|index(u,x+dx,y+dy))
++        .find(|&k|food(a.species,u.cells[k].species)).unwrap();
++    assert_eq!(first,j);
++    let (victim,hidden,seed_id)=edible_actual(u,j);
++    if victim.species!=Species::Seed{return None;}
++    let tr=u.life_trial.as_ref().unwrap();let seed=seed_id.expect("real seed identity");
++    let r=&tr.records[seed];assert_eq!(r.species,Species::Seed);assert!(r.finish.is_none());
++    let Some(parent)=r.parent else{return None;};
++    if parent>=100{return None;}
++    assert_eq!(tr.records[parent].species,Species::Plant);
++    let seed_birth=serde_json::to_value(r).unwrap()["birth"].as_u64().expect("actual true native seed birth");
++    let expected=modeled_after(a,victim,false);
++    let mut alternatives=Vec::new();
++    for (order,&(dx,dy)) in ADJ.iter().cycle().skip(offset).take(8).enumerate(){
++        let Some(k)=index(u,x+dx,y+dy)else{continue;};
++        if k==j||!food(a.species,u.cells[k].species){continue;}
++        let (b,hidden,id)=edible_actual(u,k);
++        let partial=matches!(b.species,Species::Plant|Species::TreeLeaf)&&b.ra>=46;
++        let after=modeled_after(a,b,partial);
++        let eligible=matches!(b.species,Species::Fungus)||partial;
++        let wn_no_worse=after[1]>=expected[1]&&after[2]>=expected[2];
++        alternatives.push(json!({"site":k,"order":order,"class":label(b,hidden,partial),"actualCell":physical(b),"actualOwner":id,
++            "partialWouldPreserveTissue":partial,"nonSeedNoWholePlantKill":eligible,
++            "modeledOrdinaryMealPostResources":after,"noWorseAllResources":eligible&&wn_no_worse&&after[0]>=expected[0],
++            "sameAllResources":eligible&&after==expected,"broodEnergyAndNoWorseWaterMineral":eligible&&wn_no_worse&&after[0]>=72&&after[1]>0&&after[2]>0}));
++    }
++    Some(Meal{seed,tick:u.simulation_ticks,expected,row:json!({"tick":u.simulation_ticks,"eaterSite":i,"selectedSite":j,
++        "selectedHiddenSeed":hidden,"selectedTrueF0SeedId":seed,"actualF0Parent":parent,"actualSeedBirth":seed_birth,
++        "eaterId":tr.positions[i].expect("real actual Mite identity"),"eaterBefore":resources(a),
++        "selectedSeedCell":physical(victim),"originalOffset":offset,"modeledSelectedMealPostResources":expected,
++        "actualEligibleAdjacentAlternatives":alternatives})})
++}
++pub(super) fn after(u:&Universe,i:usize,receipt:Option<Meal>){
++    let Some(mut m)=receipt else{return;};assert!(active());assert_eq!(m.tick,u.simulation_ticks);
++    let a=u.cells[i];assert_eq!(a.species,Species::Mite);let post=resources(a);assert_eq!(post,m.expected);
++    let tr=u.life_trial.as_ref().unwrap();let r=&tr.records[m.seed];
++    assert_eq!(r.finish,Some((m.tick,Outcome::Eaten)));assert_eq!(tr.positions[i],m.row["eaterId"].as_u64().map(|n|n as usize));
++    m.row["actualEaterPostResources"]=json!(post);m.row["actualF0SeedFinish"]=serde_json::to_value(r.finish).unwrap();
++    ACTIVE.with(|s|s.borrow_mut().as_mut().unwrap().push(m.row));
++}
+diff --git a/crate/src/root_organic_mineral_field_research.rs b/crate/src/root_organic_mineral_field_research.rs
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -249,3 +249,60 @@
+         "oldStockD0Exact":true,"observerOffOnD1Exact":true,"individualF0":100,"deadline":deadline,
+         "lastTick":actual.simulation_ticks(),"actualPaidOrganicMinerals":total_paid,"notFormalQualification":true}));
+ }
++
++// Actual candidate #116 baseline exact physical identity; new passive food
++// choice evidence ONLY. No alternative is consumed or selected by the observer.
++#[test]
++#[ignore]
++fn actual_paid_organic_grass_f0_seed_meal_context_probe(){
++    assert!(cfg!(feature="grass-root-organic-mineral"));
++    let opening=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let reference=PathBuf::from(std::env::var("SAND_NATIVE_GATE_NATIVE_REFERENCE").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let mut out=File::create(outdir.join("actual-probe-physical-lineage.ndjson")).unwrap();
++    let mut meals=File::create(outdir.join("actual-f0-seed-meal-opportunities.ndjson")).unwrap();
++    let meta=read_json(&opening.join("opening.json"));
++    let refs:Vec<Value>=BufReader::new(File::open(reference).unwrap()).lines().map(|l|serde_json::from_str(&l.unwrap()).unwrap()).collect();
++    assert_eq!(refs.last().unwrap()["kind"],"actual-complete");assert_eq!(refs.last().unwrap()["arm"],"organic-mineral");
++    let days:Vec<_>=refs.iter().filter(|r|matches!(r["kind"].as_str(),Some("actual-native-D0")|Some("actual-native-day"))).collect();
++    assert_eq!(days.len(),40);
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);assert_eq!((start,deadline),(1199,331200));
++    let mut control=initial(&opening,&meta,false);let mut actual=initial(&opening,&meta,true);
++    check_full(&snapshot(&control),&snapshot(&actual));
++    let d0=snapshot(&actual);check_full(&d0,&days[0]["physical"]);let d0line=lineage(&actual,deadline);assert_eq!(d0line,days[0]["lineage"]);
++    emit(&mut out,&json!({"kind":"actual-probe-D0","physical":d0,"lineage":d0line}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    let previous_d1=refs.iter().find(|r|r["kind"]=="actual-native-D1-observer-off").unwrap();
++    check_full(&d1control,&previous_d1["physical"]);
++    crate::fauna::f0_seed_meal_probe::begin();let mut oldtick=start;let mut total=0usize;
++    let mut all_ids=std::collections::BTreeSet::new();
++    for d in &days[1..]{
++        let tick=value_u32(&d["tick"]);
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let line=lineage(&actual,deadline);
++        check_full(&state,&d["physical"]);assert_eq!(line,d["lineage"]);
++        if tick==start+9600{check_full(&state,&d1control);
++            emit(&mut out,&json!({"kind":"actual-probe-D1-observer-off","physical":d1control}));}
++        let receipts=crate::fauna::f0_seed_meal_probe::drain();
++        let mut ids=std::collections::BTreeSet::new();
++        for r in &receipts{
++            let t=value_u32(&r["tick"]);assert!(t>oldtick&&t<=tick);
++            let id=value_u32(&r["selectedTrueF0SeedId"]) as usize;assert!(ids.insert(id));assert!(all_ids.insert(id));
++        }
++        let trial=actual.life_trial.as_ref().unwrap();
++        let resolved:std::collections::BTreeSet<usize>=trial.records.iter().enumerate().filter(|(_,r)|
++            r.species==Seed&&r.parent.is_some_and(|p|p<100)&&r.finish.is_some_and(|(t,o)|t>oldtick&&t<=tick&&o==Outcome::Eaten)).map(|(i,_)|i).collect();
++        assert_eq!(ids,resolved,"all actual native direct F0 eaten seed identities in this interval");
++        total+=receipts.len();emit(&mut meals,&json!({"startTick":oldtick,"endTick":tick,"actualCommittedF0SeedMeals":receipts.len(),"receipts":receipts}));
++        oldtick=tick;
++        emit(&mut out,&json!({"kind":"actual-probe-day","tick":tick,"physical":state,"lineage":line}));
++    }
++    crate::fauna::f0_seed_meal_probe::finish();
++    assert_eq!(actual.simulation_ticks(),start+42*9600);assert_eq!(total,262);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut out,&json!({"kind":"actual-probe-complete","allActualDailyCandidateMatches":40,"observerOffOnD1":true,
++        "actualAllEatenDirectF0SeedIdsMatched":total,"noPhysicalChange":true,"noNewRng":true,"noExpiry":false,"notFormalQualification":true}));
++}
