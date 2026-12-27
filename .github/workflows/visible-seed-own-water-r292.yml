@@ -1,5 +1,5 @@
-# INACTIVE single existing research entry proposal. NOT the failed full gate.
-name: Sandspiel matched debug guard cause diagnosis only (no qualification)
+# INACTIVE alternative to the paired diagnosis; separate root approval.
+name: Sandspiel independent shared-bed seed priority isolated research build
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,53 +11,50 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  matched-debug-diagnosis:
+  isolated-pair:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        factor: [off, priority]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01
-          path: baseline
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: cf73d78a2c3fee45b278e8b75c3c3d4600ac9645
-          path: candidate
-          fetch-depth: 2
+          path: source
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: "${{ github.sha }}"
           path: research
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.101.0'
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache/restore@v4
+        id: wasm-cache
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Restore previously pinned WASM package tool
+        if: steps.wasm-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
       - uses: actions/download-artifact@v4
         with:
           name: r392-exact-off-preflight
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Same runner ABBA exact original debug command (cause only)
-        run: |
-          set -euo pipefail
-          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
-          p=research/experiments/seed-canopy-full-run110-failure-evidence-20261227/paired-debug-diagnostic-proposal.sh
-          test "$(git hash-object "$p")" = 51290a01bf7141cb6727c7381b1863c52cef88fe
-          test "$(sha256sum "$p"|cut -d' ' -f1)" = 158755c7fb91fe21f7e2faca42705259c2d4802496d6a05c64838e2ffc4fe0a7
-          mkdir -p proof
-          cp "$p" proof/exact-command.sh
-          printf 'researchHead=%s\noriginalFailedRun=52106489539\nnoQualification=true\nnoPublication=true\n' "$GITHUB_SHA" >proof/research-scope.txt
-          bash "$p"
-      - name: Record all actual trial outcomes and incomplete controls
-        if: always()
-        run: |
-          mkdir -p proof
-          python3 research/experiments/independent-debug-and-shared-bed-entry-20261227/summarize-debug-trials.py proof >proof/diagnostic-summary.json
-      - name: Seal actual partial or complete diagnosis
+      - name: Build exact isolated OFF or ON, full native release and actual parity tests
+        run: bash research/experiments/independent-debug-and-shared-bed-entry-20261227/run-shared-bed-isolated.sh "${{ matrix.factor }}"
+      - name: Seal all actual positive, negative, or incomplete receipts
         if: always()
         run: |
           mkdir -p proof
@@ -65,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: debug-abba-cause-diagnosis-only
+          name: shared-bed-priority-${{ matrix.factor }}
           path: proof
           if-no-files-found: error
           retention-days: 30
