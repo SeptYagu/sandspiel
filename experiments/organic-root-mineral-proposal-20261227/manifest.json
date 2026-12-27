@@ -1,0 +1,79 @@
+{
+  "scope": "passive optional organic mineral candidate and native-only test proposal, not executed",
+  "parent": "d18b9273dd871699b09f3b2bafd82574b457316f",
+  "parentTree": "ba9a070bf7541795100a5f3b31757275c110a3c5",
+  "payload": {
+    "README.md": {
+      "bytes": 6724,
+      "sha256": "6c53078f05bae929f9fa4b12e1b702bcf3de8a5739d10111565f74471b49c4b6",
+      "git": "889feefd896b2334a3e1fdb109a636c4db40bff1"
+    },
+    "candidate.patch": {
+      "bytes": 10152,
+      "sha256": "73d24bd4337188b00901e66d9ec8769f19da1d9f0dbdf87f6274afe0abe22089",
+      "git": "6b05fac0b3146c76268225b9f91542c5b9d4f2c7"
+    },
+    "native-field-test.patch": {
+      "bytes": 17156,
+      "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+      "git": "b09317e9e67b1d5121ba485493d4be2b973edc60"
+    },
+    "root-organic-mineral.rs": {
+      "bytes": 8422,
+      "sha256": "1b66724563ce333d9cfc72adf5fb01d0a35a8bee31671df05a235db95b0e5efe",
+      "git": "c139b38ddb6cdc0568cf5a92cb4265e92a5f721d"
+    },
+    "native-field-append.rs": {
+      "bytes": 3513,
+      "sha256": "783c808d0bbbc3b011a1ddba7a4eaf2a2a5080394f7e4531cabe3c33a18ed3fa",
+      "git": "909fd34adff07b4831a9ae4fd1d1c51c6cba3c87"
+    },
+    "prepare-patch.py": {
+      "bytes": 4939,
+      "sha256": "e81b6c16593af2459e7f17490040b306a673a122e3bb3e13d8b0777de61de196",
+      "git": "c2df4ce8debfeba02cd68fc1d26f4e73a5a0418d"
+    },
+    "static-patchproof.json": {
+      "bytes": 2671,
+      "sha256": "417d756f4157c35c7421180a1682f87c7b9884728618a68107ce9ab9e2d54326",
+      "git": "b3b208e8ef32649dfa664b3636dbd52a2af24fdf"
+    },
+    "independent-control-review.py": {
+      "bytes": 1834,
+      "sha256": "8963fa0bcb3927da949892b7000b173561cd0d4712da9b9e405c9298993f5da3",
+      "git": "65f20375c2fb61d415e01bbdec7dc3e4282d0e5f"
+    },
+    "decode-stock-native.py": {
+      "bytes": 2150,
+      "sha256": "63619f0887d6da20b35b5665303520e23a64d5e72238481adbde0aea8ed952cc",
+      "git": "7b3bc2f71b41aa91b67b46b042ccfd9c1b2ebbbb"
+    },
+    "review-actual-field.py": {
+      "bytes": 4107,
+      "sha256": "193d6ceba5849ec5cb76bdd4dbf6f1a3b9cc1e7da0a9353409a6e3934f2eb447",
+      "git": "71142315fc8232d5bd2717c9920b61c639805d4b"
+    },
+    "run-proposal.sh": {
+      "bytes": 6413,
+      "sha256": "b81dbbd9ee156767f49c3f8189544f2c9af3ec396d701d4818ee7e8e9000b55d",
+      "git": "c9534374279ed7df45592ff6527d54c2b842eba9"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 3214,
+      "sha256": "c8d515774ad7616e6475fb6c15fa43638397ff84633e1942fa0a42edaa9b60a1",
+      "git": "2c17def20cd0ea80a69385650193cd0fd3986e15"
+    }
+  },
+  "staticChecks": {
+    "patchForwardReverseExact": true,
+    "oldTreeRecomputed": true,
+    "pythonAST": true,
+    "bashSyntax": true,
+    "yamlParsed": true,
+    "bothActualOldNativeReferenceZIPsReverified": true,
+    "newNativeCompile": false,
+    "newWasmBuild": false
+  },
+  "notProduction": true,
+  "notFormalQualification": true
+}

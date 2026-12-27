@@ -1,0 +1,68 @@
+{
+  "scope": "passive static independent root organic mineral option; no execution or publication",
+  "oldPhysics": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "oldTree": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+  "originalTrees": {
+    "r": "97eb4c1a6122f6d29b3f6d3ec4472ee50c5881e9",
+    "c": "5eeb66d110cd9f4732c9d99b28cd54634cc8dd33",
+    "s": "11ade9e0b33074d4fe4fe773840585f9d6432c98"
+  },
+  "candidate": {
+    "crate/Cargo.toml": {
+      "oldGit": "a599530be8c133981bc3474c5673be41f62eb294",
+      "newGit": "755468dc8e9a019e46929c793208c5429ad94c72",
+      "newSHA256": "6f71df4604c95ad21da2a1aaecf89c8da05da03ceef30edd00e522c58488b36f",
+      "bytes": 4556
+    },
+    "crate/src/botany.rs": {
+      "oldGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "newGit": "26bcf26368f4a3fec8572e53edb9956142ef4f42",
+      "newSHA256": "a3ac450ee592c058355f3e1819f7107fb957fb42a3281009a1f207cf1e34f079",
+      "bytes": 87637
+    },
+    "crate/src/root_organic_mineral_research.rs": {
+      "oldGit": null,
+      "newGit": "c139b38ddb6cdc0568cf5a92cb4265e92a5f721d",
+      "newSHA256": "1b66724563ce333d9cfc72adf5fb01d0a35a8bee31671df05a235db95b0e5efe",
+      "bytes": 8422
+    }
+  },
+  "testOnly": {
+    "crate/src/lifetime.rs": {
+      "oldGit": "da3f318f7717edf11690fb30ae1b90594504962a",
+      "newGit": "da8ba0ab035fd9ac3b387cb6cba319670d34ae89",
+      "newSHA256": "9b419c5a8dbc68acb2e6e5c9e195c32ed643049f8003d61ece931a6674a6d969",
+      "bytes": 67998
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": null,
+      "newGit": "2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599",
+      "newSHA256": "c56ab0a6a233292f56c766443ed244e3d75b45b75a38b5d2262a269fabdc9f2a",
+      "bytes": 16240
+    }
+  },
+  "candidatePatch": {
+    "git": "6b05fac0b3146c76268225b9f91542c5b9d4f2c7",
+    "sha256": "73d24bd4337188b00901e66d9ec8769f19da1d9f0dbdf87f6274afe0abe22089",
+    "bytes": 10152
+  },
+  "testOnlyPatch": {
+    "git": "b09317e9e67b1d5121ba485493d4be2b973edc60",
+    "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+    "bytes": 17156
+  },
+  "candidateTree": {
+    "src": "67528d2c29e5b4ac294e1000324e059ac73a36f3",
+    "crate": "c04d5185c7ef2d49351c5610f1c819726009c047",
+    "root": "40f1f01ed75378429b3636952c43b9ddeece382c"
+  },
+  "testTree": {
+    "src": "f553b68f71c05b7ff6c6630835b3215bc5d7298f",
+    "crate": "4b0546f3b994c972034350753ce1be5f8e638653",
+    "root": "33615710736901e6dca3a2848ded6c8b9936b615"
+  },
+  "defaultFeatureUnchanged": true,
+  "originalBotanyLineNumbersRetained": true,
+  "originalPhysicalBranchTextUnchangedApartFromFeatureOnlyCall": true,
+  "notActualNativeOrWasmBuild": true
+}
