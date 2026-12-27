@@ -1,0 +1,64 @@
+{
+  "scope": "passive true G1 support diagnostic D19, no new execution or physical rule",
+  "parent": "7fd48ae8d9737dc76e5d8d978eee4b4c6b2f0aa2",
+  "parentTree": "bd0177e4dc600ede7ada93c73982ef00336ca8d6",
+  "payload": {
+    "README.md": {
+      "bytes": 6595,
+      "sha256": "cbb25c021e5cc0a3f95328877cd8d073b5d54e3debb03e6aca9e7c28103297b3",
+      "git": "93809807494efe5677b8f9482f7ce39155eff97b"
+    },
+    "g1-support-probe.rs": {
+      "bytes": 9967,
+      "sha256": "9e8535740048afc12f6adcaf95a9120e96a47a770a9981dc1a978a4fe1f814d7",
+      "git": "623040095b67429cfe72d4193f38283edab7b37a"
+    },
+    "field-test-append.rs": {
+      "bytes": 3731,
+      "sha256": "ee48e765e1f2e6e97c9d2adc2d6956b5838e816ff0444f554c26e0fdc0dd8201",
+      "git": "2f28bee839ef0cdebb78b95f13cd341b772c205b"
+    },
+    "prepare-patch.py": {
+      "bytes": 6157,
+      "sha256": "dc89b7f28f124d7f336d94dd20c2fb197ddb7af8d415558a0530b6406c375e08",
+      "git": "739b15ff3fabd0017c9538d07cd91565262b4974"
+    },
+    "passive-g1-support-probe.patch": {
+      "bytes": 18411,
+      "sha256": "1a91e82735b6c60c19d1eb79cbf550e97f443814cabc1f348308e870b6184f8d",
+      "git": "94bd7da0ff1f1bc99236e0a383b7363d14180052"
+    },
+    "static-probe-proof.json": {
+      "bytes": 2248,
+      "sha256": "33c61bc9ca363128a5816a339a21c07de44d3f723e16f80204c62fc58af9b0bc",
+      "git": "b81b96e86ba6f3367bc5d58ddfc9c38c2b74693e"
+    },
+    "independent-support-review.py": {
+      "bytes": 7396,
+      "sha256": "d12bed7429175a0d12492bcc637982c0cfd73f690a0bf0a47e6ca51cc7a823ac",
+      "git": "abc17f4de05fe992f127877ea8f134fa9b7d039f"
+    },
+    "run-proposal.sh": {
+      "bytes": 8731,
+      "sha256": "8f67654a98943acdc742359bd52e599e9bea26ad6a175cb39f6ce0627bcbbf05",
+      "git": "2f57be14516d161d55aed803bf5c6437f4362fe8"
+    },
+    "workflow-proposal.yml": {
+      "bytes": 1771,
+      "sha256": "b4f489da7d97244381dec6bab57c614f0e7742a3d2b3e71e04a81796f99d7526",
+      "git": "53985b729e6bea3ccf3e6f8d4b9f0395b21f6c49"
+    }
+  },
+  "staticChecks": {
+    "patchForwardReverseExact": true,
+    "oldAndNewTreeRecomputed": true,
+    "pythonAST": true,
+    "bashSyntax": true,
+    "yamlParsed": true,
+    "priorRealG1DeathDataReadback": true,
+    "newNativeCompile": false,
+    "newPolicy": false
+  },
+  "notProduction": true,
+  "notFormalQualification": true
+}

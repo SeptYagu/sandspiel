@@ -1,0 +1,52 @@
+{
+  "scope": "passive test-only real G1 support + actual movement diagnosis D19 only; no native run",
+  "oldPhysics": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "candidateAlreadyRealNative": "d7331bd37038e0a42a6a8e5a9f0f3c655fcaaed7",
+  "previousActualTestTree": {
+    "root": "24f50e46940037297ad11461071c2a18ed1a981d",
+    "crate": "561e032e635f35879b69f9dbf5060bf5c3bd2ab9",
+    "src": "19dac799f506c2ead1cbb7d1436d80e5c24bd06c"
+  },
+  "newObserverTestTree": {
+    "root": "8484ddda6466d1b3b3144349112d678212b2332f",
+    "crate": "b664d15eeff1f9074d55ba0e618ff016763d7a03",
+    "src": "17840c05c497cdfb1f4586885d1fa4275f13be53"
+  },
+  "nativeSupportTransportGerminationMoveAndRngTextReverseExact": true,
+  "files": {
+    "crate/src/lib.rs": {
+      "oldGit": "447d431697786f8ea43892fb9fe13acd1435f5d4",
+      "newGit": "8b68b173114fac86968eb21596c7d51594a8c1eb",
+      "newSHA256": "70b5ac5c6894fa95ebaac00f03285604fd2fbf19420761b4e88be4f028afecb6",
+      "bytes": 66255
+    },
+    "crate/src/botany.rs": {
+      "oldGit": "26bcf26368f4a3fec8572e53edb9956142ef4f42",
+      "newGit": "e9666de2f58f47ff1810c9835a9e085979939a36",
+      "newSHA256": "044346d1158aab758a29892c4446c120d2d513ddab102dcf40debf4735166670",
+      "bytes": 88126
+    },
+    "crate/src/shared_bed.rs": {
+      "oldGit": "4b9a1cdae6081dca3c8350a4a36f294c410bc9ca",
+      "newGit": "b585f64a8198c75710b966372977f457c2196352",
+      "newSHA256": "7d39f5e3b3416e90aa4862baec8ec064ffb93f6b96b43d27fef5c175e2bad966",
+      "bytes": 25606
+    },
+    "crate/src/g1_support_probe_research.rs": {
+      "oldGit": null,
+      "newGit": "623040095b67429cfe72d4193f38283edab7b37a",
+      "newSHA256": "9e8535740048afc12f6adcaf95a9120e96a47a770a9981dc1a978a4fe1f814d7",
+      "bytes": 9967
+    },
+    "crate/src/root_organic_mineral_field_research.rs": {
+      "oldGit": "2bb157ddf3b5c2cb20eeabdd5508eeaf81bf1599",
+      "newGit": "06231a004812b83763fc419114aac09d512a4cc3",
+      "newSHA256": "440e79a3880e358380af438b05a5370c0625ac1316956f60289963d2f3406e46",
+      "bytes": 19971
+    }
+  },
+  "patchGit": "94bd7da0ff1f1bc99236e0a383b7363d14180052",
+  "patchSHA256": "1a91e82735b6c60c19d1eb79cbf550e97f443814cabc1f348308e870b6184f8d",
+  "patchBytes": 18411,
+  "nativeNotRun": true
+}

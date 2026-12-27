@@ -1,0 +1,265 @@
+diff --git a/crate/src/lib.rs b/crate/src/lib.rs
+--- a/crate/src/lib.rs
++++ b/crate/src/lib.rs
+@@ -45,6 +45,8 @@
+ mod replay;
+ #[cfg(test)]
+ mod lifetime;
++#[cfg(test)]
++mod g1_support_probe_research;
+ 
+ use rand::{Rng, RngCore, SeedableRng};
+ use rand_xoshiro::SplitMix64;
+@@ -275,6 +277,7 @@
+         porosity::clear_wait(&mut old);
+         let a = self.universe.temperatures[src];
+         let b = self.universe.temperatures[dst];
++        #[cfg(test)] let support_move=crate::g1_support_probe_research::before_move(self.universe,src,dst,cell,old,swap);
+         #[cfg(test)]
+         if let Some(trial) = &mut self.universe.life_trial {
+             trial.transfer(src, dst, swap);
+@@ -297,6 +300,7 @@
+         self.universe.temperatures[dst] = a;
+         if swap&&lifecycle::tracks_life(old.species){self.universe.birth[src]=birth_dst;}
+         if lifecycle::tracks_life(cell.species){self.universe.birth[dst]=birth_src;}
++        #[cfg(test)] crate::g1_support_probe_research::after_move(self.universe,support_move);
+     }
+     pub fn get_fluid(&mut self) -> Wind {
+         let idx = self.universe.get_index(self.x, self.y);
+diff --git a/crate/src/botany.rs b/crate/src/botany.rs
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -161,12 +161,17 @@
+             }
+         }
+     }
++    #[cfg(test)] crate::g1_support_probe_research::root_pass(u,plants,&rooted);
+     if queue.len()!=plants.len() {
+         // Detachment precedes resource delivery and growth. All severed
+         // tissue becomes litter together, retaining its water and minerals.
+         // New litter cannot support a different fragment in the same step.
+         for &i in plants {
+-            if !rooted[i] {die(u,i,Outcome::Detached);}
++            if !rooted[i] {
++                #[cfg(test)] let support_owner=crate::g1_support_probe_research::before_detach(u,i);
++                die(u,i,Outcome::Detached);
++                #[cfg(test)] crate::g1_support_probe_research::after_detach(u,i,support_owner);
++            }
+         }
+     }
+     let has_roots=!queue.is_empty();
+@@ -443,6 +448,7 @@
+             if grass_seed_site(u,i,y,suitable,observe_direct)==SeedSite::Ready&&
+                 u.rng.gen_range(0..if generous{2}else{4})==0 {
+                 let j=i+1;
++                #[cfg(test)] let support_bed_before=u.cells[j];
+                 // Loaded seeds may already carry the maximum legal
+                 // reserves. Leave any excess in the bed.
+                 #[cfg(feature="carried-visible-seed")]
+@@ -462,6 +468,7 @@
+                 super::lifetime::germinate(u,i,None);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Plant,55,pack(water(c.rb)+dw,nutrient(c.rb)+dn),u.generation.wrapping_add(1));
++                #[cfg(test)] crate::g1_support_probe_research::germinated(u,i,j,support_bed_before,c,observe_direct);
+                 if observe_direct {
+                     u.grass_observation.record(u.simulation_ticks,false);
+                     #[cfg(feature="firm-visible-root-seat-hydrated")]
+diff --git a/crate/src/shared_bed.rs b/crate/src/shared_bed.rs
+--- a/crate/src/shared_bed.rs
++++ b/crate/src/shared_bed.rs
+@@ -71,7 +71,7 @@
+         let next=pop(u,k);put(u,k,host); #[cfg(test)] super::lifetime::r376_end_projection(u,k,1);
+         let ready=u.cells[k-1].species==Empty;
+         match next.cell.species{
+-            Plant=>{assert!(ready);put(u,k-1,next);u.grass_observation.record(u.simulation_ticks,true);true}
++            Plant=>{assert!(ready);put(u,k-1,next);#[cfg(test)] crate::g1_support_probe_research::hidden_emerged(u,k,k-1);u.grass_observation.record(u.simulation_ticks,true);true}
+             Seed=>{self.slots.insert(k,next);false}
+             Organic=>{if ready{put(u,k-1,next)}else{self.slots.insert(k,next);}false}
+             other=>panic!("unexpected botanical response {other:?}")
+diff --git a/crate/src/g1_support_probe_research.rs b/crate/src/g1_support_probe_research.rs
+new file mode 100644
+--- /dev/null
++++ b/crate/src/g1_support_probe_research.rs
+@@ -0,0 +1,128 @@
++// Passive actual G1 germination/support/movement diagnostic. Test-only,
++// no physics mutation, no RNG, no synthesized movement or assumed parcel ID.
++use crate::{Universe,Cell,Species,botany,lifecycle::Outcome};
++use serde_json::{json,Value};
++use std::{cell::RefCell,collections::{BTreeMap,BTreeSet}};
++#[derive(Clone,Copy)]
++struct G1{birth:u32,bed:usize}
++struct Active {g1:BTreeMap<usize,G1>,events:Vec<Value>,visits:BTreeMap<usize,[u32;2]>, signatures:BTreeMap<(usize,usize),Value>}
++thread_local!{static ACTIVE:RefCell<Option<Active>>=RefCell::new(None);}
++pub(crate) fn begin(){ACTIVE.with(|v|{assert!(v.borrow().is_none());*v.borrow_mut()=Some(Active{g1:BTreeMap::new(),events:Vec::new(),visits:BTreeMap::new(),signatures:BTreeMap::new()});});}
++pub(crate) fn drain()->Value{
++    ACTIVE.with(|v|{let mut v=v.borrow_mut();let s=v.as_mut().unwrap();let visit=std::mem::take(&mut s.visits);let ev=std::mem::take(&mut s.events);
++        json!({"events":ev,"actualRootPassTissueVisits":visit})})
++}
++pub(crate) fn finish()->Vec<usize>{ACTIVE.with(|v|{let s=v.borrow_mut().take().unwrap();assert!(s.events.is_empty()&&s.visits.is_empty());s.g1.keys().copied().collect()})}
++fn owner(u:&Universe,i:usize)->Option<usize>{u.life_trial.as_ref().and_then(|t|t.positions[i])}
++fn physical(c:Cell)->[u8;4]{[c.species as u8,c.ra,c.rb,c.clock]}
++fn at(u:&Universe,i:usize)->Value{json!({"site":i,"cell":physical(u.cells[i]),"temperature":u.temperatures[i],"birthStamp":u.birth[i],"owner":owner(u,i)})}
++fn below(u:&Universe,i:usize)->Option<usize>{(i%u.height as usize+1 < u.height as usize).then(||i+1)}
++fn edges(u:&Universe,i:usize)->[Option<usize>;4]{
++    let h=u.height as usize;[below(u,i),i.checked_sub(h),(i+h<u.cells.len()).then(||i+h),(i%h>0).then(||i-1)]
++}
++fn context(u:&Universe,i:usize)->Value{
++    let n=edges(u,i);let b2=n[0].and_then(|j|below(u,j));
++    json!({"site":at(u,i),"below":n[0].map(|j|at(u,j)),"left":n[1].map(|j|at(u,j)),"right":n[2].map(|j|at(u,j)),
++        "above":n[3].map(|j|at(u,j)),"belowTwo":b2.map(|j|at(u,j))})
++}
++fn tracked_g1(u:&Universe,i:usize)->Option<(usize,usize,usize)>{
++    if u.cells[i].species!=Species::Plant{return None;}
++    let t=u.life_trial.as_ref()?;let id=t.positions[i]?;let r=&t.records[id];let seed=r.parent?;let sr=&t.records[seed];
++    if sr.species!=Species::Seed{return None;}let f0=sr.parent?;
++    if f0>=100{return None;}assert_eq!(t.records[f0].species,Species::Plant);Some((id,seed,f0))
++}
++fn eligible(s:&Active,u:&Universe,id:usize)->bool{
++    s.g1.get(&id).is_some_and(|g|u.simulation_ticks>=g.birth&&u.simulation_ticks-g.birth<=9600&&u.life_trial.as_ref().is_some_and(|t|t.records[id].finish.is_none()))
++}
++pub(crate) fn germinated(u:&Universe,i:usize,j:usize,bed_before:Cell,seed_before:Cell,visible:bool){
++    ACTIVE.with(|v|{let mut v=v.borrow_mut();let Some(s)=v.as_mut()else{return;};
++        let Some((id,seed,f0))=tracked_g1(u,i)else{return;};let t=u.life_trial.as_ref().unwrap();
++        assert_eq!(t.records[seed].finish,Some((u.simulation_ticks,Outcome::Germinated)));
++        let born=serde_json::to_value(&t.records[id]).unwrap()["birth"].as_u64().unwrap()as u32;
++        assert_eq!(born,u.simulation_ticks);assert!(s.g1.insert(id,G1{birth:born,bed:j}).is_none());
++        let after=u.cells[j];assert_eq!(bed_before.species,after.species);
++        let wn=|c:Cell|if c.species==Species::Soil{(c.rb,c.ra)}else{assert_eq!(c.species,Species::Organic);(botany::water(c.ra),botany::nutrient(c.ra))};
++        let (w,n)=wn(bed_before);let (aw,an)=wn(after);
++        let plant=u.cells[i];assert_eq!(w-aw,botany::water(plant.rb)-botany::water(seed_before.rb));assert_eq!(n-an,botany::nutrient(plant.rb)-botany::nutrient(seed_before.rb));
++        // Exact existing old optional firm visible root seat admission
++        // context, read only. The old feature is OFF in this actual run.
++        let adj=edges(u,j);
++        let paid_litter=visible&&w-aw==1&&n-an==1&&bed_before.species==Species::Organic;
++        let firm=below(u,j).is_some_and(|k|u.cells[k].species==Species::Soil);
++        let lateral=adj[1..3].iter().flatten().any(|&k|u.cells[k].species==Species::Empty);
++        let claims=u.shared_bed.has_claim(i)||u.shared_bed.has_claim(j);
++        let hazard=u.temperatures[i]< -12||u.temperatures[i]>55||adj.iter().flatten().any(|&k|matches!(u.cells[k].species,Species::Fire|Species::Lava));
++        let old_seat=paid_litter&&after.ra==0&&botany::water(plant.rb)>=botany::MAX_WATER/2&&firm&&lateral&&!claims&&!hazard;
++        s.events.push(json!({"kind":"actual-germination","tick":born,"g1Id":id,"seedId":seed,"parentF0":f0,"visibleDirect":visible,
++            "projectedOrVisibleSite":i,"paidBedSite":j,"actualSeedBefore":physical(seed_before),"actualBedBefore":physical(bed_before),
++            "actualBedAfter":physical(after),"paidWater":w-aw,"paidMineral":n-an,"bedTemperature":u.temperatures[j],
++            "immediateSiteContext":context(u,i),"actualPaidBedContext":context(u,j),
++            "oldOptionalFirmSeatActualAdmissionContext":{"paidVisibleLitter":paid_litter,"spentLitter":after.ra==0,
++              "hydratedPlant":botany::water(plant.rb)>=botany::MAX_WATER/2,"firmSoilBelow":firm,"openLateral":lateral,
++              "noSharedClaims":!claims,"noHazard":!hazard,"allWouldAdmit":old_seat}}));
++    });
++}
++pub(crate) fn hidden_emerged(u:&Universe,host:usize,dst:usize){
++    ACTIVE.with(|v|{let mut v=v.borrow_mut();let Some(s)=v.as_mut()else{return;};
++        let Some((id,seed,f0))=tracked_g1(u,dst)else{return;};if !eligible(s,u,id){return;}
++        assert_eq!(s.g1[&id].birth,u.simulation_ticks);assert_eq!(dst+1,host);
++        s.events.push(json!({"kind":"actual-hidden-emergence","tick":u.simulation_ticks,"g1Id":id,"seedId":seed,"parentF0":f0,"restoredHostSite":host,
++            "actualEmergenceSite":dst,"context":context(u,dst)}));
++    });
++}
++// Original computed rooted graph only; record all visits and exact context
++// whenever support role/owner/location/rooted flag changes (or not rooted).
++pub(crate) fn root_pass(u:&Universe,plants:&[usize],rooted:&[bool]){
++    ACTIVE.with(|v|{let mut v=v.borrow_mut();let Some(s)=v.as_mut()else{return;};
++        if s.g1.is_empty(){return;}
++        for &i in plants{
++            let Some(id)=owner(u,i)else{continue;};if !eligible(s,u,id){continue;}
++            assert_eq!(u.cells[i].species,Species::Plant);
++            let status=rooted[i];let visits=s.visits.entry(id).or_default();visits[usize::from(!status)]+=1;
++            let e=edges(u,i);let sig:Vec<_>=e.iter().flatten().map(|&j|(j,u.cells[j].species as u8,owner(u,j))).collect();
++            let signature=json!({"rooted":status,"materialOwnerNeighborSite":sig});
++            let change=s.signatures.get(&(id,i))!=Some(&signature);s.signatures.insert((id,i),signature);
++            if change||!status{s.events.push(json!({"kind":"actual-root-pass-context","tick":u.simulation_ticks,"g1Id":id,"site":i,
++                "rootedOriginalComputed":status,"directAnchor":e[..3].iter().flatten().any(|&j|matches!(u.cells[j].species,Species::Soil|Species::Organic)),
++                "context":context(u,i)}));}
++        }
++    });
++}
++pub(crate) fn before_detach(u:&Universe,i:usize)->Option<usize>{
++    ACTIVE.with(|v|{let v=v.borrow();let s=v.as_ref()?;let id=owner(u,i)?;eligible(s,u,id).then_some(id)})
++}
++pub(crate) fn after_detach(u:&Universe,i:usize,id:Option<usize>){
++    let Some(id)=id else{return;};let t=u.life_trial.as_ref().unwrap();assert!(t.positions[i].is_none()&&u.cells[i].species==Species::Organic);
++    let f=t.records[id].finish;if let Some((tick,cause))=f{assert_eq!((tick,cause),(u.simulation_ticks,Outcome::Detached));}
++    ACTIVE.with(|v|v.borrow_mut().as_mut().unwrap().events.push(json!({"kind":"actual-detached-tissue-commit","tick":u.simulation_ticks,"g1Id":id,
++        "site":i,"actualSiteAfter":at(u,i),"actualWholeG1Finish":f})));
++}
++
++pub(crate) struct Move {src:usize,dst:usize,swap:bool,expected:Cell,replacement:Species,src_temp:i16,dst_temp:i16,row:Value}
++pub(crate) fn before_move(u:&Universe,src:usize,dst:usize,c:Cell,old:Cell,swap:bool)->Option<Move>{
++    if !matches!(c.species,Species::Soil|Species::Organic|Species::Plant)&&!matches!(old.species,Species::Soil|Species::Organic|Species::Plant){return None;}
++    ACTIVE.with(|v|{let v=v.borrow();let s=v.as_ref()?;if s.g1.is_empty(){return None;}
++        let mut nearby=BTreeSet::new();let mut nearby_sites=BTreeSet::new();let mut original_bed=BTreeSet::new();
++        for i in [src,dst]{
++            let local=edges(u,i);
++            for j in std::iter::once(i).chain(local.iter().flatten().copied()){
++                if let Some(id)=owner(u,j){if eligible(s,u,id){nearby.insert(id);nearby_sites.insert((id,j));}}
++            }
++        }
++        for (&id,g) in &s.g1{if (g.bed==src||g.bed==dst)&&eligible(s,u,id){original_bed.insert(id);}}
++        if nearby.is_empty()&&original_bed.is_empty(){return None;}
++        Some(Move{src,dst,swap,expected:c,replacement:if swap{old.species}else{Species::Empty},src_temp:u.temperatures[src],dst_temp:u.temperatures[dst],
++            row:json!({"kind":"actual-support-related-particle-move","nativeTickAtMove":u.simulation_ticks,"src":src,"dst":dst,"swap":swap,
++                "actualNearbyG1Ids":nearby,"actualNearbyG1Sites":nearby_sites,"actualOriginalPaidBedCoordinateG1Ids":original_bed,"srcBefore":at(u,src),"dstBefore":at(u,dst),
++                "originalMovePassedCell":physical(c),"originalSwapPassedCell":physical(old)})})
++    })
++}
++pub(crate) fn after_move(u:&Universe,m:Option<Move>){
++    let Some(mut m)=m else{return;};
++    assert_eq!(u.cells[m.dst].species,m.expected.species);assert_eq!(u.cells[m.src].species,m.replacement);
++    assert_eq!((u.temperatures[m.dst],u.temperatures[m.src]),(m.src_temp,m.dst_temp));
++    m.row["srcAfter"]=at(u,m.src);m.row["dstAfter"]=at(u,m.dst);
++    m.row["actualMoveCommitted"]=json!(true);
++    assert_eq!(m.row["swap"].as_bool(),Some(m.swap));
++    ACTIVE.with(|v|v.borrow_mut().as_mut().unwrap().events.push(m.row));
++}
+diff --git a/crate/src/root_organic_mineral_field_research.rs b/crate/src/root_organic_mineral_field_research.rs
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -249,3 +249,50 @@
+         "oldStockD0Exact":true,"observerOffOnD1Exact":true,"individualF0":100,"deadline":deadline,
+         "lastTick":actual.simulation_ticks(),"actualPaidOrganicMinerals":total_paid,"notFormalQualification":true}));
+ }
++
++// Same proven actual #116 grass candidate, but stop at D19 after all 24
++// known true G1 births and finishes. New passive support/movement records.
++#[test]
++#[ignore]
++fn actual_grass_candidate_g1_support_d19_probe(){
++    assert!(cfg!(feature="grass-root-organic-mineral")&&!cfg!(feature="firm-visible-root-seat-hydrated"));
++    let opening=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let reference=PathBuf::from(std::env::var("SAND_NATIVE_GATE_NATIVE_REFERENCE").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();let mut out=File::create(outdir.join("actual-probe-physical-lineage.ndjson")).unwrap();
++    let mut ev=File::create(outdir.join("actual-g1-support-events.ndjson")).unwrap();
++    let meta=read_json(&opening.join("opening.json"));
++    let refs:Vec<Value>=BufReader::new(File::open(reference).unwrap()).lines().map(|l|serde_json::from_str(&l.unwrap()).unwrap()).collect();
++    let days:Vec<_>=refs.iter().filter(|r|matches!(r["kind"].as_str(),Some("actual-native-D0")|Some("actual-native-day"))).collect();
++    assert_eq!(days.len(),40);
++    assert_eq!(refs.last().unwrap()["arm"],"organic-mineral");
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);assert_eq!((start,deadline),(1199,331200));
++    let mut control=initial(&opening,&meta,false);let mut actual=initial(&opening,&meta,true);
++    check_full(&snapshot(&control),&snapshot(&actual));
++    let d0=snapshot(&actual);check_full(&d0,&days[0]["physical"]);let d0line=lineage(&actual,deadline);assert_eq!(d0line,days[0]["lineage"]);
++    emit(&mut out,&json!({"kind":"actual-probe-D0","physical":d0,"lineage":d0line}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    check_full(&d1control,&refs.iter().find(|r|r["kind"]=="actual-native-D1-observer-off").unwrap()["physical"]);
++    crate::g1_support_probe_research::begin();let mut last=start;
++    for d in &days[1..20]{
++        let tick=value_u32(&d["tick"]);
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let line=lineage(&actual,deadline);
++        check_full(&state,&d["physical"]);assert_eq!(line,d["lineage"]);
++        if tick==start+9600{check_full(&state,&d1control);emit(&mut out,&json!({"kind":"actual-probe-D1-observer-off","physical":d1control}));}
++        let support=crate::g1_support_probe_research::drain();
++        emit(&mut ev,&json!({"startTick":last,"endTick":tick,"actualSupportObservation":support}));
++        last=tick;emit(&mut out,&json!({"kind":"actual-probe-day","tick":tick,"physical":state,"lineage":line}));
++    }
++    let ids=crate::g1_support_probe_research::finish();
++    assert_eq!(actual.simulation_ticks(),start+19*9600);
++    let tr=actual.life_trial.as_ref().unwrap();tr.audit(&actual);
++    let resolved:Vec<usize>=tr.records.iter().enumerate().filter(|(_,r)|r.species==Plant&&r.parent.is_some_and(|p|tr.records[p].species==Seed&&tr.records[p].parent.is_some_and(|f|f<100))).map(|(i,_)|i).collect();
++    assert_eq!(ids,resolved);assert_eq!(ids.len(),24);
++    assert_eq!(ids.iter().filter(|&&id|tr.records[id].finish.is_some_and(|(_,c)|c==Outcome::Detached)).count(),21);
++    assert!(ids.iter().all(|&id|tr.records[id].finish.is_some()));
++    serde_json::to_writer(File::create(outdir.join("actual-D19-trial.json")).unwrap(),tr).unwrap();
++    emit(&mut out,&json!({"kind":"actual-probe-complete","allActualDailyCandidateMatches":20,"observerOffOnD1":true,
++        "actualG1Ids":ids,"actualDetachedG1":21,"lastTick":actual.simulation_ticks(),"noPhysicalChange":true,"noNewRng":true,"notFormalQualification":true}));
++}
