@@ -1,0 +1,2322 @@
+{
+  "scope": "independent actual native field and controlled receipts; no new WASM or formal gate",
+  "controlSummaryExact": true,
+  "control": {
+    "off": {
+      "executedFixtures": 1024,
+      "actualTrueDirectSeeds": 22,
+      "actualPaidMinerals": 0
+    },
+    "on": {
+      "executedFixtures": 1024,
+      "actualTrueDirectSeeds": 88,
+      "actualPaidMinerals": 384
+    }
+  },
+  "fields": {
+    "grass-300": {
+      "nativeSummarySHA256": "3021b7052ef32b88462365b00a089dc92a3a31fe586eccc95f798421953f2b08",
+      "candidateTerminalTrialSHA256": "de4ceee595de709a5233f809f548d40d015f0f08f9be54bd0bd178e248e91fac",
+      "candidateLivePaidRootOwnerAndGeometryVerified": 129,
+      "stockNativeReferenceSHA256": "d8487354bd9c8494a23a8cc87116082d75a1f666844d257a3dd4e595df58b228",
+      "D6to20": {
+        "originalDirectF0Seeds": 62,
+        "newActualDirectF0SeedIds": [
+          [
+            570,
+            12,
+            49968
+          ],
+          [
+            572,
+            14,
+            50040
+          ],
+          [
+            647,
+            21,
+            57840
+          ],
+          [
+            852,
+            93,
+            86144
+          ],
+          [
+            903,
+            91,
+            93192
+          ],
+          [
+            915,
+            86,
+            94408
+          ],
+          [
+            917,
+            90,
+            94520
+          ],
+          [
+            928,
+            82,
+            95240
+          ],
+          [
+            935,
+            86,
+            95944
+          ],
+          [
+            945,
+            90,
+            96752
+          ],
+          [
+            956,
+            79,
+            98064
+          ],
+          [
+            994,
+            63,
+            102704
+          ],
+          [
+            995,
+            71,
+            102800
+          ],
+          [
+            996,
+            66,
+            102864
+          ],
+          [
+            998,
+            90,
+            102896
+          ],
+          [
+            1000,
+            58,
+            102992
+          ],
+          [
+            1029,
+            87,
+            105720
+          ],
+          [
+            1030,
+            55,
+            105816
+          ],
+          [
+            1035,
+            74,
+            105912
+          ],
+          [
+            1036,
+            66,
+            106040
+          ],
+          [
+            1038,
+            61,
+            106104
+          ],
+          [
+            1041,
+            49,
+            106296
+          ],
+          [
+            1048,
+            55,
+            106584
+          ],
+          [
+            1072,
+            66,
+            108344
+          ],
+          [
+            1111,
+            57,
+            112312
+          ],
+          [
+            1113,
+            36,
+            112632
+          ],
+          [
+            1114,
+            55,
+            112728
+          ],
+          [
+            1120,
+            47,
+            112856
+          ],
+          [
+            1121,
+            42,
+            112920
+          ],
+          [
+            1122,
+            38,
+            112984
+          ],
+          [
+            1143,
+            50,
+            115200
+          ],
+          [
+            1144,
+            70,
+            115296
+          ],
+          [
+            1145,
+            41,
+            115328
+          ],
+          [
+            1146,
+            37,
+            115392
+          ],
+          [
+            1150,
+            52,
+            115552
+          ],
+          [
+            1151,
+            67,
+            115712
+          ],
+          [
+            1154,
+            54,
+            115904
+          ],
+          [
+            1156,
+            46,
+            116032
+          ],
+          [
+            1190,
+            41,
+            122240
+          ],
+          [
+            1197,
+            67,
+            123392
+          ],
+          [
+            1207,
+            56,
+            124808
+          ],
+          [
+            1210,
+            39,
+            125064
+          ],
+          [
+            1213,
+            58,
+            125160
+          ],
+          [
+            1218,
+            65,
+            126040
+          ],
+          [
+            1219,
+            69,
+            126152
+          ],
+          [
+            1228,
+            67,
+            126568
+          ],
+          [
+            1233,
+            51,
+            127176
+          ],
+          [
+            1258,
+            69,
+            131528
+          ],
+          [
+            1261,
+            56,
+            131720
+          ],
+          [
+            1262,
+            67,
+            131944
+          ],
+          [
+            1271,
+            54,
+            132904
+          ],
+          [
+            1286,
+            40,
+            134736
+          ],
+          [
+            1287,
+            64,
+            134768
+          ],
+          [
+            1289,
+            51,
+            134960
+          ],
+          [
+            1290,
+            39,
+            135152
+          ],
+          [
+            1296,
+            51,
+            135728
+          ],
+          [
+            1324,
+            53,
+            141456
+          ],
+          [
+            1340,
+            63,
+            144088
+          ],
+          [
+            1344,
+            59,
+            144152
+          ],
+          [
+            1348,
+            61,
+            144504
+          ],
+          [
+            1357,
+            53,
+            146168
+          ],
+          [
+            1384,
+            59,
+            151064
+          ],
+          [
+            1388,
+            57,
+            151480
+          ],
+          [
+            1401,
+            57,
+            153016
+          ],
+          [
+            1408,
+            65,
+            153760
+          ],
+          [
+            1411,
+            58,
+            154240
+          ],
+          [
+            1413,
+            54,
+            155072
+          ],
+          [
+            1428,
+            52,
+            160864
+          ],
+          [
+            1434,
+            48,
+            161696
+          ],
+          [
+            1443,
+            60,
+            163912
+          ],
+          [
+            1445,
+            52,
+            164040
+          ],
+          [
+            1474,
+            58,
+            172880
+          ],
+          [
+            1505,
+            58,
+            179792
+          ],
+          [
+            1523,
+            57,
+            182968
+          ],
+          [
+            1542,
+            63,
+            190168
+          ],
+          [
+            1550,
+            65,
+            192160
+          ],
+          [
+            1551,
+            52,
+            192352
+          ],
+          [
+            1553,
+            63,
+            192576
+          ],
+          [
+            1554,
+            58,
+            192640
+          ]
+        ],
+        "actualAllPayments": 73,
+        "actualF0Payments": 14,
+        "actualPaidF0Owners": [
+          10,
+          14,
+          39,
+          40,
+          71,
+          82,
+          89,
+          91,
+          93
+        ]
+      },
+      "eachMother": [
+        {
+          "id": 0,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 1,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 2,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 3,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 4,
+          "stock": 2,
+          "candidate": 1
+        },
+        {
+          "id": 5,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 6,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 7,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 8,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 9,
+          "stock": 2,
+          "candidate": 1
+        },
+        {
+          "id": 10,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 11,
+          "stock": 2,
+          "candidate": 1
+        },
+        {
+          "id": 12,
+          "stock": 2,
+          "candidate": 4
+        },
+        {
+          "id": 13,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 14,
+          "stock": 1,
+          "candidate": 5
+        },
+        {
+          "id": 15,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 16,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 17,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 18,
+          "stock": 4,
+          "candidate": 2
+        },
+        {
+          "id": 19,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 20,
+          "stock": 4,
+          "candidate": 3
+        },
+        {
+          "id": 21,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 22,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 23,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 24,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 25,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 26,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 27,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 28,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 29,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 30,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 31,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 32,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 33,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 34,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 35,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 36,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 37,
+          "stock": 5,
+          "candidate": 4
+        },
+        {
+          "id": 38,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 39,
+          "stock": 2,
+          "candidate": 4
+        },
+        {
+          "id": 40,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 41,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 42,
+          "stock": 4,
+          "candidate": 3
+        },
+        {
+          "id": 43,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 44,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 45,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 46,
+          "stock": 4,
+          "candidate": 2
+        },
+        {
+          "id": 47,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 48,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 49,
+          "stock": 5,
+          "candidate": 5
+        },
+        {
+          "id": 50,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 51,
+          "stock": 5,
+          "candidate": 6
+        },
+        {
+          "id": 52,
+          "stock": 3,
+          "candidate": 5
+        },
+        {
+          "id": 53,
+          "stock": 5,
+          "candidate": 4
+        },
+        {
+          "id": 54,
+          "stock": 4,
+          "candidate": 6
+        },
+        {
+          "id": 55,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 56,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 57,
+          "stock": 3,
+          "candidate": 6
+        },
+        {
+          "id": 58,
+          "stock": 4,
+          "candidate": 11
+        },
+        {
+          "id": 59,
+          "stock": 1,
+          "candidate": 3
+        },
+        {
+          "id": 60,
+          "stock": 3,
+          "candidate": 5
+        },
+        {
+          "id": 61,
+          "stock": 6,
+          "candidate": 5
+        },
+        {
+          "id": 62,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 63,
+          "stock": 4,
+          "candidate": 7
+        },
+        {
+          "id": 64,
+          "stock": 1,
+          "candidate": 3
+        },
+        {
+          "id": 65,
+          "stock": 5,
+          "candidate": 8
+        },
+        {
+          "id": 66,
+          "stock": 3,
+          "candidate": 5
+        },
+        {
+          "id": 67,
+          "stock": 6,
+          "candidate": 7
+        },
+        {
+          "id": 68,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 69,
+          "stock": 1,
+          "candidate": 3
+        },
+        {
+          "id": 70,
+          "stock": 5,
+          "candidate": 3
+        },
+        {
+          "id": 71,
+          "stock": 9,
+          "candidate": 4
+        },
+        {
+          "id": 72,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 73,
+          "stock": 4,
+          "candidate": 2
+        },
+        {
+          "id": 74,
+          "stock": 5,
+          "candidate": 5
+        },
+        {
+          "id": 75,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 76,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 77,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 78,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 79,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 80,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 81,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 82,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 83,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 84,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 85,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 86,
+          "stock": 2,
+          "candidate": 4
+        },
+        {
+          "id": 87,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 88,
+          "stock": 4,
+          "candidate": 2
+        },
+        {
+          "id": 89,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 90,
+          "stock": 2,
+          "candidate": 5
+        },
+        {
+          "id": 91,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 92,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 93,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 94,
+          "stock": 4,
+          "candidate": 3
+        },
+        {
+          "id": 95,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 96,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 97,
+          "stock": 4,
+          "candidate": 3
+        },
+        {
+          "id": 98,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 99,
+          "stock": 5,
+          "candidate": 4
+        }
+      ],
+      "actualStockMaxDirectSeeds": 9,
+      "actualCandidateMaxDirectSeeds": 11,
+      "originalMothersAtLeast10": 0,
+      "candidateMothersAtLeast10": 1,
+      "originalActualMiteBirths": {
+        "mite": 956,
+        "predator": 0,
+        "calendarDayLatest": {
+          "0": [
+            0,
+            0
+          ],
+          "1": [
+            2,
+            0
+          ],
+          "2": [
+            3,
+            0
+          ],
+          "3": [
+            20,
+            0
+          ],
+          "4": [
+            27,
+            0
+          ],
+          "5": [
+            52,
+            0
+          ],
+          "6": [
+            93,
+            0
+          ],
+          "7": [
+            74,
+            0
+          ],
+          "8": [
+            37,
+            0
+          ],
+          "9": [
+            53,
+            0
+          ],
+          "10": [
+            79,
+            0
+          ],
+          "11": [
+            72,
+            0
+          ],
+          "12": [
+            47,
+            0
+          ],
+          "13": [
+            32,
+            0
+          ],
+          "14": [
+            38,
+            0
+          ],
+          "15": [
+            29,
+            0
+          ],
+          "16": [
+            32,
+            0
+          ],
+          "17": [
+            31,
+            0
+          ],
+          "18": [
+            55,
+            0
+          ],
+          "19": [
+            38,
+            0
+          ],
+          "20": [
+            21,
+            0
+          ],
+          "21": [
+            14,
+            0
+          ],
+          "22": [
+            7,
+            0
+          ],
+          "23": [
+            9,
+            0
+          ],
+          "24": [
+            6,
+            0
+          ],
+          "25": [
+            6,
+            0
+          ],
+          "26": [
+            12,
+            0
+          ],
+          "27": [
+            29,
+            0
+          ],
+          "28": [
+            16,
+            0
+          ],
+          "29": [
+            21,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "31": [
+            0,
+            0
+          ],
+          "32": [
+            0,
+            0
+          ],
+          "33": [
+            0,
+            0
+          ],
+          "34": [
+            0,
+            0
+          ],
+          "35": [
+            0,
+            0
+          ],
+          "36": [
+            0,
+            0
+          ],
+          "37": [
+            0,
+            0
+          ],
+          "38": [
+            0,
+            0
+          ],
+          "39": [
+            0,
+            0
+          ],
+          "40": [
+            0,
+            0
+          ],
+          "41": [
+            1,
+            0
+          ],
+          "42": [
+            0,
+            0
+          ]
+        }
+      },
+      "candidateActualMiteBirths": {
+        "mite": 934,
+        "predator": 0,
+        "calendarDayLatest": {
+          "0": [
+            0,
+            0
+          ],
+          "1": [
+            2,
+            0
+          ],
+          "2": [
+            3,
+            0
+          ],
+          "3": [
+            33,
+            0
+          ],
+          "4": [
+            35,
+            0
+          ],
+          "5": [
+            59,
+            0
+          ],
+          "6": [
+            93,
+            0
+          ],
+          "7": [
+            53,
+            0
+          ],
+          "8": [
+            51,
+            0
+          ],
+          "9": [
+            57,
+            0
+          ],
+          "10": [
+            66,
+            0
+          ],
+          "11": [
+            94,
+            0
+          ],
+          "12": [
+            58,
+            0
+          ],
+          "13": [
+            44,
+            0
+          ],
+          "14": [
+            54,
+            0
+          ],
+          "15": [
+            40,
+            0
+          ],
+          "16": [
+            31,
+            0
+          ],
+          "17": [
+            28,
+            0
+          ],
+          "18": [
+            24,
+            0
+          ],
+          "19": [
+            21,
+            0
+          ],
+          "20": [
+            15,
+            0
+          ],
+          "21": [
+            20,
+            0
+          ],
+          "22": [
+            16,
+            0
+          ],
+          "23": [
+            15,
+            0
+          ],
+          "24": [
+            21,
+            0
+          ],
+          "25": [
+            0,
+            0
+          ],
+          "26": [
+            1,
+            0
+          ],
+          "27": [
+            0,
+            0
+          ],
+          "28": [
+            0,
+            0
+          ],
+          "29": [
+            0,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "31": [
+            0,
+            0
+          ],
+          "32": [
+            0,
+            0
+          ],
+          "33": [
+            0,
+            0
+          ],
+          "34": [
+            0,
+            0
+          ],
+          "35": [
+            0,
+            0
+          ],
+          "36": [
+            0,
+            0
+          ],
+          "37": [
+            0,
+            0
+          ],
+          "38": [
+            0,
+            0
+          ],
+          "39": [
+            0,
+            0
+          ],
+          "40": [
+            0,
+            0
+          ],
+          "41": [
+            0,
+            0
+          ],
+          "42": [
+            0,
+            0
+          ]
+        }
+      },
+      "meanLifeGainPercent": 6.439691909843548,
+      "medianLifeGainPercent": 8.276606591297565,
+      "actualSummaryDigestMatched": true,
+      "actualOriginalNativeAndCandidateD0Exact": true,
+      "actualCandidateD1ObserverOffOnExact": true
+    },
+    "wet-300": {
+      "nativeSummarySHA256": "cd3cb649de2afc284c703bb7d86fb75d3d06b6e35c1bbdd64708e909baa5709a",
+      "candidateTerminalTrialSHA256": "84d9ac0ca09af0123f7d27e761d1574c505b1d2efcaac384c5b9a4ce86880039",
+      "candidateLivePaidRootOwnerAndGeometryVerified": 172,
+      "stockNativeReferenceSHA256": "203aa09dd936de7730992355077bbe54d159721c2427d1abf423be09be2e7fec",
+      "D6to20": {
+        "originalDirectF0Seeds": 0,
+        "newActualDirectF0SeedIds": [
+          [
+            337,
+            39,
+            77280
+          ],
+          [
+            341,
+            39,
+            86600
+          ],
+          [
+            342,
+            38,
+            87016
+          ],
+          [
+            346,
+            38,
+            93160
+          ],
+          [
+            347,
+            33,
+            93640
+          ],
+          [
+            351,
+            32,
+            95944
+          ],
+          [
+            352,
+            33,
+            96400
+          ],
+          [
+            356,
+            39,
+            98224
+          ],
+          [
+            370,
+            37,
+            104016
+          ],
+          [
+            377,
+            23,
+            105392
+          ],
+          [
+            378,
+            0,
+            105520
+          ],
+          [
+            384,
+            25,
+            105848
+          ],
+          [
+            387,
+            31,
+            106136
+          ],
+          [
+            388,
+            27,
+            106200
+          ],
+          [
+            389,
+            19,
+            106328
+          ],
+          [
+            396,
+            27,
+            106968
+          ],
+          [
+            397,
+            1,
+            107000
+          ],
+          [
+            446,
+            17,
+            112888
+          ],
+          [
+            447,
+            39,
+            112920
+          ],
+          [
+            453,
+            33,
+            113400
+          ],
+          [
+            480,
+            36,
+            115744
+          ],
+          [
+            482,
+            33,
+            115808
+          ],
+          [
+            494,
+            31,
+            116992
+          ],
+          [
+            549,
+            39,
+            135088
+          ],
+          [
+            560,
+            34,
+            192192
+          ]
+        ],
+        "actualAllPayments": 23,
+        "actualF0Payments": 17,
+        "actualPaidF0Owners": [
+          0,
+          3,
+          4,
+          15,
+          20,
+          36,
+          38,
+          39,
+          40,
+          41,
+          71
+        ]
+      },
+      "eachMother": [
+        {
+          "id": 0,
+          "stock": 9,
+          "candidate": 5
+        },
+        {
+          "id": 1,
+          "stock": 5,
+          "candidate": 4
+        },
+        {
+          "id": 2,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 3,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 4,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 5,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 6,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 7,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 8,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 9,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 10,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 11,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 12,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 13,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 14,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 15,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 16,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 17,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 18,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 19,
+          "stock": 1,
+          "candidate": 2
+        },
+        {
+          "id": 20,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 21,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 22,
+          "stock": 4,
+          "candidate": 2
+        },
+        {
+          "id": 23,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 24,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 25,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 26,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 27,
+          "stock": 4,
+          "candidate": 5
+        },
+        {
+          "id": 28,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 29,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 30,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 31,
+          "stock": 4,
+          "candidate": 5
+        },
+        {
+          "id": 32,
+          "stock": 0,
+          "candidate": 1
+        },
+        {
+          "id": 33,
+          "stock": 4,
+          "candidate": 8
+        },
+        {
+          "id": 34,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 35,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 36,
+          "stock": 2,
+          "candidate": 4
+        },
+        {
+          "id": 37,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 38,
+          "stock": 2,
+          "candidate": 4
+        },
+        {
+          "id": 39,
+          "stock": 7,
+          "candidate": 9
+        },
+        {
+          "id": 40,
+          "stock": 5,
+          "candidate": 5
+        },
+        {
+          "id": 41,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 42,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 43,
+          "stock": 2,
+          "candidate": 5
+        },
+        {
+          "id": 44,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 45,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 46,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 47,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 48,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 49,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 50,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 51,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 52,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 53,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 54,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 55,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 56,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 57,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 58,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 59,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 60,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 61,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 62,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 63,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 64,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 65,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 66,
+          "stock": 6,
+          "candidate": 10
+        },
+        {
+          "id": 67,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 68,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 69,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 70,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 71,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 72,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 73,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 74,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 75,
+          "stock": 2,
+          "candidate": 3
+        },
+        {
+          "id": 76,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 77,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 78,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 79,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 80,
+          "stock": 0,
+          "candidate": 0
+        },
+        {
+          "id": 81,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 82,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 83,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 84,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 85,
+          "stock": 2,
+          "candidate": 1
+        },
+        {
+          "id": 86,
+          "stock": 3,
+          "candidate": 4
+        },
+        {
+          "id": 87,
+          "stock": 2,
+          "candidate": 1
+        },
+        {
+          "id": 88,
+          "stock": 2,
+          "candidate": 2
+        },
+        {
+          "id": 89,
+          "stock": 3,
+          "candidate": 2
+        },
+        {
+          "id": 90,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 91,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 92,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 93,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 94,
+          "stock": 3,
+          "candidate": 5
+        },
+        {
+          "id": 95,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 96,
+          "stock": 1,
+          "candidate": 1
+        },
+        {
+          "id": 97,
+          "stock": 4,
+          "candidate": 4
+        },
+        {
+          "id": 98,
+          "stock": 3,
+          "candidate": 3
+        },
+        {
+          "id": 99,
+          "stock": 3,
+          "candidate": 3
+        }
+      ],
+      "actualStockMaxDirectSeeds": 9,
+      "actualCandidateMaxDirectSeeds": 10,
+      "originalMothersAtLeast10": 0,
+      "candidateMothersAtLeast10": 1,
+      "originalActualMiteBirths": {
+        "mite": 471,
+        "predator": 0,
+        "calendarDayLatest": {
+          "0": [
+            0,
+            0
+          ],
+          "1": [
+            0,
+            0
+          ],
+          "2": [
+            0,
+            0
+          ],
+          "3": [
+            0,
+            0
+          ],
+          "4": [
+            1,
+            0
+          ],
+          "5": [
+            0,
+            0
+          ],
+          "6": [
+            0,
+            0
+          ],
+          "7": [
+            0,
+            0
+          ],
+          "8": [
+            0,
+            0
+          ],
+          "9": [
+            0,
+            0
+          ],
+          "10": [
+            0,
+            0
+          ],
+          "11": [
+            0,
+            0
+          ],
+          "12": [
+            0,
+            0
+          ],
+          "13": [
+            0,
+            0
+          ],
+          "14": [
+            0,
+            0
+          ],
+          "15": [
+            0,
+            0
+          ],
+          "16": [
+            0,
+            0
+          ],
+          "17": [
+            0,
+            0
+          ],
+          "18": [
+            0,
+            0
+          ],
+          "19": [
+            0,
+            0
+          ],
+          "20": [
+            0,
+            0
+          ],
+          "21": [
+            0,
+            0
+          ],
+          "22": [
+            2,
+            0
+          ],
+          "23": [
+            13,
+            0
+          ],
+          "24": [
+            87,
+            0
+          ],
+          "25": [
+            200,
+            0
+          ],
+          "26": [
+            125,
+            0
+          ],
+          "27": [
+            36,
+            0
+          ],
+          "28": [
+            6,
+            0
+          ],
+          "29": [
+            1,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "31": [
+            0,
+            0
+          ],
+          "32": [
+            0,
+            0
+          ],
+          "33": [
+            0,
+            0
+          ],
+          "34": [
+            0,
+            0
+          ],
+          "35": [
+            0,
+            0
+          ],
+          "36": [
+            0,
+            0
+          ],
+          "37": [
+            0,
+            0
+          ],
+          "38": [
+            0,
+            0
+          ],
+          "39": [
+            0,
+            0
+          ],
+          "40": [
+            0,
+            0
+          ],
+          "41": [
+            0,
+            0
+          ],
+          "42": [
+            0,
+            0
+          ]
+        }
+      },
+      "candidateActualMiteBirths": {
+        "mite": 451,
+        "predator": 0,
+        "calendarDayLatest": {
+          "0": [
+            0,
+            0
+          ],
+          "1": [
+            0,
+            0
+          ],
+          "2": [
+            0,
+            0
+          ],
+          "3": [
+            0,
+            0
+          ],
+          "4": [
+            0,
+            0
+          ],
+          "5": [
+            0,
+            0
+          ],
+          "6": [
+            0,
+            0
+          ],
+          "7": [
+            2,
+            0
+          ],
+          "8": [
+            1,
+            0
+          ],
+          "9": [
+            2,
+            0
+          ],
+          "10": [
+            11,
+            0
+          ],
+          "11": [
+            53,
+            0
+          ],
+          "12": [
+            78,
+            0
+          ],
+          "13": [
+            30,
+            0
+          ],
+          "14": [
+            7,
+            0
+          ],
+          "15": [
+            0,
+            0
+          ],
+          "16": [
+            0,
+            0
+          ],
+          "17": [
+            0,
+            0
+          ],
+          "18": [
+            0,
+            0
+          ],
+          "19": [
+            0,
+            0
+          ],
+          "20": [
+            0,
+            0
+          ],
+          "21": [
+            0,
+            0
+          ],
+          "22": [
+            1,
+            0
+          ],
+          "23": [
+            11,
+            0
+          ],
+          "24": [
+            45,
+            0
+          ],
+          "25": [
+            94,
+            0
+          ],
+          "26": [
+            72,
+            0
+          ],
+          "27": [
+            27,
+            0
+          ],
+          "28": [
+            11,
+            0
+          ],
+          "29": [
+            6,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "31": [
+            0,
+            0
+          ],
+          "32": [
+            0,
+            0
+          ],
+          "33": [
+            0,
+            0
+          ],
+          "34": [
+            0,
+            0
+          ],
+          "35": [
+            0,
+            0
+          ],
+          "36": [
+            0,
+            0
+          ],
+          "37": [
+            0,
+            0
+          ],
+          "38": [
+            0,
+            0
+          ],
+          "39": [
+            0,
+            0
+          ],
+          "40": [
+            0,
+            0
+          ],
+          "41": [
+            0,
+            0
+          ],
+          "42": [
+            0,
+            0
+          ]
+        }
+      },
+      "meanLifeGainPercent": -4.563023124828169,
+      "medianLifeGainPercent": 0.0,
+      "actualSummaryDigestMatched": true,
+      "actualOriginalNativeAndCandidateD0Exact": true,
+      "actualCandidateD1ObserverOffOnExact": true
+    }
+  }
+}
