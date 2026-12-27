@@ -19,7 +19,7 @@ module.exports = (env, argv) => {
     new CleanWebpackPlugin(),
     new WasmPackPlugin({
       crateDirectory: path.resolve(__dirname, "crate"),
-      extraArgs: "--target bundler",
+      extraArgs: "--target bundler -- --locked",
     }),
     new CopyWebpackPlugin({
       patterns: [
