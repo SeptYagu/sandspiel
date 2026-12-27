@@ -1,0 +1,1050 @@
+{
+  "scope": "actual failed OFF byte-exact diagnosis, no binary edits or release",
+  "publicSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+  "actualOffSHA256": "6cb2d9266fba3067015da1a6dbd9e915a4c798828b50e07e4d91d3c450af509c",
+  "bytes": 208104,
+  "sections": [
+    {
+      "id": 1,
+      "name": "",
+      "bytes": 218,
+      "oldSHA256": "7a95f3d1b26b24b4f93a8f471b017f04bfa821f485cc7cc7ef9096c103e55060",
+      "offSHA256": "7a95f3d1b26b24b4f93a8f471b017f04bfa821f485cc7cc7ef9096c103e55060",
+      "identical": true
+    },
+    {
+      "id": 2,
+      "name": "",
+      "bytes": 113,
+      "oldSHA256": "7a40b9a8959f78ccba376933a9d71ee3cfb7e522c295a0e0c2abe786fec7fbc9",
+      "offSHA256": "7a40b9a8959f78ccba376933a9d71ee3cfb7e522c295a0e0c2abe786fec7fbc9",
+      "identical": true
+    },
+    {
+      "id": 3,
+      "name": "",
+      "bytes": 247,
+      "oldSHA256": "05e27da26cb91edd2eb760fce20e51609d7764a36c5b381b04b66fa5cb8a6eb8",
+      "offSHA256": "05e27da26cb91edd2eb760fce20e51609d7764a36c5b381b04b66fa5cb8a6eb8",
+      "identical": true
+    },
+    {
+      "id": 4,
+      "name": "",
+      "bytes": 9,
+      "oldSHA256": "f8899ad1c10ad5e399613eab68f3a5788721087669362dff6a067ad8012bdc8e",
+      "offSHA256": "f8899ad1c10ad5e399613eab68f3a5788721087669362dff6a067ad8012bdc8e",
+      "identical": true
+    },
+    {
+      "id": 5,
+      "name": "",
+      "bytes": 3,
+      "oldSHA256": "f0b84402ff5181a6f998d07e5832d16de5bd3ea4e32e542da814690a734e0950",
+      "offSHA256": "f0b84402ff5181a6f998d07e5832d16de5bd3ea4e32e542da814690a734e0950",
+      "identical": true
+    },
+    {
+      "id": 6,
+      "name": "",
+      "bytes": 25,
+      "oldSHA256": "284b94871c645f5b7b41ab131faaa36652b8af5e77d3f33acaf48ae05d6292a5",
+      "offSHA256": "284b94871c645f5b7b41ab131faaa36652b8af5e77d3f33acaf48ae05d6292a5",
+      "identical": true
+    },
+    {
+      "id": 7,
+      "name": "",
+      "bytes": 2817,
+      "oldSHA256": "ab9702cc9957fa8f21a4c3fc3f4c45d723cc427f2f79f2048c1d89784029b913",
+      "offSHA256": "ab9702cc9957fa8f21a4c3fc3f4c45d723cc427f2f79f2048c1d89784029b913",
+      "identical": true
+    },
+    {
+      "id": 9,
+      "name": "",
+      "bytes": 134,
+      "oldSHA256": "62fbb2d7315a045900550851ef4ea9c5f3933a8803bc35cf1743ee457a3dcb09",
+      "offSHA256": "62fbb2d7315a045900550851ef4ea9c5f3933a8803bc35cf1743ee457a3dcb09",
+      "identical": true
+    },
+    {
+      "id": 12,
+      "name": "",
+      "bytes": 1,
+      "oldSHA256": "beead77994cf573341ec17b58bbf7eb34d2711c993c1d976b128b3188dc1829a",
+      "offSHA256": "beead77994cf573341ec17b58bbf7eb34d2711c993c1d976b128b3188dc1829a",
+      "identical": true
+    },
+    {
+      "id": 10,
+      "name": "",
+      "bytes": 190693,
+      "oldSHA256": "4d44a30e2adfcfb3ab93a512af3a117313a32cb8ce111baeed196db2e3c813c7",
+      "offSHA256": "4d44a30e2adfcfb3ab93a512af3a117313a32cb8ce111baeed196db2e3c813c7",
+      "identical": true
+    },
+    {
+      "id": 11,
+      "name": "",
+      "bytes": 13529,
+      "oldSHA256": "6c76d5d7b17cd8bf0fe14081ac893a7d3c4c82a80bd93aeabbeda4dcd319df88",
+      "offSHA256": "4ca76f2cda93eb209c97d2b37a2dfc4fc8560c827e4ed5a6ffd7c2d5dbc68a86",
+      "identical": false
+    },
+    {
+      "id": 0,
+      "name": "producers",
+      "bytes": 125,
+      "oldSHA256": "ba95fbf1c3ac8d80327666dfb93a387e160afbb52ca9dc5c414d4662a4374fec",
+      "offSHA256": "ba95fbf1c3ac8d80327666dfb93a387e160afbb52ca9dc5c414d4662a4374fec",
+      "identical": true
+    },
+    {
+      "id": 0,
+      "name": "target_features",
+      "bytes": 148,
+      "oldSHA256": "436e14b8b97dd381f16be421a6f633e615c441207f9de33379f9604cb6c23723",
+      "offSHA256": "436e14b8b97dd381f16be421a6f633e615c441207f9de33379f9604cb6c23723",
+      "identical": true
+    }
+  ],
+  "differingBytes": 71,
+  "allActualByteChangesIdentifiedAsSourceLocationLineFields": true,
+  "sourceLocationRecordCount": 69,
+  "countsBySourceAndDelta": [
+    {
+      "file": "src/botany.rs",
+      "delta": 8,
+      "count": 14
+    },
+    {
+      "file": "src/botany.rs",
+      "delta": 23,
+      "count": 50
+    },
+    {
+      "file": "src/shared_bed.rs",
+      "delta": 16,
+      "count": 5
+    }
+  ],
+  "originalAndCandidateSourceBlobProof": [
+    {
+      "file": "src/botany.rs",
+      "oldGit": "31fb7542bd415be46864545720be5a4d1ce141e9",
+      "newGit": "340b6880d2503c34bae1fb39de19244527f7b785",
+      "hunks": 3
+    },
+    {
+      "file": "src/shared_bed.rs",
+      "oldGit": "4b9a1cdae6081dca3c8350a4a36f294c410bc9ca",
+      "newGit": "7dcf4e5c9748fd27edc330c341385899d0bb3e9d",
+      "hunks": 2
+    }
+  ],
+  "actualRecords": [
+    {
+      "recordFileOffset": 198031,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 195,
+      "newLine": 203,
+      "column": 46,
+      "sourceLineSHA256": "1c4c0b6c585c235c7355d784342ef6df75652a8fe4bd8ce8ea37092e57b4ced2",
+      "differentByteOffsets": [
+        198039
+      ]
+    },
+    {
+      "recordFileOffset": 198047,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 195,
+      "newLine": 203,
+      "column": 90,
+      "sourceLineSHA256": "1c4c0b6c585c235c7355d784342ef6df75652a8fe4bd8ce8ea37092e57b4ced2",
+      "differentByteOffsets": [
+        198055
+      ]
+    },
+    {
+      "recordFileOffset": 198063,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 259,
+      "newLine": 267,
+      "column": 57,
+      "sourceLineSHA256": "4bff88eb5de420ff389e34557614b8a1efa4552085ab74d7a83ce76e1aa89563",
+      "differentByteOffsets": [
+        198071
+      ]
+    },
+    {
+      "recordFileOffset": 198079,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 520,
+      "newLine": 543,
+      "column": 46,
+      "sourceLineSHA256": "6cb25475367f45179e261e7f34624579d9459af13e1efab34301a93fc1d1632d",
+      "differentByteOffsets": [
+        198087
+      ]
+    },
+    {
+      "recordFileOffset": 198095,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 570,
+      "newLine": 593,
+      "column": 31,
+      "sourceLineSHA256": "7df09e383016b7fb879ff23614ee5b24532f5868fa6050336438550268ff6571",
+      "differentByteOffsets": [
+        198103
+      ]
+    },
+    {
+      "recordFileOffset": 198111,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 643,
+      "newLine": 666,
+      "column": 42,
+      "sourceLineSHA256": "718b7698086e1cb43401a7ab98ed3eab417916408620145a401dcaa2f9be97fa",
+      "differentByteOffsets": [
+        198119
+      ]
+    },
+    {
+      "recordFileOffset": 198127,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 654,
+      "newLine": 677,
+      "column": 81,
+      "sourceLineSHA256": "e4c8ed336d1dd4e5423b287058b37c6b21461b5d28b1a0e12cbea5ccecc6aea2",
+      "differentByteOffsets": [
+        198135
+      ]
+    },
+    {
+      "recordFileOffset": 198143,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 715,
+      "newLine": 738,
+      "column": 32,
+      "sourceLineSHA256": "0e7202462b929a6ea2b5825bdc2a0d6a23ce93123b54902dbb9b271c929b83b9",
+      "differentByteOffsets": [
+        198151
+      ]
+    },
+    {
+      "recordFileOffset": 198159,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 715,
+      "newLine": 738,
+      "column": 61,
+      "sourceLineSHA256": "0e7202462b929a6ea2b5825bdc2a0d6a23ce93123b54902dbb9b271c929b83b9",
+      "differentByteOffsets": [
+        198167
+      ]
+    },
+    {
+      "recordFileOffset": 198175,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 715,
+      "newLine": 738,
+      "column": 83,
+      "sourceLineSHA256": "0e7202462b929a6ea2b5825bdc2a0d6a23ce93123b54902dbb9b271c929b83b9",
+      "differentByteOffsets": [
+        198183
+      ]
+    },
+    {
+      "recordFileOffset": 198255,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 237,
+      "newLine": 245,
+      "column": 16,
+      "sourceLineSHA256": "c12433e23e8d65a23769a8e52f6cad8e2ad072d8645e289523a6db9322c7f9ca",
+      "differentByteOffsets": [
+        198263
+      ]
+    },
+    {
+      "recordFileOffset": 198271,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 771,
+      "newLine": 794,
+      "column": 24,
+      "sourceLineSHA256": "a57c951364172665e710771aafd28043b190676f940a8170d2ccdd9256f97560",
+      "differentByteOffsets": [
+        198279
+      ]
+    },
+    {
+      "recordFileOffset": 198287,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 771,
+      "newLine": 794,
+      "column": 83,
+      "sourceLineSHA256": "a57c951364172665e710771aafd28043b190676f940a8170d2ccdd9256f97560",
+      "differentByteOffsets": [
+        198295
+      ]
+    },
+    {
+      "recordFileOffset": 198447,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 197,
+      "newLine": 205,
+      "column": 56,
+      "sourceLineSHA256": "18f552b741f2ff771c5a0348371b2eaaddd150b3a8d20a70bcd989d9b0ac8733",
+      "differentByteOffsets": [
+        198455
+      ]
+    },
+    {
+      "recordFileOffset": 198527,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 423,
+      "newLine": 446,
+      "column": 18,
+      "sourceLineSHA256": "9626c8c44e0113a472cda11389b69efb3fa69fda340b8ecddb13bca203161a18",
+      "differentByteOffsets": [
+        198535
+      ]
+    },
+    {
+      "recordFileOffset": 198559,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 431,
+      "newLine": 454,
+      "column": 25,
+      "sourceLineSHA256": "413e69531c3682e92603197a370f87aaabf68dc81594d9feee76e42fbbd59cc0",
+      "differentByteOffsets": [
+        198567
+      ]
+    },
+    {
+      "recordFileOffset": 198575,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 525,
+      "newLine": 548,
+      "column": 32,
+      "sourceLineSHA256": "cb10b0f3df8b0f0df1d72765d97a2fb1e47e61799a92adcddd6bcd953c754c8f",
+      "differentByteOffsets": [
+        198583
+      ]
+    },
+    {
+      "recordFileOffset": 198591,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 526,
+      "newLine": 549,
+      "column": 39,
+      "sourceLineSHA256": "8a7fd6a93b73321c889a760dfa483ca09270b146ac8a1d65fe7a4b426fceef65",
+      "differentByteOffsets": [
+        198599
+      ]
+    },
+    {
+      "recordFileOffset": 198607,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 542,
+      "newLine": 565,
+      "column": 24,
+      "sourceLineSHA256": "3e6f23f5684c25376b40854ce77e102431d8be9e041348ad3115810c608b21c8",
+      "differentByteOffsets": [
+        198615
+      ]
+    },
+    {
+      "recordFileOffset": 198623,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 547,
+      "newLine": 570,
+      "column": 41,
+      "sourceLineSHA256": "282d20236338fa78047edebee482c64c84ca156fb9c040667abac05eb6dfd7cd",
+      "differentByteOffsets": [
+        198631
+      ]
+    },
+    {
+      "recordFileOffset": 198655,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 560,
+      "newLine": 583,
+      "column": 24,
+      "sourceLineSHA256": "d9efab0874cf8a89b1ccd45f21c33988bbde6138383bd6b1945a512d7e16565c",
+      "differentByteOffsets": [
+        198663
+      ]
+    },
+    {
+      "recordFileOffset": 198671,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 590,
+      "newLine": 613,
+      "column": 67,
+      "sourceLineSHA256": "e58b84cb1157e526cb336f1904470817ae2d468438df161bbf9ff465ad583c96",
+      "differentByteOffsets": [
+        198679
+      ]
+    },
+    {
+      "recordFileOffset": 198687,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 590,
+      "newLine": 613,
+      "column": 56,
+      "sourceLineSHA256": "e58b84cb1157e526cb336f1904470817ae2d468438df161bbf9ff465ad583c96",
+      "differentByteOffsets": [
+        198695
+      ]
+    },
+    {
+      "recordFileOffset": 198703,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 592,
+      "newLine": 615,
+      "column": 28,
+      "sourceLineSHA256": "dcc0f0c82340f224cbc4da6246dc6e2431110b176011ebfbc1f031a6ddabd13b",
+      "differentByteOffsets": [
+        198711
+      ]
+    },
+    {
+      "recordFileOffset": 198719,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 593,
+      "newLine": 616,
+      "column": 35,
+      "sourceLineSHA256": "b98607cd3fae2c2a9a6f41be094cd83633c16acb5e860a1885673b5acb544ce8",
+      "differentByteOffsets": [
+        198727
+      ]
+    },
+    {
+      "recordFileOffset": 198735,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 602,
+      "newLine": 625,
+      "column": 20,
+      "sourceLineSHA256": "a5affb8c9fc0f4c6d84d008139f1376bfe46f123930615f8ec18558b92acd26d",
+      "differentByteOffsets": [
+        198743
+      ]
+    },
+    {
+      "recordFileOffset": 198751,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 602,
+      "newLine": 625,
+      "column": 36,
+      "sourceLineSHA256": "a5affb8c9fc0f4c6d84d008139f1376bfe46f123930615f8ec18558b92acd26d",
+      "differentByteOffsets": [
+        198759
+      ]
+    },
+    {
+      "recordFileOffset": 198767,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 565,
+      "newLine": 588,
+      "column": 24,
+      "sourceLineSHA256": "97851da06f527a87322ef3bdd78a1b1e870d7555a0554a77c595b564feaf0650",
+      "differentByteOffsets": [
+        198775
+      ]
+    },
+    {
+      "recordFileOffset": 198783,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 565,
+      "newLine": 588,
+      "column": 40,
+      "sourceLineSHA256": "97851da06f527a87322ef3bdd78a1b1e870d7555a0554a77c595b564feaf0650",
+      "differentByteOffsets": [
+        198791
+      ]
+    },
+    {
+      "recordFileOffset": 198799,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 619,
+      "newLine": 642,
+      "column": 34,
+      "sourceLineSHA256": "9973f4f441ee8da333554be25c26d29a028b3cc55be275a0caaafa58f13314e6",
+      "differentByteOffsets": [
+        198807
+      ]
+    },
+    {
+      "recordFileOffset": 198815,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 622,
+      "newLine": 645,
+      "column": 72,
+      "sourceLineSHA256": "448ec9ff450ca72ae33ea44ee754f3b9f39d7a9d2c312ce59f9bf37c2c282bbc",
+      "differentByteOffsets": [
+        198823
+      ]
+    },
+    {
+      "recordFileOffset": 198831,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 645,
+      "newLine": 668,
+      "column": 32,
+      "sourceLineSHA256": "cb10b0f3df8b0f0df1d72765d97a2fb1e47e61799a92adcddd6bcd953c754c8f",
+      "differentByteOffsets": [
+        198839
+      ]
+    },
+    {
+      "recordFileOffset": 198847,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 646,
+      "newLine": 669,
+      "column": 39,
+      "sourceLineSHA256": "8a7fd6a93b73321c889a760dfa483ca09270b146ac8a1d65fe7a4b426fceef65",
+      "differentByteOffsets": [
+        198855
+      ]
+    },
+    {
+      "recordFileOffset": 198863,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 659,
+      "newLine": 682,
+      "column": 32,
+      "sourceLineSHA256": "a33955937c9412915ea14eb5fd0c0a1696a0c991731a2ee74410b664f528850f",
+      "differentByteOffsets": [
+        198871
+      ]
+    },
+    {
+      "recordFileOffset": 198879,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 660,
+      "newLine": 683,
+      "column": 39,
+      "sourceLineSHA256": "2ade9c5ec51a5afe2c9caaaa44493b9e32622a26066e76a967cc9386e80bc6f7",
+      "differentByteOffsets": [
+        198887
+      ]
+    },
+    {
+      "recordFileOffset": 198895,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 669,
+      "newLine": 692,
+      "column": 38,
+      "sourceLineSHA256": "4b1949e78b9f6b1ab58f17214055f5dc7e6b3e3258b3fef3bb9775ad934ec538",
+      "differentByteOffsets": [
+        198903
+      ]
+    },
+    {
+      "recordFileOffset": 198911,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 691,
+      "newLine": 714,
+      "column": 85,
+      "sourceLineSHA256": "b2eeb668e3076657f1c214bff5391e8bc861aab96e90759a329eee6e0d69c7c8",
+      "differentByteOffsets": [
+        198919
+      ]
+    },
+    {
+      "recordFileOffset": 198927,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 691,
+      "newLine": 714,
+      "column": 74,
+      "sourceLineSHA256": "b2eeb668e3076657f1c214bff5391e8bc861aab96e90759a329eee6e0d69c7c8",
+      "differentByteOffsets": [
+        198935
+      ]
+    },
+    {
+      "recordFileOffset": 198943,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 693,
+      "newLine": 716,
+      "column": 32,
+      "sourceLineSHA256": "69d589e7f7f218c14afe87ebc5e52685538a430049283d95aaa0cce6e972da32",
+      "differentByteOffsets": [
+        198951
+      ]
+    },
+    {
+      "recordFileOffset": 198959,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 694,
+      "newLine": 717,
+      "column": 39,
+      "sourceLineSHA256": "2c4fd9f478266f14166ff308a5d0206f0506735a0392cff9a372ee4db0a759b2",
+      "differentByteOffsets": [
+        198967
+      ]
+    },
+    {
+      "recordFileOffset": 198975,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 706,
+      "newLine": 729,
+      "column": 47,
+      "sourceLineSHA256": "f0b146997dfb2be4baa34186d3f57004c38a7ad66f3038351b2f054b6c12370f",
+      "differentByteOffsets": [
+        198983
+      ]
+    },
+    {
+      "recordFileOffset": 198991,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 719,
+      "newLine": 742,
+      "column": 103,
+      "sourceLineSHA256": "c650a5f10a1ec11878226714e4a5c8e75631128a0e49142e398fdbbde898bdb0",
+      "differentByteOffsets": [
+        198999
+      ]
+    },
+    {
+      "recordFileOffset": 199007,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 719,
+      "newLine": 742,
+      "column": 92,
+      "sourceLineSHA256": "c650a5f10a1ec11878226714e4a5c8e75631128a0e49142e398fdbbde898bdb0",
+      "differentByteOffsets": [
+        199015
+      ]
+    },
+    {
+      "recordFileOffset": 199023,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 721,
+      "newLine": 744,
+      "column": 32,
+      "sourceLineSHA256": "1e3fdc965f66f42c5bd589e6df7151b884edb81e25e093eba4d8eaee4594f984",
+      "differentByteOffsets": [
+        199031
+      ]
+    },
+    {
+      "recordFileOffset": 199039,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 722,
+      "newLine": 745,
+      "column": 39,
+      "sourceLineSHA256": "8a7fd6a93b73321c889a760dfa483ca09270b146ac8a1d65fe7a4b426fceef65",
+      "differentByteOffsets": [
+        199047
+      ]
+    },
+    {
+      "recordFileOffset": 199055,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 726,
+      "newLine": 749,
+      "column": 20,
+      "sourceLineSHA256": "30ca6fc6cbe4e1b9d52b2e06ffc24a59f1d38862e2d76d334ae732d80d9b3a0d",
+      "differentByteOffsets": [
+        199063
+      ]
+    },
+    {
+      "recordFileOffset": 199071,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 726,
+      "newLine": 749,
+      "column": 36,
+      "sourceLineSHA256": "30ca6fc6cbe4e1b9d52b2e06ffc24a59f1d38862e2d76d334ae732d80d9b3a0d",
+      "differentByteOffsets": [
+        199079
+      ]
+    },
+    {
+      "recordFileOffset": 199087,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 456,
+      "newLine": 479,
+      "column": 46,
+      "sourceLineSHA256": "27cd6ca21c2f6c3d8daeb0780c809870a198af598587b7d0e0c7dea5b360d693",
+      "differentByteOffsets": [
+        199095
+      ]
+    },
+    {
+      "recordFileOffset": 199103,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 464,
+      "newLine": 487,
+      "column": 24,
+      "sourceLineSHA256": "b63592d75407949027bd85de99b3ac3959804a579628699c9cf568ebcad15b60",
+      "differentByteOffsets": [
+        199111
+      ]
+    },
+    {
+      "recordFileOffset": 199119,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 275,
+      "newLine": 283,
+      "column": 20,
+      "sourceLineSHA256": "eaed75fea323d283112458f7f791747de5c67f17e3fb4cbedb1e89836ae0f669",
+      "differentByteOffsets": [
+        199127
+      ]
+    },
+    {
+      "recordFileOffset": 199135,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 294,
+      "newLine": 302,
+      "column": 22,
+      "sourceLineSHA256": "5a04f6d20f0f9f27286afd74adb9a9fdec28ecff9796ff71fc1ca0242d5e2ab3",
+      "differentByteOffsets": [
+        199143
+      ]
+    },
+    {
+      "recordFileOffset": 199167,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 212,
+      "newLine": 220,
+      "column": 18,
+      "sourceLineSHA256": "51053ec7b4ae82db4ba926b1ee70e64516138b5488de9953043fd53166af8183",
+      "differentByteOffsets": [
+        199175
+      ]
+    },
+    {
+      "recordFileOffset": 199183,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 214,
+      "newLine": 222,
+      "column": 48,
+      "sourceLineSHA256": "c98350da43810b98adc5c1c8bad495ac6dbb16de559d3d450c91ee6be5c5a236",
+      "differentByteOffsets": [
+        199191
+      ]
+    },
+    {
+      "recordFileOffset": 199199,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 215,
+      "newLine": 223,
+      "column": 58,
+      "sourceLineSHA256": "97b1fed22acb94e80a8e830a38a193d836161a562dbc601acabb486d05f689e6",
+      "differentByteOffsets": [
+        199207
+      ]
+    },
+    {
+      "recordFileOffset": 199215,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 227,
+      "newLine": 235,
+      "column": 18,
+      "sourceLineSHA256": "51053ec7b4ae82db4ba926b1ee70e64516138b5488de9953043fd53166af8183",
+      "differentByteOffsets": [
+        199223
+      ]
+    },
+    {
+      "recordFileOffset": 199231,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 228,
+      "newLine": 236,
+      "column": 50,
+      "sourceLineSHA256": "e4d145ddf4c2399b54f1dfd5fb51ca13c89c1a7d80bb9a55a7e6b5ee2132db2f",
+      "differentByteOffsets": [
+        199239
+      ]
+    },
+    {
+      "recordFileOffset": 199247,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 222,
+      "newLine": 230,
+      "column": 18,
+      "sourceLineSHA256": "51053ec7b4ae82db4ba926b1ee70e64516138b5488de9953043fd53166af8183",
+      "differentByteOffsets": [
+        199255
+      ]
+    },
+    {
+      "recordFileOffset": 199263,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 223,
+      "newLine": 231,
+      "column": 50,
+      "sourceLineSHA256": "5ac211a4d076769c2586ffa054d417959dbe243f02943a3754b3bf58daf58bd3",
+      "differentByteOffsets": [
+        199271
+      ]
+    },
+    {
+      "recordFileOffset": 199279,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 305,
+      "newLine": 328,
+      "column": 16,
+      "sourceLineSHA256": "9f7754a5d2b053dd94ee2ecfde2eec103777ac664951f6cd40a26d18bc8e7cdb",
+      "differentByteOffsets": [
+        199287
+      ]
+    },
+    {
+      "recordFileOffset": 199295,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 306,
+      "newLine": 329,
+      "column": 25,
+      "sourceLineSHA256": "413e69531c3682e92603197a370f87aaabf68dc81594d9feee76e42fbbd59cc0",
+      "differentByteOffsets": [
+        199303
+      ]
+    },
+    {
+      "recordFileOffset": 199343,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 742,
+      "newLine": 765,
+      "column": 18,
+      "sourceLineSHA256": "9626c8c44e0113a472cda11389b69efb3fa69fda340b8ecddb13bca203161a18",
+      "differentByteOffsets": [
+        199351
+      ]
+    },
+    {
+      "recordFileOffset": 199359,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 743,
+      "newLine": 766,
+      "column": 25,
+      "sourceLineSHA256": "413e69531c3682e92603197a370f87aaabf68dc81594d9feee76e42fbbd59cc0",
+      "differentByteOffsets": [
+        199367
+      ]
+    },
+    {
+      "recordFileOffset": 199375,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 757,
+      "newLine": 780,
+      "column": 27,
+      "sourceLineSHA256": "75a18d8a65a85eabda5a84e437535506ee2c88958a1899627a2974203d170d64",
+      "differentByteOffsets": [
+        199383,
+        199384
+      ]
+    },
+    {
+      "recordFileOffset": 199391,
+      "filename": "src/botany.rs",
+      "filenameMemoryAddress": 1049010,
+      "filenameLength": 13,
+      "originalLine": 758,
+      "newLine": 781,
+      "column": 26,
+      "sourceLineSHA256": "96d46bc7d032843ec30a0adc2c1ca11b69767fdde0e0ed6ab6c6c95472903db0",
+      "differentByteOffsets": [
+        199399,
+        199400
+      ]
+    },
+    {
+      "recordFileOffset": 204205,
+      "filename": "src/shared_bed.rs",
+      "filenameMemoryAddress": 1049921,
+      "filenameLength": 17,
+      "originalLine": 162,
+      "newLine": 178,
+      "column": 15,
+      "sourceLineSHA256": "17bff920b3b9e4a47bc6978665a33bb93978c77e7655b1546c396c0ea1f5547f",
+      "differentByteOffsets": [
+        204213
+      ]
+    },
+    {
+      "recordFileOffset": 204221,
+      "filename": "src/shared_bed.rs",
+      "filenameMemoryAddress": 1049921,
+      "filenameLength": 17,
+      "originalLine": 162,
+      "newLine": 178,
+      "column": 45,
+      "sourceLineSHA256": "17bff920b3b9e4a47bc6978665a33bb93978c77e7655b1546c396c0ea1f5547f",
+      "differentByteOffsets": [
+        204229
+      ]
+    },
+    {
+      "recordFileOffset": 204237,
+      "filename": "src/shared_bed.rs",
+      "filenameMemoryAddress": 1049921,
+      "filenameLength": 17,
+      "originalLine": 165,
+      "newLine": 181,
+      "column": 33,
+      "sourceLineSHA256": "3da1c75b13db41404a648596d5f32e1cb624b439848a4f86a5035d886d5ac764",
+      "differentByteOffsets": [
+        204245
+      ]
+    },
+    {
+      "recordFileOffset": 204253,
+      "filename": "src/shared_bed.rs",
+      "filenameMemoryAddress": 1049921,
+      "filenameLength": 17,
+      "originalLine": 170,
+      "newLine": 186,
+      "column": 12,
+      "sourceLineSHA256": "10a32def9dd963381f164e669ae494b5aae17bacbf8265be0224675986670d8e",
+      "differentByteOffsets": [
+        204261
+      ]
+    },
+    {
+      "recordFileOffset": 204269,
+      "filename": "src/shared_bed.rs",
+      "filenameMemoryAddress": 1049921,
+      "filenameLength": 17,
+      "originalLine": 170,
+      "newLine": 186,
+      "column": 42,
+      "sourceLineSHA256": "10a32def9dd963381f164e669ae494b5aae17bacbf8265be0224675986670d8e",
+      "differentByteOffsets": [
+        204277
+      ]
+    }
+  ],
+  "offExactGate": "failed unchanged",
+  "codeSectionIdentical": true,
+  "boundary": "Actual OFF binary is not byte-identical. All actual differences are location line values pointing to identical original code lines; the production code section and all other sections match. No inferred release waiver; no synthetic replacement or rewritten binary."
+}

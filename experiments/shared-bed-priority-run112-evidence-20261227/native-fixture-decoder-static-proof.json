@@ -1,0 +1,74 @@
+{
+  "scope": "four exact decoder runs on actual retained data only; no simulation/native compile",
+  "allDecoded": true,
+  "strata": [
+    {
+      "stratum": "priority-grass-300",
+      "rawDailySHA256": "3d91040b4e68fa81b52624e41ddceb3b430a1b21b405ac2e7ad0c25eb75b6dbe",
+      "openingCellSHA256": "e4f071ee51ee1f60486745d02968cb0d897597e1fd4d8018c0da371a058f7c88",
+      "openingBirthSHA256": "8b96de48fca0d983c6e025c6fc6133a1f9de6019968f126774b9cfb7df22b0ea",
+      "actualD1CellSHA256": "efc0fb15568317d049079fe7e0edb71ada8172a006b33f7f135f45362487a389",
+      "actualD1BirthSHA256": "c0c11fc28386ed2101ec17b31f70d4ae1696ea481e14fe8a92d120d859cc1867",
+      "rawFiles": {
+        "birth.bin": "8b96de48fca0d983c6e025c6fc6133a1f9de6019968f126774b9cfb7df22b0ea",
+        "burn.bin": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914",
+        "cells.bin": "e4f071ee51ee1f60486745d02968cb0d897597e1fd4d8018c0da371a058f7c88",
+        "opening.json": "4fb383555eabe7fa6f28919d106e0ff0cfe1163633d0e60cf5a164763703b2ae",
+        "temperature.bin": "b65e1adfb610086987d4a978de47567b98d4e9cff480508de0bce87ed26e15ba",
+        "wind.bin": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "nativeCompilation": false
+    },
+    {
+      "stratum": "priority-wet-300",
+      "rawDailySHA256": "c6a37aa50cdba7169c7929146bfaeac029bde76c3b99687a6a2bd92358ca58a3",
+      "openingCellSHA256": "5b07483705b48b11d55f45d4f8e4a243819531dd9c177089afc75bcd0d233ced",
+      "openingBirthSHA256": "983bb5e4ea0ed6f8fa4de5de9e573131bd9754c8ba17e12e35019de5eef5bd5f",
+      "actualD1CellSHA256": "997fb391cc429a76c4a388b147896c6b4a8bc40717c8a5696ce0dee28c8aaf91",
+      "actualD1BirthSHA256": "49e297aaea90ed9738a559917f0af6b3272afe64e2bdc3e3c2c082900df4eceb",
+      "rawFiles": {
+        "birth.bin": "983bb5e4ea0ed6f8fa4de5de9e573131bd9754c8ba17e12e35019de5eef5bd5f",
+        "burn.bin": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914",
+        "cells.bin": "5b07483705b48b11d55f45d4f8e4a243819531dd9c177089afc75bcd0d233ced",
+        "opening.json": "b494b7792b4013f46628476a4a2fe5e077914d8a0334b85f936d4c04bd25b6d6",
+        "temperature.bin": "3b7ef770737f703d7a1f5d4c3584dded0a897d1bf9cd31e513a89a24b80774bd",
+        "wind.bin": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "nativeCompilation": false
+    },
+    {
+      "stratum": "stock-grass-300",
+      "rawDailySHA256": "2b37e16f8040718bd3972b461f53b424cc7ec1d804f19a887f1a1f05c4d007c8",
+      "openingCellSHA256": "e4f071ee51ee1f60486745d02968cb0d897597e1fd4d8018c0da371a058f7c88",
+      "openingBirthSHA256": "8b96de48fca0d983c6e025c6fc6133a1f9de6019968f126774b9cfb7df22b0ea",
+      "actualD1CellSHA256": "efc0fb15568317d049079fe7e0edb71ada8172a006b33f7f135f45362487a389",
+      "actualD1BirthSHA256": "c0c11fc28386ed2101ec17b31f70d4ae1696ea481e14fe8a92d120d859cc1867",
+      "rawFiles": {
+        "birth.bin": "8b96de48fca0d983c6e025c6fc6133a1f9de6019968f126774b9cfb7df22b0ea",
+        "burn.bin": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914",
+        "cells.bin": "e4f071ee51ee1f60486745d02968cb0d897597e1fd4d8018c0da371a058f7c88",
+        "opening.json": "0f664922a3ac697fcbd756611dc15c234a0f0d42cd71a3986778d96c833fa279",
+        "temperature.bin": "b65e1adfb610086987d4a978de47567b98d4e9cff480508de0bce87ed26e15ba",
+        "wind.bin": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "nativeCompilation": false
+    },
+    {
+      "stratum": "stock-wet-300",
+      "rawDailySHA256": "10d7badebd6c9f2e07a1e8556604a427262cd1780337f61fbc628c0cdeb5dbc8",
+      "openingCellSHA256": "5b07483705b48b11d55f45d4f8e4a243819531dd9c177089afc75bcd0d233ced",
+      "openingBirthSHA256": "983bb5e4ea0ed6f8fa4de5de9e573131bd9754c8ba17e12e35019de5eef5bd5f",
+      "actualD1CellSHA256": "997fb391cc429a76c4a388b147896c6b4a8bc40717c8a5696ce0dee28c8aaf91",
+      "actualD1BirthSHA256": "49e297aaea90ed9738a559917f0af6b3272afe64e2bdc3e3c2c082900df4eceb",
+      "rawFiles": {
+        "birth.bin": "983bb5e4ea0ed6f8fa4de5de9e573131bd9754c8ba17e12e35019de5eef5bd5f",
+        "burn.bin": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914",
+        "cells.bin": "5b07483705b48b11d55f45d4f8e4a243819531dd9c177089afc75bcd0d233ced",
+        "opening.json": "842d89c01b89f9661ee8a0f918401b5e70b532c8e8a569865f68ad3eb5e7511d",
+        "temperature.bin": "3b7ef770737f703d7a1f5d4c3584dded0a897d1bf9cd31e513a89a24b80774bd",
+        "wind.bin": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "nativeCompilation": false
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "runs": {
+    "workflow_runs": [
+      {
+        "id": 52111215189,
+        "name": "Sandspiel independent shared-bed seed priority isolated research build",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 112,
+        "jobs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52111215189/jobs",
+        "logs_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/runs/52111215189/logs",
+        "workflow_id": 467347246
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 161134430968,
+        "name": "isolated-pair (off)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52111215189,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously pinned WASM package tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Build exact isolated OFF or ON, full native release and actual parity tests",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 10
+          },
+          {
+            "name": "Seal all actual positive, negative, or incomplete receipts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 22
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      },
+      {
+        "id": 161134431197,
+        "name": "isolated-pair (priority)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 52111215189,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/cache/restore@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Restore previously pinned WASM package tool",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7
+          },
+          {
+            "name": "Run wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/download-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Build exact isolated OFF or ON, full native release and actual parity tests",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Seal all actual positive, negative, or incomplete receipts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 17976657297,
+        "name": "shared-bed-priority-off",
+        "size_in_bytes": 188992,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17976657297",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17976657297/zip",
+        "expired": false,
+        "created_at": "2026-12-27T12:52:26Z",
+        "expires_at": "2027-01-26T12:52:25Z",
+        "updated_at": "2026-12-27T12:52:26Z",
+        "digest": "sha256:d6d4426a01d34050ef31fd5157f82fc0708ef560a1ee57a18f39da0d87bd1273",
+        "workflow_run": {
+          "id": 52111215189,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "86dc5b6f166f2940c4e4adcabd12f30b430a40be"
+        }
+      },
+      {
+        "id": 17976243599,
+        "name": "shared-bed-priority-priority",
+        "size_in_bytes": 186411,
+        "url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17976243599",
+        "archive_download_url": "https://api.github.com/repos/SeptYagu/sandspiel/actions/artifacts/17976243599/zip",
+        "expired": false,
+        "created_at": "2026-12-27T12:53:01Z",
+        "expires_at": "2027-01-26T12:53:00Z",
+        "updated_at": "2026-12-27T12:53:01Z",
+        "digest": "sha256:00603d031f6cda5001a8eb7d6a4bc91fa88f7a705f38ac2b9ee635e2e9a857c7",
+        "workflow_run": {
+          "id": 52111215189,
+          "repository_id": 1493111283,
+          "head_repository_id": 1493111283,
+          "head_branch": "dot/test-visible-seed-own-water-r292",
+          "head_sha": "86dc5b6f166f2940c4e4adcabd12f30b430a40be"
+        }
+      }
+    ]
+  }
+}

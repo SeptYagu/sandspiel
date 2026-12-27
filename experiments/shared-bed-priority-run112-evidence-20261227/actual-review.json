@@ -1,0 +1,1426 @@
+{
+  "scope": "independent actual ON research, OFF byte-exact failure, no publication nor direct F0 result yet",
+  "source": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "experimentTree": "f7fa3138ae4dce6be68be97dfa019877f7abfd84",
+  "run": 52111215189,
+  "conclusion": "failure because off-exact=1; priority arm success",
+  "offNativeBothCases": 219,
+  "priorityNative": 219,
+  "realNativeShort": {
+    "ordinaryPaidOff": [
+      0,
+      0,
+      0
+    ],
+    "ordinaryPaidPriority": [
+      128,
+      128,
+      128
+    ],
+    "hostAliveBoth": [
+      128,
+      128,
+      128
+    ],
+    "negativeControlsPerArm": 1024
+  },
+  "stageB": {
+    "scope": "actual new candidate ON matched to archived stock; no formal qualification",
+    "stockWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "candidateWasmSHA256": "4abedd71e88778bc0634181c16611ca8f9c7252cff8ee9620bb1370bccbb6dd8",
+    "hostCellSpeciesIsNotIdentity": true,
+    "directF0CriterionNotTested": true,
+    "results": [
+      {
+        "stem": "sand-shared-bed-parent-preemption",
+        "actualStatus": {
+          "sourceSHA256": "c159404d7aa136fd851c3d2668b89b41e903dd93ca05bb9b7bd3c8da6321ac45",
+          "sourceOriginalSHA256": "17d3427ef7b3438db7b232675eb7679e3db682c2c4c0665c3cf5b28cb6eb58a7",
+          "status": 0,
+          "wallSeconds": 3.7450178579965723
+        },
+        "oldRawSHA256": "ab8b4ce94a1bbfba262f78eada2e6b0dab3525429e2ff4ce31cb25ede24bcb18",
+        "newRawSHA256": "c12ed7689566a4fbfa4879ca846be24d8d7630d31c896ae06a4c96a7515fa01c",
+        "worldCases": 2304,
+        "groups": [
+          {
+            "factor": "mineral",
+            "initialLowHost": null,
+            "bed": [
+              3,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 128,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "mineral",
+            "initialLowHost": null,
+            "bed": [
+              3,
+              2
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 74,
+                "germNew": 74,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 128,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "mineral",
+            "initialLowHost": null,
+            "bed": [
+              3,
+              4
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 110,
+                "germNew": 128,
+                "gain": 18,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 128,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 110
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "water",
+            "initialLowHost": null,
+            "bed": [
+              1,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 128,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "water",
+            "initialLowHost": null,
+            "bed": [
+              2,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 56,
+                "germNew": 56,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 56,
+                "tick8BedDryNew": 56,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "water",
+            "initialLowHost": null,
+            "bed": [
+              4,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 104,
+                "germNew": 128,
+                "gain": 24,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 104
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "both",
+            "initialLowHost": null,
+            "bed": [
+              1,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 128,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 128,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "control-no-mineral",
+            "initialLowHost": null,
+            "bed": [
+              3,
+              0
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "control-no-water",
+            "initialLowHost": null,
+            "bed": [
+              0,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 128,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 128,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          }
+        ]
+      },
+      {
+        "stem": "sand-shared-bed-viable-parent-preemption",
+        "actualStatus": {
+          "sourceSHA256": "99f1b0d3a28420d62bf0be929ef6ca40c7119b5df308a016eb285d893806d6be",
+          "sourceOriginalSHA256": "134e81fb190e76de15761c182b21d019987c329104c6045992b3b407cd975716",
+          "status": 0,
+          "wallSeconds": 2.78619197900116
+        },
+        "oldRawSHA256": "7f93dd8798db1d80c1e2c47b2b47ed742fee759be850a046516590f2f9a96cb1",
+        "newRawSHA256": "4e6eaf8ebbe2a5508e268e561ddedaa79c2d36747da4e861bc95832ee4d30eef",
+        "worldCases": 2048,
+        "groups": [
+          {
+            "factor": "viable-mineral",
+            "initialLowHost": [
+              6,
+              1
+            ],
+            "bed": [
+              3,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 128,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-mineral",
+            "initialLowHost": [
+              6,
+              2
+            ],
+            "bed": [
+              3,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-mineral",
+            "initialLowHost": [
+              6,
+              3
+            ],
+            "bed": [
+              3,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 0,
+                "tick8BedDryNew": 0,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-water",
+            "initialLowHost": [
+              2,
+              4
+            ],
+            "bed": [
+              1,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 0,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 128,
+                "fullAllRowsIdentical": 128
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-water",
+            "initialLowHost": [
+              3,
+              4
+            ],
+            "bed": [
+              1,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 56,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-water",
+            "initialLowHost": [
+              4,
+              4
+            ],
+            "bed": [
+              1,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 56,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-water",
+            "initialLowHost": [
+              5,
+              4
+            ],
+            "bed": [
+              1,
+              3
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 56,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          },
+          {
+            "factor": "viable-both",
+            "initialLowHost": [
+              3,
+              2
+            ],
+            "bed": [
+              1,
+              1
+            ],
+            "modes": {
+              "host-low": {
+                "count": 128,
+                "germOld": 0,
+                "germNew": 128,
+                "gain": 128,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 128,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 128,
+                "tick8BedDryNew": 56,
+                "fullAllRowsIdentical": 0
+              },
+              "host-ready": {
+                "count": 128,
+                "germOld": 128,
+                "germNew": 128,
+                "gain": 0,
+                "loss": 0,
+                "actualHostCellPlantOld": 128,
+                "actualHostCellPlantNew": 128,
+                "hostCellPlantLoss": 0,
+                "hostCellPlantGain": 0,
+                "tick8SoilMineralDrawOld": 0,
+                "tick8SoilMineralDrawNew": 0,
+                "tick8BedDryOld": 74,
+                "tick8BedDryNew": 74,
+                "fullAllRowsIdentical": 128
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "aggregate": {
+      "count": 4352,
+      "germOld": 2264,
+      "germNew": 3074,
+      "gain": 810,
+      "loss": 0,
+      "actualHostCellPlantOld": 4352,
+      "actualHostCellPlantNew": 4352,
+      "hostCellPlantLoss": 0,
+      "hostCellPlantGain": 0,
+      "tick8SoilMineralDrawOld": 1024,
+      "tick8SoilMineralDrawNew": 640,
+      "tick8BedDryOld": 1726,
+      "tick8BedDryNew": 1438,
+      "fullAllRowsIdentical": 3542
+    }
+  },
+  "normalLifetimeActual": [
+    {
+      "map": "grass-300",
+      "actualRows": 40,
+      "identicalCellAndBirthRows": 2,
+      "firstDifferentDay": 2,
+      "day1": {
+        "tick": 10799,
+        "day": 1,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "efc0fb15568317d049079fe7e0edb71ada8172a006b33f7f135f45362487a389",
+          "birthSha": "c0c11fc28386ed2101ec17b31f70d4ae1696ea481e14fe8a92d120d859cc1867",
+          "germination": 9,
+          "trueGrassSeedsAllParents": 112,
+          "trueAnimalBirths": [
+            1,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            10799,
+            8,
+            0,
+            1,
+            2,
+            0
+          ],
+          "grass": 1523,
+          "mites": 3,
+          "F0CohortTissue": {
+            "liveCells": 1090,
+            "rootedCells": 172,
+            "energy": 64839,
+            "water": 1098,
+            "mineral": 1,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 433,
+            "firstSampledNoFounderCohort": null
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 112,
+          "germination": 9,
+          "grass": 1523,
+          "mites": 3,
+          "trueAnimalBirths": [
+            1,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 1090,
+            "rootedCells": 172,
+            "energy": 64839,
+            "water": 1098,
+            "mineral": 1,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 433,
+            "firstSampledNoFounderCohort": null
+          },
+          "cellsSha": "efc0fb15568317d049079fe7e0edb71ada8172a006b33f7f135f45362487a389",
+          "birthSha": "c0c11fc28386ed2101ec17b31f70d4ae1696ea481e14fe8a92d120d859cc1867",
+          "naturalArrivals": [
+            1199,
+            10799,
+            8,
+            0,
+            1,
+            2,
+            0
+          ]
+        }
+      },
+      "day2": {
+        "tick": 20399,
+        "day": 2,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "eb7b7956e8e52441beaf89db5c9c9389d7483254a280fabbc3e9e26630907b07",
+          "birthSha": "d3c3418b59ecaa230b7a25871b5d7683f811c6b40cdf188db086d41f30027077",
+          "germination": 11,
+          "trueGrassSeedsAllParents": 187,
+          "trueAnimalBirths": [
+            2,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            20399,
+            10,
+            0,
+            3,
+            4,
+            0
+          ],
+          "grass": 1530,
+          "mites": 6,
+          "F0CohortTissue": {
+            "liveCells": 1041,
+            "rootedCells": 172,
+            "energy": 60244,
+            "water": 940,
+            "mineral": 1,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 489,
+            "firstSampledNoFounderCohort": null
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 188,
+          "germination": 13,
+          "grass": 1532,
+          "mites": 6,
+          "trueAnimalBirths": [
+            3,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 1042,
+            "rootedCells": 172,
+            "energy": 60477,
+            "water": 955,
+            "mineral": 1,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 490,
+            "firstSampledNoFounderCohort": null
+          },
+          "cellsSha": "5cf5867ad682c87706d89beecb8ab016beacd9d18dcdfc3bd0aa0932ccfae204",
+          "birthSha": "d1dc80fbc41fa385398b0952e90129eb7e3813929f21e6d7f80ab70d398fe945",
+          "naturalArrivals": [
+            1199,
+            20399,
+            11,
+            0,
+            5,
+            3,
+            0
+          ]
+        }
+      },
+      "normalExpiry": {
+        "tick": 331200,
+        "day": 34.37510416666667,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "b174b381bd88abf4d2b05cda09834cb7f876e0ac47eae6d0a1ed8fe04b6ead7c",
+          "birthSha": "c2a9dc46cab0d1138f2ae31470387cd3fd64730e817495eb05757ad7727b9865",
+          "germination": 145,
+          "trueGrassSeedsAllParents": 453,
+          "trueAnimalBirths": [
+            955,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            331200,
+            59,
+            27,
+            8,
+            14,
+            0
+          ],
+          "grass": 49,
+          "mites": 23,
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 49,
+            "firstSampledNoFounderCohort": 331200
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 433,
+          "germination": 140,
+          "grass": 65,
+          "mites": 3,
+          "trueAnimalBirths": [
+            850,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 65,
+            "firstSampledNoFounderCohort": 241199
+          },
+          "cellsSha": "cbee262328088ce4da87ea19f44e5544784c3f413089c92c239ba7d75cf94fa7",
+          "birthSha": "3d2539fd053ce8542ca4e1ba861f77a7095c3f1016e50fa44c0025bdda267d23",
+          "naturalArrivals": [
+            1199,
+            331200,
+            63,
+            25,
+            8,
+            18,
+            0
+          ]
+        }
+      },
+      "day42": {
+        "tick": 404399,
+        "day": 42,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "9f6f12ad94c9bd2772c543d2ffa5d7914cfe946ff8cb324dfb86377838697661",
+          "birthSha": "7f343da0dce1d396816fe51b6e7fb28f64a67b1e188513d1f4c4d11cc88182a7",
+          "germination": 155,
+          "trueGrassSeedsAllParents": 459,
+          "trueAnimalBirths": [
+            956,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            404399,
+            63,
+            33,
+            8,
+            15,
+            0
+          ],
+          "grass": 51,
+          "mites": 2,
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 51,
+            "firstSampledNoFounderCohort": 331200
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 440,
+          "germination": 149,
+          "grass": 37,
+          "mites": 5,
+          "trueAnimalBirths": [
+            854,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 37,
+            "firstSampledNoFounderCohort": 241199
+          },
+          "cellsSha": "3c426ce2e5fd64041d6e06766b93d24d7cfa82ef60bf863e99247db896a356b5",
+          "birthSha": "c1b38981dec627c4b55df6039ade84d7c7052d3f4cc2e93daabc40642994e282",
+          "naturalArrivals": [
+            1199,
+            404399,
+            66,
+            27,
+            8,
+            19,
+            0
+          ]
+        }
+      },
+      "actualResource": {
+        "name": "grass-300",
+        "arm": "priority",
+        "actualWasmSHA256": "4abedd71e88778bc0634181c16611ca8f9c7252cff8ee9620bb1370bccbb6dd8",
+        "sourceSHA256": "5f1096cc3da5ab14aed88a782d3d3231792158abeea84cdc54d4d1ba75d6f85b",
+        "baseline": "previous archived actual stock",
+        "pid": 10,
+        "exit": 0,
+        "wallSeconds": 565.0634836030003,
+        "userSeconds": 565.81878,
+        "systemSeconds": 1.243974,
+        "maxRssKB": 107936,
+        "majorFaults": 0,
+        "voluntaryContextSwitches": 524,
+        "involuntaryContextSwitches": 1671,
+        "resourceBefore": {
+          "/proc/loadavg": "0.12 0.12 0.15 2/232 9\n",
+          "/proc/stat": "cpu  1469374 0 83362 47248025 4809 0 8492 1398078 0 0",
+          "/proc/meminfo": "MemTotal:       10206448 kB\nMemAvailable:    9556952 kB"
+        },
+        "resourceAfter": {
+          "/proc/loadavg": "2.20 2.01 1.15 2/238 24\n",
+          "/proc/stat": "cpu  1555129 0 84361 47628383 4939 0 8552 1443951 0 0",
+          "/proc/meminfo": "MemTotal:       10206448 kB\nMemAvailable:    9502820 kB"
+        }
+      }
+    },
+    {
+      "map": "wet-300",
+      "actualRows": 40,
+      "identicalCellAndBirthRows": 40,
+      "firstDifferentDay": null,
+      "day1": {
+        "tick": 10799,
+        "day": 1,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "997fb391cc429a76c4a388b147896c6b4a8bc40717c8a5696ce0dee28c8aaf91",
+          "birthSha": "49e297aaea90ed9738a559917f0af6b3272afe64e2bdc3e3c2c082900df4eceb",
+          "germination": 1,
+          "trueGrassSeedsAllParents": 102,
+          "trueAnimalBirths": [
+            0,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            10799,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "grass": 1748,
+          "mites": 0,
+          "F0CohortTissue": {
+            "liveCells": 1720,
+            "rootedCells": 202,
+            "energy": 109241,
+            "water": 3301,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 28,
+            "firstSampledNoFounderCohort": null
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 102,
+          "germination": 1,
+          "grass": 1748,
+          "mites": 0,
+          "trueAnimalBirths": [
+            0,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 1720,
+            "rootedCells": 202,
+            "energy": 109241,
+            "water": 3301,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 28,
+            "firstSampledNoFounderCohort": null
+          },
+          "cellsSha": "997fb391cc429a76c4a388b147896c6b4a8bc40717c8a5696ce0dee28c8aaf91",
+          "birthSha": "49e297aaea90ed9738a559917f0af6b3272afe64e2bdc3e3c2c082900df4eceb",
+          "naturalArrivals": [
+            1199,
+            10799,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "day2": {
+        "tick": 20399,
+        "day": 2,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "d7628787c9a0e185239475c8c391b75ec999308cbde3e6696ccd8934f57770e7",
+          "birthSha": "a4d36255c372204c1aee6755488071baebd488dbe63321052679a1a33f78cb51",
+          "germination": 1,
+          "trueGrassSeedsAllParents": 156,
+          "trueAnimalBirths": [
+            0,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            20399,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "grass": 1694,
+          "mites": 1,
+          "F0CohortTissue": {
+            "liveCells": 1668,
+            "rootedCells": 202,
+            "energy": 101418,
+            "water": 2875,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 26,
+            "firstSampledNoFounderCohort": null
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 156,
+          "germination": 1,
+          "grass": 1694,
+          "mites": 1,
+          "trueAnimalBirths": [
+            0,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 1668,
+            "rootedCells": 202,
+            "energy": 101418,
+            "water": 2875,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 26,
+            "firstSampledNoFounderCohort": null
+          },
+          "cellsSha": "d7628787c9a0e185239475c8c391b75ec999308cbde3e6696ccd8934f57770e7",
+          "birthSha": "a4d36255c372204c1aee6755488071baebd488dbe63321052679a1a33f78cb51",
+          "naturalArrivals": [
+            1199,
+            20399,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "normalExpiry": {
+        "tick": 331200,
+        "day": 34.37510416666667,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "628219fec36a9b60f638c8af37a89a43df94b015698f6533771fa13e64904bea",
+          "birthSha": "67253de056a5d0b98e2c65a7ea6f111b8a482c89d17c0f88d7c9ab4ea78c1471",
+          "germination": 64,
+          "trueGrassSeedsAllParents": 290,
+          "trueAnimalBirths": [
+            471,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            331200,
+            4,
+            7,
+            2,
+            6,
+            0
+          ],
+          "grass": 25,
+          "mites": 1,
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 25,
+            "firstSampledNoFounderCohort": 331200
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 290,
+          "germination": 64,
+          "grass": 25,
+          "mites": 1,
+          "trueAnimalBirths": [
+            471,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 25,
+            "firstSampledNoFounderCohort": 331200
+          },
+          "cellsSha": "628219fec36a9b60f638c8af37a89a43df94b015698f6533771fa13e64904bea",
+          "birthSha": "67253de056a5d0b98e2c65a7ea6f111b8a482c89d17c0f88d7c9ab4ea78c1471",
+          "naturalArrivals": [
+            1199,
+            331200,
+            4,
+            7,
+            2,
+            6,
+            0
+          ]
+        }
+      },
+      "day42": {
+        "tick": 404399,
+        "day": 42,
+        "old": {
+          "factor": "stock",
+          "cellsSha": "c3dac701d6a7a86e38a792100e171fd33709d88e88baf7430c4953c5e3af0735",
+          "birthSha": "ab15fb7b5c57a7a7a3132126ba51424be0f2b9076b9f6f5f4000dde7dd833c8f",
+          "germination": 71,
+          "trueGrassSeedsAllParents": 296,
+          "trueAnimalBirths": [
+            471,
+            0
+          ],
+          "naturalArrivals": [
+            1199,
+            404399,
+            5,
+            8,
+            2,
+            6,
+            0
+          ],
+          "grass": 21,
+          "mites": 0,
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 21,
+            "firstSampledNoFounderCohort": 331200
+          }
+        },
+        "new": {
+          "totalTrueGrassSeedsAllParents": 296,
+          "germination": 71,
+          "grass": 21,
+          "mites": 0,
+          "trueAnimalBirths": [
+            471,
+            0
+          ],
+          "F0CohortTissue": {
+            "liveCells": 0,
+            "rootedCells": 0,
+            "energy": 0,
+            "water": 0,
+            "mineral": 0,
+            "unknownBirthPlant": 0,
+            "otherPlantCells": 21,
+            "firstSampledNoFounderCohort": 331200
+          },
+          "cellsSha": "c3dac701d6a7a86e38a792100e171fd33709d88e88baf7430c4953c5e3af0735",
+          "birthSha": "ab15fb7b5c57a7a7a3132126ba51424be0f2b9076b9f6f5f4000dde7dd833c8f",
+          "naturalArrivals": [
+            1199,
+            404399,
+            5,
+            8,
+            2,
+            6,
+            0
+          ]
+        }
+      },
+      "actualResource": {
+        "name": "wet-300",
+        "arm": "priority",
+        "actualWasmSHA256": "4abedd71e88778bc0634181c16611ca8f9c7252cff8ee9620bb1370bccbb6dd8",
+        "sourceSHA256": "5f1096cc3da5ab14aed88a782d3d3231792158abeea84cdc54d4d1ba75d6f85b",
+        "baseline": "previous archived actual stock",
+        "pid": 9,
+        "exit": 0,
+        "wallSeconds": 578.534112551999,
+        "userSeconds": 580.308791,
+        "systemSeconds": 1.499848,
+        "maxRssKB": 101736,
+        "majorFaults": 0,
+        "voluntaryContextSwitches": 585,
+        "involuntaryContextSwitches": 2382,
+        "resourceBefore": {
+          "/proc/loadavg": "0.12 0.12 0.15 1/231 8\n",
+          "/proc/stat": "cpu  1469374 0 83361 47248025 4809 0 8492 1398078 0 0",
+          "/proc/meminfo": "MemTotal:       10206448 kB\nMemAvailable:    9556952 kB"
+        },
+        "resourceAfter": {
+          "/proc/loadavg": "2.02 1.97 1.15 1/232 24\n",
+          "/proc/stat": "cpu  1556063 0 84381 47639115 4939 0 8553 1444447 0 0",
+          "/proc/meminfo": "MemTotal:       10206448 kB\nMemAvailable:    9563316 kB"
+        }
+      }
+    }
+  ],
+  "directF0IdentitiesProven": false,
+  "nativeD0ActualMatchedBothArmsEachMap": true,
+  "nativeD1FullActualReferenceMatchesRecordedWasmDailyEachMap": true,
+  "nativeHarnessCompiled": false,
+  "formalQualification": false,
+  "productionPublication": false
+}
