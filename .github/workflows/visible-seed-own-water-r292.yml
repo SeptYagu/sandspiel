@@ -1,14 +1,14 @@
-# Inactive proposal; only replace the existing research workflow after review.
-name: Sandspiel independent actual food chain natural-arrival factors (research only)
+# Inactive proposal, existing research path only if separately accepted.
+name: Sandspiel isolated canopy side-clearance actual build and physical factor controls
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
     paths:
       - .github/workflows/visible-seed-own-water-r292.yml
-      - experiments/natural-food-chain-arrival-map03-20261227/sand-natural-arrival-independent-factors-20261227.patch
-      - experiments/natural-food-chain-arrival-map03-20261227/*factor-*-20261227.cjs
-      - experiments/natural-food-chain-arrival-map03-20261227/run-factor.sh
-      - experiments/natural-food-chain-arrival-map03-20261227/compare-factors.py
+      - experiments/seed-canopy-side-real-evidence-20261227/sand-seed-canopy-side-followon-candidate-20261227.patch
+      - experiments/seed-canopy-side-real-evidence-20261227/sand-seed-canopy-factor-controlled-20261227.cjs
+      - experiments/seed-canopy-side-real-evidence-20261227/run-canopy-factor.sh
+      - experiments/seed-canopy-side-real-evidence-20261227/compare-canopy-factors.py
 permissions:
   contents: read
   actions: read
@@ -16,14 +16,14 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  isolated-factor:
+  isolated-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
-        factor: [off, mite, prey, both]
+        factor: [off, canopy, both]
     steps:
       - uses: actions/checkout@v4
         with: {ref: b72407973f07b6cbf9f27c7c98d2657ae0729b01, path: source, persist-credentials: false}
@@ -48,18 +48,18 @@ jobs:
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Exact source, optional factors, native suite, scheduled event and actual new world receipts
-        run: bash research/experiments/natural-food-chain-arrival-map03-20261227/run-factor.sh "${{ matrix.factor }}"
-      - name: Preserve every result including actual failures
+      - name: Exact locked source and real physical controls; only build/formal native checks
+        run: bash research/experiments/seed-canopy-side-real-evidence-20261227/run-canopy-factor.sh "${{ matrix.factor }}"
+      - name: Retain actual complete and partial evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'natural-arrival-factor-${{ matrix.factor }}', path: proof, if-no-files-found: error, retention-days: 30}
-  compare-independent-results:
-    needs: isolated-factor
+        with: {name: 'canopy-side-factor-${{ matrix.factor }}', path: proof, if-no-files-found: error, retention-days: 30}
+  compare-physical:
+    needs: isolated-build
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -67,13 +67,11 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with:
-          pattern: natural-arrival-factor-*
-          path: incoming
-      - name: Verify and retain all complete and partial new research
+        with: {pattern: canopy-side-factor-*, path: incoming}
+      - name: Verify new real controls versus archived actual baseline
         run: |
           mkdir -p comparison
-          python3 research/experiments/natural-food-chain-arrival-map03-20261227/compare-factors.py incoming >comparison/summary.json
+          python3 research/experiments/seed-canopy-side-real-evidence-20261227/compare-canopy-factors.py incoming >comparison/summary.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: natural-arrival-research-comparison, path: comparison, if-no-files-found: error, retention-days: 30}
+        with: {name: canopy-side-physical-comparison, path: comparison, if-no-files-found: error, retention-days: 30}
