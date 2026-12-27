@@ -1,0 +1,869 @@
+{
+  "scope": "real actual meal context resource tradeoffs, prior true Wet and Grass native outcomes; no alternate meal or biological improvement inferred",
+  "actualMealEvents": {
+    "mealEvents": 262,
+    "anyOtherFood": 163,
+    "noOtherFood": 99,
+    "hidden": 12
+  },
+  "actualPartialLeafOpportunityEvents": {
+    "events": 137,
+    "equalOrBetterEnergy": 49,
+    "equalOrBetterWater": 33,
+    "equalOrBetterMineral": 2,
+    "noWorseWn": 0,
+    "altBroodEnergyAndPositiveWn": 50,
+    "realSeedPostBroodEnergyAndPositiveWn": 101,
+    "allAltWaterLower": 104,
+    "allAltMineralLower": 135
+  },
+  "actual242AlternativeDeltaRows": [
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -5,
+        -1
+      ],
+      "count": 1
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -4,
+        -1
+      ],
+      "count": 17
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -3,
+        -1
+      ],
+      "count": 42
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -2,
+        -1
+      ],
+      "count": 16
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -2,
+        0
+      ],
+      "count": 1
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -1,
+        -1
+      ],
+      "count": 24
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        -1,
+        0
+      ],
+      "count": 1
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        0,
+        -1
+      ],
+      "count": 26
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -6,
+        1,
+        -1
+      ],
+      "count": 5
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -4,
+        -3,
+        -1
+      ],
+      "count": 2
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -3,
+        -1,
+        -1
+      ],
+      "count": 1
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        -1,
+        0,
+        -1
+      ],
+      "count": 4
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        -5,
+        -1
+      ],
+      "count": 4
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        -4,
+        -1
+      ],
+      "count": 3
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        -3,
+        -1
+      ],
+      "count": 21
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        -2,
+        -1
+      ],
+      "count": 14
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        -1,
+        -1
+      ],
+      "count": 29
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        0,
+        -1
+      ],
+      "count": 29
+    },
+    {
+      "deltaEnergyWaterMineral": [
+        0,
+        1,
+        -1
+      ],
+      "count": 2
+    }
+  ],
+  "wetActualCalendarMiteBirthWindows": {
+    "6-20": [
+      0,
+      184
+    ],
+    "21-29": [
+      470,
+      267
+    ],
+    "1-42": [
+      471,
+      451
+    ]
+  },
+  "wetD6to20ActualOverlap": {
+    "newTrueSeedCount": 25,
+    "actualSeedMothers": 15,
+    "actualMineralRecipientMothers": 11,
+    "matchingMotherIds": [
+      0,
+      36,
+      38,
+      39
+    ],
+    "trueSeedIdsFromOverlap": [
+      [
+        337,
+        39,
+        77280
+      ],
+      [
+        341,
+        39,
+        86600
+      ],
+      [
+        342,
+        38,
+        87016
+      ],
+      [
+        346,
+        38,
+        93160
+      ],
+      [
+        356,
+        39,
+        98224
+      ],
+      [
+        378,
+        0,
+        105520
+      ],
+      [
+        447,
+        39,
+        112920
+      ],
+      [
+        480,
+        36,
+        115744
+      ],
+      [
+        549,
+        39,
+        135088
+      ]
+    ]
+  },
+  "grassActualG1EarlyDetach": {
+    "allTrueG1": 24,
+    "allDetached": 21,
+    "allWithinOneDay": true,
+    "within136ticks": 16,
+    "exactly8ticks": 8,
+    "actualSameEndpointSite": 17,
+    "oneAboveEndpoint": 4,
+    "latestGerminationTick": 175536,
+    "latestActualFinishTick": 175616,
+    "allDetachmentDetails": [
+      {
+        "g1Id": 441,
+        "seedId": 365,
+        "parentF0": 0,
+        "germinationTick": 34984,
+        "detachedTick": 43872,
+        "durationTicks": 8888,
+        "seedGerminationEndpoint": [
+          471,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 2,
+            "clock": 182
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          470,
+          {
+            "species": "Plant",
+            "ra": 36,
+            "rb": 1,
+            "clock": 179
+          },
+          9
+        ],
+        "endpointDifference": -1
+      },
+      {
+        "g1Id": 500,
+        "seedId": 313,
+        "parentF0": 15,
+        "germinationTick": 42808,
+        "detachedTick": 42824,
+        "durationTicks": 16,
+        "seedGerminationEndpoint": [
+          9169,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 67
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          9169,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 19
+          },
+          9
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 752,
+        "seedId": 184,
+        "parentF0": 98,
+        "germinationTick": 72120,
+        "detachedTick": 72128,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          56267,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 4,
+            "clock": 179
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          56267,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 21,
+            "clock": 19
+          },
+          9
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 768,
+        "seedId": 134,
+        "parentF0": 97,
+        "germinationTick": 73904,
+        "detachedTick": 73912,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          55368,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 252
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          55368,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 3
+          },
+          9
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 769,
+        "seedId": 219,
+        "parentF0": 97,
+        "germinationTick": 73912,
+        "detachedTick": 76080,
+        "durationTicks": 2168,
+        "seedGerminationEndpoint": [
+          55069,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 2,
+            "clock": 250
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          55068,
+          {
+            "species": "Plant",
+            "ra": 56,
+            "rb": 1,
+            "clock": 83
+          },
+          15
+        ],
+        "endpointDifference": -1
+      },
+      {
+        "g1Id": 817,
+        "seedId": 188,
+        "parentF0": 94,
+        "germinationTick": 82600,
+        "detachedTick": 82608,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          53863,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 51
+          },
+          8
+        ],
+        "actualG1DetachedEndpoint": [
+          53863,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 243
+          },
+          8
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 818,
+        "seedId": 312,
+        "parentF0": 94,
+        "germinationTick": 82616,
+        "detachedTick": 82640,
+        "durationTicks": 24,
+        "seedGerminationEndpoint": [
+          53564,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 4,
+            "clock": 250
+          },
+          8
+        ],
+        "actualG1DetachedEndpoint": [
+          53564,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 21,
+            "clock": 19
+          },
+          9
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 819,
+        "seedId": 162,
+        "parentF0": 95,
+        "germinationTick": 82616,
+        "detachedTick": 82672,
+        "durationTicks": 56,
+        "seedGerminationEndpoint": [
+          54165,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 10
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          54165,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 19
+          },
+          9
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 834,
+        "seedId": 206,
+        "parentF0": 30,
+        "germinationTick": 84272,
+        "detachedTick": 84280,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          17868,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 4,
+            "clock": 246
+          },
+          9
+        ],
+        "actualG1DetachedEndpoint": [
+          17868,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 21,
+            "clock": 3
+          },
+          10
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 889,
+        "seedId": 118,
+        "parentF0": 86,
+        "germinationTick": 91544,
+        "detachedTick": 96104,
+        "durationTicks": 4560,
+        "seedGerminationEndpoint": [
+          49367,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 182
+          },
+          16
+        ],
+        "actualG1DetachedEndpoint": [
+          49366,
+          {
+            "species": "Plant",
+            "ra": 21,
+            "rb": 0,
+            "clock": 19
+          },
+          21
+        ],
+        "endpointDifference": -1
+      },
+      {
+        "g1Id": 895,
+        "seedId": 346,
+        "parentF0": 92,
+        "germinationTick": 92200,
+        "detachedTick": 92208,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          52062,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 19
+          },
+          15
+        ],
+        "actualG1DetachedEndpoint": [
+          52062,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 243
+          },
+          15
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 946,
+        "seedId": 151,
+        "parentF0": 80,
+        "germinationTick": 96776,
+        "detachedTick": 96784,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          45765,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 35
+          },
+          21
+        ],
+        "actualG1DetachedEndpoint": [
+          45765,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 179
+          },
+          21
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 977,
+        "seedId": 140,
+        "parentF0": 65,
+        "germinationTick": 101096,
+        "detachedTick": 101112,
+        "durationTicks": 16,
+        "seedGerminationEndpoint": [
+          37354,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 6,
+            "clock": 227
+          },
+          16
+        ],
+        "actualG1DetachedEndpoint": [
+          37354,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 115
+          },
+          16
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1086,
+        "seedId": 229,
+        "parentF0": 88,
+        "germinationTick": 109512,
+        "detachedTick": 109592,
+        "durationTicks": 80,
+        "seedGerminationEndpoint": [
+          50264,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 4,
+            "clock": 243
+          },
+          17
+        ],
+        "actualG1DetachedEndpoint": [
+          50264,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 21,
+            "clock": 51
+          },
+          17
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1101,
+        "seedId": 132,
+        "parentF0": 73,
+        "germinationTick": 111592,
+        "detachedTick": 111608,
+        "durationTicks": 16,
+        "seedGerminationEndpoint": [
+          42158,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 6,
+            "clock": 110
+          },
+          16
+        ],
+        "actualG1DetachedEndpoint": [
+          42158,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 115
+          },
+          16
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1102,
+        "seedId": 216,
+        "parentF0": 73,
+        "germinationTick": 111608,
+        "detachedTick": 117688,
+        "durationTicks": 6080,
+        "seedGerminationEndpoint": [
+          41858,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 6,
+            "clock": 122
+          },
+          16
+        ],
+        "actualG1DetachedEndpoint": [
+          41858,
+          {
+            "species": "Plant",
+            "ra": 70,
+            "rb": 0,
+            "clock": 147
+          },
+          22
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1308,
+        "seedId": 222,
+        "parentF0": 41,
+        "germinationTick": 138440,
+        "detachedTick": 138448,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          23853,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 6,
+            "clock": 115
+          },
+          17
+        ],
+        "actualG1DetachedEndpoint": [
+          23853,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 51
+          },
+          17
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1316,
+        "seedId": 345,
+        "parentF0": 40,
+        "germinationTick": 139968,
+        "detachedTick": 139976,
+        "durationTicks": 8,
+        "seedGerminationEndpoint": [
+          23254,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 6,
+            "clock": 19
+          },
+          16
+        ],
+        "actualG1DetachedEndpoint": [
+          23254,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 35
+          },
+          16
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1318,
+        "seedId": 1286,
+        "parentF0": 40,
+        "germinationTick": 140000,
+        "detachedTick": 140136,
+        "durationTicks": 136,
+        "seedGerminationEndpoint": [
+          23556,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 5,
+            "clock": 54
+          },
+          17
+        ],
+        "actualG1DetachedEndpoint": [
+          23556,
+          {
+            "species": "Plant",
+            "ra": 55,
+            "rb": 22,
+            "clock": 99
+          },
+          16
+        ],
+        "endpointDifference": 0
+      },
+      {
+        "g1Id": 1359,
+        "seedId": 1258,
+        "parentF0": 69,
+        "germinationTick": 146528,
+        "detachedTick": 155256,
+        "durationTicks": 8728,
+        "seedGerminationEndpoint": [
+          39457,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 3,
+            "clock": 90
+          },
+          23
+        ],
+        "actualG1DetachedEndpoint": [
+          39456,
+          {
+            "species": "Plant",
+            "ra": 56,
+            "rb": 1,
+            "clock": 131
+          },
+          23
+        ],
+        "endpointDifference": -1
+      },
+      {
+        "g1Id": 1484,
+        "seedId": 1122,
+        "parentF0": 38,
+        "germinationTick": 175536,
+        "detachedTick": 175616,
+        "durationTicks": 80,
+        "seedGerminationEndpoint": [
+          22059,
+          {
+            "species": "Seed",
+            "ra": 30,
+            "rb": 4,
+            "clock": 246
+          },
+          23
+        ],
+        "actualG1DetachedEndpoint": [
+          22059,
+          {
+            "species": "Plant",
+            "ra": 78,
+            "rb": 21,
+            "clock": 3
+          },
+          22
+        ],
+        "endpointDifference": 0
+      }
+    ],
+    "interpretation": "Endpoint position does not prove support material or actual parcel movement/hidden projection; require separate native event observations."
+  }
+}

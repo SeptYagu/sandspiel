@@ -1,0 +1,148 @@
+{
+  "scope": "actual native complete run117 with parser failure preserved and independently repaired offline analysis; exact old additional field facts",
+  "parent": "98f4547ef074357bd1b28cb8d3ac55548a0ed6f1",
+  "parentTree": "9da746f549b4a0982f0d6e47fdf53b0971d77f05",
+  "run": 52124334095,
+  "artifact": 17981978942,
+  "originalZip": {
+    "bytes": 119460,
+    "sha256": "dc45e8cbbc9991e5569622cd78cba079f2288f4eed62e033bf12bd5162785913",
+    "git": "9c72a3b8bb4d99a4782b2a664b108bdff8a15987"
+  },
+  "actualOriginals": {
+    "actual-field/actual-f0-seed-meal-opportunities.ndjson": {
+      "bytes": 207558,
+      "sha256": "1c256364854ea21e86760223403fd32e6c6423d57fc6235ab2870506558013f2",
+      "git": "66098db250b3590ebf1a8f78241b2c77459bfb64"
+    },
+    "actual-field/actual-probe-physical-lineage.ndjson": {
+      "bytes": 1071280,
+      "sha256": "fb84caee67264e3bfd7cf56af69f64f77c06acccfb9a519baa0eaf5894b73587",
+      "git": "81d3db1b1c45293a246a0e07c760ddb1ce4bcb42"
+    },
+    "actual-field/actual-terminal-trial.json": {
+      "bytes": 808630,
+      "sha256": "de4ceee595de709a5233f809f548d40d015f0f08f9be54bd0bd178e248e91fac",
+      "git": "0b3e2735959f8971b29b9b2817890878151703e7"
+    },
+    "actual-opportunity-summary.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    "actual-original-opening.json": {
+      "bytes": 536,
+      "sha256": "3287d60b73d02f2ec80110262702d95b0423e1468709261deba87f9df09545ee",
+      "git": "bc96bef1af76888e980c1738cce26a27d1104447"
+    },
+    "actual-prior-candidate-reference.json": {
+      "bytes": 351,
+      "sha256": "71a28a133a75b6272324c358b97b9e37d15d630af920bf435704f9c84500a8ce",
+      "git": "165b7d2f7199323fa193ed8aae7ba42a71c8a9d6"
+    },
+    "after.txt": {
+      "bytes": 349,
+      "sha256": "085018cb56bb81c94240c59ceddb85b0132448120e7992d4814fb58b3e8864ff",
+      "git": "1fd9a692d3c2d3335a689785a2ae03e38b06449d"
+    },
+    "before.txt": {
+      "bytes": 346,
+      "sha256": "6d1bba07dfcf62d75c9e20e08bcb4affe57b20506a4bb895390804a83c40aad8",
+      "git": "b812b009a5767f66dc3c178181cc0db68cb3f998"
+    },
+    "evidence.sha256": {
+      "bytes": 1545,
+      "sha256": "8cc213fe569405373da81d34892a2bdab916084fb4fd0bce6e12e8a431393826",
+      "git": "328075cef2e5dbcac0df4cdf3fbd238e4aea0789"
+    },
+    "exact-candidate.patch": {
+      "bytes": 10152,
+      "sha256": "73d24bd4337188b00901e66d9ec8769f19da1d9f0dbdf87f6274afe0abe22089",
+      "git": "6b05fac0b3146c76268225b9f91542c5b9d4f2c7"
+    },
+    "exact-native-field-test.patch": {
+      "bytes": 17156,
+      "sha256": "d764b22cfc148eecfed4b0fd458cb53994e47d9acd77e2a095e1f9e6a6ddc1ce",
+      "git": "b09317e9e67b1d5121ba485493d4be2b973edc60"
+    },
+    "exact-passive-seed-meal-probe.patch": {
+      "bytes": 11994,
+      "sha256": "ff45dd91bc3efe3d6d4e6556ef6123fb96fe0866b47e6d0a40342d7bc677b557",
+      "git": "d2ea3e6b76ad1a740e5081b511a825fc846177ad"
+    },
+    "exact-test-only-identity-read.patch": {
+      "bytes": 1114,
+      "sha256": "bb4a368547187ccf5c7458df4f6215596056a73e0bce9891d5257aab7851a722",
+      "git": "892cd3b5ea5bbbf0add83f902513c855440e5285"
+    },
+    "native-seed-meal.log": {
+      "bytes": 27150,
+      "sha256": "622378f22bb8f552ac36e350308e5918d99e74bb9f0d908fa748e055b6124cf4",
+      "git": "2ffd65602f9e83aa74d3fbb1b566c920ebf21ca6"
+    },
+    "native-seed-meal.time": {
+      "bytes": 923,
+      "sha256": "d240937e15a91b56fb8de826b7d1e07e2cb68386da90470d70b40061b21af5e6",
+      "git": "4c9e893e2c314177aced56d54d87343c6de90f87"
+    },
+    "provenance.txt": {
+      "bytes": 586,
+      "sha256": "1fb827a716c003be27e8740865a8fbcc3f15da63f2362534cb79198751fbd174",
+      "git": "384e5a338581a8d877fb1d45688eb9835ba37651"
+    },
+    "status.txt": {
+      "bytes": 26,
+      "sha256": "aa98f3b236eb9de5a87e6f0c373566721bface05623dc2be71b8d1f21f5e72ff",
+      "git": "4404480e1bc615a5bbdd38625e4051a464840361"
+    }
+  },
+  "payload": {
+    "README.md": {
+      "bytes": 4111,
+      "sha256": "69317cbd0bbfa4160a1939d657d4101bf8cf2b6d89eae25f2e932a5349464dd5",
+      "git": "8285734694650cacd56049ba85107749dbf69129"
+    },
+    "actual-grass-f0-seed-meal-context-probe.zip.b64": {
+      "bytes": 161376,
+      "sha256": "eea58589754563b50227c8c047a4064a93f3b4fd36b9c277050137b94644d9db",
+      "git": "6db9ceb3825c42c2f6c4fec4757484bf4ac01667"
+    },
+    "independent-additional-actual-review.json": {
+      "bytes": 17082,
+      "sha256": "d11df1eeade2bf293fe9443b73b7acd4607f64c4243d87225caf8fe11a37de61",
+      "git": "398db2c0b207688cc5c93e4e045735bdacf86611"
+    },
+    "independent-additional-actual-review.py": {
+      "bytes": 4409,
+      "sha256": "2eec8b00201f00bcfa4011799f44dfe871ba4f20e2a985fb901befc2f14889d5",
+      "git": "ffdc39cdbce5a2bb06510a54954d3ad0fb4aa9e7"
+    },
+    "independent-corrected-actual-summary.json": {
+      "bytes": 10646,
+      "sha256": "b0ec509e04d9eaf4557b39e8eb52daf0835c8cd1e88e568766201ca85a6972cb",
+      "git": "6daca4ece7663b51cc343a45bde0eb75e0d9194f"
+    },
+    "independent-opportunity-review-key-fix.py": {
+      "bytes": 5055,
+      "sha256": "d5643158af8b77ede003c8dd331f7bbf006a9a420bfabd4ee7bfe0e1bf3a6338",
+      "git": "e141934b44d4ee1e4d56f60b4dfa51061a76fdd1"
+    },
+    "original-parser-failure-local.log": {
+      "bytes": 457,
+      "sha256": "b1131bae5ca398d6e0f2d2716a3f39e096b9da4b10dd691afd82cf4c15c32289",
+      "git": "aa13f6df9c272a7b6133a40e2fc25e2aa31becf9"
+    },
+    "workflow-run-metadata.json": {
+      "bytes": 3661,
+      "sha256": "1bb419c6cf5ddfe65464484e4446ae0b00229baa426c24b02f5ac02c60a212ae",
+      "git": "bce70f3eb870d79de30b5b313e9286550d8e2091"
+    }
+  },
+  "actualNativeTestSuccess": true,
+  "actualCIFailure": true,
+  "actualCIStageSummaryBytes": 0,
+  "offlineOnlyKeyCorrection": true,
+  "actual262CompleteNativeSeedMeals": true,
+  "notProduction": true,
+  "notFormalQualification": true
+}

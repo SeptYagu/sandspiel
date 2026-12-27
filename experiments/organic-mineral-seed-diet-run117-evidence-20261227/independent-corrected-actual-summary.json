@@ -1,0 +1,398 @@
+{
+  "scope": "actual unchanged native candidate F0 seed predation; hypothetical alternate meal outcomes calculated from exact actual neighbor cells, not eaten, not new seed or survival gain",
+  "oldPhysicalAndTrueIdentityMatches": 40,
+  "terminalTrialByteExact": true,
+  "actualCommittedSeedIdsMatched": 262,
+  "actualSeedMealEventCounts": {
+    "actualSeedMeals": 262,
+    "hiddenSeedMeals": 12,
+    "anyNonSeedNoWholePlantKill": 137,
+    "anyNoWorseAllResources": 0,
+    "anySameAllResources": 0,
+    "anyBroodEnergyNoWorseWn": 0,
+    "anyFungusAlternative": 0,
+    "anyPartialLeafAlternative": 137,
+    "noSuchAlternative": 125
+  },
+  "actualAdjacentAlternativeCounts": {
+    "partial-plant": 242,
+    "visible-seed": 68,
+    "whole-plant": 26
+  },
+  "daily": [
+    {
+      "startTick": 1199,
+      "endTick": 10799,
+      "actualSeedMeals": 1,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 0
+    },
+    {
+      "startTick": 10799,
+      "endTick": 20399
+    },
+    {
+      "startTick": 20399,
+      "endTick": 29999,
+      "actualSeedMeals": 8,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 5,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 5,
+      "noSuchAlternative": 3
+    },
+    {
+      "startTick": 29999,
+      "endTick": 39599,
+      "actualSeedMeals": 15,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 10,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 10,
+      "noSuchAlternative": 5
+    },
+    {
+      "startTick": 39599,
+      "endTick": 49199,
+      "actualSeedMeals": 15,
+      "hiddenSeedMeals": 2,
+      "anyNonSeedNoWholePlantKill": 10,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 10,
+      "noSuchAlternative": 5
+    },
+    {
+      "startTick": 49199,
+      "endTick": 58799,
+      "actualSeedMeals": 12,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 9,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 9,
+      "noSuchAlternative": 3
+    },
+    {
+      "startTick": 58799,
+      "endTick": 68399,
+      "actualSeedMeals": 13,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 5,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 5,
+      "noSuchAlternative": 8
+    },
+    {
+      "startTick": 68399,
+      "endTick": 77999,
+      "actualSeedMeals": 6,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 0,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 0,
+      "noSuchAlternative": 6
+    },
+    {
+      "startTick": 77999,
+      "endTick": 87599,
+      "actualSeedMeals": 8,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 4,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 4,
+      "noSuchAlternative": 4
+    },
+    {
+      "startTick": 87599,
+      "endTick": 97199,
+      "actualSeedMeals": 22,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 10,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 10,
+      "noSuchAlternative": 12
+    },
+    {
+      "startTick": 97199,
+      "endTick": 106799,
+      "actualSeedMeals": 37,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 20,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 20,
+      "noSuchAlternative": 17
+    },
+    {
+      "startTick": 106799,
+      "endTick": 116399,
+      "actualSeedMeals": 41,
+      "hiddenSeedMeals": 2,
+      "anyNonSeedNoWholePlantKill": 22,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 22,
+      "noSuchAlternative": 19
+    },
+    {
+      "startTick": 116399,
+      "endTick": 125999,
+      "actualSeedMeals": 15,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 8,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 8,
+      "noSuchAlternative": 7
+    },
+    {
+      "startTick": 125999,
+      "endTick": 135599,
+      "actualSeedMeals": 20,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 11,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 11,
+      "noSuchAlternative": 9
+    },
+    {
+      "startTick": 135599,
+      "endTick": 145199,
+      "actualSeedMeals": 7,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 6
+    },
+    {
+      "startTick": 145199,
+      "endTick": 154799,
+      "actualSeedMeals": 5,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 3,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 3,
+      "noSuchAlternative": 2
+    },
+    {
+      "startTick": 154799,
+      "endTick": 164399,
+      "actualSeedMeals": 3,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 2,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 2,
+      "noSuchAlternative": 1
+    },
+    {
+      "startTick": 164399,
+      "endTick": 173999,
+      "actualSeedMeals": 6,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 2,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 2,
+      "noSuchAlternative": 4
+    },
+    {
+      "startTick": 173999,
+      "endTick": 183599,
+      "actualSeedMeals": 11,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 6,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 6,
+      "noSuchAlternative": 5
+    },
+    {
+      "startTick": 183599,
+      "endTick": 193199,
+      "actualSeedMeals": 1,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 0,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 0,
+      "noSuchAlternative": 1
+    },
+    {
+      "startTick": 193199,
+      "endTick": 202799,
+      "actualSeedMeals": 3,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 2
+    },
+    {
+      "startTick": 202799,
+      "endTick": 212399,
+      "actualSeedMeals": 6,
+      "hiddenSeedMeals": 2,
+      "anyNonSeedNoWholePlantKill": 4,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 4,
+      "noSuchAlternative": 2
+    },
+    {
+      "startTick": 212399,
+      "endTick": 221999,
+      "actualSeedMeals": 3,
+      "hiddenSeedMeals": 0,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 2
+    },
+    {
+      "startTick": 221999,
+      "endTick": 231599,
+      "actualSeedMeals": 3,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 2
+    },
+    {
+      "startTick": 231599,
+      "endTick": 241199,
+      "actualSeedMeals": 1,
+      "hiddenSeedMeals": 1,
+      "anyNonSeedNoWholePlantKill": 1,
+      "anyNoWorseAllResources": 0,
+      "anySameAllResources": 0,
+      "anyBroodEnergyNoWorseWn": 0,
+      "anyFungusAlternative": 0,
+      "anyPartialLeafAlternative": 1,
+      "noSuchAlternative": 0
+    },
+    {
+      "startTick": 241199,
+      "endTick": 250799
+    },
+    {
+      "startTick": 250799,
+      "endTick": 260399
+    },
+    {
+      "startTick": 260399,
+      "endTick": 269999
+    },
+    {
+      "startTick": 269999,
+      "endTick": 279599
+    },
+    {
+      "startTick": 279599,
+      "endTick": 289199
+    },
+    {
+      "startTick": 289199,
+      "endTick": 298799
+    },
+    {
+      "startTick": 298799,
+      "endTick": 308399
+    },
+    {
+      "startTick": 308399,
+      "endTick": 317999
+    },
+    {
+      "startTick": 317999,
+      "endTick": 327599
+    },
+    {
+      "startTick": 327599,
+      "endTick": 331200
+    },
+    {
+      "startTick": 331200,
+      "endTick": 337199
+    },
+    {
+      "startTick": 337199,
+      "endTick": 346799
+    },
+    {
+      "startTick": 346799,
+      "endTick": 365999
+    },
+    {
+      "startTick": 365999,
+      "endTick": 404399
+    }
+  ],
+  "actualMealReceiptsSHA256": "1c256364854ea21e86760223403fd32e6c6423d57fc6235ab2870506558013f2",
+  "previousCandidateNativeSHA256": "507da68b2a5a932c169cd32f6564c393d2c2db49d13fcd46dba99b4718709934"
+}

@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/395330d6981b/sand-organic-mineral-seed-diet-probe-20261227/independent-opportunity-review.py", line 10, in <module>
+    assert len(ar)==len(nr)==40 and actual[-1]['actualAllDailyCandidateMatches']==40 and actual[-1]['observerOffOnD1']
+                                    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'actualAllDailyCandidateMatches'
+actual-local-original-parser-exit=1
