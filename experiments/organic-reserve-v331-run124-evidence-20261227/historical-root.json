@@ -1,0 +1,1928 @@
+{
+  "scope": "actual sealed #124 WASM public open historical case diagnostic; actual native missing 40 ON; old fixed gates remain failed",
+  "arm": "root",
+  "actualWasmSHA256": "c730e072716704299b2929ca740a21ff46eb245cef341d187884dd333badf609",
+  "actualAvailableNativeSamples": 64,
+  "actualMatchedNativeSamples": 64,
+  "actualNativeMismatches": [],
+  "actualMissingNative": [
+    [
+      300,
+      8
+    ],
+    [
+      300,
+      16
+    ],
+    [
+      300,
+      24
+    ],
+    [
+      300,
+      32
+    ],
+    [
+      300,
+      40
+    ],
+    [
+      300,
+      48
+    ],
+    [
+      300,
+      56
+    ],
+    [
+      300,
+      64
+    ],
+    [
+      300,
+      72
+    ],
+    [
+      300,
+      80
+    ],
+    [
+      300,
+      88
+    ],
+    [
+      300,
+      96
+    ],
+    [
+      300,
+      104
+    ],
+    [
+      300,
+      112
+    ],
+    [
+      300,
+      120
+    ],
+    [
+      300,
+      128
+    ],
+    [
+      300,
+      136
+    ],
+    [
+      300,
+      144
+    ],
+    [
+      300,
+      152
+    ],
+    [
+      300,
+      160
+    ],
+    [
+      450,
+      8
+    ],
+    [
+      450,
+      16
+    ],
+    [
+      450,
+      24
+    ],
+    [
+      450,
+      32
+    ],
+    [
+      450,
+      40
+    ],
+    [
+      450,
+      48
+    ],
+    [
+      450,
+      56
+    ],
+    [
+      450,
+      64
+    ],
+    [
+      450,
+      72
+    ],
+    [
+      450,
+      80
+    ],
+    [
+      450,
+      88
+    ],
+    [
+      450,
+      96
+    ],
+    [
+      450,
+      104
+    ],
+    [
+      450,
+      112
+    ],
+    [
+      450,
+      120
+    ],
+    [
+      450,
+      128
+    ],
+    [
+      450,
+      136
+    ],
+    [
+      450,
+      144
+    ],
+    [
+      450,
+      152
+    ],
+    [
+      450,
+      160
+    ]
+  ],
+  "actual": [
+    {
+      "width": 93,
+      "height": 79,
+      "day": 0,
+      "steps": 512,
+      "brush": {
+        "empty": 12,
+        "oldExpectedEmpty": 12,
+        "actualSoilCorrect": true,
+        "undo": true
+      },
+      "actualWasmPrefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+      "actualWasmEnd": "5d0fc141e0418ddff9664ef74ef423cc07c69f40c31bd6c5a2060a8921c377a8",
+      "actualWasmLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f",
+      "oldPins": {
+        "prefix": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+        "end": "9d925f2dc54709ac910525b8e714802f7122ee58c2bafbebd8e0771357b879dc",
+        "ledger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f"
+      },
+      "oldPrefixMatch": true,
+      "oldEndMatch": false,
+      "oldLedgerMatch": true,
+      "allOldResourcePinsMatch": true,
+      "actualNativeSamples": 64,
+      "nativeMatches": 64,
+      "actualRows": [
+        {
+          "width": 93,
+          "step": 8,
+          "actualWasmState": "62ca52b2c411211a1335c3833d67443c82edf42e85e210e8193a30131312d39e",
+          "actualWasmLedger": "0a70155cecad58aec54c7ab1affa8eae2651d534fc8bc7c902ced7f35a4b65f1",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "62ca52b2c411211a1335c3833d67443c82edf42e85e210e8193a30131312d39e",
+            "0a70155cecad58aec54c7ab1affa8eae2651d534fc8bc7c902ced7f35a4b65f1",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 16,
+          "actualWasmState": "11907d6744fc0b773274756e6c3229f0a6baf73fa8115d621a7f4613ee8210ff",
+          "actualWasmLedger": "1d2816238a1379238beec208228864a68d817ea971c3f5ec8040736b2852c8aa",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "11907d6744fc0b773274756e6c3229f0a6baf73fa8115d621a7f4613ee8210ff",
+            "1d2816238a1379238beec208228864a68d817ea971c3f5ec8040736b2852c8aa",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 24,
+          "actualWasmState": "0fe023e21b1e9f9b9795e2bb196cdd933f8be49293291f1e7ff3647226c363e0",
+          "actualWasmLedger": "f86ddebaed9016e98d252fd1df556768f8d0c130b00f5bdbf5483e24cf6e690c",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "0fe023e21b1e9f9b9795e2bb196cdd933f8be49293291f1e7ff3647226c363e0",
+            "f86ddebaed9016e98d252fd1df556768f8d0c130b00f5bdbf5483e24cf6e690c",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 32,
+          "actualWasmState": "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+          "actualWasmLedger": "8c2fe7dcc441a4015b6963de3cba31c4705e736beb9353f3e348893767a9783a",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "0897b57f96a344717a464d709ba09e4f3073dcbfd539a45649b613d3ce506292",
+            "8c2fe7dcc441a4015b6963de3cba31c4705e736beb9353f3e348893767a9783a",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 40,
+          "actualWasmState": "ce380ed5aafc8c26d8fef1ee6451c9efa22dede78ee8c6a545f7a969dd81f733",
+          "actualWasmLedger": "f14b16321783794bf4c608b302d879221cb7a6b0491bbedf53452c9536b15a5f",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "ce380ed5aafc8c26d8fef1ee6451c9efa22dede78ee8c6a545f7a969dd81f733",
+            "f14b16321783794bf4c608b302d879221cb7a6b0491bbedf53452c9536b15a5f",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 48,
+          "actualWasmState": "008ecc393a875f2827e1995bda710177ff72b348fb454cc0e9f2ab2b0293e96d",
+          "actualWasmLedger": "ed11d125e6b3eaff7dc86edd7c2e0becf2f96125f454a6f8dd223475c894b326",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "008ecc393a875f2827e1995bda710177ff72b348fb454cc0e9f2ab2b0293e96d",
+            "ed11d125e6b3eaff7dc86edd7c2e0becf2f96125f454a6f8dd223475c894b326",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 56,
+          "actualWasmState": "51099a718a1c03c609d214e03d5815915203b1c6e2d2bf93bd0afd0285c190f3",
+          "actualWasmLedger": "2218403018ad9f2717e2c650973b9eedbfc52e0902a451b71876086b34f4f485",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "51099a718a1c03c609d214e03d5815915203b1c6e2d2bf93bd0afd0285c190f3",
+            "2218403018ad9f2717e2c650973b9eedbfc52e0902a451b71876086b34f4f485",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 64,
+          "actualWasmState": "fcb2221d874c1b8ea1ebb0528d1934027a6732f1302bbfa27e34f2ae14e334c6",
+          "actualWasmLedger": "bb58919010e556749721b3da02b3c354921d348628ff56cf3f2e2a42c73c2765",
+          "water": 4316,
+          "minerals": 3635,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "fcb2221d874c1b8ea1ebb0528d1934027a6732f1302bbfa27e34f2ae14e334c6",
+            "bb58919010e556749721b3da02b3c354921d348628ff56cf3f2e2a42c73c2765",
+            "4316",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 72,
+          "actualWasmState": "6a71380220d91b51706e5b0fd51d674f3107b2c43804bfadfe1e50046aeefe5a",
+          "actualWasmLedger": "509313579caf980a09abad2cef5a127fe89acf1a4a34c77068db8c879650c062",
+          "water": 4316,
+          "minerals": 3683,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3683,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "6a71380220d91b51706e5b0fd51d674f3107b2c43804bfadfe1e50046aeefe5a",
+            "509313579caf980a09abad2cef5a127fe89acf1a4a34c77068db8c879650c062",
+            "4316",
+            "3683"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 80,
+          "actualWasmState": "2544f120c4655474d39e626fca4de3f43cc9d847955cf90bf48e10db17e4e594",
+          "actualWasmLedger": "2bf1eb69e9d00255209bf74714c3f3d2924df642300ff57943f9731dbfb51b30",
+          "water": 4316,
+          "minerals": 3683,
+          "oldExpectedWater": 4316,
+          "oldExpectedMinerals": 3683,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "2544f120c4655474d39e626fca4de3f43cc9d847955cf90bf48e10db17e4e594",
+            "2bf1eb69e9d00255209bf74714c3f3d2924df642300ff57943f9731dbfb51b30",
+            "4316",
+            "3683"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 88,
+          "actualWasmState": "c0228237800b04204eb079c8423bd809435126d9184e5319855e637fe60ddfab",
+          "actualWasmLedger": "e8a8854cb047b86d215c7908bff66b2d66de54694543aa8a6286e31438523a40",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "c0228237800b04204eb079c8423bd809435126d9184e5319855e637fe60ddfab",
+            "e8a8854cb047b86d215c7908bff66b2d66de54694543aa8a6286e31438523a40",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 96,
+          "actualWasmState": "1e70b601ba0e3b74e112cd2a85e3dbfa34dd46e8a78626574b546fbd2175f2ae",
+          "actualWasmLedger": "2ebcf95e726cf14ed27a81de7f3e103e115b63640c2d84155bf152ef0cf957ca",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "1e70b601ba0e3b74e112cd2a85e3dbfa34dd46e8a78626574b546fbd2175f2ae",
+            "2ebcf95e726cf14ed27a81de7f3e103e115b63640c2d84155bf152ef0cf957ca",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 104,
+          "actualWasmState": "91b4ac627637ea2c2cae1eaf45e573ee26a2f5368d71138f6bfe022c32a68089",
+          "actualWasmLedger": "9877cf8aac62528ac3f16888eb3f8ba7bc548ec6c90dc09e1a0f5e5ad64abb75",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "91b4ac627637ea2c2cae1eaf45e573ee26a2f5368d71138f6bfe022c32a68089",
+            "9877cf8aac62528ac3f16888eb3f8ba7bc548ec6c90dc09e1a0f5e5ad64abb75",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 112,
+          "actualWasmState": "7e9c21eccd5fc7c53fb21f7f6cca8474c9f69d578d0cbb873c4d607c79ba84f4",
+          "actualWasmLedger": "7db2395c3ef3471d62f1e9a818b067fa111e3f67a6f79e6f422b3921e9e7d548",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "7e9c21eccd5fc7c53fb21f7f6cca8474c9f69d578d0cbb873c4d607c79ba84f4",
+            "7db2395c3ef3471d62f1e9a818b067fa111e3f67a6f79e6f422b3921e9e7d548",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 120,
+          "actualWasmState": "971b67218583b34eeb6765ff93a7d0fda7a81c50b53e8a4577d849235768a317",
+          "actualWasmLedger": "20242d535f9fa23f90381e6e50cb054408eca6e5e71956fecabf9fa2b2d16075",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "971b67218583b34eeb6765ff93a7d0fda7a81c50b53e8a4577d849235768a317",
+            "20242d535f9fa23f90381e6e50cb054408eca6e5e71956fecabf9fa2b2d16075",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 128,
+          "actualWasmState": "646c66a3054051a1ca3f9d87a5d33bc46c3468a9a7c14b4d2eaade8bf9b4ca4b",
+          "actualWasmLedger": "df08498f07aed99c2269223e0513e8f7a392cdc316cf9793c4f9f4c51739c114",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "646c66a3054051a1ca3f9d87a5d33bc46c3468a9a7c14b4d2eaade8bf9b4ca4b",
+            "df08498f07aed99c2269223e0513e8f7a392cdc316cf9793c4f9f4c51739c114",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 136,
+          "actualWasmState": "5448971bd046bfa58d53001fc453366f1751b156394f21037dec11650fcb9f92",
+          "actualWasmLedger": "18990b0bd53a164bf0d05c9145c70f18cfb7c85c97791af31e368bb7752cb27d",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "5448971bd046bfa58d53001fc453366f1751b156394f21037dec11650fcb9f92",
+            "18990b0bd53a164bf0d05c9145c70f18cfb7c85c97791af31e368bb7752cb27d",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 144,
+          "actualWasmState": "de4af48530ba2c31debaf1782e406b20d1489afb9d90a38ccdb39be7ae733054",
+          "actualWasmLedger": "b6659f2c9a1856332cfef99effdf1cb590d77cc02cd28b876c9314fa26f7e2db",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "de4af48530ba2c31debaf1782e406b20d1489afb9d90a38ccdb39be7ae733054",
+            "b6659f2c9a1856332cfef99effdf1cb590d77cc02cd28b876c9314fa26f7e2db",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 152,
+          "actualWasmState": "d9041c2781514bb3b784accd9ba44268443a45dbddb488b6ab512057d4a152d0",
+          "actualWasmLedger": "301e6a9b30eb742742d3706a337f8cc55f6ca8b5e3f52b6139cd71f501a85b0a",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "d9041c2781514bb3b784accd9ba44268443a45dbddb488b6ab512057d4a152d0",
+            "301e6a9b30eb742742d3706a337f8cc55f6ca8b5e3f52b6139cd71f501a85b0a",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 160,
+          "actualWasmState": "b8f6860e3ea183f4b1e0510e9ee537d3c76b701da1e0ab883dd04e0ec35f773a",
+          "actualWasmLedger": "3a71a505ef93e8ee945b0e3b5328a5fab7a459009f109940eed539c9eadcd5d3",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "b8f6860e3ea183f4b1e0510e9ee537d3c76b701da1e0ab883dd04e0ec35f773a",
+            "3a71a505ef93e8ee945b0e3b5328a5fab7a459009f109940eed539c9eadcd5d3",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 168,
+          "actualWasmState": "e849bfe5df5c260f1a28e9616980ffe8f5dcce725d47098b352629f1740b3152",
+          "actualWasmLedger": "67c3fbddfe7ab59895bce5398769d4eaf4a122c3a0c026713b44ce26dadc60de",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "e849bfe5df5c260f1a28e9616980ffe8f5dcce725d47098b352629f1740b3152",
+            "67c3fbddfe7ab59895bce5398769d4eaf4a122c3a0c026713b44ce26dadc60de",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 176,
+          "actualWasmState": "ca4704585efcc5fd5f0d7927f2c7647d96f599091bbf7a658f21fb5626da6da5",
+          "actualWasmLedger": "7a0437e8e4044c6a23313923f2bc097b7f5a39caf81cadb320795e88e8dff037",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "ca4704585efcc5fd5f0d7927f2c7647d96f599091bbf7a658f21fb5626da6da5",
+            "7a0437e8e4044c6a23313923f2bc097b7f5a39caf81cadb320795e88e8dff037",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 184,
+          "actualWasmState": "72d10978408af28e078b90a4900da1a178726de6f613022c9fb0fa6b90b51147",
+          "actualWasmLedger": "8a9792dfb357b15f0b493f3063cc7515801b45862489b473c86c31e8eb0c1254",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "72d10978408af28e078b90a4900da1a178726de6f613022c9fb0fa6b90b51147",
+            "8a9792dfb357b15f0b493f3063cc7515801b45862489b473c86c31e8eb0c1254",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 192,
+          "actualWasmState": "c20eee176bc0303a015cb41a19a53e4935bd43a5ba9e44aef5ffe331f6a8c9dc",
+          "actualWasmLedger": "ee09afc931f98b9a8cb7738e7fa3d642fc673d982aede525da16df7ae5e3ad45",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "c20eee176bc0303a015cb41a19a53e4935bd43a5ba9e44aef5ffe331f6a8c9dc",
+            "ee09afc931f98b9a8cb7738e7fa3d642fc673d982aede525da16df7ae5e3ad45",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 200,
+          "actualWasmState": "39ff39215cdf237edd99825f16fc28ec682c5fa83d5a956705ad4a70b89f7be7",
+          "actualWasmLedger": "6bc7c416968c526ee066d4fe2cd759cbfb597e05bf91315c58837410217c1944",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "39ff39215cdf237edd99825f16fc28ec682c5fa83d5a956705ad4a70b89f7be7",
+            "6bc7c416968c526ee066d4fe2cd759cbfb597e05bf91315c58837410217c1944",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 208,
+          "actualWasmState": "5d6b22aa26339897b0714067ea335e487fede45c0d7a4eb2af5dbe94a73d7edb",
+          "actualWasmLedger": "1a58097b454a5e5cb122b5183bdd885045f4261c660c1e8cd0937390fe3880e9",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "5d6b22aa26339897b0714067ea335e487fede45c0d7a4eb2af5dbe94a73d7edb",
+            "1a58097b454a5e5cb122b5183bdd885045f4261c660c1e8cd0937390fe3880e9",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 216,
+          "actualWasmState": "f319005fecb8fc446cd1a4d90a3ac3979c9c9d4057bb783dc27e565181e9717e",
+          "actualWasmLedger": "e995261effe96d6d2f3fa733e9206727b3133634469670e176ea2a8a544d62c7",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "f319005fecb8fc446cd1a4d90a3ac3979c9c9d4057bb783dc27e565181e9717e",
+            "e995261effe96d6d2f3fa733e9206727b3133634469670e176ea2a8a544d62c7",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 224,
+          "actualWasmState": "06f63a8160d3ca3ba38ab51c7002b80d99dfa92717ccc0ac935081f5ec5da3d8",
+          "actualWasmLedger": "292ae0925f0d6c3a4d665e3838a722d05b6a06e932725ffcad7c25832a1420ef",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "06f63a8160d3ca3ba38ab51c7002b80d99dfa92717ccc0ac935081f5ec5da3d8",
+            "292ae0925f0d6c3a4d665e3838a722d05b6a06e932725ffcad7c25832a1420ef",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 232,
+          "actualWasmState": "668f211dafda732031f1b23021104ba083251a5bd7dad0f2e122446c3a8f8ee5",
+          "actualWasmLedger": "b9ffe4bac03ca8a5b17b76a2c849dc3044e2af4f0f04fbafd90d950380731386",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "668f211dafda732031f1b23021104ba083251a5bd7dad0f2e122446c3a8f8ee5",
+            "b9ffe4bac03ca8a5b17b76a2c849dc3044e2af4f0f04fbafd90d950380731386",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 240,
+          "actualWasmState": "f8addda1eaa3a3ccd2febcdbff8f5f815b07f61a8355334709154211d91a296d",
+          "actualWasmLedger": "355a9ebce2968f903afa2842af69003cfe8a75ca51c64e5b946b7b01a01743b2",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "f8addda1eaa3a3ccd2febcdbff8f5f815b07f61a8355334709154211d91a296d",
+            "355a9ebce2968f903afa2842af69003cfe8a75ca51c64e5b946b7b01a01743b2",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 248,
+          "actualWasmState": "630ee91548c53981ef51d506f1bce86168f2619a534355338954e07ef289a389",
+          "actualWasmLedger": "916814efe221ca660d1bdc5637ef1c7bb6baaf38df789d2118361058bf458ef8",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "630ee91548c53981ef51d506f1bce86168f2619a534355338954e07ef289a389",
+            "916814efe221ca660d1bdc5637ef1c7bb6baaf38df789d2118361058bf458ef8",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 256,
+          "actualWasmState": "b23902743baa0a74c328201588acda422d098931cf3838a58078b1c653f8df6e",
+          "actualWasmLedger": "98abf817cc5aa63c1345941496e99bed936f42bbaad110236453f5b9ff3fb726",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "b23902743baa0a74c328201588acda422d098931cf3838a58078b1c653f8df6e",
+            "98abf817cc5aa63c1345941496e99bed936f42bbaad110236453f5b9ff3fb726",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 264,
+          "actualWasmState": "fe10f258134c9a404eb822b7529290cecb09460ca68c4fc0f9a2745361530292",
+          "actualWasmLedger": "35d9711344f5d3c6894c6e561160027a1ce6a7caaedad42a2df35e12b026d0b0",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "fe10f258134c9a404eb822b7529290cecb09460ca68c4fc0f9a2745361530292",
+            "35d9711344f5d3c6894c6e561160027a1ce6a7caaedad42a2df35e12b026d0b0",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 272,
+          "actualWasmState": "bf6bbb6fdddccfcf76bfd9bb3ccf002ca7d7b00bb956378bd0ce7b5b7e4629d3",
+          "actualWasmLedger": "04d6d3373c8319dbee2a80a956d1c4abf17cb249c088c89d345d1ade7e3b920f",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "bf6bbb6fdddccfcf76bfd9bb3ccf002ca7d7b00bb956378bd0ce7b5b7e4629d3",
+            "04d6d3373c8319dbee2a80a956d1c4abf17cb249c088c89d345d1ade7e3b920f",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 280,
+          "actualWasmState": "6f3c52b1c61d45cbd2f1995ef918f8eec8c599e30f57c299b423e38cae9beb78",
+          "actualWasmLedger": "969a945ff594dd3f0e68398d56150139e520394e5887ca80e37bba5e844eab20",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "6f3c52b1c61d45cbd2f1995ef918f8eec8c599e30f57c299b423e38cae9beb78",
+            "969a945ff594dd3f0e68398d56150139e520394e5887ca80e37bba5e844eab20",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 288,
+          "actualWasmState": "6a9806e8de2eb4392267c7c4e5a7f467366a48a3d0cd393c93ac7296c86189db",
+          "actualWasmLedger": "f9aaded45b6a84cf285df01e9e7946e2c329899651ef14c68981f97469bdb446",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "6a9806e8de2eb4392267c7c4e5a7f467366a48a3d0cd393c93ac7296c86189db",
+            "f9aaded45b6a84cf285df01e9e7946e2c329899651ef14c68981f97469bdb446",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 296,
+          "actualWasmState": "d03f781b59ebac7d4389fd3c5a2d742d0f85dd8b0e91cefcbec040f10009a26f",
+          "actualWasmLedger": "8ff077282431189d4e12e16760d49d03ffdb05371ffb0f75ec74624a6827d0cb",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "d03f781b59ebac7d4389fd3c5a2d742d0f85dd8b0e91cefcbec040f10009a26f",
+            "8ff077282431189d4e12e16760d49d03ffdb05371ffb0f75ec74624a6827d0cb",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 304,
+          "actualWasmState": "d59889674b23b2ba47e5bd872fbd9b9d719d2c54e3a4901839f778db5554484f",
+          "actualWasmLedger": "91e7dfe0f0a2fe24bad9a3861e7e2a7441b88768458d1d9b32e9da4bcce9132a",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "d59889674b23b2ba47e5bd872fbd9b9d719d2c54e3a4901839f778db5554484f",
+            "91e7dfe0f0a2fe24bad9a3861e7e2a7441b88768458d1d9b32e9da4bcce9132a",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 312,
+          "actualWasmState": "60d6afa6cfe9b28f84ca8163d9a518adfd9512512c78a1e4c77b101a06fe81c5",
+          "actualWasmLedger": "f09ac44c87b703971c9f060c64e7b91f8b885a9bc00d923dfc0584e83a9fc6be",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "60d6afa6cfe9b28f84ca8163d9a518adfd9512512c78a1e4c77b101a06fe81c5",
+            "f09ac44c87b703971c9f060c64e7b91f8b885a9bc00d923dfc0584e83a9fc6be",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 320,
+          "actualWasmState": "45cdd444a9afc25f71e1e3637798cfeff449af4f82ff62435c91583c90f55385",
+          "actualWasmLedger": "bae64ff8d971ca7a8b1f5fed38524f9417c5bc00683db5c81d56a9dbc28aaa27",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "45cdd444a9afc25f71e1e3637798cfeff449af4f82ff62435c91583c90f55385",
+            "bae64ff8d971ca7a8b1f5fed38524f9417c5bc00683db5c81d56a9dbc28aaa27",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 328,
+          "actualWasmState": "128883ddaca10ee5d55749c32a98c7f2bebe4910ab9f45d8f8c28653b45c0170",
+          "actualWasmLedger": "bf8e121e78592c792c06d7e22b20623a14e85358633dbf23421756c8e19b2e86",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "128883ddaca10ee5d55749c32a98c7f2bebe4910ab9f45d8f8c28653b45c0170",
+            "bf8e121e78592c792c06d7e22b20623a14e85358633dbf23421756c8e19b2e86",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 336,
+          "actualWasmState": "86e26b9e035ba4c9e704b96a79ef28525f04050e1b23d673ce5c959e02859651",
+          "actualWasmLedger": "ef47217d5859a462c8dea67d3170ddc9e3a92b031ebb243f341dc882d1bc99a5",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "86e26b9e035ba4c9e704b96a79ef28525f04050e1b23d673ce5c959e02859651",
+            "ef47217d5859a462c8dea67d3170ddc9e3a92b031ebb243f341dc882d1bc99a5",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 344,
+          "actualWasmState": "2eabad4a0bb688d809948a109e83082cfd47acde44bc07bf695c4f63f897b916",
+          "actualWasmLedger": "7c81ac8c714f0aa27a5b915fe890915a5a71cedf40a2c987681801278ad3c438",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "2eabad4a0bb688d809948a109e83082cfd47acde44bc07bf695c4f63f897b916",
+            "7c81ac8c714f0aa27a5b915fe890915a5a71cedf40a2c987681801278ad3c438",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 352,
+          "actualWasmState": "fad1932eb17bfd6f053c8394adf4c930f6fdb9491a1d167bd19603c9820a31b9",
+          "actualWasmLedger": "6f88a9a60037f74567d8cbd8933c9a448e726b5d2e9c95559e1cfd597232e047",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "fad1932eb17bfd6f053c8394adf4c930f6fdb9491a1d167bd19603c9820a31b9",
+            "6f88a9a60037f74567d8cbd8933c9a448e726b5d2e9c95559e1cfd597232e047",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 360,
+          "actualWasmState": "90079da32c5734d11892b6a90fcc47a5124bb325029ec26705255e0bd6477b31",
+          "actualWasmLedger": "0c8f24f6aae6176408da105de2af4d08e7d0b5745ea03dc417bbc62e415d19e7",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "90079da32c5734d11892b6a90fcc47a5124bb325029ec26705255e0bd6477b31",
+            "0c8f24f6aae6176408da105de2af4d08e7d0b5745ea03dc417bbc62e415d19e7",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 368,
+          "actualWasmState": "3dfe199d81ad04a9c2e1508252bafe1db9d96504cd087b970d0a5c86c230055e",
+          "actualWasmLedger": "1ca8cb4aa46fa44d97fa97812858b5566159397c3cac9b3b626cd994fd897684",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "3dfe199d81ad04a9c2e1508252bafe1db9d96504cd087b970d0a5c86c230055e",
+            "1ca8cb4aa46fa44d97fa97812858b5566159397c3cac9b3b626cd994fd897684",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 376,
+          "actualWasmState": "cb9f9ffd4f0b79ad19bc7d358900561a9e8197f82a0506bae8cf94e23822db52",
+          "actualWasmLedger": "72433f2eaa7d147b294a89f9073191669e8edb7ef5e60141e916642ab226262b",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "cb9f9ffd4f0b79ad19bc7d358900561a9e8197f82a0506bae8cf94e23822db52",
+            "72433f2eaa7d147b294a89f9073191669e8edb7ef5e60141e916642ab226262b",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 384,
+          "actualWasmState": "fa7ef344efc1778ecaf607ae8cae1687d2dc6e58007aea0867d1efd3f54152ad",
+          "actualWasmLedger": "57a0be20f7d6055d1d3d0de700c97e90124b24597009996788d8a0e1b9fee067",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "fa7ef344efc1778ecaf607ae8cae1687d2dc6e58007aea0867d1efd3f54152ad",
+            "57a0be20f7d6055d1d3d0de700c97e90124b24597009996788d8a0e1b9fee067",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 392,
+          "actualWasmState": "43f89fdf3010cadef075518c02dddc2fdaa43e2bf0af9b86bd995a197cc418c3",
+          "actualWasmLedger": "6c86fb7985a0853ed431404e688213a87384b319ebdcdd1c05ac32169aa246df",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "43f89fdf3010cadef075518c02dddc2fdaa43e2bf0af9b86bd995a197cc418c3",
+            "6c86fb7985a0853ed431404e688213a87384b319ebdcdd1c05ac32169aa246df",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 400,
+          "actualWasmState": "e52c603dc8bdc34dd9f365d2a04f8c57aaf2254cf9fc2343fdf6e52625b514d3",
+          "actualWasmLedger": "7f1539063f0bb0ea9ece0ede018e9a93be89c5ea7779a2dacfbe8fee34c3ffe1",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "e52c603dc8bdc34dd9f365d2a04f8c57aaf2254cf9fc2343fdf6e52625b514d3",
+            "7f1539063f0bb0ea9ece0ede018e9a93be89c5ea7779a2dacfbe8fee34c3ffe1",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 408,
+          "actualWasmState": "d369cb56ce7752b615a5d431636ede7ad6b0d0f3cf0eb47dd7a95c666aebcda7",
+          "actualWasmLedger": "e244019bf6a38ccdf703a50a3fbfe8cdad7c09a8f174b637569b481341ec0dfe",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "d369cb56ce7752b615a5d431636ede7ad6b0d0f3cf0eb47dd7a95c666aebcda7",
+            "e244019bf6a38ccdf703a50a3fbfe8cdad7c09a8f174b637569b481341ec0dfe",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 416,
+          "actualWasmState": "73b08c496c1b67ae2c69fc1420a4fa163a8c2b7959de1f9995731d0af996b69c",
+          "actualWasmLedger": "a0c74b3d104abd54b9bd26129cc33d3af20672fd899066f69481b27d565a7ee5",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "73b08c496c1b67ae2c69fc1420a4fa163a8c2b7959de1f9995731d0af996b69c",
+            "a0c74b3d104abd54b9bd26129cc33d3af20672fd899066f69481b27d565a7ee5",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 424,
+          "actualWasmState": "1418d0cfb343d96b696b7fd29602d218e6a608e3ff9d9b2b5dbae1f12fc9e26a",
+          "actualWasmLedger": "4fbef04baf5b552aa299d74c2e9a1ff64217dc70f583e0a481ac1e91f5615d67",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "1418d0cfb343d96b696b7fd29602d218e6a608e3ff9d9b2b5dbae1f12fc9e26a",
+            "4fbef04baf5b552aa299d74c2e9a1ff64217dc70f583e0a481ac1e91f5615d67",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 432,
+          "actualWasmState": "97d70911470538b9d73af6c41054ed129ed147c163391a9e0ae12ef896cce519",
+          "actualWasmLedger": "521ab50bfd87c78269affa19181c159f8de905a5452fcac5158728f7b511cda6",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "97d70911470538b9d73af6c41054ed129ed147c163391a9e0ae12ef896cce519",
+            "521ab50bfd87c78269affa19181c159f8de905a5452fcac5158728f7b511cda6",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 440,
+          "actualWasmState": "da8d74076808f116dd0d8cc08754a9213e8e93977d91b44530d753696b493368",
+          "actualWasmLedger": "2b5769f924245187e8875d0e783b1f91447dbe54fa8886804378bd29a8e5f0e2",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "da8d74076808f116dd0d8cc08754a9213e8e93977d91b44530d753696b493368",
+            "2b5769f924245187e8875d0e783b1f91447dbe54fa8886804378bd29a8e5f0e2",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 448,
+          "actualWasmState": "958c35aa812eb5e54fd0ad42fd9e685ef2e223e8f65c9a25a3727936bc241ada",
+          "actualWasmLedger": "a60d95e6f3a4913abc3e8781ed07de3aa31b633d96b23e8da2503edc41ba50cc",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "958c35aa812eb5e54fd0ad42fd9e685ef2e223e8f65c9a25a3727936bc241ada",
+            "a60d95e6f3a4913abc3e8781ed07de3aa31b633d96b23e8da2503edc41ba50cc",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 456,
+          "actualWasmState": "6a5093f3d7c1684af72691eb0544a9d65baaa36e4d0aba44ad841acf2e91d7da",
+          "actualWasmLedger": "d8ed0957543a09ad6f920949da7ec9e21aa0d7bf21593913f54676096a8709a1",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "6a5093f3d7c1684af72691eb0544a9d65baaa36e4d0aba44ad841acf2e91d7da",
+            "d8ed0957543a09ad6f920949da7ec9e21aa0d7bf21593913f54676096a8709a1",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 464,
+          "actualWasmState": "e214f1bf89bcd669b6642b2805220767c72871e7de3abe4baddad191a970a047",
+          "actualWasmLedger": "0fb39c530011fe64f7b223cc06a63eecc8868d20d8a4152b2be45f836454af3a",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "e214f1bf89bcd669b6642b2805220767c72871e7de3abe4baddad191a970a047",
+            "0fb39c530011fe64f7b223cc06a63eecc8868d20d8a4152b2be45f836454af3a",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 472,
+          "actualWasmState": "a870d61c911bd290398ca2617c3c0a00cbb816aa15edc85c0ddc9b31577b4cc1",
+          "actualWasmLedger": "58def03effeca2d4d5481b48d25fb9eeadf3b62cdf2aeea34f0b5340746d63a4",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "a870d61c911bd290398ca2617c3c0a00cbb816aa15edc85c0ddc9b31577b4cc1",
+            "58def03effeca2d4d5481b48d25fb9eeadf3b62cdf2aeea34f0b5340746d63a4",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 480,
+          "actualWasmState": "8b6f26976314e5a00ac32f6c990c03603f205b74bf8c0193f499a8b5674825f2",
+          "actualWasmLedger": "8ae069da86a372cc9f0bac0e20e0a480784a47745ac0f9e702e0cdb8f395b98f",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "8b6f26976314e5a00ac32f6c990c03603f205b74bf8c0193f499a8b5674825f2",
+            "8ae069da86a372cc9f0bac0e20e0a480784a47745ac0f9e702e0cdb8f395b98f",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 488,
+          "actualWasmState": "28fc0df1587206feb767fd87c582e1686e475cdc5679647ea6376aa9e2dbf160",
+          "actualWasmLedger": "6d89e89c2c5a4543a27ce5163452b7785da9cc14d988078ee0179e8ba067c340",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "28fc0df1587206feb767fd87c582e1686e475cdc5679647ea6376aa9e2dbf160",
+            "6d89e89c2c5a4543a27ce5163452b7785da9cc14d988078ee0179e8ba067c340",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 496,
+          "actualWasmState": "f7cad48e363996218f11671dc2090e8e649282311064d342955814605a091c27",
+          "actualWasmLedger": "740f719bb082cb51ff3eeca7b42d8ea8b19a8a30f9e6c4988c1e0af460076676",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "f7cad48e363996218f11671dc2090e8e649282311064d342955814605a091c27",
+            "740f719bb082cb51ff3eeca7b42d8ea8b19a8a30f9e6c4988c1e0af460076676",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 504,
+          "actualWasmState": "7e23d6833cc166f4b507b9603afa089c42d7c6f94f7ca0366f5892272218544d",
+          "actualWasmLedger": "a4dd370776f72412febfd53999e278b3efe8f19926147d70e49050c450992185",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "7e23d6833cc166f4b507b9603afa089c42d7c6f94f7ca0366f5892272218544d",
+            "a4dd370776f72412febfd53999e278b3efe8f19926147d70e49050c450992185",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        },
+        {
+          "width": 93,
+          "step": 512,
+          "actualWasmState": "5d0fc141e0418ddff9664ef74ef423cc07c69f40c31bd6c5a2060a8921c377a8",
+          "actualWasmLedger": "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f",
+          "water": 4332,
+          "minerals": 3635,
+          "oldExpectedWater": 4332,
+          "oldExpectedMinerals": 3635,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": [
+            "5d0fc141e0418ddff9664ef74ef423cc07c69f40c31bd6c5a2060a8921c377a8",
+            "c86d98cbb5b72f567e8ef3929c900efcb0fd7bbd9ce59286040a601993fef90f",
+            "4332",
+            "3635"
+          ],
+          "actualNativeMatch": true
+        }
+      ]
+    },
+    {
+      "width": 300,
+      "height": 300,
+      "day": 30,
+      "steps": 160,
+      "brush": {
+        "empty": 11,
+        "oldExpectedEmpty": 11,
+        "actualSoilCorrect": true,
+        "undo": true
+      },
+      "actualWasmPrefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
+      "actualWasmEnd": "54fdd28a1b2b447c86c6741bb66f52e9d5c2954126e1c62c3b9b042aba9486a7",
+      "actualWasmLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+      "oldPins": {
+        "prefix": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
+        "end": "5dfd7038e7c96b9ef21581816abfb64be147c88ef034cc9e2a3bed2c9934da08",
+        "ledger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e"
+      },
+      "oldPrefixMatch": true,
+      "oldEndMatch": false,
+      "oldLedgerMatch": true,
+      "allOldResourcePinsMatch": true,
+      "actualNativeSamples": 0,
+      "nativeMatches": 0,
+      "actualRows": [
+        {
+          "width": 300,
+          "step": 8,
+          "actualWasmState": "5814b4938a2cf092436f5323d64db1b8eb38d096cac96d4682bf23554cb959f7",
+          "actualWasmLedger": "75d77ab0951f74db511dc8bc8e0b347e59b0bdb5cd8826e20e97d06bbfa63351",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 16,
+          "actualWasmState": "719ce6238cc7164794d44bb98855f108ed15b6cd76c5d57c96b094bd1c7428cd",
+          "actualWasmLedger": "d7ec22cb6d616c9e11f2aff3177f564a5aa9098ae98ed0336c6da8f547487b79",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 24,
+          "actualWasmState": "a8ce8b9e6f575567434d2e3c566f935fcd6f380c66e96aa7f001d97f9f90b92a",
+          "actualWasmLedger": "efe6d2b651bde2147a711abd10790ec9cb01121c72b658b5a16a97f8f4a49359",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 32,
+          "actualWasmState": "33fb704428047e6b1e4d8e73dd6f2b6d78f4498fe43b4f80914790c2a012e4e0",
+          "actualWasmLedger": "63b927085e903e2932c1f251e13d3c536da7ad6c96f22777d37ddf60c6df3123",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 40,
+          "actualWasmState": "e29ece3a18016116ce6cf540d37332d78092e3983e668df46bd09f15deaae0b3",
+          "actualWasmLedger": "0517eead72ae42bb71f0a6a3b8ca9727f73b36dc070c5cc1f7ea3e8af41fdeb5",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 48,
+          "actualWasmState": "c34e296c01d7b06bddd510cb4d5c282f4396457f6d2c162b0905f0d6e6b96b6d",
+          "actualWasmLedger": "3fd13b6b48de182ec8f3420987e2ae3e71fbdc2bef3c1ce7cf9c405b4ba3991e",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 56,
+          "actualWasmState": "3b241c3ee8e964d9da7e4e27dcab0ca050ce5ad6c60fb6d8c7002dfc83e3df50",
+          "actualWasmLedger": "27d38823dd6dd9a8f189b5c5d7f94460f4e59f3fe560bff927a54318eb0e272a",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 64,
+          "actualWasmState": "d5a7517287d9eab6812b795dfa80ff0934d854b0954b2d1a2194d5b7ca7303aa",
+          "actualWasmLedger": "4ca0a787e4327f344b2c187ba1a5a25abf3852f3efdc71d82e6acd62101b5970",
+          "water": 13660,
+          "minerals": 11708,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 72,
+          "actualWasmState": "6c5083a34a36b314bb6bf639de408b861ff3ec9834bb2f7cbaf29be13ba6392b",
+          "actualWasmLedger": "3a52a6eeb236d08cc61a7ed32a3c550bb91891684b748acbe8e9c6c84004a776",
+          "water": 13660,
+          "minerals": 11752,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11752,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 80,
+          "actualWasmState": "f0bb7e167e6f3f50689fe702cb386f3b8fe96ba5df3b2e02b6a791c7384419a7",
+          "actualWasmLedger": "14d123f82e709a7953f44fb6d7ab68d931db4301eb95f7042ee7bbf68ffa0f1d",
+          "water": 13660,
+          "minerals": 11752,
+          "oldExpectedWater": 13660,
+          "oldExpectedMinerals": 11752,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 88,
+          "actualWasmState": "ab289b4aee7e81b1738b44a31d134b3093803c5806f6502b9ed08620b652be99",
+          "actualWasmLedger": "f149987f915772c083e0a11f9f7d058f73016ab9105d18755e5925c4b10a7908",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 96,
+          "actualWasmState": "51100f8240f86eddba7e196f3b521fcad3f4cecb599d7047b3e6268689eebdff",
+          "actualWasmLedger": "d575c6367aa1d123c0a260702d3e81f4f70b768db91f896b38821165b2246c48",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 104,
+          "actualWasmState": "ad39904fb5debc13efd6c4117509d0041ad324fff3846276884c9571425e499f",
+          "actualWasmLedger": "bb8ea5ff95ca63182850575f702de5f4f729162947060842ef1444ab629e879d",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 112,
+          "actualWasmState": "76d14675f38cae12a2f59220a7088d8f2c92ccd2a6f4a97cc5e3a11b7579d6ed",
+          "actualWasmLedger": "692bc036f50af9a436e3f5d542ac2d44793335002340eeece53995661213370a",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 120,
+          "actualWasmState": "64ffa79185cc82a78d44942fbbadc6200fa6707711ae65e70a686dc443de86bb",
+          "actualWasmLedger": "8045a947e1de7f2ca3d948712ef7eff98eae3d05b44d01cf15f95401c17a6ecd",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 128,
+          "actualWasmState": "ac619d5b30e961f4aec5b57d8129927d1aee230835136ddb35d7e38792df3605",
+          "actualWasmLedger": "08cca81cc6d8f7441dcc277f3bab8db56bad085c655a687276274fd902a3708a",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 136,
+          "actualWasmState": "908e3a18d81b55142e0ac31c6e6a9c5843080990d9910afe57829fc4d19c9f3b",
+          "actualWasmLedger": "35c692e41070e632bed7fa2198dedeb7b70d035cf738374daabc6765cc81ff90",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 144,
+          "actualWasmState": "9763b96978e770f2328f3fec8b987da784590e26dedf9749d68072d967c338bd",
+          "actualWasmLedger": "4b03266e79055ed70efcfea3142f10a7ad1f60f8aabf9b4ca5f7e01cbb4b32aa",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 152,
+          "actualWasmState": "73b16a7256c9b69dcf0231c131b3b3bedb9a82943040bdc60a98e9581d651980",
+          "actualWasmLedger": "1b5c3b5347851edb14b1637ebe0e5a23f4128bf824dcd3dc4cd6c47d4f5ccb88",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 300,
+          "step": 160,
+          "actualWasmState": "54fdd28a1b2b447c86c6741bb66f52e9d5c2954126e1c62c3b9b042aba9486a7",
+          "actualWasmLedger": "fb6b6333f87485bc54f4e91a35fa3010b8ac16880a7c6fd7254a25d93007900e",
+          "water": 13681,
+          "minerals": 11708,
+          "oldExpectedWater": 13681,
+          "oldExpectedMinerals": 11708,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        }
+      ]
+    },
+    {
+      "width": 450,
+      "height": 450,
+      "day": 12,
+      "steps": 160,
+      "brush": {
+        "empty": 11,
+        "oldExpectedEmpty": 11,
+        "actualSoilCorrect": true,
+        "undo": true
+      },
+      "actualWasmPrefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+      "actualWasmEnd": "c091b3b2885f5cefe34c5868e979f6a06c069ec1a051b59b11563b887af1f8a3",
+      "actualWasmLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5",
+      "oldPins": {
+        "prefix": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+        "end": "11d09521d25cc8a655dfbe72217a1b946c32559486c91f991468586d451a8ec6",
+        "ledger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5"
+      },
+      "oldPrefixMatch": true,
+      "oldEndMatch": false,
+      "oldLedgerMatch": true,
+      "allOldResourcePinsMatch": true,
+      "actualNativeSamples": 0,
+      "nativeMatches": 0,
+      "actualRows": [
+        {
+          "width": 450,
+          "step": 8,
+          "actualWasmState": "c2a1da6dd8193d50a45998c1f2fba6159fdad3b59cbf345d805da5ead9d5be40",
+          "actualWasmLedger": "44c817283fd904823f6233a38ded5e78748317828eacc784bb8f15e24cc8aa1f",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 16,
+          "actualWasmState": "76e4745f09abefa7875ca59ad687664db77450c19b50014ca1b86d95c97fa771",
+          "actualWasmLedger": "d76e0bae662ed7b8ff0ff5417e5ae9cc649cb2d903d00676005df95d1a675784",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 24,
+          "actualWasmState": "1468bf7091721b0952c9574d56e2ccb0d4c607f94bda07d8b8644d55f9a0ad11",
+          "actualWasmLedger": "4ad1b670c042e3cdffcdcfb07745f2e6355501e560482bdac7491c37a29df940",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 32,
+          "actualWasmState": "471512364438e171f6152bb61e3b1057c1898ac3cee9c224fe9019dced683210",
+          "actualWasmLedger": "dbe939b5e54b1eff3d376f08603a8f021e608602daec96fb4bd690ab37d8dd6a",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 40,
+          "actualWasmState": "5604e007cf467ad41162cbf465d2c547ac8a7c3a035076f262f5b9efdb11cbec",
+          "actualWasmLedger": "76c7caca4c7417bb3931ab7c8a852921b731ba3dc1921334fc181ff3b67c0a31",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 48,
+          "actualWasmState": "b4a9a930c905ad3b262066561919196cb994e42076ea631eba5bdbbea68b01fe",
+          "actualWasmLedger": "f84ab940cd80a8c080d080e592ca69242474eb39a76d5ff2122087cd7764f91b",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 56,
+          "actualWasmState": "40452c76f6f35ee758a0f58c782651513dc189cf9961557ac82f31994587cb85",
+          "actualWasmLedger": "95d31c8343388fbf520d836659c1a592095f8cef7dc1ea14e35911b642930a88",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 64,
+          "actualWasmState": "646fccc80786a82a8ab6a6475fb7fe2055ed8525555ec64baa7e4e5858e6e004",
+          "actualWasmLedger": "211f7379654bc81f934424de010e61d73b94f66f684a4222a537711d11e17a22",
+          "water": 20432,
+          "minerals": 17546,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 72,
+          "actualWasmState": "4a7bbb5d8a32799215dd7fedca2eb567b911f86bf8d7639043cb4278f8e008ba",
+          "actualWasmLedger": "f6a81886893d3d0f4cdf14a2a5a29b1952fffbe621f6d05164d8966a74086941",
+          "water": 20432,
+          "minerals": 17590,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17590,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 80,
+          "actualWasmState": "f3cfcb148a39f51cf0177a49a4823fea4d1fefb4e6faf7e665972846e52c5e20",
+          "actualWasmLedger": "bd2042b4f5fd2efa602e45d6117abf9e1cb8731c67796130313f50a6b27ed5db",
+          "water": 20432,
+          "minerals": 17590,
+          "oldExpectedWater": 20432,
+          "oldExpectedMinerals": 17590,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 88,
+          "actualWasmState": "fcbc21831422f85ffc046b76bc189913999e21891abdadcd7046203ec77141f3",
+          "actualWasmLedger": "08b674af7861953859925c70c2947f7b64cc4e6763b4a1c9cc06db376d1fb0eb",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 96,
+          "actualWasmState": "fd7d8d7c2344b321f1c013337af1e517262f5882d0814f2803f7ea499563eac7",
+          "actualWasmLedger": "87efad65741cd56b93182501e2f618555694e2aa699b4ee8ec086b56d3495f3a",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 104,
+          "actualWasmState": "fa5a3d8cb6617f2fb6493fce32bd61b69f51e29fa6cfc34b931cd609e6661303",
+          "actualWasmLedger": "ff918260412c6f3e7f2ae36e06b8a4aa7229eb3e33e3b87bb9b115cbfbebaacc",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 112,
+          "actualWasmState": "d26a0dec8c06a274cd4686897b14131d4aaac17e1bac13b4f507999dff00121e",
+          "actualWasmLedger": "eed68701d2cdc52355e71b52a443b3627709c930b87f89d2012f0812251fa7f1",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 120,
+          "actualWasmState": "2211c2681862163977dca5a5433c9ae6c8def9cc12faaac628dfa02e16d6cf47",
+          "actualWasmLedger": "e12197778d982f756970c07b25af14786578ae80afcce20349f09a9a7787efdd",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 128,
+          "actualWasmState": "a53b8492c86f2801d0b1be75a792c841aed0e0f0bd95ce9c7dc25a6b7ce06fb3",
+          "actualWasmLedger": "8bf3036aa30618f2638a4a7f44d03e7811cbffc11dea089aca7ae4455daa9da8",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 136,
+          "actualWasmState": "28028776988cc1fce225bcc887c27ac6cbecf24ed8a72c98b158c8077e279525",
+          "actualWasmLedger": "daa72a9274c310a627652d23abc41310a3317f07a46f8edeb235a1a4b47fc170",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 144,
+          "actualWasmState": "f607aac3a595a2766a25a56ccdf9421f41f53af5e74dc86104c3b3e9668c6762",
+          "actualWasmLedger": "a4364b18e907cf2e0eef175c38e953ee7214fc5ff6aa20dfdb31b675d48ec354",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 152,
+          "actualWasmState": "01ae08144022be36d9facf57ca3c89a67a0b9778ab7cf0a59720f0cff07ed7fb",
+          "actualWasmLedger": "d0ae2d5aa6e8c76f50bcd4ca697123c24d14abf9cb14b4b4bba3d42ecfb28fbd",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        },
+        {
+          "width": 450,
+          "step": 160,
+          "actualWasmState": "c091b3b2885f5cefe34c5868e979f6a06c069ec1a051b59b11563b887af1f8a3",
+          "actualWasmLedger": "b9c4b4a613186f170187839aa53a607d403d1a99fb6eeebc532b758d582077b5",
+          "water": 20448,
+          "minerals": 17546,
+          "oldExpectedWater": 20448,
+          "oldExpectedMinerals": 17546,
+          "oldResourcePinsMatch": true,
+          "actualNativeRow": null,
+          "actualNativeMatch": null
+        }
+      ]
+    }
+  ]
+}

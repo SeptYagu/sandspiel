@@ -1,0 +1,2003 @@
+{
+  "scope": "actual #124 separate independent physical and available historical native diagnostic; original root/second/compare jobs FAILED and remain failed; no release",
+  "actualQualificationOverallPassed": false,
+  "actualDefaultQualificationArmPassed": true,
+  "actualOriginalCompareFailed": true,
+  "actualPublicChecksHaveNativeWasmParity": true,
+  "arms": {
+    "off": {
+      "status": {
+        "native-suite": "0",
+        "native-replay": "0",
+        "wasm-pack": "0",
+        "exact-current-default-wasm": "0",
+        "paired-replay": "0",
+        "historical-replay": "0",
+        "mineral-ledger": "0",
+        "grass-stage": "0",
+        "straight-material": "0",
+        "forest-native-wasm": "0",
+        "public-native-wasm": "0",
+        "save-and-observations": "0"
+      },
+      "actualWasmSHA256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+      "publicActualCases": 144,
+      "publicNativeWasmSnapshots": 576,
+      "actualOldRootControls": [
+        "ORGANIC_ROOT_COMPLETE feature=false payments=0 trueSeedFromPayingFixtures=0"
+      ],
+      "actualSecondControls": [],
+      "actualNativeResult": [
+        "test result: ok. 222 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 3.80s"
+      ],
+      "actualOpenNativeAvailable": 104,
+      "actualOpenNativeMatched": 104,
+      "actualMissingNativeSamples": [],
+      "actualOldPhysicalTerminalPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualOldLedgerPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualOldResourcePinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPriorPrefixPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPublicBrushUndo": [
+        {
+          "empty": 12,
+          "oldExpectedEmpty": 12,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        }
+      ]
+    },
+    "root": {
+      "status": {
+        "native-suite": "101",
+        "native-replay": "101",
+        "wasm-pack": "0",
+        "paired-replay": "1",
+        "historical-replay": "1",
+        "mineral-ledger": "0",
+        "grass-stage": "0",
+        "straight-material": "0",
+        "forest-native-wasm": "0",
+        "public-native-wasm": "0"
+      },
+      "actualWasmSHA256": "c730e072716704299b2929ca740a21ff46eb245cef341d187884dd333badf609",
+      "publicActualCases": 144,
+      "publicNativeWasmSnapshots": 576,
+      "actualOldRootControls": [
+        "ORGANIC_ROOT_COMPLETE feature=true payments=384 trueSeedFromPayingFixtures=66"
+      ],
+      "actualSecondControls": [
+        "ACTUAL_SECOND_RESERVE_COMPLETE enabled=false actualOrganicPays=32 actualSecondPays=0"
+      ],
+      "actualNativeResult": [
+        "test result: FAILED. 222 passed; 1 failed; 21 ignored; 0 measured; 0 filtered out; finished in 3.11s"
+      ],
+      "actualOpenNativeAvailable": 64,
+      "actualOpenNativeMatched": 64,
+      "actualMissingNativeSamples": [
+        [
+          300,
+          8
+        ],
+        [
+          300,
+          16
+        ],
+        [
+          300,
+          24
+        ],
+        [
+          300,
+          32
+        ],
+        [
+          300,
+          40
+        ],
+        [
+          300,
+          48
+        ],
+        [
+          300,
+          56
+        ],
+        [
+          300,
+          64
+        ],
+        [
+          300,
+          72
+        ],
+        [
+          300,
+          80
+        ],
+        [
+          300,
+          88
+        ],
+        [
+          300,
+          96
+        ],
+        [
+          300,
+          104
+        ],
+        [
+          300,
+          112
+        ],
+        [
+          300,
+          120
+        ],
+        [
+          300,
+          128
+        ],
+        [
+          300,
+          136
+        ],
+        [
+          300,
+          144
+        ],
+        [
+          300,
+          152
+        ],
+        [
+          300,
+          160
+        ],
+        [
+          450,
+          8
+        ],
+        [
+          450,
+          16
+        ],
+        [
+          450,
+          24
+        ],
+        [
+          450,
+          32
+        ],
+        [
+          450,
+          40
+        ],
+        [
+          450,
+          48
+        ],
+        [
+          450,
+          56
+        ],
+        [
+          450,
+          64
+        ],
+        [
+          450,
+          72
+        ],
+        [
+          450,
+          80
+        ],
+        [
+          450,
+          88
+        ],
+        [
+          450,
+          96
+        ],
+        [
+          450,
+          104
+        ],
+        [
+          450,
+          112
+        ],
+        [
+          450,
+          120
+        ],
+        [
+          450,
+          128
+        ],
+        [
+          450,
+          136
+        ],
+        [
+          450,
+          144
+        ],
+        [
+          450,
+          152
+        ],
+        [
+          450,
+          160
+        ]
+      ],
+      "actualOldPhysicalTerminalPinsMatched": [
+        false,
+        false,
+        false
+      ],
+      "actualOldLedgerPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualOldResourcePinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPriorPrefixPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPublicBrushUndo": [
+        {
+          "empty": 12,
+          "oldExpectedEmpty": 12,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        }
+      ]
+    },
+    "second": {
+      "status": {
+        "native-suite": "101",
+        "native-replay": "101",
+        "existing-side-composition": "0",
+        "wasm-pack": "0",
+        "paired-replay": "1",
+        "historical-replay": "1",
+        "mineral-ledger": "0",
+        "grass-stage": "0",
+        "straight-material": "0",
+        "forest-native-wasm": "0",
+        "public-native-wasm": "0"
+      },
+      "actualWasmSHA256": "13568be85188a0fef8f7ba1d653f467521c64010f395f93f1d7abbd9902954d5",
+      "publicActualCases": 144,
+      "publicNativeWasmSnapshots": 576,
+      "actualOldRootControls": [
+        "ORGANIC_ROOT_COMPLETE feature=true payments=512 trueSeedFromPayingFixtures=88"
+      ],
+      "actualSecondControls": [
+        "ACTUAL_SECOND_RESERVE_COMPLETE enabled=true actualOrganicPays=256 actualSecondPays=224"
+      ],
+      "actualNativeResult": [
+        "test result: FAILED. 222 passed; 1 failed; 21 ignored; 0 measured; 0 filtered out; finished in 4.07s"
+      ],
+      "actualOpenNativeAvailable": 64,
+      "actualOpenNativeMatched": 64,
+      "actualMissingNativeSamples": [
+        [
+          300,
+          8
+        ],
+        [
+          300,
+          16
+        ],
+        [
+          300,
+          24
+        ],
+        [
+          300,
+          32
+        ],
+        [
+          300,
+          40
+        ],
+        [
+          300,
+          48
+        ],
+        [
+          300,
+          56
+        ],
+        [
+          300,
+          64
+        ],
+        [
+          300,
+          72
+        ],
+        [
+          300,
+          80
+        ],
+        [
+          300,
+          88
+        ],
+        [
+          300,
+          96
+        ],
+        [
+          300,
+          104
+        ],
+        [
+          300,
+          112
+        ],
+        [
+          300,
+          120
+        ],
+        [
+          300,
+          128
+        ],
+        [
+          300,
+          136
+        ],
+        [
+          300,
+          144
+        ],
+        [
+          300,
+          152
+        ],
+        [
+          300,
+          160
+        ],
+        [
+          450,
+          8
+        ],
+        [
+          450,
+          16
+        ],
+        [
+          450,
+          24
+        ],
+        [
+          450,
+          32
+        ],
+        [
+          450,
+          40
+        ],
+        [
+          450,
+          48
+        ],
+        [
+          450,
+          56
+        ],
+        [
+          450,
+          64
+        ],
+        [
+          450,
+          72
+        ],
+        [
+          450,
+          80
+        ],
+        [
+          450,
+          88
+        ],
+        [
+          450,
+          96
+        ],
+        [
+          450,
+          104
+        ],
+        [
+          450,
+          112
+        ],
+        [
+          450,
+          120
+        ],
+        [
+          450,
+          128
+        ],
+        [
+          450,
+          136
+        ],
+        [
+          450,
+          144
+        ],
+        [
+          450,
+          152
+        ],
+        [
+          450,
+          160
+        ]
+      ],
+      "actualOldPhysicalTerminalPinsMatched": [
+        false,
+        false,
+        false
+      ],
+      "actualOldLedgerPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualOldResourcePinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPriorPrefixPinsMatched": [
+        true,
+        true,
+        true
+      ],
+      "actualPublicBrushUndo": [
+        {
+          "empty": 12,
+          "oldExpectedEmpty": 12,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        },
+        {
+          "empty": 11,
+          "oldExpectedEmpty": 11,
+          "actualSoilCorrect": true,
+          "undo": true
+        }
+      ]
+    }
+  },
+  "actualThreeArmsPublicCases": 144,
+  "actualPublicCounts": {
+    "actualRootPayPhysicalPairs": 16,
+    "actualSecondPayPhysicalPairs": 48,
+    "rootStockPhysicalEqual": 128,
+    "rootSecondPhysicalEqual": 96
+  },
+  "actualPublicByCase": {
+    "0": {
+      "rootPayment": 0,
+      "secondPayment": 16,
+      "rootSecondExact": 0
+    },
+    "1": {
+      "rootPayment": 16,
+      "secondPayment": 16,
+      "rootSecondExact": 0
+    },
+    "2": {
+      "rootPayment": 0,
+      "secondPayment": 16,
+      "rootSecondExact": 0
+    },
+    "3": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    },
+    "4": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    },
+    "5": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    },
+    "6": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    },
+    "7": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    },
+    "8": {
+      "rootPayment": 0,
+      "secondPayment": 0,
+      "rootSecondExact": 16
+    }
+  },
+  "actualPublicCaseComparisons": [
+    {
+      "case": 0,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 0,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 1,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 2,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 3,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 4,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 5,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 6,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 7,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 8,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 9,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 10,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 11,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 12,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 13,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 14,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 15,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 1,
+      "seed": 16,
+      "actualRootPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "actualSecondPaymentTicks": [
+        5392,
+        5408
+      ],
+      "rootStockExact": false,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 2,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [
+        5384,
+        5392,
+        5408
+      ],
+      "rootStockExact": true,
+      "rootSecondExact": false
+    },
+    {
+      "case": 3,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 3,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 4,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 5,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 6,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 7,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 1,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 2,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 3,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 4,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 5,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 6,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 7,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 8,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 9,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 10,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 11,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 12,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 13,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 14,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 15,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    },
+    {
+      "case": 8,
+      "seed": 16,
+      "actualRootPaymentTicks": [],
+      "actualSecondPaymentTicks": [],
+      "rootStockExact": true,
+      "rootSecondExact": true
+    }
+  ],
+  "actualPairedNativeControls": {
+    "scope": "Actual native controlled root transfer and finite original branch exposure only; not ordinary ecology or qualification",
+    "actualPairs": 576,
+    "actualSecondPayments": 224,
+    "exactUnchangedPairs": 352,
+    "originalN0PaymentsEachArm": 32,
+    "protectedLastSeedPairs": 64,
+    "actualFiniteBranchComparison": {
+      "oldTrueSeed": 448,
+      "newTrueSeed": 504,
+      "increase": 56,
+      "decrease": 0,
+      "equal": 520
+    }
+  },
+  "historicFixedClosedGateFailedBoth": true
+}
