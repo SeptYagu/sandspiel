@@ -1,0 +1,61 @@
+# MAP-03 independent connected root reservoir and mineral orientation
+
+New detached research evidence only. The unique parent is `2207cf4e07272dda6f41f17a8fdef42bf0129e7f`. This is distinct from its earlier 20 root-access worlds and all preceding research; no R393–395 materials were used. No existing source file, engine rule, gameplay default, branch ref, workflow, live release or user device is changed. No new official GitHub Actions, Rust build, device/browser/full release qualification; not a completed MAP-03/MAP-04, LIFE-120, tenfold reproductive or individual lineage result.
+
+## Actual mechanistic observations on exact released WASM
+
+All new controlled and field worlds use the already shipped v330 production source `b72407973f07b6cbf9f27c7c98d2657ae0729b01`, 208104-byte WASM SHA256 `87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d`, Git blob `89c4c5bcc1b9f747bb4c7332e4bb537816e070f1`. The Node probes load these immutable bytes via the native exported ABI, initialize actual cells, evolve actual engine ticks and read its actual census and committed observation vectors. No synthetic metabolism or reconstructed result.
+
+The previous independent root contact study proved that root-accessible Soil was exhausted even while stock remained elsewhere. The next independent question is whether mineral direction within real wet Soil can account for short root support. In the unchanged source, `crate/src/soil.rs` has a wet horizontal fertility exchange, with a vertical-mineral feature separately optional. Neither feature activation nor engine modification is part of this research. Real released-product physical observations:
+
+1. Four actual two-cell controlled Soil cases separated from other materials by Walls, using identical temperature and finite W/N. Wet horizontal [W3,3; N12,1] changes N to11/2 at tick8 then7/6 at64 and remains. Wet vertical same stocks stays12/1 through2048. Dry horizontal does not transfer N, and equal-N wet horizontal remains6/6. All actual water and mineral units exactly conserved; the direction effect is not inferred from a static source comment.
+2. Three further actual two-cell water-gradient controls: initially both configurations have total W6 and N13 (initial rich cell W6 N12, poor cell W0 N1). In the vertical rich-below case, actual capillary water rises from bottom to top; water reaches3/3 by64. With rich-above, actual downward percolation reaches3/3 by32. **In both cases minerals remain12/1 through2048.** Actual horizontal exchange under the same starting gradient changes W to3/3 by32 and N7/6 by64. This separates real water movement from mineral direction under this stock engine. All 7 controlled fixtures run real game simulation but are not natural multi-species field simulations, cannot by themselves prove the causal explanation of the field outcomes, and do not justify changing a rule without future qualification.
+
+## Independent actual field intervention
+
+Four newly fixed ordinary rocky mountain maps, two new seed labels `map03-reservoir-orientation-01` / `map03-reservoir-orientation-02` per 300/450 dimension. The prior genuine tree-only opening is regenerated on these fresh maps; not a repeat of previous site samples. New receipts: 300-01 has4 actual placed tree sites, 300-02 has2, 450-01 has4, 450-02 has3. All sites have physically present connected soil, both an actual lateral strip and actual below-root stock; all sites independently pay96W and48N, rather than adding water/minerals. Therefore per-map total doses W/N384/192,192/96,384/192,288/144 respectively. All original grass and placed tree seeds, all original pond bytes, native terrain and heat, and actual total water/minerals remain fixed. Initial placed tree seed counts are not births.
+
+The new connected reservoir follows actual four-connected pre-existing Soil around the root start. It is bounded to the studied near-root region, excluding original grass support and pool columns, and charged from actual distant deep, unseeded soil while retaining at least1 unit per donor. The common water placement provides a larger real wet reservoir (W capped at5, not extra free liquid). Mineral placement uses finite N from the same actual deep donor ledger, placing in one of three distinct geometries up to N12: (1) `N-far` actual distant seedless soil, (2) `N-lateral` moist shallow soil following horizontal physically connected strips adjacent to roots, (3) `N-vertical` below-root connected soil. Every three-way paid map has exactly the same physical W field, independently checked byte by byte, as well as identical total W/N, geometry and original seed/pool records. The fourth `stock` arm is the genuine preceding tree-only layout without this new redistribution. It is not the same W field as the three treatments, so the strongest matched comparison is lateral vs vertical or far, not only against stock.
+
+16 newly simulated actual worlds, 8 independent `-02` D1-only and 8 independent `-01` D4 extended; all 16 measured at D1. Every world has 0/256/2048/9600 and, for extended maps,38400 actual elapsed ticks, not arbitrary wall time. The driver verified exact common physical payment receipt equality across all four arms of each map, preserving the identical receipt once per map and every unique per-arm opening digest and full observation. Inputs were fixed before ecological outcomes, no unsuccessful map omitted. At every saved checkpoint both native W and mineral compartment sums equal opening stock; client-derived actual root/stem/leaf occupancy equals native census. Complete root-contact geometry measurements, native actual grass germinations/new seed births, environmental occupancy, resource ledgers, actual state digests and real measured CPU/wall/RSS are stored. Actual per-world wall total966.997s (16m06.997s cumulative across5 parallel jobs), CPU user980.874s and system2.036s, observed peak single-process RSS92816KiB; these are not claims about concurrent memory sum or device performance.
+
+## Direct early and later root contact findings
+
+Native root occupancy below means counts of actual live root **cells**, not individual identities or proof that an initial seed lived. Client scan uses real four adjacent neighbors. Roots without any Soil contact are reported separately; depletion counts count roots having Soil neighbors but no neighbors with W>0 / N>0. These are actual instantaneous physical contacts, not an estimated amount of biologically accessible stock.
+
+At elapsed tick256 across all four maps, horizontal near-N has21 true root cells,1 with no Soil neighbor, and of the remaining20 **15 still contact N-positive soil** and5 have only N0 soil neighbors. Vertical-N and far-N each have13 actual roots all contacting soil and all13 already have only N0 neighbors; the water reserve in all three cases is exactly the same initial field. The lateral group has no internal root W0 at256 and zero internal root N0, and more roots21 vs13; this is consistent with short real resource-access support, not established sole causation.
+
+By2048, lateral reached28 roots,2 absent-contact,25/26 real Soil-contact roots' neighbors are all dry, and all26 contact roots' neighboring soil N is exhausted. D4 lateral has20 actual roots,1 no Soil neighbor, and all19 having true Soil neighbors have all-dry and all-N0 neighbors; internal W0 is17/20. This substantially larger shared opening reserve and horizontal N placement has not eliminated the persistent depletion bottleneck. Do not confuse absent soil and depleted soil, and do not treat root tissue cells as individuals.
+
+## Actual ecology, positive and adverse outcomes retained
+
+"Woody" is summed actual tree root/stem/leaf cell occupancy including naturally established trees, not tree seed births or individuals; "new grass seeds" is genuine committed engine birth observation and excludes originally placed seeds. Mite/fungal numbers are standing cells, not reproductive lineage or actual feeding counts.
+
+| Time | Arm | Maps | Grass germinations | Genuine new grass seeds | Grass cells | Woody cells | Mites | Fungi | Internal root W0 | Root no Soil | Soil contact all dry | Soil contact all N0 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| D1 | stock | 4 | 188 | 108 | 1632 | 127 | 11 | 0 | 18/18 | 0 | 18 | 18 |
+| D1 | N-far | 4 | 196 | 133 | 1866 | 210 | 23 | 0 | 18/21 | 0 | 20 | 19 |
+| D1 | N-lateral | 4 | 158 | 85 | 1632 | 288 | 10 | 3 | 26/36 | 2 | 34 | 34 |
+| D1 | N-vertical | 4 | 179 | 99 | 1712 | 212 | 16 | 0 | 17/20 | 0 | 20 | 19 |
+| D4 | stock | 2 | 169 | 270 | 1016 | 38 | 72 | 5 | 7/7 | 0 | 7 | 7 |
+| D4 | N-far | 2 | 188 | 322 | 1274 | 52 | 126 | 17 | 8/10 | 0 | 10 | 10 |
+| D4 | N-lateral | 2 | 164 | 268 | 1298 | 107 | 62 | 13 | 17/20 | 1 | 19 | 19 |
+| D4 | N-vertical | 2 | 183 | 276 | 1077 | 74 | 125 | 43 | 12/15 | 0 | 14 | 14 |
+
+- At D1 all four horizontal-N maps as a group show woody occupancy288 vs unchanged stock127, far210 and vertical212, but actual grass births85 vs108/133/99, grass1632 vs1632/1866/1712. The independent -02 pair alone has genuine seed births49→54 vs vertical and woody87→131, so retain this real short positive but do not substitute the favorable pair for the mixed full-four result.
+- **At D4 in both predeclared extended maps** lateral N relative to unchanged stock increases actual grass cells (300464→488,450552→810) and woody tissue (30020→67,45018→40). Combined grass1016→1298 (+27.76%), woody38→107 (+181.58%). Relative to same-W equal-stock vertical placement, grass1077→1298 (+20.52%) and woody74→107 (+44.59%); both actual maps' grass and wood counts increase in that comparison too. The lateral arm retains these measurable independent positive producer-occupancy effects.
+- Adverse results retained: D4 lateral true grass seeds268 vs stock270, vertical276 and far322; individual stock-to-lateral 30098→118,450172→150, so one declines. Mites62 vs stock72, matched vertical125 and far126; fungi13 vs vertical43. In comparison to far true grass births322→268, despite woody52→107 and grass1274→1298. Original connected pond liquid remains absent at D4 in both lateral maps. No unified reproduction/longevity improvement or stable release qualification.
+- The distinct tested mineral orientation and shared connected-water-reservoir mechanism helps new early contacts and producer occupancy in some ways, while persistent contact depletion, lower seed birth/mites and local tradeoffs remain. It should be preserved as evidence, not switched on as a production default on this record.
+
+## Reproduce
+
+Node v24.24.0. Supply the exact already released WASM using `SAND_V330_WASM` from an authorized archive. The standalone orientation source validates its hash and supports `--abi-fixtures` for the four actual physical controls. The separate capillary gradient script runs the three additional actual water-transfer controls. For real field runs give dimension, fixed seed and arm; append `--plan` only for the finite real opening plan, not ecology.
+
+```sh
+SAND_V330_WASM=/authorized/local/released.module.wasm node sand-map03-connected-reservoir-orientation-20261227.cjs --abi-fixtures
+SAND_V330_WASM=/authorized/local/released.module.wasm node sand-map03-native-capillary-mineral-gradient-20261227.cjs
+SAND_V330_WASM=/authorized/local/released.module.wasm node sand-map03-connected-reservoir-orientation-20261227.cjs 300 map03-reservoir-orientation-02 N-lateral
+SAND_V330_WASM=/authorized/local/released.module.wasm node sand-map03-connected-reservoir-orientation-20261227.cjs 450 map03-reservoir-orientation-01 N-vertical
+```
+
+All original 7 physics controls, both sources, both discrete prospective field phases, full unique physical receipts and every actual outcome are included. The D1 file retains all eight short -02 worlds; the D4 file retains all eight extended -01 worlds and cross-phase derived summaries, not duplicate raw runs. Both phase files and physical records were independently read/validated in Python before archive, checking16 unique actual worlds,7 physical fixtures, every expected sampling point, finite stock equality, native tissue and observed root census agreement. The manifest records all identities. No CI, default changes or deployment are implied.

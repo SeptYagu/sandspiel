@@ -1,0 +1,234 @@
+{
+ "production": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+ "wasmSha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+ "priorDetached": "2207cf4e07272dda6f41f17a8fdef42bf0129e7f",
+ "sourceSha256": "e22b3549220a1e72704e1d7ec757190aa4b220813d633c92db15ba094d27dc20",
+ "scope": "Small actual v330 WASM two-soil-cell ABI fixtures enclosed by walls, real warm Soil hydro/mineral movement; mechanistic controls, not ordinary multi-species ecological runs. At identical wet stocks [3,3] and minerals [12,1], horizontal pair reaches [7,6] by tick64 while vertical pair remains [12,1] through tick2048. Dry horizontal no transfer, equal wet no change. Source crate/src/soil.rs default native config only transfers horizontal wet fertility; no modified rule.",
+ "columns": [
+  "tick",
+  "N_source",
+  "N_target",
+  "W_source",
+  "W_target",
+  "totalW",
+  "totalN"
+ ],
+ "nativeWasmCases": [
+  {
+   "kind": "actual-abi-fixture",
+   "orientation": "horizontal",
+   "wet": true,
+   "source": 12,
+   "target": 1,
+   "rows": [
+    [
+     0,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     8,
+     11,
+     2,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     64,
+     7,
+     6,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     512,
+     7,
+     6,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     2048,
+     7,
+     6,
+     3,
+     3,
+     6,
+     13
+    ]
+   ]
+  },
+  {
+   "kind": "actual-abi-fixture",
+   "orientation": "vertical",
+   "wet": true,
+   "source": 12,
+   "target": 1,
+   "rows": [
+    [
+     0,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     8,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     64,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     512,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ],
+    [
+     2048,
+     12,
+     1,
+     3,
+     3,
+     6,
+     13
+    ]
+   ]
+  },
+  {
+   "kind": "actual-abi-fixture",
+   "orientation": "horizontal",
+   "wet": false,
+   "source": 12,
+   "target": 1,
+   "rows": [
+    [
+     0,
+     12,
+     1,
+     0,
+     0,
+     0,
+     13
+    ],
+    [
+     8,
+     12,
+     1,
+     0,
+     0,
+     0,
+     13
+    ],
+    [
+     64,
+     12,
+     1,
+     0,
+     0,
+     0,
+     13
+    ],
+    [
+     512,
+     12,
+     1,
+     0,
+     0,
+     0,
+     13
+    ],
+    [
+     2048,
+     12,
+     1,
+     0,
+     0,
+     0,
+     13
+    ]
+   ]
+  },
+  {
+   "kind": "actual-abi-fixture",
+   "orientation": "horizontal",
+   "wet": true,
+   "source": 6,
+   "target": 6,
+   "rows": [
+    [
+     0,
+     6,
+     6,
+     3,
+     3,
+     6,
+     12
+    ],
+    [
+     8,
+     6,
+     6,
+     3,
+     3,
+     6,
+     12
+    ],
+    [
+     64,
+     6,
+     6,
+     3,
+     3,
+     6,
+     12
+    ],
+    [
+     512,
+     6,
+     6,
+     3,
+     3,
+     6,
+     12
+    ],
+    [
+     2048,
+     6,
+     6,
+     3,
+     3,
+     6,
+     12
+    ]
+   ]
+  }
+ ]
+}

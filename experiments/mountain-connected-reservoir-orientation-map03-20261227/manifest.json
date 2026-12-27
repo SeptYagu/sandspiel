@@ -1,0 +1,156 @@
+{
+  "format": "sandspiel-independent-map03-reservoir-orientation-v1",
+  "directory": "experiments/mountain-connected-reservoir-orientation-map03-20261227",
+  "parentCommit": "2207cf4e07272dda6f41f17a8fdef42bf0129e7f",
+  "parentTree": "97c7429d65ea17b6b369cafd65dc1efbba40fd6b",
+  "existingResearchLine": "dot/test-visible-seed-own-water-r292",
+  "researchAsObserved": "b2445406234e30c2e17b32be9238159689a229fe",
+  "productionSource": "b72407973f07b6cbf9f27c7c98d2657ae0729b01",
+  "productionWasm": {
+    "bytes": 208104,
+    "sha256": "87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d",
+    "blob": "89c4c5bcc1b9f747bb4c7332e4bb537816e070f1"
+  },
+  "scope": "independent candidate evidence only; no rule/default/workflow/ref change or deployment",
+  "physicalControls": {
+    "actual": 7,
+    "orientation": 4,
+    "gradient": 3
+  },
+  "field": {
+    "worlds": 16,
+    "D1": 16,
+    "D4": 8,
+    "actualCompute": {
+      "worlds": 16,
+      "cumulativeWallMs": 966997,
+      "cpuUserSecs": 980.8740389999999,
+      "cpuSystemSecs": 2.035947,
+      "peakProcessRssKiB": 92816,
+      "parallel": 5
+    },
+    "openings": [
+      {
+        "n": 300,
+        "seed": "map03-reservoir-orientation-02",
+        "treeSites": [
+          58,
+          142
+        ],
+        "dose": [
+          192,
+          96
+        ],
+        "stock": [
+          12087,
+          14453,
+          14,
+          2
+        ]
+      },
+      {
+        "n": 450,
+        "seed": "map03-reservoir-orientation-02",
+        "treeSites": [
+          350,
+          269,
+          91
+        ],
+        "dose": [
+          288,
+          144
+        ],
+        "stock": [
+          27303,
+          32470,
+          22,
+          3
+        ]
+      },
+      {
+        "n": 300,
+        "seed": "map03-reservoir-orientation-01",
+        "treeSites": [
+          116,
+          161,
+          210,
+          13
+        ],
+        "dose": [
+          384,
+          192
+        ],
+        "stock": [
+          14650,
+          17630,
+          14,
+          4
+        ]
+      },
+      {
+        "n": 450,
+        "seed": "map03-reservoir-orientation-01",
+        "treeSites": [
+          206,
+          274,
+          130,
+          328
+        ],
+        "dose": [
+          384,
+          192
+        ],
+        "stock": [
+          33154,
+          39653,
+          20,
+          4
+        ]
+      }
+    ]
+  },
+  "files": [
+    {
+      "filename": "sand-map03-connected-reservoir-orientation-20261227.cjs",
+      "bytes": 32735,
+      "sha256": "e22b3549220a1e72704e1d7ec757190aa4b220813d633c92db15ba094d27dc20",
+      "gitBlob": "8259916e3536438d464d663da7f196c3b7254e3b"
+    },
+    {
+      "filename": "sand-map03-mineral-orientation-ABI-20261227.json",
+      "bytes": 2884,
+      "sha256": "6c70914b689d511ecf360136ccc7fa00d99e0bbe85a2104fbaf8ad2dd66843e4",
+      "gitBlob": "f3479b80663ec48b1a85d1f0fb5688be8bc74a00"
+    },
+    {
+      "filename": "sand-map03-native-capillary-mineral-gradient-20261227.cjs",
+      "bytes": 2144,
+      "sha256": "fbf16c70a889f7ed3dc401e167ab0bd18a69784288491cf2ed32d6f2226e8c37",
+      "gitBlob": "019658383c4a32bf8e48fe90348eb27a30fe666b"
+    },
+    {
+      "filename": "sand-map03-native-capillary-mineral-gradient-20261227.json",
+      "bytes": 2662,
+      "sha256": "2cbe5c78451cba4980663d80d5451cc6b2ed28502dbfd22095f3bd673336ce70",
+      "gitBlob": "cfa3dd4163fc4ca72b6496c4811e44143c255f20"
+    },
+    {
+      "filename": "sand-map03-reservoir-orientation-D1-20261227.json",
+      "bytes": 74013,
+      "sha256": "2e25db1d9171d70b09317c708fc59786388c28045d0a2c83b1d77d11ab818f4e",
+      "gitBlob": "67998778b5fa0e69be5ed767eb882dbe25be9247"
+    },
+    {
+      "filename": "sand-map03-reservoir-orientation-D4-20261227.json",
+      "bytes": 118122,
+      "sha256": "86e5d2dcddf3be9d6ced4d2a71d2c60e460ba397b50e31eaa8fb26d940ac74f0",
+      "gitBlob": "f7488d400f999d1b87f3a7fac13efecf45f685db"
+    },
+    {
+      "filename": "README.md",
+      "bytes": 12259,
+      "sha256": "68f1b4994d4a56989c1ca88674c630aab031a068584d91759392fdccae4213a1",
+      "gitBlob": "e7744d3e38b5dc017cc6234d45fb9f5408459869"
+    }
+  ]
+}
