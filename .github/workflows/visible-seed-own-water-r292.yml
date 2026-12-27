@@ -1,5 +1,5 @@
-# Inactive original isolated research entrance; adoption requires actual formal gates separately.
-name: Sandspiel current v331 standalone actual D42 paid reserve isolation
+# Inactive isolated research proposal: only explicit optional contract qualification, not full formal release.
+name: Sandspiel actual explicit organic replay contracts
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,14 +11,14 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-prefix-and-new-standalone-field:
+  actual-new-native-explicit-contracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        scene: [grass-300, wet-300]
+        arm: ['off', root, second, soil-legacy]
     steps:
       - uses: actions/checkout@v4
         with: {ref: cf73d78a2c3fee45b278e8b75c3c3d4600ac9645, path: source, persist-credentials: false}
@@ -26,19 +26,21 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
       - uses: actions/download-artifact@v4
         with:
           name: r392-exact-off-preflight
           path: prior-v330
           run-id: 52029639011
           github-token: ${{ github.token }}
-      - name: Actual same-root D0-D3 with real paid F0 then separate actual D42 without mechanics
-        run: bash research/experiments/organic-v331-standalone-field-proposal-20261227/run-proposal.sh "${{ matrix.scene }}"
-      - name: Seal complete and partial original evidence
+      - name: New explicit native contracts and unchanged old gates with actual archived WASM
+        run: bash research/experiments/organic-v331-option-contract-proposal-20261227/run-proposal.sh "${{ matrix.arm }}"
+      - name: Seal complete and partial actual original evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'v331-standalone-second-field-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'v331-organic-explicit-contract-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
