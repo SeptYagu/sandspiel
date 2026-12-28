@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True and o['actualExposedPaidHuskMineral'] is False and o['actualPaidDirectRootReserveGraze'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True and o['actualExposedPaidHuskMineral'] is False and o['actualPaidDirectRootReserveGraze'] is True and o['actualCompletePaidGrainMineral'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -202,4 +202,33 @@ for v in rootgrazes:
  rgplant.add(owner);rgmite.add(m);first_rg.setdefault(owner,tick);rgpay['energy']+=bite;rgpay['water']+=dw;rgpay['mineral']+=dn
 rg_after=collections.Counter(r['parent']for r in R if r['species']=='Seed'and r['parent']in rgplant and r['birth']>=first_rg[r['parent']])
 rgproof=dict(actualNewDirectRootGrazes=len(rootgrazes),actualDistinctRootOwners=len(rgplant),actualOriginal100RootOwners=sum(i<100 for i in rgplant),actualG1RootOwners=sum(i in g1 for i in rgplant),actualDistinctMiteRecipients=len(rgmite),actualOriginal100MiteRecipients=sum(i in range(100,200)for i in rgmite),actualPaid=dict(rgpay),actualLaterPaidRootOwnerSeedsAssociationOnly=sum(rg_after.values()),firstActionTick=min(first_rg.values(),default=None))
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualExposedPaidHuskProof=shellproof,actualPaidDirectRootReserveGrazeProof=rgproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+# One true grouped meal: four ordinary actual bite receipts and the
+# subsequent exact newly-paid structural shell mineral transfer.
+groups=q['actualCompletePaidGrainMineralMeals'];meal_by_seed={r[0]:r for r in q['actualAllActualQuarterMealReceipts']};assert len(meal_by_seed)==len(q['actualAllActualQuarterMealReceipts'])
+group_seeds=set();group_mites=set();group_first={};group_backups=set();group_energy=group_water=0
+for v in groups:
+ t,m,i,j=v['tick'],v['mite'],v['miteSite'],v['targetCell'];x,y=divmod(i,450);jx,jy=divmod(j,450)
+ assert abs(x-jx)+abs(y-jy)==1 and v['targetCoarse']['species']in('Empty','Steam','Cloud','Gas')
+ a,b,c=v['before'],v['afterFourOrdinaryGrainMeals'],v['after'];aw=a['rb']%16;an=a['rb']//16
+ assert a['species']==b['species']==c['species']=='Mite' and aw>0 and an==0 and a['ra']<72<=b['ra']==c['ra'] and c['rb']==b['rb']+16 and b['rb']//16==0
+ assert a['clock']==b['clock']==c['clock'] and 3<=v['miteTemperature']<=42
+ stamp=v['miteStamp'];jitter=(((stamp*0x97f4a7c1)&0xffffffff)>>16)%16;age=(t//1200+1-stamp)%65535
+ assert R[m]['species']=='Mite'and R[m]['birth']<=t<=(R[m]['finish']or[END])[0]and stamp==R[m]['birth']//1200+1 and 2<=age<32+jitter
+ previous=a;total_energy=total_water=0;unique=set();assert len(v['grains'])==4
+ for r in v['grains']:
+  s,pa=r['id'],r['parent'];sx,sy=r['slot'];assert sx//2==jx and sy//2==jy and s not in group_seeds and tuple(r['slot'])not in unique
+  unique.add(tuple(r['slot']));group_seeds.add(s)
+  assert packets[s]==(pa,r['grain'])and R[s]['species']=='Seed'and R[s]['parent']==pa and R[s]['birth']<t and R[s]['finish']==[t,'Eaten']
+  g=meal_by_seed[s];assert g[1:3]==[t,i]and g[3]==previous;dw,ed=g[5],min(g[6],7)
+  assert g[4]['ra']==previous['ra']+ed and (g[4]['rb']&15)==(previous['rb']&15)+dw and g[4]['rb']>>4==0
+  assert r['olderHusk'][0]==r['remainingHusk'][0]and r['olderHusk'][1]+r['grain'][1]-dw==r['remainingHusk'][1]and r['actualNewQuarterIngested']==1
+  previous=g[4];total_energy+=ed;total_water+=dw
+ assert previous==b and total_energy==b['ra']-a['ra'] and total_water==b['rb']%16-aw
+ bs=v['backupSeed'];bx,by=v['backupSlot'];assert bs not in {r['id']for r in v['grains']}and abs(x-bx//2)+abs(y-by//2)==1 and(bx//2,by//2)!=(jx,jy)
+ assert v['backupCoarse']['species']in('Empty','Steam','Cloud','Gas')and packets[bs]==(v['backupParent'],v['backupGrain']) and R[bs]['birth']<t<=(R[bs]['finish']or[END])[0]
+ assert v['bankStockBefore'][0]-v['bankStockAfter'][0]==total_water and v['bankStockBefore'][1]-v['bankStockAfter'][1]==4 and v['actualWholeMineralPaid']==1
+ group_backups.add(bs);group_mites.add(m);group_first.setdefault(m,t);group_energy+=total_energy;group_water+=total_water
+initial_group=group_mites&set(range(100,200))
+group_children=collections.Counter(r['parent']for r in R if r['species']=='Mite'and r['parent']in initial_group and group_first[r['parent']]<=r['birth']<=MDL)
+groupproof=dict(actualGroupedMealActions=len(groups),actualFourStructuralQuarterGrainsIngested=len(group_seeds),actualRealMiteN=len(groups),actualPaidGrainEnergy=group_energy,actualPaidGrainWater=group_water,actualOriginalF0DirectGrainsIngested=sum(i in seeds for i in group_seeds),actualDistinctOtherBackupGrainsAliveAtAction=len(group_backups),actualDistinctMites=len(group_mites),actualOriginal100MiteRecipients=len(initial_group),actualLaterInitialMiteChildrenAssociationOnly=sum(group_children.values()),firstActionTick=min(group_first.values(),default=None))
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualExposedPaidHuskProof=shellproof,actualPaidDirectRootReserveGrazeProof=rgproof,actualGroupedCompleteGrainMineralProof=groupproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))

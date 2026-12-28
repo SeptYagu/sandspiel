@@ -35,6 +35,8 @@ physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
 physical-quarter-supported-density-roll = ["physical-quarter-bank-runtime"]
 # A whole real accessible shell mineral may substitute for an already-selected fine seed meal.
 physical-quarter-exposed-paid-husk-mineral = ["physical-quarter-bank-runtime"]
+# Four densely available real grains may fund one complete structural mineral meal.
+physical-quarter-complete-paid-grain-mineral = ["physical-quarter-bank-runtime"]
 # Separate additional half-phase on the existing admitted day; real strong packets only.
 physical-quarter-strong-half-phase = ["physical-quarter-bank-runtime"]
 # Separate opt-in: real already-selected ordinary side seed paid from a living maternal reserve.

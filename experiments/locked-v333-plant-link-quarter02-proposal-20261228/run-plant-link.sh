@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = fd48492124bd9bf3da08a695d41bb76eeba024aa
+test "$(git hash-object "$manifest")" = 4809574790233d0fa19e0ba92be0caeae5ae68ff
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -319,9 +319,49 @@ PY_ROOT_GRAZE
     /usr/bin/time -v -o "$P/actual-direct-root-graze-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib >"$P/actual-direct-root-graze-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-direct-root-graze-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_COMPLETE_PAID_GRAIN_CONTROLS="$P/actual-complete-grain-mineral-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-complete-grain-mineral-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_complete_paid_grain_mineral_mite_boundaries -- --nocapture --test-threads=1 >"$P/actual-complete-grain-mineral-off.log" 2>&1 || rc=$?
+    printf 'actual-complete-grain-mineral-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_COMPLETE_PAID_GRAIN_MINERAL enabled=false cases=672 actualPaid=0 trueStructuralMineralConserved=true' "$P/actual-complete-grain-mineral-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_COMPLETE_PAID_GRAIN_CONTROLS="$P/actual-complete-grain-mineral-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-complete-grain-mineral-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-complete-paid-grain-mineral" --lib actual_complete_paid_grain_mineral_mite_boundaries -- --nocapture --test-threads=1 >"$P/actual-complete-grain-mineral-on.log" 2>&1 || rc=$?
+    printf 'actual-complete-grain-mineral-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_COMPLETE_PAID_GRAIN_MINERAL enabled=true cases=672 actualPaid=96 trueStructuralMineralConserved=true' "$P/actual-complete-grain-mineral-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-complete-grain-mineral-paired-review.json" <<'PY_GROUP' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-complete-grain-mineral-controls-off.json').read_text());b=json.loads((p/'actual-complete-grain-mineral-controls-on.json').read_text());assert len(a)==len(b)==672
+changed=unchanged=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'])==(y['seed'],y['mode'],y['before'])and not x['expectedCompleteMineralMeal']
+ if y['mode']<=2:
+  assert y['expectedCompleteMineralMeal'];i=y['miteSite'];ids=y['targetIDs'];assert len(ids)==4
+  assert x['after']['trial']['records'][ids[0]]['finish'][1]=='Eaten' and all(x['after']['trial']['records'][k]['finish'] is None for k in ids[1:])
+  assert all(y['after']['trial']['records'][k]['finish'][1]=='Eaten'for k in ids)
+  m=y['before']['cells'][i];n=y['after']['cells'][i]
+  assert n['ra']==m['ra']+28 and n['rb']>>4==1 and x['after']['cells'][i]['rb']>>4==0
+  assert x['after']['rng']==y['after']['rng']and x['after']['stock']==y['after']['stock']and y['before']['bankStock'][1]-y['after']['bankStock'][1]==4
+  preserved={idx for slot,idx,parent in y['after']['owners']}
+  assert preserved=={idx for slot,idx,parent in y['before']['owners']}-set(ids)and len(preserved)==4
+  changed+=1
+ else:assert x==y;unchanged+=1
+assert (changed,unchanged)==(96,576)
+print(json.dumps(dict(actualPaired=672,actualFourPaidGrainMeals=changed,actualOneStructuralMineralPaid=changed,actualOtherFullExact=unchanged)))
+PY_GROUP
+    printf 'actual-complete-grain-mineral-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-complete-grain-mineral-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-complete-paid-grain-mineral" --lib >"$P/actual-complete-grain-mineral-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-complete-grain-mineral-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-complete-paid-grain-mineral"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -339,7 +379,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 5bad3c0e91bd9dec77cc9b29894227dba4fd7738
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 3cacfea217b82ca89f2b24b1b59509d65ab7847f
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
