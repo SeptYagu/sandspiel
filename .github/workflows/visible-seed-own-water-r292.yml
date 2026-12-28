@@ -1,4 +1,4 @@
-name: Sandspiel original paid secondary root mineral isolated research
+name: Sandspiel normal Old terminal paid seed independent research
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -10,9 +10,14 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-secondary-native-controls:
+  actual-old-terminal-native-controls:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        mode: [controls-off, controls-on]
     steps:
       - uses: actions/checkout@v4
         with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
@@ -22,8 +27,8 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Run actual secondary-root material, donor, priority and finite refusal boundaries
-        run: bash research/experiments/locked-v333-secondary-root02-proposal-20261228/run-secondary.sh controls
+      - name: Run original normal Old versus Mature and Expired native head cases
+        run: bash research/experiments/locked-v333-old-terminal02-proposal-20261228/run-old-terminal.sh "${{ matrix.mode }}"
       - name: Seal complete or partial original research evidence
         if: always()
         run: |
@@ -31,9 +36,9 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'secondary02-boundary-controls', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-fresh-native-secondary-fields:
-    needs: actual-secondary-native-controls
+        with: {name: 'old-terminal02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
+  actual-old-terminal-fresh-fields:
+    needs: actual-old-terminal-native-controls
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -50,8 +55,8 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Add only existing adult secondary wet-soil mineral reach to both unchanged native fields
-        run: bash research/experiments/locked-v333-secondary-root02-proposal-20261228/run-secondary.sh "${{ matrix.scene }}"
+      - name: Add only independent natural Old head eligibility, before unchanged normal expiry
+        run: bash research/experiments/locked-v333-old-terminal02-proposal-20261228/run-old-terminal.sh "${{ matrix.scene }}"
       - name: Seal complete or partial original research evidence
         if: always()
         run: |
@@ -59,4 +64,4 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'secondary02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'old-terminal02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
