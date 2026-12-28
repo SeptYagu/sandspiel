@@ -433,6 +433,17 @@ pub(crate) fn autonomous_bite(u:&mut Universe,i:usize,j:usize)->bool{
     let Some(p)=slots(j,u.height as usize).iter().copied().find(|p|u.test_quarters.bank.grains.contains_key(p))else{return false;};
     let mut k=mem::take(&mut u.test_quarters);let paid=k.bite(u,i,p);u.test_quarters=k;paid
 }
+// Existing exact selected fine-grain identity, exposed only to the
+// independent test observer. Runtime admission never uses an ID.
+#[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
+pub(crate) fn actual_first_selected_quarter_identity(u:&Universe,j:usize)->Option<serde_json::Value>{
+    let p=slots(j,u.height as usize).iter().copied().find(|p|u.test_quarters.bank.grains.contains_key(p))?;
+    let g=u.test_quarters.bank.grains[&p];let id=u.test_quarters.ids.get(&p)?;
+    let t=u.life_trial.as_ref()?;
+    assert_eq!(t.records[id.id].species,Species::Seed);assert_eq!(t.records[id.id].parent,Some(id.parent));
+    assert!(t.records[id.id].finish.is_none());
+    Some(serde_json::json!({"id":id.id,"parent":id.parent,"slot":p,"born":g.born,"water":g.water,"energy":g.energy}))
+}
 #[cfg(test)]
 pub(crate) fn audit(u:&Universe,owned:&mut[[usize;3]]){
     let k=&u.test_quarters;

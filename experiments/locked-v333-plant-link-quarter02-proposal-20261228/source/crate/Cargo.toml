@@ -26,6 +26,9 @@ physical-quarter-paid-saturated-min-share = ["physical-quarter-bank-runtime"]
 physical-quarter-mite-paid-need = ["physical-quarter-bank-runtime"]
 # Separately opt into leaving actual adjacent mature-ready grazer's living producer intact.
 physical-quarter-mite-ready-plant-appetite = ["physical-quarter-mite-paid-need"]
+# Optional: substitute one real spare litter N for the actual otherwise
+# selected destructive producer or nutrient-free fine-seed meal.
+physical-quarter-mite-spare-litter-instead-producer = ["physical-quarter-bank-runtime"]
 # Separate research-only real warm supported litter germination; unchanged Soil physics.
 physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
 # Separate additional half-phase on the existing admitted day; real strong packets only.

@@ -55,6 +55,76 @@ fn paid_detrital_energy(u:&mut Universe,i:usize,x:i32,y:i32,offset:usize)->bool{
     #[cfg(test)] actual_detritus02::paid(u,i,j,a,b);
     true
 }
+// An already energetic, hydrated but mineral-deficient Mite can use the
+// same one action to take stored mineral from real adjacent litter instead
+// of destroying the actual selected low-reserve Plant or a real fine seed
+// whose ordinary bite would add no mineral. No energy or water is granted.
+// The donor retains its last mineral and a larger remainder when it is
+// directly contacting living producer tissue. No new RNG draw or search
+// outside the original eight-neighbor action radius.
+#[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]
+fn paid_litter_instead_producer(u:&mut Universe,i:usize,target:usize,x:i32,y:i32,offset:usize,mature:bool,quarter:bool)->bool{
+    let a=u.cells[i];let b=u.cells[target];let t=u.temperatures[i];
+    if u.test_quarters.mode!=1||!u.generous_ecology()||!mature||a.species!=Species::Mite||
+        !(72..=79).contains(&a.ra)||water(a.rb)==0||nutrient(a.rb)!=0||
+        !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t){return false;}
+    if quarter{
+        let h=u.height as usize;
+        if (i/h).abs_diff(target/h)+(i%h).abs_diff(target%h)!=1||
+            !super::botany::quarter_bridge::blocks_whole(u,target){return false;}
+        // The separate ready-appetite profile already declines this actual
+        // hydrated quarter meal. Do not override that independent choice.
+        if cfg!(feature="physical-quarter-mite-paid-need"){return false;}
+    }else if b.species!=Species::Plant||b.ra>=46||u.shared_bed.has_claim(target){return false;}
+    let root_contact=|u:&Universe,j:usize|{
+        let h=u.height as usize;let (x,y)=((j/h)as i32,(j%h)as i32);
+        ADJ[..4].iter().any(|&(dx,dy)|matches!(species(u,x+dx,y+dy),Species::Plant|Species::Seed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf|Species::TreeSeed))
+    };
+    let Some((j,contact))=ADJ.iter().cycle().skip(offset).take(8).filter_map(|&(dx,dy)|index(u,x+dx,y+dy))
+        .find_map(|j|{
+            let d=u.cells[j];
+            if j==target||d.species!=Species::Organic||u.temperatures[j]<=0||nutrient(d.ra)<2||u.shared_bed.has_claim(j){return None;}
+            let contact=root_contact(u,j);
+            (nutrient(d.ra)>=if contact{3}else{2}).then_some((j,contact))
+        })else{return false;};
+    let d=u.cells[j];
+    #[cfg(test)]
+    let witness=u.life_trial.as_ref().map(|tr|{
+        let mite=tr.positions[i].expect("real mineral-deficient Mite");
+        let target_id=if quarter{None}else{tr.positions[target]};
+        let grain=if quarter{Some(super::botany::quarter_bridge::actual_first_selected_quarter_identity(u,target).expect("actual selected fine-grain identity"))}else{None};
+        (mite,target_id,grain,u.birth[i],u.birth[target],u.temperatures[target],u.simulation_random_state())
+    });
+    u.cells[j].ra=pack(water(d.ra),nutrient(d.ra)-1);
+    u.cells[i].rb=pack(water(a.rb),1);
+    #[cfg(test)]
+    if let Some((mite,owner,grain,stamp,target_stamp,target_heat,rng))=witness{
+        let tr=u.life_trial.as_ref().unwrap();let c=u.cells[i];let after=u.cells[j];
+        assert_eq!((c.species,c.ra,c.rb,c.clock),(a.species,a.ra,pack(water(a.rb),1),a.clock));
+        assert_eq!((after.species,after.rb,after.clock,after.ra),(d.species,d.rb,d.clock,pack(water(d.ra),nutrient(d.ra)-1)));
+        assert_eq!(u.cells[target],b);assert_eq!((u.birth[i],u.birth[target],u.temperatures[target]),(stamp,target_stamp,target_heat));
+        assert_eq!(u.simulation_random_state(),rng);assert_eq!(tr.positions[i],Some(mite));
+        if quarter{assert_eq!(super::botany::quarter_bridge::actual_first_selected_quarter_identity(u,target),grain);}
+        else{assert!(owner.is_some());assert_eq!(tr.positions[target],owner);}
+        let h=u.height as usize;let (dx,dy)=((j/h)as i32,(j%h)as i32);
+        let contacts=ADJ[..4].iter().map(|&(a,b)|species(u,dx+a,dy+b)).collect::<Vec<_>>();
+        record_paid_litter_producer(serde_json::json!({"tick":u.simulation_ticks,"mite":mite,"miteSite":i,"miteStamp":stamp,"miteTemperature":t,"donorCardinalSpecies":contacts,
+            "donorSite":j,"donorBefore":d,"donorAfter":after,"donorTemperature":u.temperatures[j],"donorContactsLivingProducer":contact,
+            "before":a,"after":c,"targetSite":target,"targetBefore":b,"targetAfter":u.cells[target],"targetStamp":target_stamp,"targetTemperature":target_heat,
+            "targetPlantOwner":owner,"targetQuarter":grain,"targetKind":if quarter{"Quarter"}else{"Plant"},"actualPaidMineral":1}));
+    }
+    true
+}
+#[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
+thread_local!{
+    static PAID_LITTER_PRODUCER: std::cell::RefCell<Option<Vec<serde_json::Value>>> = std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
+pub(crate) fn begin_paid_litter_producer_receipts(){PAID_LITTER_PRODUCER.with(|v|assert!(v.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
+pub(crate) fn take_paid_litter_producer_receipts()->Vec<serde_json::Value>{PAID_LITTER_PRODUCER.with(|v|v.borrow_mut().take().unwrap())}
+#[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
+fn record_paid_litter_producer(r:serde_json::Value){PAID_LITTER_PRODUCER.with(|v|if let Some(rows)=v.borrow_mut().as_mut(){rows.push(r);});}
 fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
 fn cell(s:Species,e:u8,p:u8,g:u8)->Cell {Cell{species:s,ra:e,rb:p,clock:g}}
 fn index(u:&Universe,x:i32,y:i32)->Option<usize> {
@@ -541,6 +611,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {
+                    #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]
+                    if paid_litter_instead_producer(u,i,j,x,y,offset,mature,false){return;}
                     // The existing quarter-meal readiness guard does not
                     // protect an adjacent living coarse producer. In the
                     // independent quarter mode only, a genuinely mature
@@ -561,7 +633,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
         if c.species==Species::Mite&&u.test_quarters.mode!=0{
-            for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){if super::botany::quarter_bridge::autonomous_bite(u,i,j){return;}}}
+            for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){
+                #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]
+                if paid_litter_instead_producer(u,i,j,x,y,offset,mature,true){return;}
+                if super::botany::quarter_bridge::autonomous_bite(u,i,j){return;}
+            }}
         }
         #[cfg(feature="mite-paid-detrital-energy")]
         if paid_detrital_energy(u,i,x,y,offset){return;}
@@ -1574,4 +1650,50 @@ fn actual_normal_old_mite_paid_brood_native_boundaries(){
         std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();
     }
     println!("ACTUAL_NORMAL_OLD_MITE_BROOD enabled={} cases={} paidByMode={:?} originalAgeEnergyWaterMineralAndOwner=true",enabled,rows.len(),counts);
+}
+
+#[cfg(test)]
+#[test]
+fn actual_paid_litter_instead_producer_native_boundaries(){
+    use crate::lifetime::{self,Trial};
+    use crate::botany::quarter_bridge;
+    let enabled=cfg!(feature="physical-quarter-mite-spare-litter-instead-producer");
+    #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]begin_paid_litter_producer_receipts();
+    let mut rows=Vec::new();let mut paid=[0u32;2];
+    for seed in 1..=48u32{for kind in 0..2usize{for mode in 0..14usize{
+        let quarter=kind==1;
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        u.test_generous_ecology=mode!=10;
+        let i=u.get_index(4,2);let j=u.get_index(4,3);let donor=u.get_index(3,2);let contact=u.get_index(2,2);let low=u.get_index(4,4);
+        let e=if mode==3{71}else if mode==12{80}else{75};let w=if mode==2{0}else{2};let n=if mode==1{1}else{0};
+        u.cells[i]=cell(Species::Mite,e,pack(w,n),0);u.cells[donor]=cell(if mode==13{Species::Stone}else{Species::Organic},pack(2,if mode==4{1}else if mode==8{3}else{2}),50,0);
+        if mode==5{u.temperatures[donor]=0;}
+        if mode==7||mode==8{u.cells[contact]=cell(Species::Plant,51,pack(1,0),0);}
+        if quarter {u.cells[low]=cell(Species::Plant,55,pack(1,0),0);u.cells[j]=EMPTY_CELL;}
+        else{u.cells[j]=cell(Species::Plant,35,pack(2,0),0);}
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);
+        if mode==7||mode==8{lifecycle::born(&mut u,contact);}
+        if quarter{
+            lifecycle::born(&mut u,low);lifetime::grow(&mut u,low,j,Species::Plant,false);
+            u.cells[j]=cell(Species::Plant,90,pack(3,0),0);u.birth[j]=u.birth[low];
+        }else{lifecycle::born(&mut u,j);}
+        let tick=if mode==6{1200}else if mode==11{43200}else{9600};u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
+        u.test_quarters.mode=if mode==9{2}else{1};
+        if quarter{assert!(quarter_bridge::offer(&mut u,j,3,0,90));}
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"ledger":quarter_bridge::stock_plus_quarters(u),"quarter":quarter_bridge::receipt(u)});
+        let before=snap(&u);let prior=u.cells.clone();update(&mut u,4,2);let after=snap(&u);
+        assert_eq!(before["ledger"],after["ledger"]);u.life_trial.as_ref().unwrap().audit(&u);
+        let expected=enabled&&(mode==0||mode==8);
+        if expected{
+            assert_eq!((u.cells[i].ra,nutrient(u.cells[i].rb),water(u.cells[i].rb)),(prior[i].ra,1,water(prior[i].rb)));
+            assert_eq!(u.cells[j],prior[j]);assert_eq!(u.cells[donor].ra,pack(water(prior[donor].ra),nutrient(prior[donor].ra)-1));
+            assert_eq!(u.cells[donor].rb,prior[donor].rb);assert_eq!(before["quarter"],after["quarter"]);
+            paid[kind]+=1;
+        }
+        rows.push(serde_json::json!({"seed":seed,"kind":kind,"mode":mode,"expectedNewPayment":expected,"before":before,"after":after}));
+    }}}
+    assert_eq!(paid,if enabled{[96,96]}else{[0,0]});
+    #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]assert_eq!(take_paid_litter_producer_receipts().len(),(paid[0]+paid[1])as usize);
+    if let Ok(path)=std::env::var("SAND_PAID_LITTER_PRODUCER_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_PAID_LITTER_PRODUCER enabled={} cases={} plantAndQuarterPaid={:?} realMineralOnly=true",enabled,rows.len(),paid);
 }

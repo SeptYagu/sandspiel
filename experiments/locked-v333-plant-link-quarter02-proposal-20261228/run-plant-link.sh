@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 8087779408aa375c75f64c7efc2527d9001d7ba8
+test "$(git hash-object "$manifest")" = 7cfc7cabddb134bef3a4df77cf7a0020047ac596
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -173,45 +173,42 @@ elif [[ "$scene" == controls-on ]]; then
     printf 'actual-new-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
    fi
   if ((rc==0));then
-    export SAND_OLD_MITE_CONTROL_RECEIPTS="$P/actual-old-mite-controls-off.json"
-    /usr/bin/time -v -o "$P/actual-old-mite-controls-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_normal_old_mite_paid_brood_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-old-mite-controls-off.log" 2>&1 || rc=$?
-    printf 'actual-normal-old-mite-off-controls-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -q 'ACTUAL_NORMAL_OLD_MITE_BROOD enabled=false cases=1024' "$P/actual-old-mite-controls-off.log";fi
+    export SAND_PAID_LITTER_PRODUCER_CONTROLS="$P/actual-litter-producer-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-litter-producer-controls-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_paid_litter_instead_producer_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-litter-producer-controls-off.log" 2>&1 || rc=$?
+    printf 'actual-paid-litter-producer-off-controls-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -q 'ACTUAL_PAID_LITTER_PRODUCER enabled=false cases=1344 plantAndQuarterPaid=\[0, 0\]' "$P/actual-litter-producer-controls-off.log";fi
   fi
   if ((rc==0));then
-    export SAND_OLD_MITE_CONTROL_RECEIPTS="$P/actual-old-mite-controls-on.json"
-    /usr/bin/time -v -o "$P/actual-old-mite-controls-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,mite-old-normal-paid-brood" --lib actual_normal_old_mite_paid_brood_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-old-mite-controls-on.log" 2>&1 || rc=$?
-    printf 'actual-normal-old-mite-on-controls-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -q 'ACTUAL_NORMAL_OLD_MITE_BROOD enabled=true cases=1024' "$P/actual-old-mite-controls-on.log";fi
+    export SAND_PAID_LITTER_PRODUCER_CONTROLS="$P/actual-litter-producer-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-litter-producer-controls-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-mite-spare-litter-instead-producer" --lib actual_paid_litter_instead_producer_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-litter-producer-controls-on.log" 2>&1 || rc=$?
+    printf 'actual-paid-litter-producer-on-controls-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -q 'ACTUAL_PAID_LITTER_PRODUCER enabled=true cases=1344 plantAndQuarterPaid=\[96, 96\]' "$P/actual-litter-producer-controls-on.log";fi
   fi
   if ((rc==0));then
-    python3 - "$P" >"$P/actual-old-mite-control-comparison.json" <<'PY_OLD_MITE' || rc=$?
+    python3 - "$P" >"$P/actual-litter-producer-control-comparison.json" <<'PY_LITTER' || rc=$?
 from pathlib import Path
 import sys,json
-p=Path(sys.argv[1])
-off=json.loads((p/'actual-old-mite-controls-off.json').read_text());on=json.loads((p/'actual-old-mite-controls-on.json').read_text())
-assert len(off)==len(on)==1024
-changed=[];mat=[0]*16;old=[0]*16
+p=Path(sys.argv[1]);off=json.loads((p/'actual-litter-producer-controls-off.json').read_text());on=json.loads((p/'actual-litter-producer-controls-on.json').read_text())
+assert len(off)==len(on)==1344
+new=[0,0];unchanged=0
 for a,b in zip(off,on):
- assert (a['seed'],a['mode'],a['tick'],a['parent'],a['before'])==(b['seed'],b['mode'],b['tick'],b['parent'],b['before'])
- m=a['mode'];mat[m]+=len(a['children']);old[m]+=len(b['children'])
- if m in (0,3):
-  assert not a['children']
-  if a['after']!=b['after']:changed.append((m,a['seed']))
- else:assert a==b,(m,a['seed'])
-assert all(old[m]>0 and not mat[m] for m in (0,3))
-assert mat[1]==old[1]>0 and mat[2]==old[2]>0
-print(json.dumps({'pairedNativeCases':len(off),'unaffectedNativeCases':896,'onlyOldWindowMayDiffer':128,'actualChangedOldCases':changed,'actualOffChildrenByMode':mat,'actualOnChildrenByMode':old,'otherPhysicalRngAndIdentityExact':True},indent=2))
-PY_OLD_MITE
-    printf 'actual-normal-old-mite-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+ assert (a['seed'],a['kind'],a['mode'],a['before'])==(b['seed'],b['kind'],b['mode'],b['before'])
+ assert not a['expectedNewPayment']
+ if b['mode'] in (0,8):
+  assert b['expectedNewPayment'] and a['after']!=b['after'];new[b['kind']]+=1
+ else:assert a==b;unchanged+=1
+assert new==[96,96] and unchanged==1152
+print(json.dumps({'actualPairedCases':len(off),'actualNewPlantAndQuarterSubstitutions':new,'actualUnchangedCases':unchanged,'originalPhysicalRngAndIdentityUnchangedOutsideNewRule':True}))
+PY_LITTER
+    printf 'actual-paid-litter-producer-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
   if ((rc==0));then
-    /usr/bin/time -v -o "$P/actual-old-mite-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,mite-old-normal-paid-brood" --lib >"$P/actual-old-mite-non-test-check.log" 2>&1 || rc=$?
-    printf 'actual-normal-old-mite-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+    /usr/bin/time -v -o "$P/actual-litter-producer-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-mite-spare-litter-instead-producer" --lib >"$P/actual-litter-producer-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-paid-litter-producer-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,mite-old-normal-paid-brood"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,physical-quarter-mite-spare-litter-instead-producer"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -229,7 +226,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = a04e93906f76fe06ceab18fe94989d150ba28ce0
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 667be8928773cf5ad838e9b190bf9e551061338d
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
