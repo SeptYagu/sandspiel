@@ -1,5 +1,5 @@
-name: Sandspiel actual 450 firm organic quarter root payment
-# Actual independent firm organic substrate admission, original families independently measured.
+name: Sandspiel actual strong quarter half-phase same-day payment
+# Exact actual finite allocation and true F0 field comparisons.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original native controls and actual supported organic quarter boundaries
+      - name: Original native controls, actual same-day strong half phase payment and ownership
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -41,12 +41,12 @@ jobs:
   actual-physical-quarter-fields:
     needs: actual-native-physical-link-controls
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        profile: [grass, wet]
+        scene: [grass-300, wet-300]
     steps:
       - uses: actions/checkout@v4
         with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
@@ -56,10 +56,8 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - uses: actions/download-artifact@v4
-        with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Actual supported organic quarter germination on true original100 grass and mite family
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
+      - name: Actual native same-day strong half-phase true original100 grass and food-web comparison
+        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
       - name: Seal complete or partial native research evidence
         if: always()
         run: |
@@ -67,4 +65,4 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'plant-link02-actual-${{ matrix.profile }}-450', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'plant-link02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}

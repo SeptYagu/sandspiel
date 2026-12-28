@@ -713,6 +713,64 @@ mod tests{
         println!("R361_CURRENT_PAID actualFundingPairs=416 paid=192 neutral=224 fullNativeCurrentTerminalPairs=32");
     }
 
+    #[cfg(feature="physical-plant-operation-links")]
+    #[test]
+    fn actual_quarter_strong_half_phase_paid_same_day_boundaries(){
+        let(mut regular,mut extra,mut refuses)=(0u32,0u32,0u32);
+        for seed in 1..=24u32{for mode in 0..7u8{
+            let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+            let(x,y)=(4usize,3usize);let head=s.idx(x,y);let host=head+1;
+            let w=if mode==2{1}else{3};let e=if mode==6{50}else{95};
+            s.set_with(x,y+1,Plant,100,pack(3,1));
+            if mode==4{s.set_with(x,y,Plant,e,pack(w,0));}
+            else{s.set_with(x,y,Soil,1,w);}
+            s.set_with(x,y+2,Soil,4,4);s.set_with(x-1,y,Wall,0,0);s.set_with(x+1,y,Wall,0,0);
+            s.u.temperatures.fill(18);
+            Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,host);
+            if mode==4{lifecycle::born(&mut s.u,head);}
+            let h=s.h;let t=s.u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(h);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+            let stock=stock_plus_quarters(&s.u);
+            if mode!=4{
+                let(mut a,mut n,mut en)=(3,1,100);assert!(crate::sprout::extend(&mut s.u,host,y+1,&mut a,&mut n,&mut en));
+                s.u.cells[host].ra=en;s.u.cells[host].rb=pack(a,n);
+                assert_eq!((s.u.cells[head].ra,s.u.cells[head].rb),(36,pack(w,0)));
+                let transfer=e-36;assert!(s.u.cells[host].ra>=transfer);
+                s.u.cells[host].ra-=transfer;s.u.cells[head].ra+=transfer;
+                assert_eq!(s.u.cells[host].ra+s.u.cells[head].ra,100);
+                assert!(s.u.plant_links.direct(head));
+            }else{assert!(!s.u.plant_links.direct(head));}
+            assert_eq!(stock_plus_quarters(&s.u),stock);crate::plant_links::audit(&s.u);
+            if mode==5{s.set(x,y-1,Stone);}
+            let day=if mode==3{9}else{8};let shift=if mode==1{0}else{96};
+            assert!(!s.u.generous_ecology());
+            let tick=(day*DAY..(day+1)*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==shift).unwrap();
+            s.u.restore_simulation_ticks(tick);s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
+            assert_eq!((x+(tick/DAY)as usize)%4,if mode==3{1}else{0});
+            assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Mature));
+            s.u.test_quarters.mode=1;s.u.test_quarters.r374_prefer_wet_upper_one=true;
+            s.u.test_quarters.r374_require_operation_edge=true;s.u.test_quarters.independent_runtime_link_decisions=true;
+            let stock=stock_plus_quarters(&s.u);let before=s.u.grass_seed_birth_observation();
+            let owner=s.u.life_trial.as_ref().unwrap().positions[host].unwrap();let cap=s.u.cells[head-1];
+            step_cell(&mut s.u,x,y,100);
+            let paid=mode==1||(mode==0&&cfg!(feature="physical-quarter-strong-half-phase"));
+            let after=s.u.grass_seed_birth_observation();
+            if paid{
+                assert_eq!(s.u.test_quarters.packets,1);assert_eq!(s.u.cells[head],EMPTY_CELL);
+                assert_eq!(s.u.test_quarters.ids.len(),4);assert!(s.u.test_quarters.ids.values().all(|id|id.parent==owner));
+                assert_eq!(after[2],before[2]+4);assert_eq!(after[3],before[3]);
+                if mode==0{extra+=1;}else{regular+=1;}
+            }else{
+                assert_eq!(s.u.test_quarters.packets,0);assert!(s.u.test_quarters.ids.is_empty());
+                assert_ne!(s.u.cells[head].species,Seed);assert_eq!(after,before);
+                if mode==5{assert_eq!(s.u.cells[head-1],cap);}
+                refuses+=1;
+            }
+            assert_eq!(stock_plus_quarters(&s.u),stock);crate::plant_links::audit(&s.u);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+        }}
+        if cfg!(feature="physical-quarter-strong-half-phase"){assert_eq!((regular,extra,refuses),(24,24,120));}
+        else{assert_eq!((regular,extra,refuses),(24,0,144));}
+        println!("ACTUAL_STRONG_HALF_PHASE regular={} extra_paid={} refused={} exact_day=true material_closed=true",regular,extra,refuses);
+    }
     #[test]
     fn actual_firm_organic_quarter_root_real_payment_boundaries(){
         let(mut soil_roots,mut organic_roots,mut refuses)=(0u32,0u32,0u32);

@@ -538,6 +538,20 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 }
             }
             if e==0 {die(u,i,Outcome::Exhausted);return;}
+            // A separate research-only half-phase between two previous
+            // opportunities on the SAME admitted day. Only an existing
+            // strong real paid four-grain packet can use this extra window:
+            // no cap chute motion and no ordinary coarse seed fallback.
+            // Original terminal, photosynthesis, normal age and payment
+            // paths below remain byte-for-byte unchanged.
+            #[cfg(feature="physical-quarter-strong-half-phase")]
+            if suitable&&lit&&(matches!(stage,Stage::Mature)||(cfg!(feature="old-terminal-paid-seed")&&matches!(stage,Stage::Old)))&&
+                e>=76&&a>=2&&n==0&&y>0&&y+1<h&&u.cells[i+1].species==Species::Plant&&
+                !quarter_bridge::blocks_terminal(u,i-1)&&
+                (x+(u.simulation_ticks/super::climate::DAY_TICKS)as usize)%4==0&&
+                (phase+x*13)%(if generous{96}else{192})==(if generous{48}else{96})&&
+                matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas)&&
+                quarter_bridge::offer(u,i,a,n,e){return;}
             // A ripe terminal shoot can set seed in place. Waiting for an
             // empty neighboring cell AND spare minerals prevented dense
             // meadows from ever renewing. Leave the stalk rooted below.
