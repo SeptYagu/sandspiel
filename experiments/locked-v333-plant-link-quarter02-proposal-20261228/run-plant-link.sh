@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Research only. Existing formal source plus isolated actual 450 paid-need appetite original lineage experiment; no publication.
+# Research only. Existing formal source plus isolated actual 450 firm organic quarter root original-lineage experiment; no publication.
 set -euo pipefail
 scene="${1:?fresh scene}"; case "$scene" in controls-off|controls-on|grass-450|wet-450):;;*) exit 2;; esac
 BASE=b3c50469510db35da72c80f4edbbe55bfe9caf03
@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = d8af822c46c2121807d7e8f6dd269456cc763927
+test "$(git hash-object "$manifest")" = f54570f965a7a28dfad609c94aaa522a8be24d2f
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -110,9 +110,14 @@ if [[ "$scene" == controls-off ]]; then
    /usr/bin/time -v -o "$P/actual-default-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --lib >"$P/actual-default-non-test-check.log" 2>&1 || rc=$?
    printf 'actual-default-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+   if ((rc==0)); then
+    /usr/bin/time -v -o "$P/actual-firm-organic-off-boundaries.time" cargo test --release --locked --manifest-path crate/Cargo.toml --lib actual_firm_organic_quarter_root_real_payment_boundaries -- --nocapture --test-threads=1 >"$P/actual-firm-organic-off-boundaries.log" 2>&1 || rc=$?
+    printf 'actual-firm-organic-off-boundaries-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0)); then grep -Fq 'ACTUAL_FIRM_ORGANIC_QUARTER_ROOT soil=24 paid_organic=0 refused=168 real_material_closed=true' "$P/actual-firm-organic-off-boundaries.log"; fi
+   fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-mite-paid-need"
+  feature="$feature,physical-quarter-mite-paid-need,physical-quarter-firm-organic-germination"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -138,9 +143,14 @@ elif [[ "$scene" == controls-on ]]; then
    printf 'actual-new-paid-need-controls-exit=%s\n' "$rc" >>"$P/status.txt"
    if ((rc==0)); then grep -Fq 'ACTUAL_QUARTER_PAID_NEED refused_already_e72_wet=128 actual_paid_other=256 unchanged_nutrient_and_material=true' "$P/actual-new-paid-need-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-paid-need-controls.log"; fi
   fi
+   if ((rc==0)); then
+    /usr/bin/time -v -o "$P/actual-firm-organic-quarter-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_firm_organic_quarter_root_real_payment_boundaries -- --nocapture --test-threads=1 >"$P/actual-firm-organic-quarter-controls.log" 2>&1 || rc=$?
+    printf 'actual-firm-organic-quarter-controls-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0)); then grep -Fq 'ACTUAL_FIRM_ORGANIC_QUARTER_ROOT soil=24 paid_organic=24 refused=144 real_material_closed=true' "$P/actual-firm-organic-quarter-controls.log";grep -q '1 passed; 0 failed' "$P/actual-firm-organic-quarter-controls.log"; fi
+   fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-mite-paid-need"
+  feature="$feature,physical-quarter-mite-paid-need,physical-quarter-firm-organic-germination"
   terrain="$RUNNER_TEMP/original-terrain"
   # Normal read of an existing same-repository Actions game terrain only.
   # Old original raw terrain/logs are never copied into the new proof.
@@ -157,13 +167,13 @@ else
   export SAND_NATIVE_450_TERRAIN="$terrain/opening.json" SAND_NATIVE_450_SCENE="$scene" SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_450_paid100_grass_and_mite_original_lineage -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-450-paid-need-family-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-native-450-firm-organic-family-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-mite-need-family-current.py")" = accd7ce795c96b0822527d6062b26855d1072ca1
-   python3 "$CAND/review-mite-need-family-current.py" "$P/actual-field" >"$P/actual-450-paid-need-family-review.json" || rc=$?
-   printf 'actual-450-paid-need-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-firm-organic-quarter-current.py")" = 290ef87654fd3eb0be2ee3fd642944a2e0dddf3b
+   python3 "$CAND/review-firm-organic-quarter-current.py" "$P/actual-field" >"$P/actual-450-firm-organic-family-review.json" || rc=$?
+   printf 'actual-450-firm-organic-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

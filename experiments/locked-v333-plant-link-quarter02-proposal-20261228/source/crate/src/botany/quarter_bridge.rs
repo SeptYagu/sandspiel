@@ -38,6 +38,8 @@ pub(crate) struct Kernel {
     #[cfg(test)] packet_history:Vec<(u32,usize,usize,[usize;4],[u8;4],[u8;4],u8,u8,u8,u8,u8)>,
     #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
     #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
+    #[cfg(all(test,feature="physical-quarter-firm-organic-germination"))]
+    organic_root_proofs:Vec<(usize,usize,u32,usize,usize,usize,Cell,i16,i16,i16)>,
     #[cfg(test)] meal_history:Vec<(usize,u32,usize,Cell,Cell,u8,u8)>,
     #[cfg(all(test,feature="physical-quarter-mite-paid-need"))] need_refusals:Vec<(usize,usize,usize,u32,usize,Cell,Pos,u8,u8,u32)>,
     #[cfg(test)] pub(crate) first_packet:Option<serde_json::Value>,
@@ -83,11 +85,22 @@ impl Kernel{
         let h=u.height as usize;let i=grid(p,h);let y=i%h;
         if u.cells[i].species!=Species::Empty||y+1>=h||self.density(i,h)!=1{return false;}
         let j=i+1;let bed=u.cells[j];let t=u.temperatures[i];
-        if bed.species!=Species::Soil||bed.ra==0||bed.rb==0||u.temperatures[j]<=0||
+        let soil_bed=bed.species==Species::Soil&&bed.ra>0&&bed.rb>0;
+        // A genuinely paid seed can root on warm litter only if directly
+        // supported by real Soil and a mineral remains after payment.
+        // Do not change the single physical Grain admission, Soil route,
+        // random chance, seed age, side motion, energy or quarter husks.
+        #[cfg(feature="physical-quarter-firm-organic-germination")]
+        let organic_bed=bed.species==Species::Organic&&water(bed.ra)>0&&nutrient(bed.ra)>1&&
+            y+2<h&&u.cells[j+1].species==Species::Soil&&u.temperatures[j+1]>0&&!u.shared_bed.has_claim(j+1);
+        #[cfg(not(feature="physical-quarter-firm-organic-germination"))]
+        let organic_bed=false;
+        if !(soil_bed||organic_bed)||u.temperatures[j]<=0||
             !(TEMP_MIN..=TEMP_MAX).contains(&t)||crate::sprout::cover_blocker(u,i,y)!=0||
             u.shared_bed.has_claim(i)||u.shared_bed.has_claim(j){return false;}
         let chance=if u.generous_ecology(){2}else{4};if u.rng.gen_range(0..chance)!=0{return false;}
-        u.cells[j].ra-=1;u.cells[j].rb-=1;
+        if soil_bed{u.cells[j].ra-=1;u.cells[j].rb-=1;}
+        else{u.cells[j].ra=pack(water(bed.ra)-1,nutrient(bed.ra)-1);}
         let id=self.end(u,p,g,Outcome::Germinated,0);
         #[cfg(test)] let child=id.map(|id|crate::lifetime::r361_rooted_from_quarter(u,id.id,i));
         #[cfg(not(test))] let _=id;
@@ -97,6 +110,10 @@ impl Kernel{
         #[cfg(test)]
         if let (Some(id),Some(child))=(id,child){
             self.rooted_history.push((id.id,child,u.simulation_ticks,i,j,bed,u.cells[j]));
+            #[cfg(feature="physical-quarter-firm-organic-germination")]
+            if organic_bed{
+                self.organic_root_proofs.push((id.id,child,u.simulation_ticks,i,j,j+1,u.cells[j+1],t,u.temperatures[j],u.temperatures[j+1]));
+            }
             if self.first_germination.is_none(){self.first_germination=Some(serde_json::json!({"tick":u.simulation_ticks,"seed":id.id,"child":child,"parent":id.parent,"physicalQuarterSlot":p,"paidBedIndex":j,"bedBefore":bed,"bedAfter":u.cells[j],"seedWater":g.water,"newPlant":u.cells[i]}));}
         }
         true
@@ -411,9 +428,18 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     #[cfg(feature="physical-quarter-mite-paid-need")] {
         let mut evidence=evidence;
         evidence["actualRealPaidNeedRefusals"]=serde_json::json!(&k.need_refusals);
+        #[cfg(feature="physical-quarter-firm-organic-germination")]
+        {evidence["actualFirmOrganicRootSupportReceipts"]=serde_json::json!(&k.organic_root_proofs);}
         evidence
     }
-    #[cfg(not(feature="physical-quarter-mite-paid-need"))] {evidence}
+    #[cfg(not(feature="physical-quarter-mite-paid-need"))] {
+        #[cfg(feature="physical-quarter-firm-organic-germination")] {
+            let mut evidence=evidence;
+            evidence["actualFirmOrganicRootSupportReceipts"]=serde_json::json!(&k.organic_root_proofs);
+            evidence
+        }
+        #[cfg(not(feature="physical-quarter-firm-organic-germination"))] {evidence}
+    }
 }
 
 #[cfg(test)]
@@ -687,6 +713,64 @@ mod tests{
         println!("R361_CURRENT_PAID actualFundingPairs=416 paid=192 neutral=224 fullNativeCurrentTerminalPairs=32");
     }
 
+    #[test]
+    fn actual_firm_organic_quarter_root_real_payment_boundaries(){
+        let(mut soil_roots,mut organic_roots,mut refuses)=(0u32,0u32,0u32);
+        for seed in 1..=24u32{for mode in 0..8u8{
+            let(mut s,head,_,_)=fixture(seed,3,0,90,false);
+            s.u.test_quarters.mode=2;
+            // Explicit finite control terrain, not additional field food.
+            let q=(14,9);let land=grid(q,s.h);let bed=land+1;let support=bed+1;
+            s.set_with(7,6,Soil,4,4);
+            if mode!=0{
+                let(w,n)=match mode {2=>(0,2),3=>(2,1),_=>(2,2)};
+                s.set_with(7,5,Organic,pack(w,n),0);
+            }
+            if mode==4{s.set(7,6,Empty);}
+            if mode==5{s.u.temperatures[support]=0;}
+            if mode==7{s.u.temperatures[bed]=0;}
+            let stock=stock_plus_quarters(&s.u);
+            assert!(offer(&mut s.u,head,3,0,90));
+            assert_eq!(stock_plus_quarters(&s.u),stock);
+            let mut k=mem::take(&mut s.u.test_quarters);
+            let ps=slots(head,s.h);k.move_one(&s.u,ps[0],q);
+            if mode==6{k.move_one(&s.u,ps[1],(15,9));assert_eq!(k.density(land,s.h),2);}
+            let g=k.bank.grains[&q];let identity=k.ids[&q];
+            let before=s.u.cells.clone();let before_rng=s.u.simulation_random_state();
+            let bank=k.bank.clone();let ids=k.ids.clone();
+            let expect=mode==0||(mode==1&&cfg!(feature="physical-quarter-firm-organic-germination"));
+            if expect{
+                assert!((0..128).any(|_|k.settle(&mut s.u,q,g)));
+                assert_eq!(k.genuine_germination,1);assert!(!k.ids.contains_key(&q));
+                let new=s.u.cells[land];assert_eq!((new.species,new.ra,new.rb),(Plant,g.energy,pack(g.water+1,0)));
+                let r=k.rooted_history.last().unwrap();
+                assert_eq!((r.0,r.2,r.3,r.4),(identity.id,s.u.simulation_ticks,land,bed));
+                assert_eq!(r.5,before[bed]);assert_eq!(r.6,s.u.cells[bed]);
+                assert_eq!(s.u.cells[support],before[support]);
+                if mode==0{
+                    assert_eq!((s.u.cells[bed].ra,s.u.cells[bed].rb),(before[bed].ra-1,before[bed].rb-1));
+                    soil_roots+=1;
+                }else{
+                    assert_eq!(s.u.cells[bed].ra,pack(water(before[bed].ra)-1,nutrient(before[bed].ra)-1));
+                    assert_eq!(s.u.cells[bed].rb,before[bed].rb);organic_roots+=1;
+                    #[cfg(feature="physical-quarter-firm-organic-germination")]
+                    {assert_eq!(k.organic_root_proofs.len(),1);assert_eq!(k.organic_root_proofs[0].6,before[support]);}
+                }
+            }else{
+                assert!(!k.settle(&mut s.u,q,g));
+                assert_eq!(s.u.cells,before);assert_eq!(k.bank,bank);assert_eq!(k.ids,ids);
+                assert_eq!(s.u.simulation_random_state(),before_rng);assert_eq!(k.genuine_germination,0);
+                refuses+=1;
+            }
+            s.u.test_quarters=k;
+            assert_eq!(stock_plus_quarters(&s.u),stock);
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+        }}
+        if cfg!(feature="physical-quarter-firm-organic-germination"){
+            assert_eq!((soil_roots,organic_roots,refuses),(24,24,144));
+        }else{assert_eq!((soil_roots,organic_roots,refuses),(24,0,168));}
+        println!("ACTUAL_FIRM_ORGANIC_QUARTER_ROOT soil={} paid_organic={} refused={} real_material_closed=true",soil_roots,organic_roots,refuses);
+    }
     #[test]
     fn actual_paid_quarter_collision_food_root_and_husk_material(){
         let(mut roots,mut meals,mut returned)=(0u32,0u32,0u32);

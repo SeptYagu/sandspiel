@@ -24,6 +24,8 @@ physical-quarter-paid-wet-min-share = ["physical-quarter-bank-runtime"]
 physical-quarter-paid-saturated-min-share = ["physical-quarter-bank-runtime"]
 # Separately observe actual physiological need before spending a real quarter grain.
 physical-quarter-mite-paid-need = ["physical-quarter-bank-runtime"]
+# Separate research-only real warm supported litter germination; unchanged Soil physics.
+physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
