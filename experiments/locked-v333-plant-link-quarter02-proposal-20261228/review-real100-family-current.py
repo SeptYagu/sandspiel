@@ -6,6 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
+assert o['actualSelfFundedQualificationProfile'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -68,16 +69,16 @@ for v in daily:
  assert v['physical']['tick']==v['tick']
 seeds={i:r for i,r in enumerate(R)if r['species']=='Seed'and r['parent']is not None and r['parent']<100 and r['birth']<=DL}
 assert len(seeds)==daily[-1]['actualGrassLineage']['directF0SeedCountByNormalDeadline']
-paid={};rows=q['actualAllPacketFundingRows']
-for tick,site,parent,ids,water,energy,residual,unused,W,N,E in rows:
- assert len(ids)==len(water)==len(energy)==4 and N==0 and sum(water)+residual==W and sum(energy)+unused==E and unused==0
- assert (W==1 and E>=48)or(W>=2 and E>=76)
- assert all(0<=x<=1 for x in water)and all(x>=12 for x in energy)
- for i in ids:
-  assert i not in paid and R[i]['species']=='Seed'and R[i]['parent']==parent and R[i]['birth']==tick and not R[i]['arrival'];paid[i]=parent
-fin=q['actualAllQuarterFinishRows'];alive=q['actualFinalIndependentPhysicalOwnerSlots'];assert len(fin)+len(alive)==len(paid)
-assert set(paid)=={r[0]for r in fin}|{r[1]for r in alive}
-for i,parent,tick,cause,pos,left in fin:assert paid[i]==parent and R[i]['finish']==[tick,cause]
+from audit_self_funded_quarter_payments import audit_payments
+side=daily[-1]['physical']['seed'];side_count=sum(side[k]for k in range(3,len(side),3))
+expected_packets=daily[-1]['actualBank']['actualPhysicalCounters'][0]
+payment=audit_payments(q,R,450,DL,END,expected_packets,side_count)
+assert payment['actualRealF0DirectNormal']==len(seeds)
 f0direct_by=[0]*100
 for r in seeds.values():f0direct_by[r['parent']]+=1
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=len(rows),actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+mite_direct_by=[0]*100
+for v in mite.values():
+ if v['parent'] in range(100,200) and v['birth']<=MDL and not v['arrival']:mite_direct_by[v['parent']-100]+=1
+direct_mite_normal=state(MDL)['original_mite_direct_by_normal_limit']
+assert sum(mite_direct_by)==direct_mite_normal
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))

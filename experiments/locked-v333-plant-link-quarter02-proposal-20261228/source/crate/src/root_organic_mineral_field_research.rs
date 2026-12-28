@@ -719,6 +719,8 @@ fn actual_observerless_quarter_no_same_age_proximity_payment(){
 #[ignore]
 fn actual_locked_02_paid_quarter_observerless_physical_fields(){
     assert!(cfg!(feature="old-terminal-paid-seed")&&cfg!(feature="established-root-secondary-mineral"));
+    #[cfg(feature="physical-quarter-self-funded-native-branch")]
+    assert!(actual_self_funded_qualification_profile());
     let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
     let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());fs::create_dir(&outdir).unwrap();
     let meta=read_json(&input.join("opening.json"));
@@ -907,11 +909,26 @@ fn actual_mite_family450(u:&Universe,limit:u32)->ActualMiteFamily450{
 }
 
 #[cfg(feature="physical-quarter-bank-runtime")]
+fn actual_self_funded_qualification_profile()->bool{
+    cfg!(feature="physical-quarter-paid-saturated-min-share")&&cfg!(feature="physical-quarter-reserve-branch-packet")&&
+    cfg!(feature="physical-quarter-rooted-reserve-source")&&cfg!(feature="physical-quarter-reserve-native-energy")&&
+    cfg!(feature="physical-quarter-self-funded-native-branch")&&cfg!(feature="grass-root-organic-second-reserve")&&
+    cfg!(feature="mite-paid-low-plant-graze")&&cfg!(feature="mite-paid-detrital-energy")&&cfg!(feature="fertile-crown-seed")&&
+    cfg!(feature="established-root-secondary-mineral")&&cfg!(feature="old-terminal-paid-seed")&&
+    !cfg!(feature="physical-quarter-paid-wet-min-share")&&!cfg!(feature="physical-quarter-strong-half-phase")&&
+    !cfg!(feature="physical-quarter-firm-organic-germination")&&!cfg!(feature="physical-quarter-mite-paid-need")&&
+    !cfg!(feature="physical-quarter-mite-ready-plant-appetite")
+}
+
+#[cfg(feature="physical-quarter-bank-runtime")]
 #[test]
 #[ignore]
 fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
-    // Both later producer-energy feature alternatives are deliberately OFF.
-    assert!(!cfg!(feature="physical-quarter-paid-wet-min-share")&&!cfg!(feature="physical-quarter-paid-saturated-min-share"));
+    // Preserve the historical switches-off cohort. The newly qualified
+    // exact fixed self-funded profile is one separately identified arm.
+    let qualified=actual_self_funded_qualification_profile();
+    let historical=!cfg!(feature="physical-quarter-paid-wet-min-share")&&!cfg!(feature="physical-quarter-paid-saturated-min-share");
+    assert!(historical||qualified);
     use crate::botany::quarter_bridge;
     let input=PathBuf::from(std::env::var("SAND_NATIVE_450_TERRAIN").unwrap());
     let out=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());fs::create_dir(&out).unwrap();
@@ -982,7 +999,7 @@ fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
         if first_pure_descendants.is_none()&&a.original_family_true_descendants>=1000{first_pure_descendants=Some(u.simulation_ticks());}
         if first_original_direct.is_none()&&a.original_mite_direct_by_normal_limit>=1000{first_original_direct=Some(u.simulation_ticks());}
     };
-    emit(&mut f,&json!({"kind":"actual-opening","terrainSHA":digest,"scene":scene,"actual200RealPaidOpening":true,"actualPlantReceipts":plants,"actualMiteReceipts":mites,"actualNormalPlantDeadline":plant_limit,"actualNormalMiteDeadline":mite_limit,"actualOpening":initial,"actualStock":stock,"actualNoLaterNutrition":true}));
+    emit(&mut f,&json!({"kind":"actual-opening","terrainSHA":digest,"scene":scene,"actual200RealPaidOpening":true,"actualPlantReceipts":plants,"actualMiteReceipts":mites,"actualNormalPlantDeadline":plant_limit,"actualNormalMiteDeadline":mite_limit,"actualOpening":initial,"actualStock":stock,"actualNoLaterNutrition":true,"actualSelfFundedQualificationProfile":qualified}));
     for tick in stops{
         while u.simulation_ticks()<tick{
             u.tick();let len=u.life_trial.as_ref().unwrap().records.len();
