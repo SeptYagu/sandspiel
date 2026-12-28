@@ -55,6 +55,8 @@ firm-visible-root-seat-hydrated = []
 grazing-capacity-conservation = []
 # Opt in to a genuinely paid smaller low-vitality Plant meal for an already resource-ready grazer.
 mite-paid-low-plant-graze = []
+# A true direct rooted basal cell can pay a small bite without immediate brood readiness.
+mite-paid-direct-root-reserve-graze = ["mite-paid-low-plant-graze"]
 # Separate Young Plant partial-bite fallback; retain the existing finest
 # paid seedling energy floor and real structure, not the adult leaf floor.
 mite-paid-young-plant-minimum-graze = ["mite-paid-low-plant-graze"]

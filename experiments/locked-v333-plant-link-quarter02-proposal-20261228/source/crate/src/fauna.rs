@@ -205,6 +205,55 @@ fn observe_young_plant_graze(u:&Universe,i:usize,j:usize,a:Cell,b:Cell,bite:u8,b
         }));});
     }
 }
+// Producer-first: an actual known-age basal Plant with a direct
+// lower or side warm substrate contact can pay the existing E22-
+// retaining finite bite even if a hydrated mineral-supplied Mite
+// does not immediately reach the 72E brood reserve. Unrooted shoots,
+// Young/expired tissue, dry or N0 consumers, and old payable bites
+// are not changed. No extra structure, material, age, or RNG.
+#[cfg(feature="mite-paid-direct-root-reserve-graze")]
+fn paid_direct_root_bite(u:&Universe,i:usize,j:usize)->Option<(u8,usize)>{
+    let a=u.cells[i];let b=u.cells[j];
+    if !u.generous_ecology()||a.species!=Species::Mite||a.ra>79||water(a.rb)==0||nutrient(a.rb)==0||
+        b.species!=Species::Plant||!(23..46).contains(&b.ra)||u.birth[j]==0||
+        !matches!(lifecycle::stage_at(u,j),Stage::Mature|Stage::Old)||u.shared_bed.has_claim(j){return None;}
+    let bite=24u8.min(100-a.ra).min(b.ra-22);
+    if bite==0||a.ra+bite>=72{return None;}
+    let h=u.height as usize;let w=u.width as usize;let (x,y)=(j/h,j%h);
+    let root=[if y+1<h{Some(j+1)}else{None},j.checked_sub(h),if x+1<w{Some(j+h)}else{None}].iter().flatten().copied()
+        .find(|&k|matches!(u.cells[k].species,Species::Soil|Species::Organic)&&u.temperatures[k]>0&&!u.shared_bed.has_claim(k))?;
+    Some((bite,root))
+}
+#[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+thread_local!{
+    static PAID_DIRECT_ROOT_GRAZES:std::cell::RefCell<Option<Vec<serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+pub(crate) fn begin_paid_direct_root_grazes(){PAID_DIRECT_ROOT_GRAZES.with(|v|assert!(v.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+pub(crate) fn take_paid_direct_root_grazes()->Vec<serde_json::Value>{PAID_DIRECT_ROOT_GRAZES.with(|v|v.borrow_mut().take().unwrap())}
+#[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+fn observe_direct_root_graze(u:&Universe,i:usize,j:usize,k:usize,a:Cell,b:Cell,bite:u8,bed:Cell,bed_temp:i16,stamp:u16,plant_temp:i16,rng:Vec<u32>){
+    let eater=u.cells[i];let plant=u.cells[j];
+    let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+    assert!(a.species==Species::Mite&&b.species==Species::Plant&&nutrient(a.rb)>0&&water(a.rb)>0&&u.birth[j]!=0);
+    assert!(matches!(lifecycle::stage_at(u,j),Stage::Mature|Stage::Old)&&paid_low_plant_bite(a,b).is_none()&&a.ra+bite<72);
+    assert_eq!((eater.species,eater.ra,eater.rb,eater.clock),(a.species,a.ra+bite,pack(water(a.rb)+dw,nutrient(a.rb)+dn),a.clock));
+    assert_eq!((plant.species,plant.ra,plant.rb,plant.clock),(b.species,22,pack(water(b.rb)-dw,nutrient(b.rb)-dn),b.clock));
+    assert_eq!((u.cells[k],u.temperatures[k],u.birth[j],u.temperatures[j],u.simulation_random_state()),(bed,bed_temp,stamp,plant_temp,rng));
+    assert!(matches!(bed.species,Species::Soil|Species::Organic)&&bed_temp>0&&!u.shared_bed.has_claim(k));
+    if let Some(t)=u.life_trial.as_ref(){
+        let mite=t.positions[i].expect("real fed Mite");let owner=t.positions[j].expect("actual paid rooted Plant");
+        assert_eq!((t.records[mite].species,t.records[owner].species),(Species::Mite,Species::Plant));
+        assert!(t.records[mite].finish.is_none()&&t.records[owner].finish.is_none());
+        PAID_DIRECT_ROOT_GRAZES.with(|v|if let Some(rows)=v.borrow_mut().as_mut(){rows.push(serde_json::json!({
+            "tick":u.simulation_ticks,"mite":mite,"plant":owner,"miteSite":i,"plantSite":j,"plantBirth":t.records[owner].birth_tick(),
+            "rootSite":k,"rootBed":bed,"rootBedTemperature":bed_temp,"miteBefore":a,"miteAfter":eater,
+            "plantBefore":b,"plantAfter":plant,"plantStamp":stamp,"plantTemperature":plant_temp,
+            "energyPaid":bite,"waterPaid":dw,"storedMineralPaid":dn
+        }));});
+    }
+}
 // Food is converted into reserves; overflow remains as litter.
 pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
@@ -223,7 +272,11 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let young=if grazes&&small.is_none(){paid_young_plant_bite(u,i,j)}else{None};
     #[cfg(not(feature="mite-paid-young-plant-minimum-graze"))]
     let young:Option<u8>=None;
-    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&(b.ra>=46||small.is_some()||young.is_some()) {
+    #[cfg(feature="mite-paid-direct-root-reserve-graze")]
+    let root=if grazes&&small.is_none()&&young.is_none(){paid_direct_root_bite(u,i,j)}else{None};
+    #[cfg(not(feature="mite-paid-direct-root-reserve-graze"))]
+    let root:Option<(u8,usize)>=None;
+    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&(b.ra>=46||small.is_some()||young.is_some()||root.is_some()) {
         // One tile is a patch of foliage. Take a finite bite from its
         // real reserves, preserving its structural mineral and its age.
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
@@ -234,9 +287,11 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
         let bite=24u8.min(100u8.saturating_sub(a.ra));
         #[cfg(not(feature="grazing-capacity-conservation"))]
         let bite=24;
-        let bite=small.or(young).unwrap_or(bite);
+        let bite=small.or(young).or(root.map(|(e,_)|e)).unwrap_or(bite);
         #[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
         let young_witness=young.map(|_|(u.birth[j],u.temperatures[j],u.simulation_random_state()));
+        #[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+        let root_witness=root.map(|(_,k)|(k,u.cells[k],u.temperatures[k],u.birth[j],u.temperatures[j],u.simulation_random_state()));
         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
@@ -245,6 +300,8 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
         if small.is_some(){fresh_low_graze::actual(u,i,j,a,b,bite);}
         #[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
         if let Some((stamp,temp,rng))=young_witness{observe_young_plant_graze(u,i,j,a,b,bite,stamp,temp,rng);}
+        #[cfg(all(test,feature="mite-paid-direct-root-reserve-graze"))]
+        if let Some((k,bed,bed_temp,stamp,temp,rng))=root_witness{observe_direct_root_graze(u,i,j,k,a,b,bite,bed,bed_temp,stamp,temp,rng);}
         return;
     }
     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
@@ -1882,4 +1939,61 @@ fn actual_paid_young_plant_minimum_graze_native_boundaries(){
     #[cfg(feature="mite-paid-young-plant-minimum-graze")]assert_eq!(take_paid_young_graze_receipts().len(),paid as usize);
     if let Ok(path)=std::env::var("SAND_PAID_YOUNG_GRAZE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
     println!("ACTUAL_PAID_YOUNG_GRAZE enabled={} cases={} paid={} originalGrowthAndMaterial=true",enabled,rows.len(),paid);
+}
+
+#[cfg(all(test,feature="mite-paid-low-plant-graze"))]
+#[test]
+fn actual_paid_direct_root_reserve_graze_native_boundaries(){
+    use crate::lifetime::Trial;
+    let enabled=cfg!(feature="mite-paid-direct-root-reserve-graze");
+    #[cfg(feature="mite-paid-direct-root-reserve-graze")]begin_paid_direct_root_grazes();
+    let mut rows=Vec::new();let mut paid=0usize;
+    for seed in 1..=48u32{for mode in 0..20usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        u.test_generous_ecology=mode!=17;u.test_partial_leaf_grazing=mode!=18;
+        let i=u.get_index(4,4);let j=u.get_index(5,4);let bottom=u.get_index(5,5);let side=u.get_index(6,4);let above=u.get_index(5,3);
+        let actor=if mode==15{Species::Predator}else{Species::Mite};let target=if mode==16{Species::Seed}else{Species::Plant};
+        let (ae,aw,an,be,bw,bn)=match mode{
+            0=>(30,1,1,45,2,0),1=>(50,2,2,35,1,1),2=>(40,1,3,23,0,0),3=>(60,1,1,30,1,2),
+            4=>(20,1,1,45,2,0),5=>(45,1,1,35,1,0),9=>(30,1,0,45,2,0),10=>(30,0,1,45,2,0),
+            11=>(70,1,1,40,1,0),12=>(30,1,1,35,1,0),13=>(30,1,1,22,1,0),14=>(30,1,1,46,1,0),
+            _=>(30,1,1,45,2,0)
+        };
+        u.cells[i]=if mode==5{EMPTY_CELL}else{cell(actor,ae,pack(aw,an),0)};
+        u.cells[j]=if mode==12{EMPTY_CELL}else{cell(target,be,pack(bw,bn),0)};
+        let bed=if mode==1{side}else if mode==8{above}else{bottom};
+        if mode!=6{u.cells[bed]=if mode==1{cell(Species::Organic,pack(3,3),50,0)}else{cell(Species::Soil,4,3,0)};}
+        if mode==7{u.temperatures[bed]=0;}
+        Trial::start(&mut u,false);
+        if mode!=5{lifecycle::born(&mut u,i);}
+        if mode!=12&&mode!=19{lifecycle::born(&mut u,j);}
+        let tick=if mode==5{lifecycle::assigned_limit_ticks(Species::Plant,0)-1}else{2*crate::climate::DAY_TICKS};
+        u.restore_simulation_ticks(tick);
+        if mode==5{
+            u.paint(4,4,1,actor);let c=u.cells[i].clock;u.cells[i]=cell(actor,ae,pack(aw,an),c);
+            assert!(matches!(lifecycle::stage_at(&u,j),Stage::Old));
+        }
+        if mode==12{
+            u.paint(5,4,1,target);let c=u.cells[j].clock;u.cells[j]=cell(target,be,pack(bw,bn),c);
+            assert!(matches!(lifecycle::stage_at(&u,j),Stage::Young));
+        }
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"stock":u.ecology_stats()[25..=26]});
+        let before=snap(&u);let a=u.cells[i];let b=u.cells[j];let source=u.cells[bed];
+        eat(&mut u,i,j);let after=snap(&u);
+        assert_eq!(before["stock"],after["stock"]);u.life_trial.as_ref().unwrap().audit(&u);
+        let expected=enabled&&mode<=5;
+        if expected{
+            let bite=24u8.min(100-a.ra).min(b.ra-22);let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+            assert!(a.ra+bite<72);
+            assert_eq!(u.cells[i],cell(a.species,a.ra+bite,pack(water(a.rb)+dw,nutrient(a.rb)+dn),a.clock));
+            assert_eq!(u.cells[j],cell(b.species,22,pack(water(b.rb)-dw,nutrient(b.rb)-dn),b.clock));
+            assert_eq!(u.cells[bed],source);assert_eq!(before["birth"],after["birth"]);assert_eq!(before["trial"],after["trial"]);assert_eq!(before["rng"],after["rng"]);
+            paid+=1;
+        }
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedRootGraze":expected,"bed":bed,"miteSite":i,"plantSite":j,"before":before,"after":after}));
+    }}
+    assert_eq!(paid,if enabled{288}else{0});assert_eq!(rows.len(),960);
+    #[cfg(feature="mite-paid-direct-root-reserve-graze")]assert_eq!(take_paid_direct_root_grazes().len(),paid);
+    if let Ok(path)=std::env::var("SAND_PAID_DIRECT_ROOT_GRAZE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_PAID_DIRECT_ROOT_RESERVE_GRAZE enabled={} cases=960 actualPaid={} ownStructureMaterialUnchanged=true",enabled,paid);
 }
