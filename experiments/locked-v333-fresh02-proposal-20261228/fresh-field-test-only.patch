@@ -1,0 +1,59 @@
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -249,3 +249,56 @@
+         "oldStockD0Exact":true,"observerOffOnD1Exact":true,"individualF0":100,"deadline":deadline,
+         "lastTick":actual.simulation_ticks(),"actualPaidOrganicMinerals":total_paid,"notFormalQualification":true}));
+ }
++
++// Fresh predeclared ordinary WORLD-02 pair, new true F0 native comparator in both arms.
++// No simulator changes. The 100 real funded mothers are already checked by initial().
++#[test]
++#[ignore]
++fn actual_locked_fresh_ordinary_02_true_mother_field(){
++    assert!(cfg!(feature="grass-root-organic-mineral"));
++    let arm=std::env::var("SAND_FRESH_ARM").unwrap();
++    assert!(arm=="root"||arm=="second");
++    assert_eq!(arm=="second",cfg!(feature="grass-root-organic-second-reserve"));
++    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let meta=read_json(&input.join("opening.json"));
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);
++    assert_eq!((start,deadline),(1199,331200));
++    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||
++            meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
++    let mut full=File::create(outdir.join("actual-native-lineage.ndjson")).unwrap();
++    let mut payments=File::create(outdir.join("actual-organic-payment-days.ndjson")).unwrap();
++    let mut actual=initial(&input,&meta,true);let mut control=initial(&input,&meta,false);
++    let initial_physical=snapshot(&actual);check_full(&initial_physical,&snapshot(&control));
++    let ledger=actual.ecology_stats()[25..=26].to_vec();
++    emit(&mut full,&json!({"kind":"actual-native-D0","physical":initial_physical,"lineage":lineage(&actual,deadline)}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    let mut stops:Vec<u32>=(1..=42).map(|q|start+q*9600).collect();
++    stops.push(deadline);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),43);
++    let mut prev=start;let mut total=0usize;let mut extra=0usize;
++    crate::botany::root_organic_mineral::begin();
++    for tick in stops {
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let l=lineage(&actual,deadline);
++        assert_eq!(actual.ecology_stats()[25..=26],ledger[..]);
++        if tick==start+9600{check_full(&d1control,&state);emit(&mut full,&json!({"kind":"actual-native-D1-observer-off","physical":d1control}));}
++        let paid=crate::botany::root_organic_mineral::drain();
++        let mut hits=0usize;for p in &paid{
++            let t=value_u32(&p["tick"]);assert!(prev<t&&t<=tick);
++            let n=value_u32(&p["rootMineralBefore"]);assert!(n==0||(arm=="second"&&n==1));
++            assert_eq!(value_u32(&p["rootMineralAfter"]),n+1);
++            assert_eq!(value_u32(&p["donorMineralBefore"]),value_u32(&p["donorMineralAfter"])+1);
++            hits+=usize::from(n==1);
++        }
++        total+=paid.len();extra+=hits;
++        emit(&mut payments,&json!({"startTick":prev,"endTick":tick,"paid":paid.len(),"secondReservePaid":hits,"actualPayments":paid}));
++        emit(&mut full,&json!({"kind":"actual-native-day","tick":tick,"physical":state,"lineage":l}));prev=tick;
++    }
++    crate::botany::root_organic_mineral::finish();
++    assert_eq!(prev,start+42*9600);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
++}

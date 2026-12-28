@@ -1,0 +1,80 @@
+{
+  "grass-300": {
+    "documentSHA256": "9cbbd8cfdd6383d2e606a9a54f131beb8ca8602f677f9531417a3f2fe0e6f826",
+    "terrainSeed": "native-mother-cycle-grass-20261227-02",
+    "simulationSeed": 943307923,
+    "candidateGroundColumns": 256,
+    "physicalCells": "feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41",
+    "birth": "292355b70f021216c3e34424b2d3a5f38b409d5d6534278494d6411d71aea138",
+    "sourceTerrainCells": "ee53ab7790957f38d394717484c7ed80ae42d8aabd794a9a92665f7bc43866df",
+    "founders": 100,
+    "paidWater": 100,
+    "paidMineral": 200,
+    "wholeStock": [
+      37945,
+      51950
+    ],
+    "retiredNaturalSeedsRefunded": 20,
+    "files": {
+      "cells": {
+        "bytes": 360000,
+        "sha256": "feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"
+      },
+      "birth": {
+        "bytes": 180000,
+        "sha256": "292355b70f021216c3e34424b2d3a5f38b409d5d6534278494d6411d71aea138"
+      },
+      "temperature": {
+        "bytes": 180000,
+        "sha256": "57f29cfc2d5206c963ecc7eb95eea971a1c28b4af93cf95b002d5b222b2ea394"
+      },
+      "wind": {
+        "bytes": 360000,
+        "sha256": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "burn": {
+        "bytes": 360000,
+        "sha256": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914"
+      }
+    }
+  },
+  "wet-300": {
+    "documentSHA256": "7cb6f5bfc3b368ffbe702f06f45def0aceb1c1eedda677b42c9f7771cfe43f76",
+    "terrainSeed": "native-mother-cycle-wet-20261227-02",
+    "simulationSeed": 322290157,
+    "candidateGroundColumns": 261,
+    "physicalCells": "757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68",
+    "birth": "32514b2f2d87222c704247d659ba8e23187e2aa68b4de0fbaaa4452a5a85a627",
+    "sourceTerrainCells": "6c0257609c86e588768f23792a9df795a59f8263b1beeaee4d86d1218216a3fe",
+    "founders": 100,
+    "paidWater": 100,
+    "paidMineral": 200,
+    "wholeStock": [
+      80510,
+      86788
+    ],
+    "retiredNaturalSeedsRefunded": 28,
+    "files": {
+      "cells": {
+        "bytes": 360000,
+        "sha256": "757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68"
+      },
+      "birth": {
+        "bytes": 180000,
+        "sha256": "32514b2f2d87222c704247d659ba8e23187e2aa68b4de0fbaaa4452a5a85a627"
+      },
+      "temperature": {
+        "bytes": 180000,
+        "sha256": "34039f05a2a755d8ea0b1c7929a74ded4fc7108808b95293ec5b9884322f88cf"
+      },
+      "wind": {
+        "bytes": 360000,
+        "sha256": "e1c46308512d292285878877c673521c5052c0e3ca7483cf5e1b59cdd245513a"
+      },
+      "burn": {
+        "bytes": 360000,
+        "sha256": "e1038a405281e3a4ba6a65048621871508e751e77f2289c359b50edd90be6914"
+      }
+    }
+  }
+}
