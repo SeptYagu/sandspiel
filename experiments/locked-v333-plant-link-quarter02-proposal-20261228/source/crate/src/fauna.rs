@@ -2112,14 +2112,14 @@ fn actual_paid_soil_direct_brood_native_boundaries(){
         let tick=if mode==16{lifecycle::assigned_limit_ticks(Species::Mite,0)-lifecycle::TICKS_PER_PHASE}else if mode==14{2*crate::climate::DAY_TICKS+8}else{2*crate::climate::DAY_TICKS};
         u.restore_simulation_ticks(tick);
         if mode==15{
-            u.paint(4,4,1,Mite);let clock=u.cells[i].clock;u.cells[i]=cell(Mite,e,pack(w,n),clock);
+            u.paint(4,4,1,Species::Mite);let clock=u.cells[i].clock;u.cells[i]=cell(Species::Mite,e,pack(w,n),clock);
             let period=crate::climate::DAY_TICKS/8;let due=(u.birth[i].saturating_sub(1)as u32*37*8)%period;
             u.restore_simulation_ticks(tick+due);
             assert!(matches!(lifecycle::stage_at(&u,i),Stage::Young));
-            assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));
+            assert!(brood_window(Species::Mite,u.birth[i],u.simulation_ticks));
         }
-        if mode==16{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Old));assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));}
-        if mode<=4{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Mature));assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));assert_ne!((u.simulation_ticks/8)%MAINTENANCE_STRIDE,0);}
+        if mode==16{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Old));assert!(brood_window(Species::Mite,u.birth[i],u.simulation_ticks));}
+        if mode<=4{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Mature));assert!(brood_window(Species::Mite,u.birth[i],u.simulation_ticks));assert_ne!((u.simulation_ticks/8)%MAINTENANCE_STRIDE,0);}
         u.generation=2;u.marks.clear();
         let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"stock":u.ecology_stats()[25..=26]});
         let before=snap(&u);
