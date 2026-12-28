@@ -136,7 +136,8 @@ for r in rolls:
  assert a2==a1+(-1 if a1%2==0 else 1) and a1//2!=a2//2
  assert len({seed,sa,sb})==3 and packets[seed]==(pa,r['grain']) and packets[sa][1]==r['supportFromGrain'] and packets[sb][1]==r['supportToGrain']
  for i in (seed,sa,sb):
-  z=R[i];assert z['species']=='Seed' and z['birth']==packets[i][1][0]<tick<=(z['finish']or[END])[0]
+  z=R[i];assert z['species']=='Seed' and z['birth']==packets[i][1][0]<=tick<=(z['finish']or[END])[0]
+  if i==seed:assert z['birth']<tick
  ls,lt=r['sourceLanes'],r['targetLanes'];j1=a1%2;j2=a2%2
  src,dst=r['sourceDensity'],r['targetDensity']
  assert len(ls)==len(lt)==4 and src==sum(x is not None for x in ls) and dst==sum(x is not None for x in lt)

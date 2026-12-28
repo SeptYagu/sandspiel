@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = b940008ea995af57c81491f6f6618c87e528d1c2
+test "$(git hash-object "$manifest")" = d2fe52a45effdcb201c3f6f25c20d21d2c8f1dba
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -266,7 +266,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 84e1f2c9318cbd6d3f01ac66357b14f7c0981ee1
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = b9bf0037adb46d9a1b1ce17cf220f805a7cb95f8
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

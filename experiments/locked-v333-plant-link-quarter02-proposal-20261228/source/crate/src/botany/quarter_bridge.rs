@@ -1221,8 +1221,12 @@ mod tests{
                 8=>{}, // original normal grain expiry
                 _=>{}
             }
-            s.u.test_quarters=k;
+            // Same isolated fixture construction as the existing paid
+            // collision/expiry tests: set the coarse fixture clock while
+            // its exact paid physical Bank is still held locally, then
+            // restore that Bank, not a public live-layer clock reset.
             s.u.restore_simulation_ticks(if variant==8{tick+40*DAY}else{tick+8});
+            s.u.test_quarters=k;
             assert_eq!(stock_plus_quarters(&s.u),stock);
             s.u.life_trial.as_ref().unwrap().audit(&s.u);
             let before=snapshot(&s.u);
