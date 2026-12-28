@@ -1,4 +1,4 @@
-name: Sandspiel existing paired mite crash passive diagnostics
+name: Sandspiel original paid detrital energy isolated research
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -10,14 +10,9 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-d12-mite-replay:
+  actual-original-detrital-controls:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        arm: [prior, new]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
@@ -27,8 +22,8 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Observe real brood clock early returns, resources, original draws and every paid child; require exact native prefix
-        run: bash research/experiments/locked-v333-mite-window-d12-proposal-20261228/run-window.sh "${{ matrix.arm }}"
+      - name: Verify 416 real original finite detrital payment and refusal cases, including exhaustible donors
+        run: bash research/experiments/locked-v333-paid-detritus02-proposal-20261228/run-detritus.sh controls
       - name: Seal complete or partial original research evidence
         if: always()
         run: |
@@ -36,4 +31,32 @@ jobs:
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'mite-window-d12-${{ matrix.arm }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'paid-detritus02-boundary-controls', path: proof, if-no-files-found: error, retention-days: 30}
+  actual-fresh-finite-detrital-energy:
+    needs: actual-original-detrital-controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scene: [grass-300, wet-300]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - name: Run the sole existing +8E paid detrital feature against the previous complete #134 field
+        run: bash research/experiments/locked-v333-paid-detritus02-proposal-20261228/run-detritus.sh "${{ matrix.scene }}"
+      - name: Seal complete or partial original research evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'paid-detritus02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
