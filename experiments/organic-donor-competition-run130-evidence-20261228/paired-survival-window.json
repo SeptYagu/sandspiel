@@ -1,0 +1,297 @@
+{
+  "measure": "actual F0 true seeds no later than fixed original deadline; same paired D0 mother, last alive endpoint tick inclusive; 9600 ticks/day; explicit historical root-only #116 versus #126. Extra-own survival tails exclude shared lifetime; not a causal calculation or new simulation.",
+  "result": {
+    "grass-300": {
+      "all": {
+        "rootOnly": {
+          "actualDirectSeeds": 286,
+          "sharedLiveWindowSeeds": 268,
+          "extraOwnSurvivalWindowSeeds": 18,
+          "positiveMothersShared": 95,
+          "positiveMothersExtra": 8,
+          "identicalMotherRiskTicks": 10900252,
+          "additionalOwnRiskTicks": 2300488,
+          "allMotherExposureTicks": 13200740
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 223,
+          "sharedLiveWindowSeeds": 213,
+          "extraOwnSurvivalWindowSeeds": 10,
+          "positiveMothersShared": 95,
+          "positiveMothersExtra": 7,
+          "identicalMotherRiskTicks": 10900252,
+          "additionalOwnRiskTicks": 1334128,
+          "allMotherExposureTicks": 12234380
+        },
+        "deltaBirthsWithinSharedLifetime": -55,
+        "deltaBirthsInExclusiveLifeTails": -8
+      },
+      "D1-3": {
+        "rootOnly": {
+          "actualDirectSeeds": 191,
+          "sharedLiveWindowSeeds": 191,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 95,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 2880000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 2880000
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 191,
+          "sharedLiveWindowSeeds": 191,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 95,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 2880000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 2880000
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": 0
+      },
+      "D4-5": {
+        "rootOnly": {
+          "actualDirectSeeds": 7,
+          "sharedLiveWindowSeeds": 7,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 5,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 1890758,
+          "additionalOwnRiskTicks": 3239,
+          "allMotherExposureTicks": 1893997
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 6,
+          "sharedLiveWindowSeeds": 6,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 4,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 1890758,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 1890758
+        },
+        "deltaBirthsWithinSharedLifetime": -1,
+        "deltaBirthsInExclusiveLifeTails": 0
+      },
+      "D6-20": {
+        "rootOnly": {
+          "actualDirectSeeds": 79,
+          "sharedLiveWindowSeeds": 70,
+          "extraOwnSurvivalWindowSeeds": 9,
+          "positiveMothersShared": 42,
+          "positiveMothersExtra": 5,
+          "identicalMotherRiskTicks": 6129494,
+          "additionalOwnRiskTicks": 942823,
+          "allMotherExposureTicks": 7072317
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 26,
+          "sharedLiveWindowSeeds": 16,
+          "extraOwnSurvivalWindowSeeds": 10,
+          "positiveMothersShared": 10,
+          "positiveMothersExtra": 7,
+          "identicalMotherRiskTicks": 6129494,
+          "additionalOwnRiskTicks": 1104445,
+          "allMotherExposureTicks": 7233939
+        },
+        "deltaBirthsWithinSharedLifetime": -54,
+        "deltaBirthsInExclusiveLifeTails": 1
+      },
+      "D21-29": {
+        "rootOnly": {
+          "actualDirectSeeds": 9,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 9,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 5,
+          "identicalMotherRiskTicks": 0,
+          "additionalOwnRiskTicks": 1044820,
+          "allMotherExposureTicks": 1044820
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 0,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 0,
+          "additionalOwnRiskTicks": 178082,
+          "allMotherExposureTicks": 178082
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": -9
+      },
+      "D30-deadline": {
+        "rootOnly": {
+          "actualDirectSeeds": 0,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 0,
+          "additionalOwnRiskTicks": 309606,
+          "allMotherExposureTicks": 309606
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 0,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 0,
+          "additionalOwnRiskTicks": 51601,
+          "allMotherExposureTicks": 51601
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": 0
+      }
+    },
+    "wet-300": {
+      "all": {
+        "rootOnly": {
+          "actualDirectSeeds": 253,
+          "sharedLiveWindowSeeds": 252,
+          "extraOwnSurvivalWindowSeeds": 1,
+          "positiveMothersShared": 92,
+          "positiveMothersExtra": 1,
+          "identicalMotherRiskTicks": 29727596,
+          "additionalOwnRiskTicks": 778952,
+          "allMotherExposureTicks": 30506548
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 262,
+          "sharedLiveWindowSeeds": 262,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 92,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 29727596,
+          "additionalOwnRiskTicks": 48960,
+          "allMotherExposureTicks": 29776556
+        },
+        "deltaBirthsWithinSharedLifetime": 10,
+        "deltaBirthsInExclusiveLifeTails": -1
+      },
+      "D1-3": {
+        "rootOnly": {
+          "actualDirectSeeds": 208,
+          "sharedLiveWindowSeeds": 208,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 91,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 2880000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 2880000
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 208,
+          "sharedLiveWindowSeeds": 208,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 91,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 2880000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 2880000
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": 0
+      },
+      "D4-5": {
+        "rootOnly": {
+          "actualDirectSeeds": 1,
+          "sharedLiveWindowSeeds": 1,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 1,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 1920000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 1920000
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 1,
+          "sharedLiveWindowSeeds": 1,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 1,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 1920000,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 1920000
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": 0
+      },
+      "D6-20": {
+        "rootOnly": {
+          "actualDirectSeeds": 25,
+          "sharedLiveWindowSeeds": 24,
+          "extraOwnSurvivalWindowSeeds": 1,
+          "positiveMothersShared": 14,
+          "positiveMothersExtra": 1,
+          "identicalMotherRiskTicks": 13824083,
+          "additionalOwnRiskTicks": 13087,
+          "allMotherExposureTicks": 13837170
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 27,
+          "sharedLiveWindowSeeds": 27,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 14,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 13824083,
+          "additionalOwnRiskTicks": 0,
+          "allMotherExposureTicks": 13824083
+        },
+        "deltaBirthsWithinSharedLifetime": 3,
+        "deltaBirthsInExclusiveLifeTails": -1
+      },
+      "D21-29": {
+        "rootOnly": {
+          "actualDirectSeeds": 19,
+          "sharedLiveWindowSeeds": 19,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 12,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 7362718,
+          "additionalOwnRiskTicks": 258968,
+          "allMotherExposureTicks": 7621686
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 26,
+          "sharedLiveWindowSeeds": 26,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 11,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 7362718,
+          "additionalOwnRiskTicks": 6080,
+          "allMotherExposureTicks": 7368798
+        },
+        "deltaBirthsWithinSharedLifetime": 7,
+        "deltaBirthsInExclusiveLifeTails": 0
+      },
+      "D30-deadline": {
+        "rootOnly": {
+          "actualDirectSeeds": 0,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 3740795,
+          "additionalOwnRiskTicks": 506897,
+          "allMotherExposureTicks": 4247692
+        },
+        "secondReserve": {
+          "actualDirectSeeds": 0,
+          "sharedLiveWindowSeeds": 0,
+          "extraOwnSurvivalWindowSeeds": 0,
+          "positiveMothersShared": 0,
+          "positiveMothersExtra": 0,
+          "identicalMotherRiskTicks": 3740795,
+          "additionalOwnRiskTicks": 42880,
+          "allMotherExposureTicks": 3783675
+        },
+        "deltaBirthsWithinSharedLifetime": 0,
+        "deltaBirthsInExclusiveLifeTails": 0
+      }
+    }
+  }
+}

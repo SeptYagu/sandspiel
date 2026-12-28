@@ -1,0 +1,11 @@
+--- a/crate/src/root_organic_mineral_research.rs
++++ b/crate/src/root_organic_mineral_research.rs
+@@ -429,7 +429,7 @@
+             }
+             assert_eq!(nutrient(q.u.cells[donor].ra),0);
+             q.u.life_trial.as_ref().unwrap().audit(&q.u);
+-            println!("ACTUAL_DONOR_COMPETITION_CONTROL {}",json!({"case":case,"seed":rng,"actualPaid":actual,"actualObservation":events,
++            println!("ACTUAL_DONOR_COMPETITION_CONTROL {}",serde_json::json!({"case":case,"seed":rng,"actualPaid":actual,"actualObservation":events,
+                 "materialLedger":ledger,"rngExact":true,"truePayer":payer,"trueLower":lower,"donor":donor}));
+         }}
+         assert_eq!((observed,neutral),(16,48));
