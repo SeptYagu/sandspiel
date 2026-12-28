@@ -1,0 +1,38 @@
+{
+  "originalRun": 52194157354,
+  "artifactId": 18008798302,
+  "originalZIPBytes": 14979,
+  "originalZIPsha256": "245f3ed3f103f060d19f88e546d6eaaab303eb36b1ee144c67d41b2436dd61e5",
+  "originalSealedPayloads": 10,
+  "sourceProvenance": [
+    "researchHead=461039538c74ed6fcebaa3de002c1a276fe5a8eb",
+    "source=b3c50469510db35da72c80f4edbbe55bfe9caf03",
+    "actualObserverTree=1eebcd03dcef219906473bc135a04bca2ec5163e",
+    "scene=controls",
+    "priorActualOrdinaryRun=52155848055",
+    "noRuntimeChange=true",
+    "noFullD42Repeat=true",
+    "noPublication=true",
+    "noDeployment=true",
+    "notFormalQualification=true",
+    "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "3\t0\tcrate/src/lifetime.rs",
+    "323\t0\tcrate/src/root_organic_mineral_field_research.rs",
+    "159\t0\tcrate/src/root_organic_mineral_research.rs"
+  ],
+  "actualNativeExit": 0,
+  "originalParserExit": 1,
+  "prefixStrippedOnce": true,
+  "rawReceiptCount": 64,
+  "physicallyRerunControls": false,
+  "originalReviewerUnmodified": true,
+  "actualOriginalReview": {
+    "scope": "actual paid physical control geometries only, not ordinary-world reproduction or realized priority gain",
+    "actualAll64IndependentControlsPass": true,
+    "actualObservedUnserved16": true,
+    "actualReversedOrderNeutral16": true,
+    "actualOtherDonorPaid16": true,
+    "actualNonExhaustedDonorNeutral16": true
+  }
+}

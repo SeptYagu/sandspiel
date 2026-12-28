@@ -1,0 +1,65 @@
+# Inactive read-only actual local root competition observer qualification.
+name: Sandspiel passive actual organic donor competition
+on:
+  push:
+    branches: [dot/test-visible-seed-own-water-r292]
+    paths: [.github/workflows/visible-seed-own-water-r292.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: visible-seed-own-water-r292
+  cancel-in-progress: false
+jobs:
+  actual-observer-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - name: Recover and independently review all 64 unaltered actual native controls from the sealed run 131
+        run: |
+          set -euo pipefail
+          test "$(git -C source rev-parse HEAD)" = b3c50469510db35da72c80f4edbbe55bfe9caf03
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+          P=research/experiments/organic-donor-competition-run131-evidence-20261228
+          Q=research/experiments/organic-second-donor-competition-proposal-20261227/review-controls.py
+          test "$(git hash-object "$Q")" = f9029a840b536b23eeecc4a040c26ed4a62e4a52
+          test "$(git hash-object "$P/recover-controls.py")" = 5353c4c7f2e4b73df7a6b73f67a93487401bcd50
+          python3 "$P/recover-controls.py" "$P" "$Q" proof
+      - name: Seal complete and partial actual control proof
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'organic-donor-competition-controls-actual', path: proof, if-no-files-found: error, retention-days: 30}
+  actual-same-physics-ordinary-prefix:
+    needs: actual-observer-controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scene: [grass-300, wet-300]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.101.0'}
+      - name: Actual ordinary prefix and exact previous physical and payment comparison
+        run: bash research/experiments/organic-donor-competition-run130-evidence-20261228/run-repaired.sh "${{ matrix.scene }}"
+      - name: Seal complete and partial actual field evidence
+        if: always()
+        run: |
+          mkdir -p proof
+          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'organic-donor-competition-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
