@@ -47,6 +47,8 @@ pub(crate) struct Kernel {
     #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
     #[cfg(all(test,feature="physical-quarter-supported-density-roll"))]
     supported_roll_history:Vec<serde_json::Value>,
+    #[cfg(all(test,feature="physical-quarter-exposed-paid-husk-mineral"))]
+    exposed_husk_mineral_history:Vec<serde_json::Value>,
     #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
     #[cfg(all(test,feature="physical-quarter-firm-organic-germination"))]
     organic_root_proofs:Vec<(usize,usize,u32,usize,usize,usize,Cell,i16,i16,i16)>,
@@ -231,6 +233,76 @@ impl Kernel{
         }
         self.bank.husks.retain(|_,v|v.quarter_mineral!=0||v.water!=0);
     }
+    // Use actual open local quarter-mineral remains, not living seed
+    // stock, and keep the native warm-soil/plant recycling route intact.
+    // This action only substitutes the actual first selected, reachable
+    // fine seed when a warm mature Mite already has its usual brood E/W
+    // but lacks mineral. Four actual structural quarter husks convert
+    // to one stored mineral; no energy/water/RNG/age or extra action.
+    #[cfg(feature="physical-quarter-exposed-paid-husk-mineral")]
+    fn exposed_paid_husk_mineral(&mut self,u:&mut Universe,i:usize,p:Pos)->bool{
+        let a=u.cells[i];let h=u.height as usize;let w=u.width as usize;
+        if self.mode!=1||!u.generous_ecology()||a.species!=Species::Mite||!(72..=79).contains(&a.ra)||
+            water(a.rb)==0||nutrient(a.rb)!=0||!matches!(lifecycle::stage_at(u,i),lifecycle::Stage::Mature)||
+            !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[i]){return false;}
+        let j=grid(p,h);if (i/h).abs_diff(j/h)+(i%h).abs_diff(j%h)!=1||!self.bank.grains.contains_key(&p){return false;}
+        let (x,y)=(i/h,i%h);
+        let adjacent=[Some(i),Some(j),i.checked_sub(h),if x+1<w{Some(i+h)}else{None},if y>0{Some(i-1)}else{None},if y+1<h{Some(i+1)}else{None}];
+        let mut seen=Vec::with_capacity(5);let mut shares=Vec::with_capacity(4);let mut needed=4u32;
+        for k in adjacent.iter().flatten().copied(){
+            if seen.contains(&k){continue;}seen.push(k);
+            let b=u.cells[k];if u.temperatures[k]<=0||u.shared_bed.has_claim(k)||
+                !(k==i||matches!(b.species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas)){continue;}
+            // Leave direct real warm-bed recombination and real living
+            // producer contact alone, regardless of current fertility.
+            if k%h+1<h{
+                let under=k+1;let bed=u.cells[under].species;
+                if u.shared_bed.has_claim(under)||(bed==Species::Soil&&u.temperatures[under]>0)||
+                    matches!(bed,Species::Plant|Species::Seed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf|Species::TreeSeed|Species::Fungus){continue;}
+            }
+            for q in slots(k,h){
+                if let Some(husk)=self.bank.husks.get(&q){
+                    let take=husk.quarter_mineral.min(needed);
+                    if take>0{shares.push((q,take));needed-=take;if needed==0{break;}}
+                }
+            }
+            if needed==0{break;}
+        }
+        if needed!=0{return false;}
+        #[cfg(test)]
+        let witness=self.ids.get(&p).copied().map(|id|{
+            let trial=u.life_trial.as_ref().expect("true selected fine seed and grazer");let mite=trial.positions[i].expect("real Mite");
+            (id,mite,self.bank.grains[&p],self.bank.totals(),u.simulation_random_state(),u.birth[i],u.cells[j])
+        });
+        #[cfg(test)] let mut donors=Vec::new();
+        for (q,take) in shares{
+            let v=self.bank.husks.get_mut(&q).unwrap();
+            #[cfg(test)] let old=*v;
+            v.quarter_mineral-=take;let empty=v.quarter_mineral==0&&v.water==0;
+            #[cfg(test)]{
+                let k=grid(q,h);let below=(k%h+1<h).then_some(k+1);
+                donors.push(serde_json::json!({"slot":q,"site":k,"siteCell":u.cells[k],"siteTemperature":u.temperatures[k],
+                    "belowSite":below,"belowCell":below.map(|b|u.cells[b]),"belowTemperature":below.map(|b|u.temperatures[b]),
+                    "before":[old.quarter_mineral,old.water],"after":[v.quarter_mineral,v.water],"actualPaidQuarters":take}));
+            }
+            if empty{self.bank.husks.remove(&q);}
+        }
+        u.cells[i].rb=pack(water(a.rb),1);
+        #[cfg(test)]
+        if let Some((id,mite,g,stock,rng,birth,target))=witness{
+            let trial=u.life_trial.as_ref().unwrap();
+            assert_eq!(trial.positions[i],Some(mite));assert!(trial.records[mite].finish.is_none()&&trial.records[mite].species==Species::Mite);
+            assert!(trial.records[id.id].finish.is_none()&&trial.records[id.id].species==Species::Seed);
+            assert_eq!(self.ids.get(&p),Some(&id));assert_eq!(self.bank.grains.get(&p),Some(&g));assert_eq!(u.cells[j],target);
+            assert_eq!(self.bank.totals(),(stock.0,stock.1-4));assert_eq!(u.simulation_random_state(),rng);assert_eq!(u.birth[i],birth);
+            assert_eq!((u.cells[i].species,u.cells[i].ra,u.cells[i].rb,u.cells[i].clock),(a.species,a.ra,pack(water(a.rb),1),a.clock));
+            self.exposed_husk_mineral_history.push(serde_json::json!({"tick":u.simulation_ticks,"mite":mite,"miteSite":i,"miteStamp":birth,
+                "miteTemperature":u.temperatures[i],"before":a,"after":u.cells[i],"selectedSeed":id.id,"selectedParent":id.parent,
+                "selectedSlot":p,"selectedGrain":[g.born,u32::from(g.water),u32::from(g.energy)],"selectedCoarseCell":target,
+                "donors":donors,"bankStockBefore":stock,"bankStockAfter":self.bank.totals(),"actualWholeMineralPaid":1}));
+        }
+        true
+    }
     fn bite(&mut self,u:&mut Universe,i:usize,p:Pos)->bool{
         let h=u.height as usize;let j=grid(p,h);
         if u.cells[i].species!=Species::Mite||((i/h).abs_diff(j/h)+(i%h).abs_diff(j%h))!=1{return false;}
@@ -253,6 +325,8 @@ impl Kernel{
             }
             return false;
         }
+        #[cfg(feature="physical-quarter-exposed-paid-husk-mineral")]
+        if self.exposed_paid_husk_mineral(u,i,p){return true;}
         let dw=g.water.min(MAX_WATER-water(before.rb));
         u.cells[i].rb=pack(water(before.rb)+dw,nutrient(before.rb));
         // Historical actual quarter meal was 7 energy, never a full 30E/1N meal.
@@ -532,6 +606,8 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
     #[cfg(feature="physical-quarter-supported-density-roll")]
     assert!(y.supported_roll_history.is_empty());
+    #[cfg(feature="physical-quarter-exposed-paid-husk-mineral")]
+    assert!(y.exposed_husk_mineral_history.is_empty());
     #[cfg(feature="physical-quarter-mite-ready-plant-appetite")]
     assert!(y.ready_plant_refusals.is_empty());
     #[cfg(feature="physical-quarter-reserve-branch-packet")]
@@ -561,6 +637,8 @@ fn genuine_observerless_mode(u:&Universe)->bool{
     #[cfg(test)] let witness_empty=!has_witness(u)&&k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none();
     #[cfg(all(test,feature="physical-quarter-supported-density-roll"))]
     let witness_empty=witness_empty&&k.supported_roll_history.is_empty();
+    #[cfg(all(test,feature="physical-quarter-exposed-paid-husk-mineral"))]
+    let witness_empty=witness_empty&&k.exposed_husk_mineral_history.is_empty();
     #[cfg(all(test,feature="physical-quarter-reserve-branch-packet"))]
     let witness_empty=witness_empty&&k.reserve_branch_history.is_empty();
     #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
@@ -659,6 +737,8 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     {evidence["actualSelfFundedReserveBranchProofRows"]=serde_json::json!(&k.self_funded_reserve_history);}
     #[cfg(feature="physical-quarter-supported-density-roll")]
     {evidence["actualSupportedDensityRolls"]=serde_json::json!(&k.supported_roll_history);}
+    #[cfg(feature="physical-quarter-exposed-paid-husk-mineral")]
+    {evidence["actualExposedPaidHuskMineral"]=serde_json::json!(&k.exposed_husk_mineral_history);}
     evidence
 }
 
@@ -1259,6 +1339,85 @@ mod tests{
         assert_eq!(paid,if enabled{128}else{0});assert_eq!(rows.len(),640);
         if let Ok(path)=std::env::var("SAND_SUPPORTED_ROLL_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
         println!("ACTUAL_SUPPORTED_DENSITY_ROLL enabled={} cases=640 paid={} fully_conserved=true",enabled,paid);
+    }
+
+    #[cfg(all(feature="physical-quarter-bank-runtime",not(feature="physical-quarter-mite-paid-need"),not(feature="physical-quarter-mite-spare-litter-instead-producer")))]
+    #[test]
+    fn actual_exposed_paid_husk_mineral_mite_boundaries(){
+        let enabled=cfg!(feature="physical-quarter-exposed-paid-husk-mineral");
+        let mut rows=Vec::new();let mut paid=0usize;
+        for seed in 1..=32u32{for mode in 0..20usize{
+            let mut s=Scenario::new(12,10);s.u.seed_initial_simulation(seed);
+            let i=s.idx(5,4);let j=s.idx(6,4);let first=s.idx(2,2);let donor_xy=if mode==2{(5,3)}else if mode==17{(3,3)}else{(4,3)};
+            let donor_mite=s.idx(donor_xy.0,donor_xy.1);
+            let actor=if mode==16{Predator}else{Mite};
+            let (e,w,n)=match mode{7=>(75,1,1),8=>(71,1,0),9=>(75,0,0),10=>(80,1,0),_=>(75,1,0)};
+            if mode!=11{s.set_with(5,4,actor,e,pack(w,n));}
+            s.set_with(donor_xy.0,donor_xy.1,Mite,24,pack(1,0));
+            s.set_with(2,3,Plant,55,pack(1,0));s.set_with(6,5,Plant,55,pack(1,0));
+            s.set_with(2,4,Soil,4,4);s.set_with(6,6,Soil,4,4);s.set_with(5,5,Wall,0,0);
+            match mode{
+                4=>s.set_with(4,5,Soil,4,4),
+                5=>s.set_with(4,5,Plant,45,pack(1,0)),
+                _=>s.set_with(4,5,Wall,0,0)
+            }
+            if mode==6{s.set_with(4,4,Wall,0,0);}
+            s.u.temperatures.fill(18);s.u.test_generous_ecology=mode!=13;
+            Trial::start(&mut s.u,false);
+            if mode!=11{lifecycle::born(&mut s.u,i);}
+            lifecycle::born(&mut s.u,donor_mite);
+            if mode==5{let root=s.idx(4,5);lifecycle::born(&mut s.u,root);}
+            for head in [first,j]{
+                let host=head+1;lifecycle::born(&mut s.u,host);lifetime::grow(&mut s.u,host,head,Plant,false);
+                let (x,y)=(head/s.h,head%s.h);s.set_with(x,y,Plant,95,pack(2,0));s.u.birth[head]=s.u.birth[host];
+            }
+            let tick=if mode==19{lifecycle::assigned_limit_ticks(Mite,0)-1}else{2*DAY};
+            s.u.restore_simulation_ticks(tick);
+            if mode==11{s.u.paint(5,4,1,Mite);let c=s.u.cells[i].clock;s.u.cells[i]=Cell{species:Mite,ra:e,rb:pack(w,n),clock:c};}
+            if mode==12{s.u.temperatures[i]=-2;}
+            if mode==18{let k=s.idx(4,4);s.u.temperatures[k]=-5;}
+            if mode==11{assert!(matches!(lifecycle::stage_at(&s.u,i),lifecycle::Stage::Young));}
+            if mode==19{assert!(matches!(lifecycle::stage_at(&s.u,i),lifecycle::Stage::Old));}
+            s.u.test_quarters.mode=if mode==14{2}else{1};
+            let stock=stock_plus_quarters(&s.u);assert!(offer(&mut s.u,first,2,0,95));assert!(offer(&mut s.u,j,2,0,95));
+            let a=slots(first,s.h);let mut k=mem::take(&mut s.u.test_quarters);
+            // Truly pay the first packet, then use the original low-E
+            // donor Mite's four actual quarter bites to create actual
+            // shell minerals. Explicit fixture positions only.
+            let left=slots(s.idx(4,4),s.h);let up=slots(s.idx(5,3),s.h);let own=slots(i,s.h);let far=slots(s.idx(3,4),s.h);
+            let b=if mode==1{[left[0],left[1],up[0],up[1]]}else if mode==2{own}else if mode==17{far}else{left};
+            let count=if mode==3{3}else{4};
+            for idx in 0..count{
+                k.move_one(&s.u,a[idx],b[idx]);assert!(k.bite(&mut s.u,donor_mite,b[idx]));
+            }
+            s.u.test_quarters=k;assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            let target=if mode==15{s.idx(5,5)}else{j};
+            let selected=slots(j,s.h)[0];let id=s.u.test_quarters.ids[&selected];let ra=s.u.cells[i];
+            let snap=|u:&Universe|{
+                let k=&u.test_quarters;
+                serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,
+                    "stock":stock_plus_quarters(u),"bank":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"bankStock":k.bank.totals(),
+                    "owners":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>(),"counters":physical_counters(u)})
+            };
+            let before=snap(&s.u);
+            assert_eq!(autonomous_bite(&mut s.u,i,target),mode!=15&&mode!=16,"ordinary selected fine meal action mode {}",mode);
+            let after=snap(&s.u);assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            let expected=enabled&&mode<=2;
+            if expected{
+                assert_eq!(s.u.cells[i],Cell{rb:pack(w,1),..ra});
+                assert_eq!(s.u.test_quarters.ids.get(&selected),Some(&id));assert!(s.u.life_trial.as_ref().unwrap().records[id.id].finish.is_none());
+                assert_eq!(before["rng"],after["rng"]);assert_eq!(before["owners"],after["owners"]);assert_eq!(before["counters"],after["counters"]);
+                assert_eq!(before["bankStock"][0],after["bankStock"][0]);
+                assert_eq!(before["bankStock"][1].as_u64().unwrap(),after["bankStock"][1].as_u64().unwrap()+4);
+                paid+=1;
+            }
+            #[cfg(feature="physical-quarter-exposed-paid-husk-mineral")]
+            assert_eq!(s.u.test_quarters.exposed_husk_mineral_history.len(),usize::from(expected),"seed {} mode {}",seed,mode);
+            rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedHuskMineral":expected,"selected":id.id,"actorSite":i,"before":before,"after":after}));
+        }}
+        assert_eq!(rows.len(),640);assert_eq!(paid,if enabled{96}else{0});
+        if let Ok(path)=std::env::var("SAND_EXPOSED_HUSK_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+        println!("ACTUAL_EXPOSED_PAID_HUSK_MINERAL enabled={} cases=640 actualPaid={} realMaterialIdentityRng=true",enabled,paid);
     }
 
     #[test]

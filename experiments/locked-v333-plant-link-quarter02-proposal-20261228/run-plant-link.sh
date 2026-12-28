@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = b9d38b33222452f582cffdca96805491f85caa08
+test "$(git hash-object "$manifest")" = 02e5ed54f6409e7df8b4a1c0e641c48564cc2d95
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -246,9 +246,46 @@ PY_ROLL
     /usr/bin/time -v -o "$P/actual-supported-roll-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll" --lib >"$P/actual-supported-roll-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-supported-roll-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_EXPOSED_HUSK_CONTROLS="$P/actual-exposed-husk-mineral-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-exposed-husk-mineral-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll" --lib actual_exposed_paid_husk_mineral_mite_boundaries -- --nocapture --test-threads=1 >"$P/actual-exposed-husk-mineral-off.log" 2>&1 || rc=$?
+    printf 'actual-exposed-husk-mineral-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_EXPOSED_PAID_HUSK_MINERAL enabled=false cases=640 actualPaid=0 realMaterialIdentityRng=true' "$P/actual-exposed-husk-mineral-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_EXPOSED_HUSK_CONTROLS="$P/actual-exposed-husk-mineral-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-exposed-husk-mineral-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,physical-quarter-exposed-paid-husk-mineral" --lib actual_exposed_paid_husk_mineral_mite_boundaries -- --nocapture --test-threads=1 >"$P/actual-exposed-husk-mineral-on.log" 2>&1 || rc=$?
+    printf 'actual-exposed-husk-mineral-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_EXPOSED_PAID_HUSK_MINERAL enabled=true cases=640 actualPaid=96 realMaterialIdentityRng=true' "$P/actual-exposed-husk-mineral-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-exposed-husk-mineral-paired-review.json" <<'PY_HUSK' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-exposed-husk-mineral-controls-off.json').read_text());b=json.loads((p/'actual-exposed-husk-mineral-controls-on.json').read_text());assert len(a)==len(b)==640
+changed=unchanged=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'])==(y['seed'],y['mode'],y['before']) and not x['expectedHuskMineral']
+ if y['mode']<=2:
+  assert y['expectedHuskMineral'] and x['after']['rng']==y['after']['rng'] and x['after']['stock']==y['after']['stock']
+  m=y['actorSite'];a1=y['before']['cells'][m];b1=y['after']['cells'][m];assert b1['ra']==a1['ra'] and b1['rb']==a1['rb']+16 and x['after']['cells'][m]['rb']>>4==0
+  assert x['after']['trial']['records'][y['selected']]['finish'][1]=='Eaten' and y['after']['trial']['records'][y['selected']]['finish'] is None
+  assert y['before']['bankStock'][0]==y['after']['bankStock'][0] and y['before']['bankStock'][1]-y['after']['bankStock'][1]==4
+  assert y['before']['owners']==y['after']['owners'] and y['before']['counters']==y['after']['counters']
+  changed+=1
+ else:assert x==y;unchanged+=1
+assert (changed,unchanged)==(96,544)
+print(json.dumps(dict(actualPaired=640,actualWholePaidHuskMineral=changed,actualLivingSelectedFineSeedPreservedAtAction=changed,actualOtherFullExact=unchanged)))
+PY_HUSK
+    printf 'actual-exposed-husk-mineral-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-exposed-husk-mineral-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,physical-quarter-exposed-paid-husk-mineral" --lib >"$P/actual-exposed-husk-mineral-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-exposed-husk-mineral-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,physical-quarter-exposed-paid-husk-mineral"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -266,7 +303,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = b9bf0037adb46d9a1b1ce17cf220f805a7cb95f8
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = f29717d0bc4b3ecb53fe49a526baa35f62830bf5
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

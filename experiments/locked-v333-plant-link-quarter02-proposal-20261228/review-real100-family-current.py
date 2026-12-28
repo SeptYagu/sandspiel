@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True and o['actualExposedPaidHuskMineral'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -154,4 +154,31 @@ rollproof=dict(actualNewLevelRollOperations=len(rolls),actualDistinctPaidGrainsM
  actualOriginalF0QuarterSeedsMoved=sum(i in seeds for i in moved),actualLaterPaidRootingMovedGrains=len(germinated),
  actualLaterPaidRootingMovedF0Grains=sum(i in seeds for i in germinated),actualLocalDensitySquaredReductionSummed=density_drop,
  actualTwoRealSupportingGrainsAndNoOverwrite=True,firstOperationTick=min(firstroll.values(),default=None))
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+# Actual exposed existing quarter husks, not complete grain/soil mining.
+shells=q['actualExposedPaidHuskMineral'];mites=set();protected=set();first_shell={};paid_quarters=0
+for v in shells:
+ t,m,i,s,pa=v['tick'],v['mite'],v['miteSite'],v['selectedSeed'],v['selectedParent']
+ x,y=divmod(i,450);sx,sy=v['selectedSlot'];assert 0<=x<450 and 0<=y<450 and abs(x-sx//2)+abs(y-sy//2)==1
+ a,b=v['before'],v['after'];assert a['species']==b['species']=='Mite' and 72<=a['ra']<=79 and a['ra']==b['ra'] and a['clock']==b['clock'] and a['rb']%16>0 and a['rb']>>4==0 and b['rb']==a['rb']+16
+ assert v['miteTemperature']>=3 and v['miteTemperature']<=42
+ mrec=R[m];srec=R[s];stamp=v['miteStamp'];jitter=(((stamp*0x97f4a7c1)&0xffffffff)>>16)%16;age=(t//1200+1-stamp)%65535
+ assert mrec['species']=='Mite' and mrec['birth']<=t<=(mrec['finish']or[END])[0] and stamp==mrec['birth']//1200+1 and 2<=age<32+jitter
+ assert srec['species']=='Seed' and srec['parent']==pa and srec['birth']<=t<=(srec['finish']or[END])[0] and packets[s]==(pa,v['selectedGrain'])
+ assert v['bankStockBefore'][0]==v['bankStockAfter'][0] and v['bankStockBefore'][1]-v['bankStockAfter'][1]==4
+ total=0;seen=set()
+ for r in v['donors']:
+  ox,oy=r['slot'];k=r['site'];assert 0<=ox<900 and 0<=oy<900 and k==ox//2*450+oy//2 and tuple(r['slot'])not in seen;seen.add(tuple(r['slot']))
+  px,py=divmod(k,450);assert abs(px-x)+abs(py-y)<=1
+  assert r['siteTemperature']>0 and (r['siteCell']['species']=='Mite'if k==i else r['siteCell']['species']in('Empty','Steam','Cloud','Gas'))
+  if r['belowSite'] is not None:
+   assert py<449 and r['belowSite']==k+1
+   below=r['belowCell']['species'];assert below not in ('Plant','Seed','TreeRoot','TreeStem','TreeLeaf','TreeSeed','Fungus') and not(below=='Soil'and r['belowTemperature']>0)
+  else:assert py==449 and r['belowCell']is None
+  f,g=r['before'],r['after'];pay=r['actualPaidQuarters'];assert 1<=pay<=4 and f[0]-g[0]==pay and f[1]==g[1] and g[0]>=0
+  total+=pay
+ assert total==4 and v['actualWholeMineralPaid']==1
+ paid_quarters+=total;mites.add(m);protected.add(s);first_shell.setdefault(m,t)
+initial=mites&set(range(100,200))
+later=collections.Counter(r['parent']for r in R if r['species']=='Mite'and r['parent']in initial and first_shell[r['parent']]<=r['birth']<=MDL)
+shellproof=dict(actualExposedShellTransactions=len(shells),actualPaidQuarterMineral=paid_quarters,actualPaidWholeMiteN=paid_quarters//4,actualDistinctMiteRecipients=len(mites),actualOriginal100Recipients=len(initial),actualDistinctSelectedLiveSeedsPreservedAtAction=len(protected),actualDirectF0SelectedSeeds=sum(i in seeds for i in protected),actualLaterMiteDirectBirthsAssociationOnly=sum(later.values()),actualLaterMiteParentsAssociationOnly=len(later),firstActionTick=min(first_shell.values(),default=None))
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualExposedPaidHuskProof=shellproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
