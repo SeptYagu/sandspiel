@@ -1,0 +1,130 @@
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -363,3 +363,65 @@
+     serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
+     emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
+ }
++
++#[cfg(all(feature="mite-paid-low-plant-graze",feature="mite-paid-detrital-energy"))]
++#[test]
++#[ignore]
++fn actual_locked_02_detrital_energy_field(){
++    assert!(cfg!(feature="mite-paid-detrital-energy"));assert!(!cfg!(feature="mite-paid-detrital-spare-mineral"));
++    assert!(cfg!(feature="mite-paid-low-plant-graze"));
++    assert!(cfg!(feature="grass-root-organic-mineral"));
++    let arm=std::env::var("SAND_FRESH_ARM").unwrap();
++    assert_eq!(arm,"second");
++    assert_eq!(arm=="second",cfg!(feature="grass-root-organic-second-reserve"));
++    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let meta=read_json(&input.join("opening.json"));
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);
++    assert_eq!((start,deadline),(1199,331200));
++    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||
++            meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
++    let mut full=File::create(outdir.join("actual-native-lineage.ndjson")).unwrap();
++    let mut payments=File::create(outdir.join("actual-organic-payment-days.ndjson")).unwrap();
++    let mut actual=initial(&input,&meta,true);let mut control=initial(&input,&meta,false);
++    let initial_physical=snapshot(&actual);check_full(&initial_physical,&snapshot(&control));
++    let ledger=actual.ecology_stats()[25..=26].to_vec();
++    emit(&mut full,&json!({"kind":"actual-native-D0","physical":initial_physical,"lineage":lineage(&actual,deadline)}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    let mut stops:Vec<u32>=(1..=42).map(|q|start+q*9600).collect();
++    stops.push(deadline);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),43);
++    let mut prev=start;let mut total=0usize;let mut extra=0usize;
++    let mut bites=File::create(outdir.join("actual-proven-low-grazes.ndjson")).unwrap();
++    let mut det=File::create(outdir.join("actual-detrital-energy.ndjson")).unwrap();crate::fauna::actual_detritus02::begin();
++    crate::fauna::fresh_low_graze::begin();
++    crate::botany::root_organic_mineral::begin();
++    for tick in stops {
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let l=lineage(&actual,deadline);
++        assert_eq!(actual.ecology_stats()[25..=26],ledger[..]);
++        if tick==start+9600{check_full(&d1control,&state);emit(&mut full,&json!({"kind":"actual-native-D1-observer-off","physical":d1control}));}
++        let paid=crate::botany::root_organic_mineral::drain();
++        let mut hits=0usize;for p in &paid{
++            let t=value_u32(&p["tick"]);assert!(prev<t&&t<=tick);
++            let n=value_u32(&p["rootMineralBefore"]);assert!(n==0||(arm=="second"&&n==1));
++            assert_eq!(value_u32(&p["rootMineralAfter"]),n+1);
++            assert_eq!(value_u32(&p["donorMineralBefore"]),value_u32(&p["donorMineralAfter"])+1);
++            hits+=usize::from(n==1);
++        }
++        total+=paid.len();extra+=hits;
++        let actual_meals=crate::fauna::actual_detritus02::drain();emit(&mut det,&json!({"startTick":prev,"endTick":tick,"actualPaid":actual_meals}));
++        let grazed=crate::fauna::fresh_low_graze::drain();
++        assert!(grazed.iter().all(|x|{let t=value_u32(&x["tick"]);prev<t&&t<=tick}));
++        emit(&mut bites,&json!({"startTick":prev,"endTick":tick,"count":grazed.len(),"actualPaidGrazes":grazed}));
++        emit(&mut payments,&json!({"startTick":prev,"endTick":tick,"paid":paid.len(),"secondReservePaid":hits,"actualPayments":paid}));
++        emit(&mut full,&json!({"kind":"actual-native-day","tick":tick,"physical":state,"lineage":l}));prev=tick;
++    }
++    crate::botany::root_organic_mineral::finish();
++    crate::fauna::actual_detritus02::finish();crate::fauna::fresh_low_graze::finish();
++    assert_eq!(prev,start+42*9600);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
++}
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -52,6 +52,7 @@
+     u.cells[j].ra=pack(water(b.ra),n-take_n);
+     u.cells[i].ra=a.ra+8;
+     u.cells[i].rb=pack(water(a.rb),own+take_n);
++    #[cfg(test)] actual_detritus02::paid(u,i,j,a,b);
+     true
+ }
+ fn hazard(s:Species)->bool {matches!(s,Species::Fire|Species::Lava|Species::Acid)}
+@@ -1337,3 +1338,51 @@
+         });
+     }
+ }
++
++// Test-only observer of an already-executed finite original detrital action.
++#[cfg(all(test,feature="mite-paid-detrital-energy"))]
++pub(crate) mod actual_detritus02 {
++ use super::*;use serde_json::{Value,json};use std::cell::RefCell;
++ thread_local!{static OBS:RefCell<Option<Vec<Value>>>=RefCell::new(None);}
++ pub(crate) fn begin(){OBS.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
++ pub(crate) fn drain()->Vec<Value>{OBS.with(|r|std::mem::take(r.borrow_mut().as_mut().unwrap()))}
++ pub(crate) fn finish(){OBS.with(|r|assert!(r.borrow_mut().take().unwrap().is_empty()));}
++ fn c4(c:Cell)->[u8;4]{[c.species as u8,c.ra,c.rb,c.clock]}
++ pub(super) fn paid(u:&Universe,i:usize,j:usize,a:Cell,b:Cell){
++  OBS.with(|w|{let mut q=w.borrow_mut();let Some(v)=q.as_mut()else{return;};
++   let tr=u.life_trial.as_ref().unwrap();let id=tr.positions[i].expect("actual native hungry mite");
++   assert_eq!(tr.records[id].species,Species::Mite);assert!(tr.records[id].finish.is_none());
++   let (consumer,donor)=(u.cells[i],u.cells[j]);assert!(!cfg!(feature="mite-paid-detrital-spare-mineral"));
++   assert_eq!((consumer.species,consumer.ra,consumer.rb,consumer.clock),(Species::Mite,a.ra+8,a.rb,a.clock));
++   assert_eq!((donor.species,donor.ra,donor.rb,donor.clock),(Species::Organic,b.ra,b.rb+4,b.clock));
++   assert!(u.temperatures[j]>0&&b.rb<=crate::soil::DECAY_DONE-4&&a.ra<72);
++   v.push(json!({"tick":u.simulation_ticks,"mite":id,"site":i,"donorSite":j,"miteBefore":c4(a),"miteAfter":c4(consumer),"donorBefore":c4(b),"donorAfter":c4(donor),"donorTemperature":u.temperatures[j],"existingWarmUnfinishedCeiling":crate::soil::DECAY_DONE,"existingSpareNCriterionOnly":nutrient(a.rb)==0&&nutrient(b.ra)>=2}));
++  });
++ }
++}
++// Actual original call. Distinct material, diet, hydrology, age-independent admission, and repeated finite original decay capacity controls.
++#[cfg(all(test,feature="mite-paid-detrital-energy"))]
++#[test]
++fn actual_detritus02_original_finite_contract(){
++ assert!(!cfg!(feature="mite-paid-detrital-spare-mineral"));assert_eq!(crate::soil::DECAY_DONE,96);
++ let(mut paid,mut refused,mut repeat)=(0,0,0);
++ for seed in 1..=32u32 {for mode in 0..13u8{
++  let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.generation=2;u.temperatures.fill(20);u.cells.fill(cell(Species::Wall,0,0,0));
++  u.test_generous_ecology=mode!=10;let i=u.get_index(4,4);let j=u.get_index(3,4);let l=u.get_index(4,5);
++  let species=if mode==9{Species::Predator}else{Species::Mite};
++  let e=match mode {4=>72,5=>71,12=>24,_=>50};
++  let own=if mode==2{1}else{0};let wet=if matches!(mode,1|6|7){0}else{1};
++  let n=match mode{0|11=>2,1|2=>1,_=>0};let decay=match mode{3=>93,11=>92,12=>88,_=>50};
++  u.cells[i]=cell(species,e,pack(wet,own),0);lifecycle::born(&mut u,i);
++  u.cells[j]=cell(if mode==8{Species::Stone}else{Species::Organic},pack(2,n),decay,0);
++  match mode{6=>{u.cells[l]=cell(Species::Water,0,0,0);},7=>{u.cells[l]=cell(Species::Seed,30,pack(1,0),0);lifecycle::born(&mut u,l);},5=>{u.temperatures[j]=0;},_=>{}}
++  super::lifetime::Trial::start(&mut u,false);let pre=u.cells.clone();let heat=u.temperatures.clone();let age=u.birth.clone();let rng=u.simulation_random_state();let sw=u.ecology_stats()[25..=26].to_vec();let owner=u.life_trial.as_ref().unwrap().positions[i];
++  let ok=paid_detrital_energy(&mut u,i,4,4,(seed as usize)%8);let expected=matches!(mode,0|1|2|11|12);assert_eq!(ok,expected);
++  if ok{paid+=1;assert_eq!((u.cells[j].rb,u.cells[j].ra,u.cells[i].ra,u.cells[i].rb),(decay+4,pre[j].ra,e+8,pre[i].rb));assert_eq!(u.cells[j].species,Species::Organic);}
++  else{refused+=1;assert_eq!(u.cells,pre);}
++  if mode==11{assert!(!paid_detrital_energy(&mut u,i,4,4,0));assert_eq!(u.cells[j].rb,96);repeat+=1;}
++  if mode==12{assert!(paid_detrital_energy(&mut u,i,4,4,0));assert!(!paid_detrital_energy(&mut u,i,4,4,0));assert_eq!((u.cells[j].rb,u.cells[i].ra),(96,40));repeat+=1;}
++  assert_eq!(&u.ecology_stats()[25..=26],&sw[..]);assert_eq!(u.birth,age);assert_eq!(u.temperatures,heat);assert_eq!(u.simulation_random_state(),rng);assert_eq!(u.life_trial.as_ref().unwrap().positions[i],owner);u.life_trial.as_ref().unwrap().audit(&u);
++ }}
++ assert_eq!((paid,refused,repeat),(160,256,64));println!("ACTUAL_DETRITUS02 cases=416 paid=160 refused=256 finite_repeat_controls=64 genuine_resource_transfer_no_new_N=true");
++}
