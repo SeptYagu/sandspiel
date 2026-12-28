@@ -36,6 +36,8 @@ physical-quarter-reserve-branch-packet = ["physical-quarter-bank-runtime"]
 physical-quarter-rooted-reserve-source = ["physical-quarter-reserve-branch-packet"]
 # Native already-selected generous seed readiness, without reducing actual packet payment.
 physical-quarter-reserve-native-energy = ["physical-quarter-rooted-reserve-source"]
+# Separate self-funded actual native side seed, no inferred root or graph support.
+physical-quarter-self-funded-native-branch = ["physical-quarter-reserve-native-energy"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]

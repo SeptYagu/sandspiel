@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = aae3b3bd0e2cf459e07495d5af18eb4742c805a1
+test "$(git hash-object "$manifest")" = db3e10d9a032d640ffdfbc53b6fc34f64449e6f1
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -113,26 +113,26 @@ if [[ "$scene" == controls-off ]]; then
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-reserve-branch-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-reserve-branch-off.log" 2>&1 || rc=$?
     printf 'actual-reserve-branch-off-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=0 rooted_paid=0 ordinary=[1-9][0-9]* .*native_energy_paid=0 true_owner_and_material_closed=true' "$P/actual-reserve-branch-off.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=0 rooted_paid=0 ordinary=[1-9][0-9]* .*native_energy_paid=0 self_paid=0 true_owner_and_material_closed=true' "$P/actual-reserve-branch-off.log";fi
    fi
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-prior-reserve-only.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-prior-reserve-only.log" 2>&1 || rc=$?
     printf 'actual-prior-reserve-only-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=0 ordinary=[1-9][0-9]* .*native_energy_paid=0 true_owner_and_material_closed=true' "$P/actual-prior-reserve-only.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=0 ordinary=[1-9][0-9]* .*native_energy_paid=0 self_paid=0 true_owner_and_material_closed=true' "$P/actual-prior-reserve-only.log";fi
    fi
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-prior-rooted-reserve.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-prior-rooted-reserve.log" 2>&1 || rc=$?
     printf 'actual-prior-rooted-reserve-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=0 true_owner_and_material_closed=true' "$P/actual-prior-rooted-reserve.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=0 self_paid=0 true_owner_and_material_closed=true' "$P/actual-prior-rooted-reserve.log";fi
    fi
    if ((rc==0));then
-    /usr/bin/time -v -o "$P/actual-ready-plant-appetite-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-mite-paid-need" --lib actual_mite_ready_plant_appetite_preserves_native_other_food -- --nocapture --test-threads=1 >"$P/actual-ready-plant-appetite-off.log" 2>&1 || rc=$?
-    printf 'actual-ready-plant-appetite-off-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -Fq 'ACTUAL_READY_PLANT_APPETITE pairs=320 preserved=0 original=320 true_resource_and_owner_closed=true' "$P/actual-ready-plant-appetite-off.log";grep -q '1 passed; 0 failed' "$P/actual-ready-plant-appetite-off.log";fi
+    /usr/bin/time -v -o "$P/actual-native-energy-without-self-funding.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-native-energy-without-self-funding.log" 2>&1 || rc=$?
+    printf 'actual-native-energy-without-self-funding-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=[1-9][0-9]* self_paid=0 true_owner_and_material_closed=true' "$P/actual-native-energy-without-self-funding.log";fi
    fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-mite-paid-need,physical-quarter-mite-ready-plant-appetite"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -166,17 +166,7 @@ elif [[ "$scene" == controls-on ]]; then
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-reserve-branch-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-reserve-branch-on.log" 2>&1 || rc=$?
     printf 'actual-reserve-branch-on-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=[1-9][0-9]* true_owner_and_material_closed=true' "$P/actual-reserve-branch-on.log";fi
-   fi
-   if ((rc==0));then
-    /usr/bin/time -v -o "$P/actual-quarter-mite-need-control.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_physical_quarter_mite_need_boundary_unchanged_payment -- --nocapture --test-threads=1 >"$P/actual-quarter-mite-need-control.log" 2>&1 || rc=$?
-    printf 'actual-quarter-mite-need-control-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -Fq 'ACTUAL_QUARTER_PAID_NEED refused_already_e72_wet=128 actual_paid_other=256 unchanged_nutrient_and_material=true' "$P/actual-quarter-mite-need-control.log";grep -q '1 passed; 0 failed' "$P/actual-quarter-mite-need-control.log";fi
-   fi
-   if ((rc==0));then
-    /usr/bin/time -v -o "$P/actual-ready-plant-appetite-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_mite_ready_plant_appetite_preserves_native_other_food -- --nocapture --test-threads=1 >"$P/actual-ready-plant-appetite-on.log" 2>&1 || rc=$?
-    printf 'actual-ready-plant-appetite-on-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -Fq 'ACTUAL_READY_PLANT_APPETITE pairs=320 preserved=64 original=256 true_resource_and_owner_closed=true' "$P/actual-ready-plant-appetite-on.log";grep -q '1 passed; 0 failed' "$P/actual-ready-plant-appetite-on.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=[1-9][0-9]* self_paid=[1-9][0-9]* true_owner_and_material_closed=true' "$P/actual-reserve-branch-on.log";fi
    fi
    if ((rc==0));then
     /usr/bin/time -v -o "$P/actual-new-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib >"$P/actual-new-non-test-check.log" 2>&1 || rc=$?
@@ -184,7 +174,7 @@ elif [[ "$scene" == controls-on ]]; then
    fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-mite-paid-need,physical-quarter-mite-ready-plant-appetite"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch"
   export SAND_NATIVE_FIELD_OPENING="$RUNNER_TEMP/opening"
   SAND_RESEARCH_WASM="$wasm" EXPECT_WASM_SHA=87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d SAND_NATIVE_OPENING_OUT="$SAND_NATIVE_FIELD_OPENING" node "$Q/export-opening.cjs" stock "$scene" --native-opening >"$P/original-fresh-plan.json"
   expected="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["documentSHA256"])' "$Q/actual-opening-fingerprints.json" "$scene")"
@@ -193,13 +183,13 @@ else
   export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_independent_plant_links_paid_quarter_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-ready-producer-appetite-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-self-funded-native-reserve-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 8b9e829cac7bd628b4446da4f4b208deb2ac378d
-   python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-ready-producer-appetite-review.json" || rc=$?
-   printf 'actual-ready-producer-appetite-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = fe8ac0daa68ddfa258d2861cfebb2be646eb8ebe
+   python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-self-funded-native-reserve-review.json" || rc=$?
+   printf 'actual-self-funded-native-reserve-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

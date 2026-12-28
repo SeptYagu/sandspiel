@@ -1,4 +1,4 @@
-name: Sandspiel actual native reserve and ready-mite coarse producer appetite
+name: Sandspiel actual self-funded native side seed maternal reserve quarter payment
 # Exact actual finite allocation and true F0 field comparisons.
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original payment, native reserve decision and actual coarse producer appetite boundaries
+      - name: Original, linked, rooted, native-energy and self-funded real reserve decisions
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -56,7 +56,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Actual mother and food-web comparison with ready-mite coarse producer appetite
+      - name: Actual self-funded native side seed original100 grass and food-web comparison
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
       - name: Seal complete or partial native research evidence
         if: always()
