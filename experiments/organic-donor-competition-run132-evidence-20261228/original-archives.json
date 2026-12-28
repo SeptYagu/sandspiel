@@ -1,0 +1,23 @@
+{
+  "controls": {
+    "originalRun": 52194442001,
+    "artifact": 18009826695,
+    "bytes": 2193,
+    "sha256": "e171c9ea197fdf4062e650bfb75fd79178e7e84e98e660e645849cbeed0ef895",
+    "sealedFiles": 3
+  },
+  "grass-300": {
+    "originalRun": 52194442001,
+    "artifact": 18010475324,
+    "bytes": 76740,
+    "sha256": "fa63d9a47d6f0b57eff4fee27e8370e6ff7f15615e3f4e8dcc5a464770a99804",
+    "sealedFiles": 16
+  },
+  "wet-300": {
+    "originalRun": 52194442001,
+    "artifact": 18009307664,
+    "bytes": 76362,
+    "sha256": "41021a84f05f712977c5c2b11b4e5c66d69d3f3063e2f380f5963aff31f1c740",
+    "sealedFiles": 16
+  }
+}

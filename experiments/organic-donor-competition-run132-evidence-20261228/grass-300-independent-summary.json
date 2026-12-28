@@ -1,0 +1,89 @@
+{
+  "day": 20,
+  "actualPriorFullPhysicalAndLineageRows": 21,
+  "actualPriorFullPaymentDays": 20,
+  "counts": {
+    "paid": 47,
+    "lastN": 29,
+    "currentlyWetBrokeRootAdjacent": 1,
+    "fungusNearby": 0,
+    "lastNWithWetBrokeRootAdjacent": 0,
+    "laterN0calls": 0,
+    "paidElsewhere": 0,
+    "actualUnservedN0Calls": 0
+  },
+  "conditionalUnitUpperBound": 0,
+  "sharedRichSourceRealPaymentPairs": [
+    {
+      "tick": 55120,
+      "rootPayer": 193,
+      "laterActualRecipient": 193,
+      "sameTrueOwner": true,
+      "donor": 68579,
+      "first": {
+        "donorDecay": 0,
+        "donorMineralAfter": 1,
+        "donorMineralBefore": 2,
+        "donorSite": 68579,
+        "donorTemperature": 10,
+        "donorWater": 2,
+        "owner": 193,
+        "rootEnergy": 63,
+        "rootMineralAfter": 2,
+        "rootMineralBefore": 1,
+        "rootSite": 68578,
+        "rootWater": 3,
+        "tick": 55120
+      },
+      "later": {
+        "donorDecay": 0,
+        "donorMineralAfter": 0,
+        "donorMineralBefore": 1,
+        "donorSite": 68579,
+        "donorTemperature": 10,
+        "donorWater": 2,
+        "owner": 193,
+        "rootEnergy": 59,
+        "rootMineralAfter": 1,
+        "rootMineralBefore": 0,
+        "rootSite": 68879,
+        "rootWater": 1,
+        "tick": 55120
+      }
+    }
+  ],
+  "receiptGroups": [
+    [
+      "F0",
+      "lastN",
+      2
+    ],
+    [
+      "F0",
+      "paid",
+      2
+    ],
+    [
+      "G1",
+      "lastN",
+      5
+    ],
+    [
+      "G1",
+      "paid",
+      10
+    ],
+    [
+      "OtherPlant",
+      "lastN",
+      22
+    ],
+    [
+      "OtherPlant",
+      "paid",
+      35
+    ]
+  ],
+  "unservedEdgesByGroup": [],
+  "note": "No interventions. Local same-tick conditional opportunity only, never realized extra payment or birth."
+}

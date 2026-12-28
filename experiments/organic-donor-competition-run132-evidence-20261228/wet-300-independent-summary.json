@@ -1,0 +1,80 @@
+{
+  "day": 29,
+  "actualPriorFullPhysicalAndLineageRows": 30,
+  "actualPriorFullPaymentDays": 29,
+  "counts": {
+    "paid": 39,
+    "lastN": 27,
+    "currentlyWetBrokeRootAdjacent": 6,
+    "fungusNearby": 0,
+    "lastNWithWetBrokeRootAdjacent": 6,
+    "laterN0calls": 8,
+    "paidElsewhere": 0,
+    "actualUnservedN0Calls": 8
+  },
+  "conditionalUnitUpperBound": 6,
+  "sharedRichSourceRealPaymentPairs": [],
+  "receiptGroups": [
+    [
+      "F0",
+      "lastN",
+      18
+    ],
+    [
+      "F0",
+      "paid",
+      28
+    ],
+    [
+      "F0",
+      "unserved",
+      6
+    ],
+    [
+      "G1",
+      "lastN",
+      4
+    ],
+    [
+      "G1",
+      "paid",
+      5
+    ],
+    [
+      "OtherPlant",
+      "lastN",
+      5
+    ],
+    [
+      "OtherPlant",
+      "paid",
+      6
+    ],
+    [
+      "OtherPlant",
+      "unserved",
+      2
+    ]
+  ],
+  "unservedEdgesByGroup": [
+    [
+      "F0",
+      "F0",
+      false,
+      4
+    ],
+    [
+      "F0",
+      "F0",
+      true,
+      2
+    ],
+    [
+      "OtherPlant",
+      "OtherPlant",
+      true,
+      2
+    ]
+  ],
+  "note": "No interventions. Local same-tick conditional opportunity only, never realized extra payment or birth."
+}
