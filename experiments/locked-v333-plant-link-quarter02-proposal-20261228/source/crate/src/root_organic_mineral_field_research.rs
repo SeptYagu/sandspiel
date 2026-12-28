@@ -678,3 +678,95 @@ fn actual_locked_02_independent_plant_links_paid_quarter_fields(){
     serde_json::to_writer(File::create(outdir.join("actual-quarter-receipts.json")).unwrap(),&quarter_bridge::final_evidence(&u)).unwrap();
     emit(&mut full,&json!({"kind":"actual-complete","noExpiry":false,"individualF0":100,"lastTick":u.simulation_ticks(),"deadline":deadline,"actualRuntimeProofIndependentFromLifetimeForGraphAdmission":true,"ordinaryGraphObserverOnOffD3Exact":true,"realPaidPacketCount":u.test_quarters.packets,"actualRuntimeLinkAdmissionChecks":u.test_quarters.independent_runtime_link_checks,"quarterBankStillResearchOnlyNotObserverFree":true}));
 }
+
+
+// Follow the actual #141 validated paid mode without changing any ecological threshold.
+// The witness arm retains every original identity receipt; the no-witness arm has no Trial.
+#[cfg(feature="physical-plant-operation-links")]
+fn configure_validated_quarter_mode(u:&mut Universe,observer_free:bool){
+    assert_eq!(u.life_trial.is_none(),observer_free);
+    u.test_quarters.mode=1;
+    u.test_quarters.r374_prefer_wet_upper_one=true;
+    u.test_quarters.r374_require_operation_edge=true;
+    u.test_quarters.independent_runtime_link_decisions=true;
+    u.test_quarters.observer_free_physics=observer_free;
+}
+#[cfg(feature="physical-plant-operation-links")]
+#[test]
+fn actual_observerless_quarter_no_same_age_proximity_payment(){
+    use crate::{scenarios::Scenario,lifecycle,botany,Species};use Species::*;
+    for seed in 1..=32u32{
+        let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+        let (x,y)=(4usize,3usize);let site=s.idx(x,y);let below=site+1;
+        s.set_with(x,y,Plant,90,botany::pack(2,0));
+        s.set_with(x,y+1,Plant,55,botany::pack(1,0));
+        s.set_with(x,y+2,Soil,4,3);s.u.temperatures.fill(18);
+        lifecycle::born(&mut s.u,site);lifecycle::born(&mut s.u,below);
+        assert_eq!(s.u.birth[site],s.u.birth[below]);
+        assert!(s.u.life_trial.is_none()&&!s.u.plant_links.direct(site)&&s.u.plant_links.graph_path(site).is_none());
+        configure_validated_quarter_mode(&mut s.u,true);
+        let before=snapshot(&s.u);let total=botany::quarter_bridge::stock_plus_quarters(&s.u);
+        assert!(!botany::quarter_bridge::offer(&mut s.u,site,2,0,90));
+        check_full(&snapshot(&s.u),&before);assert_eq!(botany::quarter_bridge::stock_plus_quarters(&s.u),total);
+        let counts=botany::quarter_bridge::physical_counters(&s.u);
+        assert_eq!(&counts[..6],&[0u64;6]);assert_eq!(counts[6],1);
+    }
+    println!("ACTUAL_OBSERVERLESS_QUARTER_NO_LINK cases=32 paid=0 same_age_independent=true witness_absent=true");
+}
+
+#[cfg(feature="physical-plant-operation-links")]
+#[test]
+#[ignore]
+fn actual_locked_02_paid_quarter_observerless_physical_fields(){
+    assert!(cfg!(feature="old-terminal-paid-seed")&&cfg!(feature="established-root-secondary-mineral"));
+    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
+    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());fs::create_dir(&outdir).unwrap();
+    let meta=read_json(&input.join("opening.json"));
+    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);assert_eq!((start,deadline),(1199,331200));
+    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
+    let mut on=initial(&input,&meta,true);enable_quarter_link_oracle(&mut on);configure_validated_quarter_mode(&mut on,false);
+    let mut off=initial(&input,&meta,false);configure_validated_quarter_mode(&mut off,true);
+    use crate::botany::quarter_bridge;
+    let stock=quarter_bridge::stock_plus_quarters(&on);assert_eq!(stock,[value_u32(&meta["stock"][0])as u64,4*value_u32(&meta["stock"][1])as u64]);
+    assert_eq!(quarter_bridge::stock_plus_quarters(&off),stock);
+    let mut witness=File::create(outdir.join("actual-witness-physical-lineage.ndjson")).unwrap();
+    let mut parity=File::create(outdir.join("actual-observerless-quarter-parity.ndjson")).unwrap();
+    let mut ecology_checks=0u64;let mut changed_event_checks=0u64;let mut previous=quarter_bridge::physical_counters(&on);
+    let mut stops:Vec<u32>=(1..=42).map(|day|start+day*9600).collect();stops.push(deadline);stops.insert(0,start);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),44);
+    for tick in stops{
+        while on.simulation_ticks()<tick{
+            on.tick();off.tick();assert_eq!(on.simulation_ticks(),off.simulation_ticks());
+            if on.simulation_ticks()%8==0{
+                quarter_bridge::assert_same_physical(&on,&off);
+                assert_eq!(on.plant_links,off.plant_links);
+                assert_eq!(on.simulation_random_state(),off.simulation_random_state());ecology_checks+=1;
+                let current=quarter_bridge::physical_counters(&on);
+                if current!=previous{
+                    assert_eq!(on.cells,off.cells);assert_eq!(on.birth,off.birth);assert_eq!(on.temperatures,off.temperatures);
+                    assert_eq!(on.shared_bed_checkpoint(),off.shared_bed_checkpoint());
+                    assert_eq!(on.grass_seed_birth_observation(),off.grass_seed_birth_observation());
+                    assert_eq!(on.grass_germination_observation(),off.grass_germination_observation());
+                    assert_eq!(on.animal_birth_observation(),off.animal_birth_observation());
+                    assert_eq!(on.animal_death_observation(),off.animal_death_observation());
+                    assert_eq!(on.natural_colony_arrivals(),off.natural_colony_arrivals());
+                    changed_event_checks+=1;previous=current;
+                }
+            }
+        }
+        quarter_bridge::assert_same_physical(&on,&off);
+        assert_eq!(quarter_bridge::stock_plus_quarters(&on),stock);assert_eq!(quarter_bridge::stock_plus_quarters(&off),stock);
+        let a=snapshot(&on);let b=snapshot(&off);check_full(&a,&b);
+        let graph_on=crate::plant_links::audit(&on);let graph_off=crate::plant_links::audit(&off);assert_eq!(graph_on,graph_off);
+        let bank_on=quarter_bridge::physical_snapshot(&on);let bank_off=quarter_bridge::physical_snapshot(&off);assert_eq!(bank_on,bank_off);
+        on.life_trial.as_ref().unwrap().audit(&on);assert!(off.life_trial.is_none());
+        emit(&mut witness,&json!({"kind":if tick==start{"actual-quarter-D0"}else{"actual-quarter-day"},"physical":&a,"lineage":lineage(&on,deadline),"quarter":quarter_bridge::receipt(&on),"wholeWaterAndQuarterMinerals":stock,"physicalLinkProof":&graph_on,"actualRuntimeLinkAdmissionChecks":on.test_quarters.independent_runtime_link_checks}));
+        emit(&mut parity,&json!({"tick":tick,"witnessPhysical":&a,"observerlessPhysical":&b,"witnessBank":&bank_on,"observerlessBank":&bank_off,"witnessGraph":&graph_on,"observerlessGraph":&graph_off,"wholeWaterAndQuarterMinerals":stock,"observerlessHasNoTrial":off.life_trial.is_none(),"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks}));
+    }
+    on.life_trial.as_ref().unwrap().audit(&on);quarter_bridge::assert_same_physical(&on,&off);
+    assert_eq!(ecology_checks,u64::from((on.simulation_ticks()/8)-(start/8)));
+    assert!(on.test_quarters.packets>0&&on.test_quarters.genuine_germination>0&&on.test_quarters.genuine_eaten>0&&changed_event_checks>0);
+    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),on.life_trial.as_ref().unwrap()).unwrap();
+    serde_json::to_writer(File::create(outdir.join("actual-quarter-receipts.json")).unwrap(),&quarter_bridge::final_evidence(&on)).unwrap();
+    emit(&mut witness,&json!({"kind":"actual-complete","noExpiry":false,"individualF0":100,"lastTick":on.simulation_ticks(),"deadline":deadline,"actualRuntimeProofIndependentFromLifetimeForGraphAdmission":true,"realPaidPacketCount":on.test_quarters.packets,"actualRuntimeLinkAdmissionChecks":on.test_quarters.independent_runtime_link_checks,"quarterBankStillResearchOnly":true,"actualObserverlessQuarterPhysicalParity":true,"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks}));
+    emit(&mut parity,&json!({"kind":"actual-complete","observerlessHasNoTrial":off.life_trial.is_none(),"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks,"physicalBankStillResearchOnly":true,"lastTick":off.simulation_ticks()}));
+}

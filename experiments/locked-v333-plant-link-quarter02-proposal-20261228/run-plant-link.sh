@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = be2007db2b6548514a691b5e99c8830030bb8511
+test "$(git hash-object "$manifest")" = 96f3627f846d7047c403d9ec15a233961858be55
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -119,6 +119,11 @@ elif [[ "$scene" == controls-on ]]; then
    printf 'actual-composite-old-controls-exit=%s\n' "$rc" >>"$P/status.txt"
    if ((rc==0)); then grep -Fq 'ACTUAL_OLD_TERMINAL02 cases=288 original_mature=24 old_paid=72 refused=192 source_expiry_preserved=true' "$P/actual-composite-old-controls.log";grep -q '1 passed; 0 failed' "$P/actual-composite-old-controls.log"; fi
   fi
+  if ((rc==0)); then
+   /usr/bin/time -v -o "$P/actual-observerless-no-link-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_observerless_quarter_no_same_age_proximity_payment -- --nocapture --test-threads=1 >"$P/actual-observerless-no-link-controls.log" 2>&1 || rc=$?
+   printf 'actual-observerless-no-link-controls-exit=%s\n' "$rc" >>"$P/status.txt"
+   if ((rc==0)); then grep -Fq 'ACTUAL_OBSERVERLESS_QUARTER_NO_LINK cases=32 paid=0 same_age_independent=true witness_absent=true' "$P/actual-observerless-no-link-controls.log";grep -q '1 passed; 0 failed' "$P/actual-observerless-no-link-controls.log"; fi
+  fi
   snap "$P/after-controls.txt"
 else
   feature="$feature,physical-plant-operation-links"
@@ -129,13 +134,13 @@ else
   cp "$SAND_NATIVE_FIELD_OPENING/opening.json" "$P/actual-opening.json"
   export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
-  /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_independent_plant_links_paid_quarter_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-physical-quarter-field-exit=%s\n' "$rc" >"$P/status.txt"
+  /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_paid_quarter_observerless_physical_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
+  printf 'actual-native-observerless-quarter-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   python3 "$CAND/review-quarter-links.py" "$P/actual-field" > "$P/actual-quarter-runtime-review.json" || rc=$?
-   printf 'actual-quarter-runtime-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   python3 "$CAND/review-observerless-current.py" "$P/actual-field" > "$P/actual-observerless-runtime-review.json" || rc=$?
+   printf 'actual-observerless-runtime-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

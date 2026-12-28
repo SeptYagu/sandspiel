@@ -1,5 +1,5 @@
-name: Sandspiel independent physical plant topology normal research
-# Re-run identical isolated gates after fixing the test-only birth_tick feature guard.
+name: Sandspiel paid quarter bank observerless physical parity research
+# Existing default/physical controls plus explicit no-witness field parity.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Native no-default-change and operation-derived topology controls
+      - name: Native unchanged default, operation topology and independent no-witness controls
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -56,7 +56,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Real paid quarter grain field and independent physical topology oracle
+      - name: Real paid quarter grain full normal-life observer ON versus absent physical parity
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
       - name: Seal complete or partial native research evidence
         if: always()
