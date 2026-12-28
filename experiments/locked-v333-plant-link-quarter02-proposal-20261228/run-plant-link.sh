@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Research only. Existing formal source plus isolated wet paid-share ecology candidate; no publication.
+# Research only. Existing formal source plus isolated fully hydrated paid-share ecology candidate; no publication.
 set -euo pipefail
 scene="${1:?fresh scene}"; case "$scene" in controls-off|controls-on|grass-300|wet-300):;;*) exit 2;; esac
 BASE=b3c50469510db35da72c80f4edbbe55bfe9caf03
@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 148bb87004cfe9e0876822bc2c730b83f0ff104a
+test "$(git hash-object "$manifest")" = a33bf2004fd64dab160927527c45c0ab9dc5bd7e
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -112,7 +112,7 @@ if [[ "$scene" == controls-off ]]; then
   fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-paid-wet-min-share"
+  feature="$feature,physical-quarter-paid-saturated-min-share"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -134,18 +134,18 @@ elif [[ "$scene" == controls-on ]]; then
    if ((rc==0)); then grep -Fq 'ACTUAL_PLANT_LINK_SAVE_CODEC cases=32 paid_growth_atomic_roundtrip=true malformed_rejected=true old_missing_empty_no_inference=true' "$P/actual-layer-graph-checkpoint-controls.log";grep -q '1 passed; 0 failed' "$P/actual-layer-graph-checkpoint-controls.log"; fi
   fi
   if ((rc==0)); then
-   /usr/bin/time -v -o "$P/actual-new-finite-share-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_wet_minimum_share_finite_original_policy_boundaries -- --nocapture --test-threads=1 >"$P/actual-new-finite-share-controls.log" 2>&1 || rc=$?
+   /usr/bin/time -v -o "$P/actual-new-finite-share-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_saturated_minimum_share_finite_original_policy_boundaries -- --nocapture --test-threads=1 >"$P/actual-new-finite-share-controls.log" 2>&1 || rc=$?
    printf 'actual-new-finite-share-controls-exit=%s\n' "$rc" >>"$P/status.txt"
-   if ((rc==0)); then grep -Fq 'ACTUAL_WET_MIN_FINITE_ALLOCATION old_exact=712 newly_fundamental_paid=560 refused=4384 no_added_material=true' "$P/actual-new-finite-share-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-finite-share-controls.log"; fi
+   if ((rc==0)); then grep -Fq 'ACTUAL_SAT_MIN_FINITE_ALLOCATION old_exact=712 newly_fundamental_paid=336 refused=4608 no_added_material=true' "$P/actual-new-finite-share-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-finite-share-controls.log"; fi
   fi
   if ((rc==0)); then
-   /usr/bin/time -v -o "$P/actual-new-real-share-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_wet_minimum_share_real_terminal_ownership_and_paid_bank -- --nocapture --test-threads=1 >"$P/actual-new-real-share-controls.log" 2>&1 || rc=$?
+   /usr/bin/time -v -o "$P/actual-new-real-share-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_saturated_minimum_share_real_terminal_ownership_and_paid_bank -- --nocapture --test-threads=1 >"$P/actual-new-real-share-controls.log" 2>&1 || rc=$?
    printf 'actual-new-real-share-controls-exit=%s\n' "$rc" >>"$P/status.txt"
-   if ((rc==0)); then grep -Fq 'ACTUAL_WET_MIN_REAL_PAID newly_paid=128 previous_paid=64 refused=64 real_owner=true material_closed=true' "$P/actual-new-real-share-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-real-share-controls.log"; fi
+   if ((rc==0)); then grep -Fq 'ACTUAL_SAT_MIN_REAL_PAID newly_paid=64 previous_paid=64 refused=128 real_owner=true material_closed=true' "$P/actual-new-real-share-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-real-share-controls.log"; fi
   fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-paid-wet-min-share"
+  feature="$feature,physical-quarter-paid-saturated-min-share"
   export SAND_NATIVE_FIELD_OPENING="$RUNNER_TEMP/opening"
   SAND_RESEARCH_WASM="$wasm" EXPECT_WASM_SHA=87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d SAND_NATIVE_OPENING_OUT="$SAND_NATIVE_FIELD_OPENING" node "$Q/export-opening.cjs" stock "$scene" --native-opening >"$P/original-fresh-plan.json"
   expected="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["documentSHA256"])' "$Q/actual-opening-fingerprints.json" "$scene")"
@@ -154,13 +154,13 @@ else
   export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_independent_plant_links_paid_quarter_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-wet-minimum-share-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-native-saturated-minimum-share-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-wet-share-current.py")" = 4367d63ea2c603bd4eb32b490949b8bb73b68c3f
-   python3 "$CAND/review-wet-share-current.py" "$P/actual-field" >"$P/actual-wet-share-review.json" || rc=$?
-   printf 'actual-wet-share-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-saturated-share-current.py")" = 35ecda8e99baccd18c396783817435d4693ecbbd
+   python3 "$CAND/review-saturated-share-current.py" "$P/actual-field" >"$P/actual-saturated-share-review.json" || rc=$?
+   printf 'actual-saturated-share-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

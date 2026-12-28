@@ -46,6 +46,16 @@ pub(super) fn funded_quarter_packet_upper_wet_one_finite_share(w:u8,n:u8,e:u8,ti
     funded_quarter_packet_upper_wet_one(w,n,e,tick,index).or_else(||
         funded_quarter_packet_allocation(w,n,e,tick,index,PaidEnergy::Even,true))
 }
+// A narrower real-material alternative: all four newly lower-energy
+// children have one water, so none is a newly admitted weak dry grain.
+// Already accepted W1 and original W2+ E19 starts remain unchanged.
+#[cfg(feature="physical-quarter-paid-saturated-min-share")]
+pub(super) fn funded_quarter_packet_upper_wet_one_saturated_share(w:u8,n:u8,e:u8,tick:u32,index:usize)->Option<PacketFunding>{
+    funded_quarter_packet_upper_wet_one(w,n,e,tick,index).or_else(||{
+        if w<4{return None;}
+        funded_quarter_packet_allocation(w,n,e,tick,index,PaidEnergy::Even,true)
+    })
+}
 fn funded_quarter_packet_allocation(w:u8,n:u8,e:u8,tick:u32,index:usize,policy:PaidEnergy,wet_min_share:bool)->Option<PacketFunding>{
     // R243's normal partially hydrated head keeps four real E19 starts;
     // R261's W1 head instead divides its actual energy into minimum E12 shares.
@@ -104,6 +114,25 @@ mod tests {
         }}}}
         assert_eq!((neutral,new,refuse),(712,560,4384));
         println!("ACTUAL_WET_MIN_FINITE_ALLOCATION old_exact={} newly_fundamental_paid={} refused={} no_added_material=true",neutral,new,refuse);
+    }
+    #[cfg(feature="physical-quarter-paid-saturated-min-share")]
+    #[test]
+    fn actual_saturated_minimum_share_finite_original_policy_boundaries(){
+        let (mut neutral,mut new,mut refuse)=(0u32,0u32,0u32);
+        for w in 0u8..=6{for n in 0u8..=1{for e in 0u8..=100{for turn in 0..4{
+            let old=funded_quarter_packet_upper_wet_one(w,n,e,0,turn);
+            let candidate=funded_quarter_packet_upper_wet_one_saturated_share(w,n,e,0,turn);
+            match(old,candidate){
+                (Some(a),Some(b))=>{assert_eq!(a,b);neutral+=1;}
+                (None,Some(f))=>{assert!(w>=4&&n==0&&(48..76).contains(&e));conserve(w,e,f);
+                    assert_eq!(f.unused_energy,0);assert_eq!(f.water,[1;4]);assert!(f.energy.iter().all(|&e|(12..=19).contains(&e)));
+                    assert_eq!(f.energy.iter().max().unwrap()-f.energy.iter().min().unwrap(),u8::from(e%4!=0));new+=1;}
+                (None,None)=>{assert!(!(w>=4&&n==0&&(48..76).contains(&e)));refuse+=1;}
+                _=>panic!("previous actual paid admission lost")
+            }
+        }}}}
+        assert_eq!((neutral,new,refuse),(712,336,4608));
+        println!("ACTUAL_SAT_MIN_FINITE_ALLOCATION old_exact={} newly_fundamental_paid={} refused={} no_added_material=true",neutral,new,refuse);
     }
     #[test]
     fn r370_same_admission_exact_paid_energy_surplus(){

@@ -20,6 +20,8 @@ physical-plant-operation-links = []
 physical-quarter-bank-runtime = ["physical-plant-operation-links"]
 # Separate actual producer experiment, existing physical policy untouched by default.
 physical-quarter-paid-wet-min-share = ["physical-quarter-bank-runtime"]
+# Separate fully physically hydrated low-energy share; no dry new slots.
+physical-quarter-paid-saturated-min-share = ["physical-quarter-bank-runtime"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
