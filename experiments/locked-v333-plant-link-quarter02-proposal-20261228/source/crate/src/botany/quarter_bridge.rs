@@ -45,6 +45,8 @@ pub(crate) struct Kernel {
     #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
     reserve_branch_attempts:Vec<(u32,usize,usize,usize,[u8;3],bool,bool,Option<(usize,Cell,i16)>,bool,Option<(u8,[usize;4])>,bool)>,
     #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
+    #[cfg(all(test,feature="physical-quarter-supported-density-roll"))]
+    supported_roll_history:Vec<serde_json::Value>,
     #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
     #[cfg(all(test,feature="physical-quarter-firm-organic-germination"))]
     organic_root_proofs:Vec<(usize,usize,u32,usize,usize,usize,Cell,i16,i16,i16)>,
@@ -128,6 +130,49 @@ impl Kernel{
         }
         true
     }
+    // A top-half grain resting on a real grain may spread horizontally
+    // onto the top of a second real grain, only after ordinary downward
+    // and diagonal motion have both failed. Transfer a single identity
+    // between two true available fine slots, decreasing the local density
+    // variation. This is level, supported motion, never a climb, new seed,
+    // change in germination admission or additional random draw.
+    #[cfg(feature="physical-quarter-supported-density-roll")]
+    fn supported_density_roll(&mut self,u:&Universe,old:Pos)->bool{
+        if old.1%2!=0||!air(u,old){return false;}
+        let h=u.height as usize;
+        let Some(x)=(if old.0%2==0{old.0.checked_sub(1)}else{old.0.checked_add(1)})else{return false;};
+        let to=(x,old.1);if !air(u,to)||self.bank.grains.contains_key(&to){return false;}
+        let i=grid(old,h);let j=grid(to,h);
+        if u.shared_bed.has_claim(i)||u.shared_bed.has_claim(j){return false;}
+        let a=(old.0,old.1+1);let b=(to.0,to.1+1);
+        let (Some(&g),Some(&sa),Some(&sb))=(self.bank.grains.get(&old),self.bank.grains.get(&a),self.bank.grains.get(&b))else{return false;};
+        let (source,target)=(self.density(i,h),self.density(j,h));
+        if source<target+2{return false;}
+        #[cfg(not(test))] let _=(g,sa,sb);
+        #[cfg(test)]
+        let proof=self.ids.get(&old).copied().map(|id|{
+            let support_a=self.ids[&a];let support_b=self.ids[&b];
+            assert_ne!(id.id,support_a.id);assert_ne!(id.id,support_b.id);assert_ne!(support_a.id,support_b.id);
+            let lane=|p:Pos|self.bank.grains.get(&p).map(|v|[v.born,u32::from(v.water),u32::from(v.energy)]);
+            (id,support_a,support_b,slots(i,h).map(|p|lane(p)),slots(j,h).map(|p|lane(p)),self.bank.totals(),u.simulation_random_state(),u.cells[i],u.cells[j])
+        });
+        self.move_one(u,old,to);
+        #[cfg(test)]
+        if let Some((id,aid,bid,sl,tl,stock,rng,ca,cb))=proof{
+            assert_eq!(self.bank.grains.get(&to),Some(&g));assert!(!self.bank.grains.contains_key(&old));
+            assert_eq!(self.ids.get(&to),Some(&id));assert_eq!(self.ids.get(&a),Some(&aid));assert_eq!(self.ids.get(&b),Some(&bid));
+            assert_eq!((self.bank.grains[&a],self.bank.grains[&b]),(sa,sb));
+            assert_eq!((self.density(i,h),self.density(j,h)),(source-1,target+1));
+            assert_eq!(self.bank.totals(),stock);assert_eq!(u.simulation_random_state(),rng);assert_eq!((u.cells[i],u.cells[j]),(ca,cb));
+            self.supported_roll_history.push(serde_json::json!({"tick":u.simulation_ticks,"seed":id.id,"parent":id.parent,
+                "from":old,"to":to,"grain":[g.born,u32::from(g.water),u32::from(g.energy)],
+                "supportFrom":aid.id,"supportTo":bid.id,"supportFromGrain":[sa.born,u32::from(sa.water),u32::from(sa.energy)],
+                "supportToGrain":[sb.born,u32::from(sb.water),u32::from(sb.energy)],
+                "sourceLanes":sl,"targetLanes":tl,"sourceDensity":source,"targetDensity":target,
+                "sourceCell":ca,"targetCell":cb,"physicalBankStock":stock}));
+        }
+        true
+    }
     fn phase(&mut self,u:&mut Universe){
         let mut ps:Vec<_>=self.bank.grains.keys().copied().collect();
         ps.sort_by_key(|&(x,y)|(std::cmp::Reverse(y),x));
@@ -150,6 +195,8 @@ impl Kernel{
                 .find(|&p|air(u,p)&&air(u,(p.0,old.1))&&!self.bank.grains.contains_key(&p)){
                 self.move_one(u,old,p);continue;
             }
+            #[cfg(feature="physical-quarter-supported-density-roll")]
+            if self.supported_density_roll(u,old){continue;}
             if old.1%2==1&&y+1<h&&u.cells[i+1].species==Species::Soil&&u.temperatures[i+1]>0&&self.density(i,h)>1{
                 let outside=if old.0%2==0{old.0.checked_sub(1)}else{old.0.checked_add(1)};
                 if let Some(x)=outside{let p=(x,old.1);if air(u,p)&&!self.bank.grains.contains_key(&p){self.move_one(u,old,p);}}
@@ -483,6 +530,8 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert_eq!(x.ids.len(),x.bank.grains.len());
     assert!(y.ids.is_empty()&&y.packet_history.is_empty()&&y.finish_history.is_empty()&&y.rooted_history.is_empty()&&y.meal_history.is_empty()&&y.r377_graph_attempts.is_empty()&&y.r377_graph_paid.is_empty());
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
+    #[cfg(feature="physical-quarter-supported-density-roll")]
+    assert!(y.supported_roll_history.is_empty());
     #[cfg(feature="physical-quarter-mite-ready-plant-appetite")]
     assert!(y.ready_plant_refusals.is_empty());
     #[cfg(feature="physical-quarter-reserve-branch-packet")]
@@ -510,6 +559,8 @@ pub(crate) fn physical_snapshot(u:&Universe)->serde_json::Value{
 fn genuine_observerless_mode(u:&Universe)->bool{
     let k=&u.test_quarters;
     #[cfg(test)] let witness_empty=!has_witness(u)&&k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none();
+    #[cfg(all(test,feature="physical-quarter-supported-density-roll"))]
+    let witness_empty=witness_empty&&k.supported_roll_history.is_empty();
     #[cfg(all(test,feature="physical-quarter-reserve-branch-packet"))]
     let witness_empty=witness_empty&&k.reserve_branch_history.is_empty();
     #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
@@ -606,6 +657,8 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     }
     #[cfg(feature="physical-quarter-self-funded-native-branch")]
     {evidence["actualSelfFundedReserveBranchProofRows"]=serde_json::json!(&k.self_funded_reserve_history);}
+    #[cfg(feature="physical-quarter-supported-density-roll")]
+    {evidence["actualSupportedDensityRolls"]=serde_json::json!(&k.supported_roll_history);}
     evidence
 }
 
@@ -1124,6 +1177,75 @@ mod tests{
         }else{assert_eq!((soil_roots,organic_roots,refuses),(24,0,168));}
         println!("ACTUAL_FIRM_ORGANIC_QUARTER_ROOT soil={} paid_organic={} refused={} real_material_closed=true",soil_roots,organic_roots,refuses);
     }
+    #[cfg(feature="physical-quarter-bank-runtime")]
+    #[test]
+    fn actual_supported_density_roll_paid_native_boundaries(){
+        use sha2::{Digest,Sha256};
+        let enabled=cfg!(feature="physical-quarter-supported-density-roll");
+        let mut rows=Vec::new();let mut paid=0usize;
+        let snapshot=|u:&Universe|{
+            let k=&u.test_quarters;
+            let physical=format!("{:x}",Sha256::digest(serde_json::to_vec(&(&u.cells,&u.birth,&u.temperatures,&u.life_trial)).unwrap()));
+            serde_json::json!({"physical":physical,"rng":u.simulation_random_state(),"stock":stock_plus_quarters(u),
+                "bank":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"owners":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>(),
+                "counters":physical_counters(u)})
+        };
+        for seed in 1..=32u32{for mode in 0..18usize{
+            let right=mode%2==1;let variant=mode/2;
+            let mut s=Scenario::new(10,9);s.u.seed_initial_simulation(seed);
+            let i=s.idx(4,2);let low=i+1;let tx=if right{5}else{3};let other=if right{3}else{5};
+            s.set_with(4,3,Plant,55,pack(1,0));s.set_with(4,4,Soil,4,3);
+            s.set_with(3,3,Wall,0,0);s.set_with(5,3,Wall,0,0);s.set_with(other,2,Wall,0,0);
+            s.u.temperatures.fill(18);
+            Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,low);lifetime::grow(&mut s.u,low,i,Plant,false);
+            s.set_with(4,2,Plant,95,pack(2,0));s.u.birth[i]=s.u.birth[low];
+            let tick=8*DAY;s.u.restore_simulation_ticks(tick);s.u.test_quarters.mode=2;
+            let stock=stock_plus_quarters(&s.u);assert!(offer(&mut s.u,i,2,0,95));
+            let ps=slots(i,s.h);let from=ps[usize::from(right)];let far=ps[usize::from(!right)];
+            let source_support=(from.0,from.1+1);let far_support=(far.0,far.1+1);
+            let to=(if right{from.0+1}else{from.0-1},from.1);let support=(to.0,to.1+1);
+            let outside=(if right{to.0+1}else{to.0-1},to.1);
+            let mut k=mem::take(&mut s.u.test_quarters);let id=k.ids[&from];let grain=k.bank.grains[&from];
+            // Set only the four genuinely paid grains into prescribed
+            // packed test positions. These are fixture positions, not
+            // claims about any particular field history.
+            k.move_one(&s.u,far,support);
+            match variant{
+                1=>s.set_with(tx,2,Wall,0,0), // real blocked coarse destination
+                2=>k.move_one(&s.u,far_support,outside), // 2 to 2, no gradient
+                3=>k.move_one(&s.u,far_support,to), // occupied intended destination
+                4=>k.move_one(&s.u,support,outside), // original diagonal route available
+                5=>k.move_one(&s.u,source_support,outside), // original down available
+                6=>s.set_with(other,2,Fire,0,0), // original hard hazard
+                7=>s.u.temperatures[i]=-20, // original cold death
+                8=>{}, // original normal grain expiry
+                _=>{}
+            }
+            s.u.test_quarters=k;
+            s.u.restore_simulation_ticks(if variant==8{tick+40*DAY}else{tick+8});
+            assert_eq!(stock_plus_quarters(&s.u),stock);
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            let before=snapshot(&s.u);
+            step(&mut s.u);
+            assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            let after=snapshot(&s.u);let expected=enabled&&variant==0;
+            if expected{
+                let k=&s.u.test_quarters;
+                assert_eq!(k.ids.get(&to),Some(&id));assert_eq!(k.bank.grains.get(&to),Some(&grain));
+                assert!(!k.bank.grains.contains_key(&from));assert_eq!((k.density(i,s.h),k.density(grid(to,s.h),s.h)),(2,2));
+                assert_eq!(before["physical"],after["physical"]);assert_eq!(before["rng"],after["rng"]);
+                assert_eq!(after["counters"][1].as_u64().unwrap(),before["counters"][1].as_u64().unwrap()+1);
+                paid+=1;
+            }
+            #[cfg(feature="physical-quarter-supported-density-roll")]
+            assert_eq!(s.u.test_quarters.supported_roll_history.len(),usize::from(expected));
+            rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedNewRoll":expected,"from":from,"to":to,"movedId":id.id,"before":before,"after":after}));
+        }}
+        assert_eq!(paid,if enabled{64}else{0});assert_eq!(rows.len(),576);
+        if let Ok(path)=std::env::var("SAND_SUPPORTED_ROLL_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+        println!("ACTUAL_SUPPORTED_DENSITY_ROLL enabled={} cases=576 paid={} fully_conserved=true",enabled,paid);
+    }
+
     #[test]
     fn actual_paid_quarter_collision_food_root_and_husk_material(){
         let(mut roots,mut meals,mut returned)=(0u32,0u32,0u32);

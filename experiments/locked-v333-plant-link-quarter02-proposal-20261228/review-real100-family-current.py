@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -124,4 +124,33 @@ for v in young:
  x,y=divmod(i,450);a1,b1=divmod(j,450);assert max(abs(x-a1),abs(y-b1))==1
  young_plants.add(owner);young_mites.add(mit);actual_young['energy']+=e;actual_young['water']+=dw;actual_young['mineral']+=dn
 youngproof=dict(actualYoungBiteCount=len(young),actualDistinctPreservedYoungPlantOwners=len(young_plants),actualDistinctGrazers=len(young_mites),actualOriginal100MiteRecipients=sum(i in range(100,200)for i in young_mites),actualG1Owners=sum(i in g1 for i in young_plants),actualPaid=dict(actual_young),actualPreservedStructuralMaternalOwnershipAndRealDebits=True)
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+# Each physical roll must belong to the exact actual paid packet inventory.
+packets={}
+for tick,head,parent,ids,ws,es,*rest in q['actualAllPacketFundingRows']:
+ for n,idx in enumerate(ids):
+  assert idx not in packets;packets[idx]=(parent,[tick,ws[n],es[n]])
+rolls=q['actualSupportedDensityRolls'];moved=collections.Counter();firstroll={};density_drop=0
+for r in rolls:
+ seed,pa,tick=r['seed'],r['parent'],r['tick'];a1,b1=r['from'];a2,b2=r['to'];sa,sb=r['supportFrom'],r['supportTo']
+ assert 0<=a1<900 and 0<=a2<900 and 0<=b1<900 and b1==b2 and b1%2==0
+ assert a2==a1+(-1 if a1%2==0 else 1) and a1//2!=a2//2
+ assert len({seed,sa,sb})==3 and packets[seed]==(pa,r['grain']) and packets[sa][1]==r['supportFromGrain'] and packets[sb][1]==r['supportToGrain']
+ for i in (seed,sa,sb):
+  z=R[i];assert z['species']=='Seed' and z['birth']==packets[i][1][0]<tick<=(z['finish']or[END])[0]
+ ls,lt=r['sourceLanes'],r['targetLanes'];j1=a1%2;j2=a2%2
+ src,dst=r['sourceDensity'],r['targetDensity']
+ assert len(ls)==len(lt)==4 and src==sum(x is not None for x in ls) and dst==sum(x is not None for x in lt)
+ assert src>=dst+2 and ls[j1]==r['grain'] and ls[j1+2]==r['supportFromGrain'] and lt[j2] is None and lt[j2+2]==r['supportToGrain']
+ assert r['sourceCell']['species'] in ('Empty','Steam','Cloud','Gas') and r['targetCell']['species'] in ('Empty','Steam','Cloud','Gas')
+ assert all(x>=0 for x in r['physicalBankStock'])
+ density_drop+=src*src+dst*dst-(src-1)**2-(dst+1)**2;moved[seed]+=1;firstroll.setdefault(seed,tick)
+# A latter paid germination and a prior roll are association, not the
+# counterfactual saved-seed count. The original true rooting ledger remains.
+roots={r[0]:r for r in q['actualAllRootedChildReceipts']}
+germinated={i for i in moved if i in roots}
+assert all(firstroll[i]<=roots[i][2] for i in germinated)
+rollproof=dict(actualNewLevelRollOperations=len(rolls),actualDistinctPaidGrainsMoved=len(moved),
+ actualOriginalF0QuarterSeedsMoved=sum(i in seeds for i in moved),actualLaterPaidRootingMovedGrains=len(germinated),
+ actualLaterPaidRootingMovedF0Grains=sum(i in seeds for i in germinated),actualLocalDensitySquaredReductionSummed=density_drop,
+ actualTwoRealSupportingGrainsAndNoOverwrite=True,firstOperationTick=min(firstroll.values(),default=None))
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))

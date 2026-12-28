@@ -31,6 +31,8 @@ physical-quarter-mite-ready-plant-appetite = ["physical-quarter-mite-paid-need"]
 physical-quarter-mite-spare-litter-instead-producer = ["physical-quarter-bank-runtime"]
 # Separate research-only real warm supported litter germination; unchanged Soil physics.
 physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
+# Real upper quarter can roll level across another actual supporting grain.
+physical-quarter-supported-density-roll = ["physical-quarter-bank-runtime"]
 # Separate additional half-phase on the existing admitted day; real strong packets only.
 physical-quarter-strong-half-phase = ["physical-quarter-bank-runtime"]
 # Separate opt-in: real already-selected ordinary side seed paid from a living maternal reserve.

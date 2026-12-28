@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 3cbed0c6560a2c87931fb3a6d5c6405f33cf9b08
+test "$(git hash-object "$manifest")" = b940008ea995af57c81491f6f6618c87e528d1c2
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -210,9 +210,45 @@ PY_YOUNG
     /usr/bin/time -v -o "$P/actual-young-graze-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze" --lib >"$P/actual-young-graze-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-young-graze-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_SUPPORTED_ROLL_CONTROLS="$P/actual-supported-roll-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-supported-roll-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze" --lib actual_supported_density_roll_paid_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-supported-roll-off.log" 2>&1 || rc=$?
+    printf 'actual-supported-roll-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=false cases=576 paid=0 fully_conserved=true' "$P/actual-supported-roll-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_SUPPORTED_ROLL_CONTROLS="$P/actual-supported-roll-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-supported-roll-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll" --lib actual_supported_density_roll_paid_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-supported-roll-on.log" 2>&1 || rc=$?
+    printf 'actual-supported-roll-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=true cases=576 paid=64 fully_conserved=true' "$P/actual-supported-roll-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-supported-roll-paired-review.json" <<'PY_ROLL' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-supported-roll-controls-off.json').read_text());b=json.loads((p/'actual-supported-roll-controls-on.json').read_text());assert len(a)==len(b)==576
+changed=unchanged=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'])==(y['seed'],y['mode'],y['before']) and not x['expectedNewRoll']
+ if y['mode']<2:
+  assert y['expectedNewRoll'] and x['before']==x['after']
+  assert x['after']['physical']==y['after']['physical'] and x['after']['rng']==y['after']['rng'] and x['after']['stock']==y['after']['stock']
+  a1,a2={i:pos for pos,i,parent in x['after']['owners']},{i:pos for pos,i,parent in y['after']['owners']}
+  assert a1[y['movedId']]==y['from'] and a2[y['movedId']]==y['to'] and {i for i in a1 if a1[i]!=a2[i]}=={y['movedId']}
+  changed+=1
+ else:assert x==y;unchanged+=1
+assert (changed,unchanged)==(64,512)
+print(json.dumps(dict(actualPairedCases=576,actualOnePaidGrainLevelRoll=changed,actualOtherFullExact=unchanged,actualRngAndStocksExact=True)))
+PY_ROLL
+    printf 'actual-supported-roll-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-supported-roll-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll" --lib >"$P/actual-supported-roll-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-supported-roll-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -230,7 +266,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = fb7054f9d09affaaca28dc5c58643f32fd481f73
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 84e1f2c9318cbd6d3f01ac66357b14f7c0981ee1
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
