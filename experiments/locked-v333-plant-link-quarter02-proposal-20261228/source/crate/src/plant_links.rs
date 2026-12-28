@@ -63,6 +63,58 @@ impl Links {
    }
   }}
  }
+ // Stable, sparse physical graph checkpoint. Old worlds have no such field;
+ // they start with Links::new, never infer relationships from proximity.
+ // Header: format, width, height, row count, four exact u64 event counters.
+ // Body: strictly ordered index and nonzero physical flag mask.
+ #[cfg(test)]
+ pub(crate) fn checkpoint(&self,cells:&[Cell])->Option<Vec<u32>>{
+  const FORMAT:u32=0x504c3101;const HEADER:usize=12;
+  if self.tx.is_some()||self.h==0||cells.len()!=self.flags.len()||self.flags.len()%self.h!=0||self.flags.is_empty(){return None;}
+  let n=self.flags.len();let w=n/self.h;
+  if n>u32::MAX as usize||w>u32::MAX as usize||self.h>u32::MAX as usize{return None;}
+  let mut body=Vec::new();let mut edges=0u64;
+  for(i,&mask)in self.flags.iter().enumerate(){
+   if mask==0{continue;}
+   if mask&!(DOWN|RIGHT|DIRECT)!=0||cells[i].species!=Species::Plant{return None;}
+   if mask&(DOWN|DIRECT)!=0{
+    let j=self.below(i)?;if cells[j].species!=Species::Plant{return None;}
+   }
+   if mask&RIGHT!=0{
+    let j=self.right(i)?;if cells[j].species!=Species::Plant{return None;}
+   }
+   edges+=u64::from(mask&DOWN!=0)+u64::from(mask&RIGHT!=0);
+   body.extend_from_slice(&[i as u32,u32::from(mask)]);
+  }
+  if self.inserted.checked_sub(self.invalidated)?!=edges||self.direct_restored>self.projection_count.saturating_mul(2){return None;}
+  let rows=body.len()/2;if rows>u32::MAX as usize{return None;}
+  let mut words=Vec::with_capacity(HEADER.checked_add(body.len())?);
+  words.extend_from_slice(&[FORMAT,w as u32,self.h as u32,rows as u32]);
+  for v in [self.inserted,self.invalidated,self.projection_count,self.direct_restored].iter().copied(){words.extend_from_slice(&[v as u32,(v>>32)as u32]);}
+  words.extend(body);
+  Some(words)
+ }
+ #[cfg(test)]
+ pub(crate) fn decode_checkpoint(words:&[u32],w:usize,h:usize,cells:&[Cell])->Option<Self>{
+  const FORMAT:u32=0x504c3101;const HEADER:usize=12;
+  let n=w.checked_mul(h)?;
+  if w==0||h==0||n!=cells.len()||n>u32::MAX as usize||words.len()<HEADER{return None;}
+  if words[0]!=FORMAT||words[1]!=w as u32||words[2]!=h as u32{return None;}
+  let rows=words[3]as usize;
+  if rows>n||words.len()!=HEADER.checked_add(rows.checked_mul(2)?)?{return None;}
+  let mut out=Self::new(w,h);
+  let counter=|i:usize|u64::from(words[i])|(u64::from(words[i+1])<<32);
+  out.inserted=counter(4);out.invalidated=counter(6);out.projection_count=counter(8);out.direct_restored=counter(10);
+  let mut last=None;
+  for row in words[HEADER..].chunks_exact(2){
+   let i=row[0]as usize;let mask=row[1];
+   if i>=n||last.is_some_and(|j|j>=i)||mask==0||mask&!u32::from(DOWN|RIGHT|DIRECT)!=0{return None;}
+   last=Some(i);out.flags[i]=mask as u8;
+  }
+  // Revalidate physical endpoints, exact counters and canonical order;
+  // a direct-only atomic-restored link is intentionally not a graph edge.
+  (out.checkpoint(cells)?.as_slice()==words).then_some(out)
+ }
  #[cfg(test)]
  pub(crate) fn rows(&self)->(Vec<usize>,Vec<(usize,usize)>){
   assert!(self.tx.is_none());let mut hs=Vec::new();let mut es=Vec::new();
@@ -134,4 +186,45 @@ fn actual_plant_links02_growth_replacement_and_atomic_real_host(){
  assert_eq!(l.graph_path(12),Some((2,[12,7,8,13])));assert!(!l.direct(12));l.invalidate(8);assert_eq!(l.graph_path(12),None);
  assert!(l.edge_key(9,10).is_none());l.reset();assert_eq!(l.rows(),(vec![],vec![]));
  println!("ACTUAL_PLANT_LINKS02 actual_paid_shoots=32 actual_atomic_restorations=32 independent_same_age_rejections=32 topology_negative=true");
+}
+
+
+#[cfg(test)]
+#[test]
+fn actual_operation_link_checkpoint_real_growth_projection_and_old_empty(){
+ use crate::{scenarios::Scenario,lifecycle,botany,Species,EMPTY_CELL};use Species::*;
+ let mut actual=0u32;
+ for seed in 1..=32u32{
+  let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);let(x,y)=(4usize,4usize);let host=s.idx(x,y);let head=host-1;
+  s.set_with(x,y,Plant,88,botany::pack(3,3));s.set_with(x,y+1,Soil,4,4);s.set_with(x,y-1,Seed,26,botany::pack(1,1));s.u.temperatures.fill(18);
+  assert!(s.u.life_trial.is_none());
+  lifecycle::born(&mut s.u,host);lifecycle::born(&mut s.u,head);
+  assert!(crate::shared_bed::try_park(&mut s.u,head));assert_eq!(s.u.cells[head],EMPTY_CELL);
+  // Isolated actual physical fixture: separately accounted real cover is placed before shoot growth.
+  s.set_with(x,y-1,Soil,2,2);let stock=s.u.ecology_stats()[25..=26].to_vec();
+  let(mut a,mut n,mut e)=(3,3,88);assert!(crate::sprout::extend(&mut s.u,host,y,&mut a,&mut n,&mut e));s.u.cells[host].ra=e;s.u.cells[host].rb=botany::pack(a,n);
+  assert_eq!(&s.u.ecology_stats()[25..=26],&stock[..]);assert!(s.u.plant_links.direct(head)&&s.u.plant_links.graph_path(head).is_some());
+  let physical=s.u.plant_links.checkpoint(&s.u.cells).unwrap();
+  assert_eq!(Links::decode_checkpoint(&physical,9,9,&s.u.cells),Some(s.u.plant_links.clone()));
+  // Real atomic shared-bed projection restores direct operation evidence but not graph edges.
+  s.u.temperatures[host]=-13;crate::shared_bed::step(&mut s.u);
+  assert_eq!(&s.u.ecology_stats()[25..=26],&stock[..]);
+  assert!(s.u.plant_links.direct(head)&&s.u.plant_links.graph_path(head).is_none());
+  let saved=s.u.plant_links.checkpoint(&s.u.cells).unwrap();assert!(saved.len()>12);
+  let before=s.u.plant_links.clone();
+  assert_eq!(Links::decode_checkpoint(&saved,9,9,&s.u.cells),Some(before.clone()));
+  let mut bad=saved.clone();bad[0]=0;assert!(Links::decode_checkpoint(&bad,9,9,&s.u.cells).is_none());
+  let mut bad=saved.clone();bad[12]=81;assert!(Links::decode_checkpoint(&bad,9,9,&s.u.cells).is_none());
+  let mut bad=saved.clone();bad[13]=8;assert!(Links::decode_checkpoint(&bad,9,9,&s.u.cells).is_none());
+  let mut bad=saved.clone();bad[4]=bad[4].wrapping_add(1);assert!(Links::decode_checkpoint(&bad,9,9,&s.u.cells).is_none());
+  assert!(Links::decode_checkpoint(&saved[..saved.len()-1],9,9,&s.u.cells).is_none());
+  let mut badcells=s.u.cells.clone();badcells[head]=EMPTY_CELL;assert!(Links::decode_checkpoint(&saved,9,9,&badcells).is_none());
+  assert_eq!(s.u.plant_links,before);
+  // Missing old-format graph cannot infer a relationship even for actual adjacent Plant cells.
+  let old=Links::new(9,9);assert!(!old.direct(head)&&old.graph_path(head).is_none());
+  let empty=old.checkpoint(&s.u.cells).unwrap();assert_eq!(Links::decode_checkpoint(&empty,9,9,&s.u.cells),Some(old));
+  actual+=1;
+ }
+ assert_eq!(actual,32);
+ println!("ACTUAL_PLANT_LINK_SAVE_CODEC cases=32 paid_growth_atomic_roundtrip=true malformed_rejected=true old_missing_empty_no_inference=true");
 }

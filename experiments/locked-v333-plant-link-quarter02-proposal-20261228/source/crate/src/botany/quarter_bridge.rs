@@ -283,6 +283,50 @@ pub(crate) fn physical_snapshot(u:&Universe)->serde_json::Value{
     serde_json::json!({"actualPhysicalOnlyBankSHA":digest,"actualBankCheckpointWords":words,"actualPhysicalCounters":physical_counters(u),"actualLiveGrains":k.bank.grains.len(),"actualWaterInLayer":w,"actualQuarterMineralInLayer":q})
 }
 
+// Stable exact physical-only Bank and operation-link checkpoint for the research harness.
+// The ordinary world's coarse state must already be restored separately; this does not
+// register a public save field or reset resources when an old save has no such field.
+#[cfg(feature="physical-plant-operation-links")]
+fn genuine_observerless_mode(u:&Universe)->bool{
+    let k=&u.test_quarters;
+    u.life_trial.is_none()&&k.observer_free()&&k.mode==1&&k.independent_runtime_link_decisions&&k.r374_require_operation_edge&&k.r374_prefer_wet_upper_one&&!k.conserve_paid_head_energy&&!k.prefer_upper_paid_head_energy&&
+        k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none()
+}
+#[cfg(feature="physical-plant-operation-links")]
+pub(crate) fn assert_same_observerless_physical(a:&Universe,b:&Universe){
+    assert!(genuine_observerless_mode(a)&&genuine_observerless_mode(b));
+    let(x,y)=(&a.test_quarters,&b.test_quarters);
+    assert_eq!((x.mode,x.conserve_paid_head_energy,x.prefer_upper_paid_head_energy,x.r374_require_operation_edge,x.r374_prefer_wet_upper_one,x.independent_runtime_link_decisions),(y.mode,y.conserve_paid_head_energy,y.prefer_upper_paid_head_energy,y.r374_require_operation_edge,y.r374_prefer_wet_upper_one,y.independent_runtime_link_decisions));
+    assert_eq!(x.bank,y.bank);assert_eq!(physical_counters(a),physical_counters(b));
+    assert_eq!(a.plant_links,b.plant_links);
+}
+#[cfg(feature="physical-plant-operation-links")]
+pub(crate) fn stable_observerless_layers(u:&Universe)->Option<(Vec<u32>,Vec<u32>,[u64;7],[u64;2])>{
+    if !genuine_observerless_mode(u){return None;}
+    let bank=u.test_quarters.bank.checkpoint(u.width as usize,u.height as usize)?;
+    let graph=u.plant_links.checkpoint(&u.cells)?;
+    Some((bank,graph,physical_counters(u),stock_plus_quarters(u)))
+}
+#[cfg(feature="physical-plant-operation-links")]
+pub(crate) fn restore_observerless_layers(u:&mut Universe,bank_words:&[u32],graph_words:&[u32],counters:[u64;7],expected_stock:[u64;2])->bool{
+    if !genuine_observerless_mode(u){return false;}
+    let Some(bank)=Bank::decode(bank_words,u.width as usize,u.height as usize)else{return false;};
+    let Some(graph)=crate::plant_links::Links::decode_checkpoint(graph_words,u.width as usize,u.height as usize,&u.cells)else{return false;};
+    if bank.grains.values().any(|g|g.born>u.simulation_ticks){return false;}
+    let Some(births)=counters[0].checked_mul(4)else{return false;};
+    let Some(nonliving)=births.checked_sub(bank.grains.len()as u64)else{return false;};
+    let Some(known_finished)=counters[2].checked_add(counters[3])else{return false;};
+    let(w,q)=bank.totals();
+    if known_finished>nonliving||q.checked_add(counters[4])!=Some(births)||counters[6]<counters[0]{return false;}
+    let coarse=u.ecology_stats();
+    if [u64::from(coarse[25])+w,4*u64::from(coarse[26])+q]!=expected_stock{return false;}
+    // All decoding, physical bounds and conserved amounts checked before either layer changes.
+    let k=&mut u.test_quarters;k.bank=bank;
+    k.packets=counters[0];k.moves=counters[1];k.genuine_germination=counters[2];k.genuine_eaten=counters[3];
+    k.quarter_returned=counters[4];k.water_returned=counters[5];k.independent_runtime_link_checks=counters[6];
+    u.plant_links=graph;true
+}
+
 pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;assert_eq!(k.packet_history.len()as u64,k.packets);assert_eq!(k.rooted_history.len()as u64,k.genuine_germination);assert_eq!(k.meal_history.len()as u64,k.genuine_eaten);
     assert_eq!(k.finish_history.len()+k.ids.len(),k.packet_history.len()*4);

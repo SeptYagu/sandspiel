@@ -770,3 +770,94 @@ fn actual_locked_02_paid_quarter_observerless_physical_fields(){
     emit(&mut witness,&json!({"kind":"actual-complete","noExpiry":false,"individualF0":100,"lastTick":on.simulation_ticks(),"deadline":deadline,"actualRuntimeProofIndependentFromLifetimeForGraphAdmission":true,"realPaidPacketCount":on.test_quarters.packets,"actualRuntimeLinkAdmissionChecks":on.test_quarters.independent_runtime_link_checks,"quarterBankStillResearchOnly":true,"actualObserverlessQuarterPhysicalParity":true,"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks}));
     emit(&mut parity,&json!({"kind":"actual-complete","observerlessHasNoTrial":off.life_trial.is_none(),"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks,"physicalBankStillResearchOnly":true,"lastTick":off.simulation_ticks()}));
 }
+
+
+// Stable layer rehydration on real active worlds, not public save integration.
+// Both worlds run the already proved no-Trial physical Bank. Only one restores
+// exact physical grain/husk and operation graph checkpoints at specified days.
+#[cfg(feature="physical-plant-operation-links")]
+#[test]
+#[ignore]
+fn actual_locked_02_observerless_quarter_layer_checkpoint_continuation(){
+    assert!(cfg!(feature="old-terminal-paid-seed")&&cfg!(feature="established-root-secondary-mineral"));
+    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
+    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());fs::create_dir(&outdir).unwrap();
+    let meta=read_json(&input.join("opening.json"));let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);assert_eq!((start,deadline),(1199,331200));
+    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
+    let mut reference=initial(&input,&meta,false);configure_validated_quarter_mode(&mut reference,true);
+    let mut restored=initial(&input,&meta,false);configure_validated_quarter_mode(&mut restored,true);
+    use crate::botany::quarter_bridge;
+    let stock=quarter_bridge::stock_plus_quarters(&reference);assert_eq!(stock,[value_u32(&meta["stock"][0])as u64,4*value_u32(&meta["stock"][1])as u64]);
+    assert_eq!(quarter_bridge::stock_plus_quarters(&restored),stock);
+    let restore_ticks=[start+7*9600,start+28*9600];
+    let mut proof=File::create(outdir.join("actual-layer-restore-transactions.ndjson")).unwrap();
+    let mut daily=File::create(outdir.join("actual-layer-continuation-physical.ndjson")).unwrap();
+    let mut ecology_checks=0u64;let mut changed_event_checks=0u64;let mut restores=0u64;let mut previous=quarter_bridge::physical_counters(&reference);
+    let mut stops:Vec<u32>=(1..=42).map(|day|start+day*9600).collect();stops.push(deadline);stops.insert(0,start);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),44);
+    for tick in stops{
+        while reference.simulation_ticks()<tick{
+            reference.tick();restored.tick();assert_eq!(reference.simulation_ticks(),restored.simulation_ticks());
+            if reference.simulation_ticks()%8==0{
+                quarter_bridge::assert_same_observerless_physical(&reference,&restored);
+                assert_eq!(reference.simulation_random_state(),restored.simulation_random_state());ecology_checks+=1;
+                let current=quarter_bridge::physical_counters(&reference);
+                if current!=previous{
+                    assert_eq!(reference.cells,restored.cells);assert_eq!(reference.birth,restored.birth);assert_eq!(reference.temperatures,restored.temperatures);
+                    assert_eq!(reference.shared_bed_checkpoint(),restored.shared_bed_checkpoint());
+                    assert_eq!(reference.grass_seed_birth_observation(),restored.grass_seed_birth_observation());
+                    assert_eq!(reference.grass_germination_observation(),restored.grass_germination_observation());
+                    assert_eq!(reference.animal_birth_observation(),restored.animal_birth_observation());
+                    assert_eq!(reference.animal_death_observation(),restored.animal_death_observation());
+                    assert_eq!(reference.natural_colony_arrivals(),restored.natural_colony_arrivals());
+                    changed_event_checks+=1;previous=current;
+                }
+            }
+        }
+        if restore_ticks.contains(&tick){
+            let before=snapshot(&restored);
+            let bank_before=quarter_bridge::physical_snapshot(&restored);
+            let graph_before=crate::plant_links::audit(&restored);
+            let state=quarter_bridge::stable_observerless_layers(&restored).expect("real active stable physical layers");
+            let (bank_words,graph_words,counters,stock_at)=state.clone();
+            assert_eq!(stock_at,stock);assert!(bank_words.len()>10&&graph_words.len()>12);
+            assert!(bank_before["actualLiveGrains"].as_u64().unwrap()>0);
+            assert!(bank_before["actualQuarterMineralInLayer"].as_u64().unwrap()>bank_before["actualLiveGrains"].as_u64().unwrap());
+            assert!(graph_before["actualGraphEdges"].as_u64().unwrap()>0&&graph_before["actualDirectMarks"].as_u64().unwrap()>0);
+            // Defined malformed copies of the genuine current checkpoint, not fake events.
+            let mut bad_bank=bank_words.clone();bad_bank.pop();
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bad_bank,&graph_words,counters,stock));
+            let mut bad_bank=bank_words.clone();bad_bank[5]=bad_bank[0];
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bad_bank,&graph_words,counters,stock));
+            let mut bad_bank=bank_words.clone();let live=bad_bank.chunks_exact(5).position(|r|r[1]!=0).unwrap();
+            bad_bank[live*5+2]=tick+1;
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bad_bank,&graph_words,counters,stock));
+            let mut bad_graph=graph_words.clone();bad_graph[0]=0;
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bank_words,&bad_graph,counters,stock));
+            let wrong=[stock[0]+1,stock[1]];
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bank_words,&graph_words,counters,wrong));
+            let mut bad_counts=counters;bad_counts[0]+=1;
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&bank_words,&graph_words,bad_counts,stock));
+            // Absent old-format layer words cannot silently erase live real material.
+            assert!(!quarter_bridge::restore_observerless_layers(&mut restored,&[],&[],[0;7],stock));
+            assert_eq!(quarter_bridge::stable_observerless_layers(&restored),Some(state.clone()));
+            check_full(&snapshot(&restored),&before);
+            assert!(quarter_bridge::restore_observerless_layers(&mut restored,&bank_words,&graph_words,counters,stock));
+            assert_eq!(quarter_bridge::stable_observerless_layers(&restored),Some(state));
+            check_full(&snapshot(&restored),&before);
+            assert_eq!(quarter_bridge::physical_snapshot(&restored),bank_before);
+            assert_eq!(crate::plant_links::audit(&restored),graph_before);
+            restores+=1;
+            emit(&mut proof,&json!({"actualTick":tick,"actualPhysicalBankWords":bank_words,"actualOperationGraphWords":graph_words,"actualPhysicalCounters":counters,"actualWholeWaterQuarterMinerals":stock,"actualPhysicalBefore":before,"actualPhysicalAfter":snapshot(&restored),"actualBankBefore":bank_before,"actualBankAfter":quarter_bridge::physical_snapshot(&restored),"actualGraphBefore":graph_before,"actualGraphAfter":crate::plant_links::audit(&restored),"actualMalformedRestoresRejectedWithoutMutation":7,"actualCheckpointRehydrated":true,"actualObserverAbsent":restored.life_trial.is_none()}));
+        }
+        quarter_bridge::assert_same_observerless_physical(&reference,&restored);
+        assert_eq!(quarter_bridge::stock_plus_quarters(&reference),stock);assert_eq!(quarter_bridge::stock_plus_quarters(&restored),stock);
+        let a=snapshot(&reference);let b=snapshot(&restored);check_full(&a,&b);
+        let ga=crate::plant_links::audit(&reference);let gb=crate::plant_links::audit(&restored);assert_eq!(ga,gb);
+        let pa=quarter_bridge::physical_snapshot(&reference);let pb=quarter_bridge::physical_snapshot(&restored);assert_eq!(pa,pb);
+        assert!(reference.life_trial.is_none()&&restored.life_trial.is_none());
+        emit(&mut daily,&json!({"tick":tick,"referencePhysical":a,"restoredPhysical":b,"referenceBank":pa,"restoredBank":pb,"referenceGraph":ga,"restoredGraph":gb,"wholeWaterAndQuarterMinerals":stock,"bothObserverless":true,"actualRestoreCount":restores,"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks}));
+    }
+    assert_eq!(restores,2);assert_eq!(ecology_checks,u64::from((reference.simulation_ticks()/8)-(start/8)));
+    assert!(reference.test_quarters.packets>0&&reference.test_quarters.genuine_germination>0&&reference.test_quarters.genuine_eaten>0&&changed_event_checks>0);
+    emit(&mut daily,&json!({"kind":"actual-complete","bothObserverless":true,"actualRestoreCount":restores,"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks,"physicalLayerCodecResearchOnly":true,"lastTick":reference.simulation_ticks()}));
+}

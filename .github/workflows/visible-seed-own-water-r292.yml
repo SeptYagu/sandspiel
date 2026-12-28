@@ -1,5 +1,5 @@
-name: Sandspiel paid quarter bank observerless physical parity research
-# Existing default/physical controls plus explicit no-witness field parity.
+name: Sandspiel physical quarter bank and operation graph checkpoint research
+# Identical native control gates plus actual stable layer restore and continuation.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Native unchanged default, operation topology and independent no-witness controls
+      - name: Native unchanged default, physical links, observerless and graph checkpoint controls
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -56,7 +56,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Real paid quarter grain full normal-life observer ON versus absent physical parity
+      - name: Actual active physical Bank and graph checkpoint restore and uninterrupted comparison
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
       - name: Seal complete or partial native research evidence
         if: always()
