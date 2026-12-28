@@ -861,3 +861,147 @@ fn actual_locked_02_observerless_quarter_layer_checkpoint_continuation(){
     assert!(reference.test_quarters.packets>0&&reference.test_quarters.genuine_germination>0&&reference.test_quarters.genuine_eaten>0&&changed_event_checks>0);
     emit(&mut daily,&json!({"kind":"actual-complete","bothObserverless":true,"actualRestoreCount":restores,"actualEcologyChecks":ecology_checks,"actualChangedEventChecks":changed_event_checks,"physicalLayerCodecResearchOnly":true,"lastTick":reference.simulation_ticks()}));
 }
+
+// Independent true 450 native identity qualification of the already executed
+// no-Trial runtime physical policy. Existing same-repository generated terrain
+// is verified by exact public game artifact hash; no old raw output is copied.
+#[cfg(feature="physical-quarter-bank-runtime")]
+#[derive(Clone,Debug,serde::Serialize)]
+struct ActualMiteFamily450 {
+    all_mite_births:u32, all_mite_immigrants:u32, all_mite_living:u32,
+    original_mite_living:u32, original_family_living:u32,
+    original_family_true_descendants:u32, original_family_descendants_by_initial_normal_limit:u32,
+    original_mite_direct_births:u32, original_mite_direct_by_normal_limit:u32,
+    independent_immigrant_family_living:u32,
+}
+#[cfg(feature="physical-quarter-bank-runtime")]
+fn actual_mite_family450(u:&Universe,limit:u32)->ActualMiteFamily450{
+    let t=u.life_trial.as_ref().unwrap();let mut own=vec![false;t.records.len()];
+    let mut a=ActualMiteFamily450{all_mite_births:0,all_mite_immigrants:0,all_mite_living:0,original_mite_living:0,
+        original_family_living:0,original_family_true_descendants:0,original_family_descendants_by_initial_normal_limit:0,
+        original_mite_direct_births:0,original_mite_direct_by_normal_limit:0,independent_immigrant_family_living:0};
+    for(i,r)in t.records.iter().enumerate(){
+        if i<100{assert_eq!(r.species,Species::Plant);assert!(r.ordinary_founder());continue;}
+        if (100..200).contains(&i){assert_eq!(r.species,Species::Mite);assert!(r.ordinary_founder());own[i]=true;}
+        if r.species!=Species::Mite{continue;}
+        if i>=200{
+            if let Some(parent)=r.parent{
+                assert!(parent<i&&!r.arrival&&t.records[parent].species==Species::Mite);
+                assert!(t.records[parent].birth<=r.birth&&t.records[parent].finish.map_or(true,|x|r.birth<=x.0));
+                own[i]=own[parent];a.all_mite_births+=1;
+                if own[i]{a.original_family_true_descendants+=1;a.original_family_descendants_by_initial_normal_limit+=u32::from(r.birth<=limit);}
+                if (100..200).contains(&parent){a.original_mite_direct_births+=1;a.original_mite_direct_by_normal_limit+=u32::from(r.birth<=limit);}
+            }else{
+                assert!(r.arrival,"new parentless mite is actual natural recruitment, never initial family");
+                a.all_mite_immigrants+=1;
+            }
+        }
+        if r.finish.is_none(){
+            a.all_mite_living+=1;
+            if (100..200).contains(&i){a.original_mite_living+=1;}
+            if own[i]{a.original_family_living+=1;}else{a.independent_immigrant_family_living+=1;}
+        }
+    }
+    assert_eq!(a.all_mite_living,a.original_family_living+a.independent_immigrant_family_living);
+    a
+}
+
+#[cfg(feature="physical-quarter-bank-runtime")]
+#[test]
+#[ignore]
+fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
+    // Both later producer-energy feature alternatives are deliberately OFF.
+    assert!(!cfg!(feature="physical-quarter-paid-wet-min-share")&&!cfg!(feature="physical-quarter-paid-saturated-min-share"));
+    use crate::botany::quarter_bridge;
+    let input=PathBuf::from(std::env::var("SAND_NATIVE_450_TERRAIN").unwrap());
+    let out=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());fs::create_dir(&out).unwrap();
+    let raw=fs::read(input).unwrap();let terrain:Value=serde_json::from_slice(&raw).unwrap();let digest=sha(&raw);
+    let scene=std::env::var("SAND_NATIVE_450_SCENE").unwrap();
+    let(expected_open,seed_name,recipe,version,expected_cells,expected_birth,expected_heat,expected_stock,expected_rng,expected_sites)=match scene.as_str(){
+        "grass-450"=>("7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb","r373-external-grass-000","seed-free",3u32,"c9ba2ea8432869f6274dae3406f52076bc61d79500dc7383928697623bdb8122","32a4297194699268ad2ad8332b77a083694743e66865043b8d67cb0de41ce7bf","05c6ecbbb96eed4796d9bd610010ac0131e3a0a02fd6b8cd56bf594f0e561a1e",[84319u32,114930],[2237661433u32,1934584713,0],281usize),
+        "wet-450"=>("67985d759e4f5137ebb16dea4ebdaf50769faf98e5a93c9f1c4d3c0227f6871a","r373-external-wet-001","wet-shore-seed-free",4u32,"45e2e1c4fd678cc23a9bbbcd007af426c4f1734b846c4d956badd0ce89a090c5","66850728115281960c91f2edcb35e125523c6248a7e12b25c46b79914aa74509","8af295e27ed79268ea59b36323edd9f4b5ef97b8f6282689cb9256f717211ef0",[98865u32,125481],[1174933300u32,1934584713,0],270usize),
+        _=>panic!("predeclared actual terrain")
+    };
+    assert_eq!(digest,expected_open);assert_eq!(terrain["size"],450);assert_eq!(terrain["seed"],seed_name);assert_eq!(terrain["recipe"],recipe);
+    assert_eq!(terrain["terrain_version"],version);assert_eq!(terrain["opening_ticks"],0);assert_eq!(terrain["environment"],"grassland");
+    let n=450usize;let start=1199u32;let plant_limit=331200u32;let mite_limit=62400u32;
+    assert_eq!(start+lifecycle::assigned_limit_ticks(Species::Plant,start),plant_limit);assert_eq!(start+lifecycle::assigned_limit_ticks(Species::Mite,start),mite_limit);
+    let mut u=Universe::new(n as i32,n as i32);u.seed_initial_simulation(value_u32(&terrain["simulation_seed"]));u.restore_simulation_ticks(start);u.test_shared_bed=true;
+    let vals=v32(&terrain["cells"]);assert_eq!(vals.len(),4*n*n);
+    for(c,v)in u.cells.iter_mut().zip(vals.chunks_exact(4)){
+        let species=match v[0]{0=>Species::Empty,1=>Species::Wall,2=>Species::Sand,3=>Species::Water,13=>Species::Stone,22=>Species::Soil,_=>panic!("actual seed-free terrain only")};
+        *c=Cell{species,ra:u8::try_from(v[1]).unwrap(),rb:u8::try_from(v[2]).unwrap(),clock:u8::try_from(v[3]).unwrap()};
+    }
+    u.temperatures=v_i32(&terrain["heat"]).into_iter().map(|v|i16::try_from(v).unwrap()).collect();assert_eq!(u.temperatures.len(),n*n);
+    u.confirm_calm_wind();
+    assert!(u.birth.iter().all(|&x|x==0));assert_eq!(u.ecology_stats()[25..=26],expected_stock);
+    let rng=u.simulation_random_state();assert_eq!(rng,expected_rng);
+    Trial::start(&mut u,false);enable_quarter_link_oracle(&mut u);assert!(u.life_trial.as_ref().unwrap().records.is_empty());
+    let mut plants=Vec::new();let mut mites=Vec::new();let mut used=std::collections::BTreeSet::new();
+    let bstamp=lifecycle::stamp(start);assert_eq!(bstamp,1);
+    for slot in terrain["slots"].as_array().unwrap(){
+        let x=value_u32(&slot[0])as usize;let y=value_u32(&slot[1])as usize;let i=x*n+y;let bed=i+1;
+        assert!(used.insert(i)&&used.insert(bed));let before=u.cells[bed];assert_eq!(u.cells[i].species,Species::Empty);
+        assert!(before.species==Species::Soil&&before.ra>=3&&before.rb>=2&&u.temperatures[bed]>0);
+        u.paint(x as i32,y as i32,1,Species::Plant);let brush=u.cells[i];assert_eq!((brush.species,brush.ra,brush.rb),(Species::Plant,55,0));
+        assert_eq!(u.birth[i],bstamp);let t=u.life_trial.as_ref().unwrap();let id=t.positions[i].unwrap();assert_eq!(id,plants.len());assert!(t.records[id].ordinary_founder()&&t.records[id].birth==start);
+        u.cells[i].ra=70;u.cells[i].rb=17;u.cells[bed].ra-=2;u.cells[bed].rb-=1;
+        plants.push(json!({"site":i,"bed":bed,"brush":brush,"sourceBefore":before,"sourceAfter":u.cells[bed],"plantAfter":u.cells[i],"paid":[1,2],"actualBirthStamp":u.birth[i],"actualOriginalId":id}));
+    }
+    assert_eq!(plants.len(),100);assert_eq!(u.ecology_stats()[25..=26],expected_stock);assert_eq!(u.simulation_random_state(),expected_rng);
+    let candidates=(2*n..(n-2)*n).filter(|&i|i%n+1<n&&u.cells[i].species==Species::Empty&&u.cells[i+1].species==Species::Soil&&u.cells[i+1].ra>=3&&u.cells[i+1].rb>=2).collect::<Vec<_>>();assert_eq!(candidates.len(),expected_sites);
+    for j in 0..100usize{
+        let i=candidates[(2*j+1)*candidates.len()/200];let bed=i+1;assert!(used.insert(i)&&used.insert(bed));
+        let before=u.cells[bed];u.paint((i/n)as i32,(i%n)as i32,1,Species::Mite);let brush=u.cells[i];
+        assert_eq!((brush.species,brush.ra,brush.rb),(Species::Mite,65,0));assert_eq!(u.birth[i],bstamp);
+        let t=u.life_trial.as_ref().unwrap();let id=t.positions[i].unwrap();assert_eq!(id,100+j);assert!(t.records[id].ordinary_founder()&&t.records[id].birth==start);
+        u.cells[i].rb=1;u.cells[bed].ra-=1;u.cells[bed].rb-=1;
+        mites.push(json!({"site":i,"bed":bed,"brush":brush,"sourceBefore":before,"sourceAfter":u.cells[bed],"miteAfter":u.cells[i],"paid":[1,1],"actualBirthStamp":u.birth[i],"actualOriginalId":id}));
+    }
+    assert_eq!(mites.len(),100);u.flush_undos();let initial=snapshot(&u);
+    assert_eq!(initial["cellsSha"],expected_cells);assert_eq!(initial["birthSha"],expected_birth);assert_eq!(initial["temperatureSha"],expected_heat);
+    assert_eq!(u.simulation_random_state(),expected_rng);assert_eq!(u.ecology_stats()[25..=26],expected_stock);
+    assert_eq!(u.ecology_stats()[11],100);assert_eq!(u.ecology_stats()[15],100);
+    assert_eq!(u.natural_colony_arrivals(),[start,start,0,0,0,0,0]);assert_eq!(u.animal_birth_observation(),[start,0,0,0]);assert_eq!(u.grass_seed_birth_observation(),[start,0,0,0]);
+    let t=u.life_trial.as_ref().unwrap();assert_eq!(t.records.len(),200);t.audit(&u);
+    configure_validated_quarter_mode(&mut u,false);let stock=quarter_bridge::stock_plus_quarters(&u);
+    assert_eq!(stock,[u64::from(expected_stock[0]),4*u64::from(expected_stock[1])]);
+    let mut f=File::create(out.join("actual-450-lineage.ndjson")).unwrap();let mut peakfile=File::create(out.join("actual-450-family-peak.ndjson")).unwrap();
+    let mut pure_peak=0u32;let mut all_peak=0u32;let mut first_pure_live=None;let mut first_pure_descendants=None;let mut first_original_direct=None;let mut checks=0u64;
+    let mut prior_records=u.life_trial.as_ref().unwrap().records.len();
+    let mut stops:Vec<u32>=(0..=42).map(|d|start+d*9600).collect();stops.extend([mite_limit,mite_limit+16,plant_limit,plant_limit+16]);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),47);
+    let mut check_peak=|u:&Universe,a:&ActualMiteFamily450|{
+        if a.original_family_living>pure_peak||a.all_mite_living>all_peak{
+            u.life_trial.as_ref().unwrap().audit(u);
+            assert_eq!(u.ecology_stats()[15],a.all_mite_living);
+            assert_eq!(quarter_bridge::stock_plus_quarters(u),stock);
+            pure_peak=pure_peak.max(a.original_family_living);all_peak=all_peak.max(a.all_mite_living);
+            emit(&mut peakfile,&json!({"tick":u.simulation_ticks(),"actualFamily":a,"actualFoundingMitesLivePeak":pure_peak,"actualWholeFieldMitePeak":all_peak,"actualCoarseMites":u.ecology_stats()[15],"actualPhysicalStock":stock}));
+        }
+        if first_pure_live.is_none()&&a.original_family_living>=1000{first_pure_live=Some(u.simulation_ticks());}
+        if first_pure_descendants.is_none()&&a.original_family_true_descendants>=1000{first_pure_descendants=Some(u.simulation_ticks());}
+        if first_original_direct.is_none()&&a.original_mite_direct_by_normal_limit>=1000{first_original_direct=Some(u.simulation_ticks());}
+    };
+    emit(&mut f,&json!({"kind":"actual-opening","terrainSHA":digest,"scene":scene,"actual200RealPaidOpening":true,"actualPlantReceipts":plants,"actualMiteReceipts":mites,"actualNormalPlantDeadline":plant_limit,"actualNormalMiteDeadline":mite_limit,"actualOpening":initial,"actualStock":stock,"actualNoLaterNutrition":true}));
+    for tick in stops{
+        while u.simulation_ticks()<tick{
+            u.tick();let len=u.life_trial.as_ref().unwrap().records.len();
+            if u.simulation_ticks()%8==0||len!=prior_records{
+                let a=actual_mite_family450(&u,mite_limit);check_peak(&u,&a);checks+=1;prior_records=len;
+            }
+        }
+        let family=actual_mite_family450(&u,mite_limit);check_peak(&u,&family);
+        assert_eq!(u.ecology_stats()[15],family.all_mite_living);assert_eq!(quarter_bridge::stock_plus_quarters(&u),stock);
+        let true_lineage=lineage(&u,plant_limit);let physical=snapshot(&u);
+        let graph=crate::plant_links::audit(&u);
+        let a=quarter_bridge::physical_snapshot(&u);
+        let t=u.life_trial.as_ref().unwrap();t.audit(&u);
+        emit(&mut f,&json!({"kind":"actual-day","tick":tick,"physical":physical,"actualGrassLineage":true_lineage,"actualFamily":family,"actualBank":a,"actualGraph":graph,"actualStock":stock,"actualFamilyChecks":checks}));
+    }
+    drop(check_peak);assert!(checks>=50400);
+    u.life_trial.as_ref().unwrap().audit(&u);
+    serde_json::to_writer(File::create(out.join("actual-terminal-trial.json")).unwrap(),u.life_trial.as_ref().unwrap()).unwrap();
+    serde_json::to_writer(File::create(out.join("actual-quarter-receipts.json")).unwrap(),&quarter_bridge::final_evidence(&u)).unwrap();
+    let family=actual_mite_family450(&u,mite_limit);
+    emit(&mut f,&json!({"kind":"actual-complete","lastTick":u.simulation_ticks(),"noExpiry":false,"actualInitial100Plants":100,"actualInitial100Mites":100,"actualFamilyChecks":checks,"actualOriginalFamilyLivePeak":pure_peak,"actualWholeFieldMitePeak":all_peak,"actualFirstOriginalFamilyLive1000":first_pure_live,"actualFirstOriginalFamilyDescendants1000":first_pure_descendants,"actualFirstOriginalDirectNormal1000":first_original_direct,"actualFinalFamily":family,"actualNoPostOpeningNutrition":true}));
+}
