@@ -1190,7 +1190,7 @@ mod tests{
                 "bank":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"owners":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>(),
                 "counters":physical_counters(u)})
         };
-        for seed in 1..=32u32{for mode in 0..18usize{
+        for seed in 1..=32u32{for mode in 0..20usize{
             let right=mode%2==1;let variant=mode/2;
             let mut s=Scenario::new(10,9);s.u.seed_initial_simulation(seed);
             let i=s.idx(4,2);let low=i+1;let tx=if right{5}else{3};let other=if right{3}else{5};
@@ -1218,21 +1218,32 @@ mod tests{
                 5=>k.move_one(&s.u,source_support,outside), // original down available
                 6=>s.set_with(other,2,Fire,0,0), // original hard hazard
                 7=>s.u.temperatures[i]=-20, // original cold death
-                8=>{}, // original normal grain expiry
+                8=>{}, // true original normal grain expiry (exact assigned age)
+                9=>{}, // existing older but still viable forty-day grain
                 _=>{}
             }
             // Same isolated fixture construction as the existing paid
             // collision/expiry tests: set the coarse fixture clock while
             // its exact paid physical Bank is still held locally, then
             // restore that Bank, not a public live-layer clock reset.
-            s.u.restore_simulation_ticks(if variant==8{tick+40*DAY}else{tick+8});
+            let target_tick=match variant{
+                8=>tick+lifecycle::assigned_limit_ticks(Seed,tick),
+                9=>tick+40*DAY,
+                _=>tick+8
+            };
+            for g in k.bank.grains.values(){
+                assert_eq!(matches!(lifecycle::stage(Seed,target_tick,lifecycle::stamp(g.born)),Stage::Expired),variant==8,
+                    "actual native assigned grain age, seed {} mode {}",seed,mode);
+            }
+            s.u.restore_simulation_ticks(target_tick);
             s.u.test_quarters=k;
             assert_eq!(stock_plus_quarters(&s.u),stock);
             s.u.life_trial.as_ref().unwrap().audit(&s.u);
             let before=snapshot(&s.u);
             step(&mut s.u);
             assert_eq!(stock_plus_quarters(&s.u),stock);s.u.life_trial.as_ref().unwrap().audit(&s.u);
-            let after=snapshot(&s.u);let expected=enabled&&variant==0;
+            let after=snapshot(&s.u);let expected=enabled&&(variant==0||variant==9);
+            if variant==8{assert!(s.u.test_quarters.ids.is_empty());assert!(s.u.test_quarters.bank.grains.is_empty());}
             if expected{
                 let k=&s.u.test_quarters;
                 assert_eq!(k.ids.get(&to),Some(&id));assert_eq!(k.bank.grains.get(&to),Some(&grain));
@@ -1242,12 +1253,12 @@ mod tests{
                 paid+=1;
             }
             #[cfg(feature="physical-quarter-supported-density-roll")]
-            assert_eq!(s.u.test_quarters.supported_roll_history.len(),usize::from(expected));
+            assert_eq!(s.u.test_quarters.supported_roll_history.len(),usize::from(expected),"seed {} mode {}",seed,mode);
             rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedNewRoll":expected,"from":from,"to":to,"movedId":id.id,"before":before,"after":after}));
         }}
-        assert_eq!(paid,if enabled{64}else{0});assert_eq!(rows.len(),576);
+        assert_eq!(paid,if enabled{128}else{0});assert_eq!(rows.len(),640);
         if let Ok(path)=std::env::var("SAND_SUPPORTED_ROLL_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
-        println!("ACTUAL_SUPPORTED_DENSITY_ROLL enabled={} cases=576 paid={} fully_conserved=true",enabled,paid);
+        println!("ACTUAL_SUPPORTED_DENSITY_ROLL enabled={} cases=640 paid={} fully_conserved=true",enabled,paid);
     }
 
     #[test]

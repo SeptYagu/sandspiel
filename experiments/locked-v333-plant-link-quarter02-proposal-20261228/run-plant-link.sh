@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = d2fe52a45effdcb201c3f6f25c20d21d2c8f1dba
+test "$(git hash-object "$manifest")" = b9d38b33222452f582cffdca96805491f85caa08
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -214,31 +214,31 @@ PY_YOUNG
     export SAND_SUPPORTED_ROLL_CONTROLS="$P/actual-supported-roll-controls-off.json"
     /usr/bin/time -v -o "$P/actual-supported-roll-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze" --lib actual_supported_density_roll_paid_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-supported-roll-off.log" 2>&1 || rc=$?
     printf 'actual-supported-roll-off-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=false cases=576 paid=0 fully_conserved=true' "$P/actual-supported-roll-off.log";fi
+    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=false cases=640 paid=0 fully_conserved=true' "$P/actual-supported-roll-off.log";fi
   fi
   if ((rc==0));then
     export SAND_SUPPORTED_ROLL_CONTROLS="$P/actual-supported-roll-controls-on.json"
     /usr/bin/time -v -o "$P/actual-supported-roll-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll" --lib actual_supported_density_roll_paid_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-supported-roll-on.log" 2>&1 || rc=$?
     printf 'actual-supported-roll-on-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=true cases=576 paid=64 fully_conserved=true' "$P/actual-supported-roll-on.log";fi
+    if ((rc==0));then grep -Fq 'ACTUAL_SUPPORTED_DENSITY_ROLL enabled=true cases=640 paid=128 fully_conserved=true' "$P/actual-supported-roll-on.log";fi
   fi
   if ((rc==0));then
     python3 - "$P" >"$P/actual-supported-roll-paired-review.json" <<'PY_ROLL' || rc=$?
 import json,sys
 from pathlib import Path
-p=Path(sys.argv[1]);a=json.loads((p/'actual-supported-roll-controls-off.json').read_text());b=json.loads((p/'actual-supported-roll-controls-on.json').read_text());assert len(a)==len(b)==576
+p=Path(sys.argv[1]);a=json.loads((p/'actual-supported-roll-controls-off.json').read_text());b=json.loads((p/'actual-supported-roll-controls-on.json').read_text());assert len(a)==len(b)==640
 changed=unchanged=0
 for x,y in zip(a,b):
  assert (x['seed'],x['mode'],x['before'])==(y['seed'],y['mode'],y['before']) and not x['expectedNewRoll']
- if y['mode']<2:
+ if y['mode']<2 or y['mode']>=18:
   assert y['expectedNewRoll'] and x['before']==x['after']
   assert x['after']['physical']==y['after']['physical'] and x['after']['rng']==y['after']['rng'] and x['after']['stock']==y['after']['stock']
   a1,a2={i:pos for pos,i,parent in x['after']['owners']},{i:pos for pos,i,parent in y['after']['owners']}
   assert a1[y['movedId']]==y['from'] and a2[y['movedId']]==y['to'] and {i for i in a1 if a1[i]!=a2[i]}=={y['movedId']}
   changed+=1
  else:assert x==y;unchanged+=1
-assert (changed,unchanged)==(64,512)
-print(json.dumps(dict(actualPairedCases=576,actualOnePaidGrainLevelRoll=changed,actualOtherFullExact=unchanged,actualRngAndStocksExact=True)))
+assert (changed,unchanged)==(128,512)
+print(json.dumps(dict(actualPairedCases=640,actualOnePaidGrainLevelRoll=changed,actualOlderStillViableRollCases=64,actualExactAgeExpiryNegativeCases=64,actualOtherFullExact=unchanged,actualRngAndStocksExact=True)))
 PY_ROLL
     printf 'actual-supported-roll-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
