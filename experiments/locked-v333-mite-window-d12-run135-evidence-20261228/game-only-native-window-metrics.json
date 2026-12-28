@@ -1,0 +1,1103 @@
+{
+ "run": 52198430279,
+ "formalSource": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+ "resources": {
+  "prior": {
+   "includingCargoWallSeconds": 118.94,
+   "actualTestSeconds": 72.19,
+   "userCPUSeconds": 152.35,
+   "systemCPUSeconds": 6.85,
+   "effectiveCores": 1.3384899949554396,
+   "peakRSSKiB": 677916,
+   "hostNonIdleNorIOWaitPercent": 34.404596539967166,
+   "hostStealPercent": 0.0,
+   "hostCountersNotProcessOnly": true
+  },
+  "new": {
+   "includingCargoWallSeconds": 120.42,
+   "actualTestSeconds": 71.01,
+   "userCPUSeconds": 154.23,
+   "systemCPUSeconds": 6.71,
+   "effectiveCores": 1.336488955323036,
+   "peakRSSKiB": 671440,
+   "hostNonIdleNorIOWaitPercent": 34.458462369837676,
+   "hostStealPercent": 0.0,
+   "hostCountersNotProcessOnly": true
+  }
+ },
+ "maps": {
+  "prior": {
+   "exactOriginalRun": 52195602557,
+   "rerunVerified": {
+    "arm": "prior",
+    "actualOriginalSamplesAndCompletePedigreePrefixExact": true,
+    "originalRun": 52195602557,
+    "allRealPaidChildrenInWindowAccounted": 64,
+    "actualUniqueWindowOwners": 145,
+    "byDay": {
+     "11": {
+      "nativeClockReachedIndividualSlots": 705,
+      "uniqueOwners": 106,
+      "outcomes": {
+       "physiology": 595,
+       "original-random-draw-not-admitted": 54,
+       "paid-real-child": 21,
+       "passed-original-draw-no-valid-target": 34,
+       "actual-food-and-return": 1
+      },
+      "actualBroodStageSpecificBlockerCombination": {
+       "energy": 158,
+       "energy,water,mineral": 62,
+       "energy,mineral": 87,
+       "mineral": 92,
+       "eligible": 109,
+       "water": 36,
+       "water,mineral": 37,
+       "energy,water": 55,
+       "maturity": 18,
+       "maturity,energy,water,mineral": 4,
+       "maturity,water": 5,
+       "maturity,mineral": 11,
+       "maturity,energy": 13,
+       "maturity,water,mineral": 1,
+       "maturity,energy,mineral": 14,
+       "maturity,energy,water": 2
+      },
+      "actualAdjacentSupportedAndSafeEmptyTargets": {
+       "withoutTarget": 312,
+       "withTarget": 392
+      },
+      "outcomesByGenuineGeneration": {
+       "5/physiology": 123,
+       "6/physiology": 66,
+       "4/physiology": 155,
+       "3/original-random-draw-not-admitted": 17,
+       "4/paid-real-child": 2,
+       "3/physiology": 135,
+       "2/original-random-draw-not-admitted": 8,
+       "1/physiology": 25,
+       "5/original-random-draw-not-admitted": 14,
+       "2/physiology": 73,
+       "5/passed-original-draw-no-valid-target": 10,
+       "4/passed-original-draw-no-valid-target": 5,
+       "0/physiology": 10,
+       "3/passed-original-draw-no-valid-target": 6,
+       "4/original-random-draw-not-admitted": 7,
+       "2/passed-original-draw-no-valid-target": 9,
+       "6/original-random-draw-not-admitted": 4,
+       "5/actual-food-and-return": 1,
+       "5/paid-real-child": 8,
+       "1/original-random-draw-not-admitted": 4,
+       "2/paid-real-child": 2,
+       "6/passed-original-draw-no-valid-target": 4,
+       "6/paid-real-child": 4,
+       "7/physiology": 8,
+       "1/paid-real-child": 3,
+       "3/paid-real-child": 2
+      }
+     },
+     "12": {
+      "nativeClockReachedIndividualSlots": 787,
+      "uniqueOwners": 129,
+      "outcomes": {
+       "physiology": 651,
+       "original-random-draw-not-admitted": 74,
+       "passed-original-draw-no-valid-target": 16,
+       "paid-real-child": 43,
+       "actual-food-and-return": 1,
+       "ended-before-after-maintenance": 2
+      },
+      "actualBroodStageSpecificBlockerCombination": {
+       "energy": 181,
+       "energy,mineral": 84,
+       "water,mineral": 82,
+       "eligible": 133,
+       "energy,water": 24,
+       "energy,water,mineral": 13,
+       "maturity": 39,
+       "mineral": 84,
+       "water": 60,
+       "maturity,energy": 36,
+       "maturity,energy,water,mineral": 6,
+       "maturity,water": 14,
+       "maturity,energy,mineral": 18,
+       "maturity,mineral": 10
+      },
+      "actualAdjacentSupportedAndSafeEmptyTargets": {
+       "withoutTarget": 239,
+       "withTarget": 545
+      },
+      "outcomesByGenuineGeneration": {
+       "5/physiology": 126,
+       "6/physiology": 99,
+       "4/physiology": 139,
+       "3/physiology": 136,
+       "3/original-random-draw-not-admitted": 11,
+       "2/passed-original-draw-no-valid-target": 5,
+       "2/physiology": 83,
+       "2/original-random-draw-not-admitted": 8,
+       "7/physiology": 42,
+       "1/physiology": 12,
+       "7/original-random-draw-not-admitted": 8,
+       "5/original-random-draw-not-admitted": 14,
+       "0/physiology": 4,
+       "4/passed-original-draw-no-valid-target": 2,
+       "2/paid-real-child": 6,
+       "7/paid-real-child": 5,
+       "5/passed-original-draw-no-valid-target": 5,
+       "4/original-random-draw-not-admitted": 7,
+       "6/passed-original-draw-no-valid-target": 1,
+       "6/actual-food-and-return": 1,
+       "6/paid-real-child": 11,
+       "5/paid-real-child": 7,
+       "1/paid-real-child": 3,
+       "8/physiology": 10,
+       "6/original-random-draw-not-admitted": 17,
+       "1/original-random-draw-not-admitted": 4,
+       "3/passed-original-draw-no-valid-target": 3,
+       "4/paid-real-child": 5,
+       "3/paid-real-child": 5,
+       "0/original-random-draw-not-admitted": 3,
+       "6/ended-before-after-maintenance": 1,
+       "5/ended-before-after-maintenance": 1,
+       "8/original-random-draw-not-admitted": 2,
+       "0/paid-real-child": 1
+      }
+     }
+    },
+    "scope": "No nonsampled clock/individual permits inference; exact executed original decisions, coupled multiple blockers not separable causes. Not a new ecology policy."
+   },
+   "independentLocalActualPair": {
+    "allFullOriginalObservationRowsDirectlyEqual": 14,
+    "exactOriginalPaymentIntervals": 12,
+    "allOriginalBirthParentAndDeathtimeIdentities": 654,
+    "entireFinalRecordsOfAlreadyDeadExactlyEqual": 231,
+    "actualUpdateClockSlots": 1492,
+    "actualDistinctOwners": 145,
+    "actualDecisionPaths": {
+     "biology-blocked": {
+      "actualSlots": 1246,
+      "distinctRealMites": 143
+     },
+     "eligible-random-not-admitted": {
+      "actualSlots": 128,
+      "distinctRealMites": 50
+     },
+     "real-birth": {
+      "actualSlots": 64,
+      "distinctRealMites": 35
+     },
+     "original-draw-accepted-no-target": {
+      "actualSlots": 50,
+      "distinctRealMites": 15
+     },
+     "eating-preemption": {
+      "actualSlots": 2,
+      "distinctRealMites": 2
+     },
+     "exited-before-post-maintenance": {
+      "actualSlots": 2,
+      "distinctRealMites": 2
+     }
+    },
+    "actualByDay": {
+     "11": {
+      "biology-blocked": 595,
+      "eligible-random-not-admitted": 54,
+      "real-birth": 21,
+      "original-draw-accepted-no-target": 34,
+      "eating-preemption": 1
+     },
+     "12": {
+      "biology-blocked": 651,
+      "eligible-random-not-admitted": 74,
+      "original-draw-accepted-no-target": 16,
+      "real-birth": 43,
+      "eating-preemption": 1,
+      "exited-before-post-maintenance": 2
+     }
+    },
+    "actualReachedDecisionCrossClassifiedByAvailableSupportedTargetAndMissingGates": {
+     "no-target;energy": {
+      "actualSlots": 210,
+      "distinctRealMites": 31
+     },
+     "no-target;energy,water,mineral": {
+      "actualSlots": 22,
+      "distinctRealMites": 11
+     },
+     "supported;energy,mineral": {
+      "actualSlots": 132,
+      "distinctRealMites": 34
+     },
+     "supported;mineral": {
+      "actualSlots": 137,
+      "distinctRealMites": 36
+     },
+     "no-target;mineral": {
+      "actualSlots": 39,
+      "distinctRealMites": 11
+     },
+     "no-target;all-biology-eligible": {
+      "actualSlots": 100,
+      "distinctRealMites": 21
+     },
+     "supported;all-biology-eligible": {
+      "actualSlots": 142,
+      "distinctRealMites": 48
+     },
+     "supported;water": {
+      "actualSlots": 69,
+      "distinctRealMites": 28
+     },
+     "supported;energy": {
+      "actualSlots": 129,
+      "distinctRealMites": 21
+     },
+     "supported;energy,water,mineral": {
+      "actualSlots": 53,
+      "distinctRealMites": 21
+     },
+     "supported;water,mineral": {
+      "actualSlots": 108,
+      "distinctRealMites": 30
+     },
+     "no-target;water": {
+      "actualSlots": 27,
+      "distinctRealMites": 12
+     },
+     "supported;energy,water": {
+      "actualSlots": 61,
+      "distinctRealMites": 16
+     },
+     "no-target;energy,water": {
+      "actualSlots": 18,
+      "distinctRealMites": 12
+     },
+     "no-target;maturity": {
+      "actualSlots": 22,
+      "distinctRealMites": 7
+     },
+     "no-target;maturity,energy,water,mineral": {
+      "actualSlots": 3,
+      "distinctRealMites": 3
+     },
+     "supported;maturity,water": {
+      "actualSlots": 14,
+      "distinctRealMites": 12
+     },
+     "supported;maturity,mineral": {
+      "actualSlots": 18,
+      "distinctRealMites": 16
+     },
+     "supported;maturity": {
+      "actualSlots": 35,
+      "distinctRealMites": 26
+     },
+     "no-target;energy,mineral": {
+      "actualSlots": 39,
+      "distinctRealMites": 19
+     },
+     "no-target;maturity,energy": {
+      "actualSlots": 46,
+      "distinctRealMites": 7
+     },
+     "supported;maturity,water,mineral": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     },
+     "supported;maturity,energy,mineral": {
+      "actualSlots": 26,
+      "distinctRealMites": 12
+     },
+     "supported;maturity,energy,water,mineral": {
+      "actualSlots": 7,
+      "distinctRealMites": 4
+     },
+     "no-target;water,mineral": {
+      "actualSlots": 11,
+      "distinctRealMites": 8
+     },
+     "no-target;maturity,water": {
+      "actualSlots": 5,
+      "distinctRealMites": 2
+     },
+     "no-target;maturity,energy,mineral": {
+      "actualSlots": 6,
+      "distinctRealMites": 4
+     },
+     "supported;maturity,energy,water": {
+      "actualSlots": 2,
+      "distinctRealMites": 1
+     },
+     "no-target;maturity,mineral": {
+      "actualSlots": 3,
+      "distinctRealMites": 2
+     },
+     "supported;maturity,energy": {
+      "actualSlots": 3,
+      "distinctRealMites": 2
+     }
+    },
+    "actualFoodWhichPreemptsBreeding": {
+     "food11/mature/post-EWN-ready": {
+      "actualSlots": 2,
+      "distinctRealMites": 2
+     }
+    },
+    "actualPaidChildren": 64,
+    "directPhysicalFundedParents": 35,
+    "scope": "Multiple resource gates and repeated slots, not counts of extra possible births. Every paid birth agrees with its original physical individual and actual E/W/N split."
+   },
+   "originalSupportedMatureResourceStates": {
+    "E": {
+     "actualSlots": 129,
+     "actualDistinctOwners": 21,
+     "minimumObservedEnergy": 1,
+     "maximumObservedEnergy": 70,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 43,
+     "within1OfE72": 0,
+     "within4OfE72": 1,
+     "within20OfE72": 20,
+     "actualEnergyDistribution": {
+      "1": 3,
+      "2": 1,
+      "3": 2,
+      "5": 2,
+      "6": 1,
+      "7": 4,
+      "8": 1,
+      "9": 1,
+      "11": 3,
+      "12": 3,
+      "13": 2,
+      "14": 1,
+      "15": 2,
+      "16": 3,
+      "17": 1,
+      "18": 2,
+      "19": 4,
+      "20": 3,
+      "21": 3,
+      "22": 3,
+      "23": 3,
+      "24": 4,
+      "25": 4,
+      "26": 3,
+      "27": 2,
+      "28": 1,
+      "29": 5,
+      "30": 5,
+      "31": 3,
+      "32": 3,
+      "33": 2,
+      "34": 2,
+      "35": 3,
+      "36": 1,
+      "37": 2,
+      "38": 3,
+      "39": 2,
+      "40": 3,
+      "41": 2,
+      "42": 2,
+      "43": 2,
+      "45": 1,
+      "46": 2,
+      "47": 1,
+      "48": 1,
+      "50": 1,
+      "51": 1,
+      "52": 5,
+      "54": 3,
+      "55": 2,
+      "56": 1,
+      "58": 1,
+      "59": 1,
+      "60": 1,
+      "62": 3,
+      "63": 1,
+      "65": 1,
+      "70": 1
+     }
+    },
+    "E/N": {
+     "actualSlots": 132,
+     "actualDistinctOwners": 34,
+     "minimumObservedEnergy": 1,
+     "maximumObservedEnergy": 71,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 44,
+     "within1OfE72": 1,
+     "within4OfE72": 4,
+     "within20OfE72": 19,
+     "actualEnergyDistribution": {
+      "1": 4,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 1,
+      "6": 3,
+      "7": 2,
+      "8": 3,
+      "9": 2,
+      "10": 3,
+      "11": 5,
+      "12": 1,
+      "13": 4,
+      "15": 2,
+      "16": 2,
+      "17": 3,
+      "18": 2,
+      "19": 3,
+      "20": 2,
+      "21": 5,
+      "22": 2,
+      "23": 2,
+      "24": 2,
+      "25": 4,
+      "26": 2,
+      "27": 3,
+      "28": 1,
+      "29": 3,
+      "30": 2,
+      "31": 3,
+      "32": 1,
+      "33": 2,
+      "34": 1,
+      "35": 1,
+      "36": 3,
+      "38": 4,
+      "39": 2,
+      "41": 1,
+      "42": 3,
+      "43": 2,
+      "44": 1,
+      "45": 1,
+      "46": 1,
+      "47": 1,
+      "48": 1,
+      "49": 3,
+      "50": 3,
+      "51": 2,
+      "52": 1,
+      "54": 1,
+      "55": 2,
+      "56": 1,
+      "58": 1,
+      "59": 2,
+      "60": 1,
+      "62": 1,
+      "63": 2,
+      "64": 1,
+      "65": 2,
+      "68": 1,
+      "69": 2,
+      "71": 1
+     }
+    },
+    "E/W": {
+     "actualSlots": 61,
+     "actualDistinctOwners": 16,
+     "minimumObservedEnergy": 2,
+     "maximumObservedEnergy": 71,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 39,
+     "within1OfE72": 3,
+     "within4OfE72": 6,
+     "within20OfE72": 19,
+     "actualEnergyDistribution": {
+      "2": 1,
+      "6": 1,
+      "12": 3,
+      "13": 1,
+      "14": 1,
+      "15": 1,
+      "17": 1,
+      "18": 1,
+      "20": 1,
+      "22": 1,
+      "23": 1,
+      "25": 1,
+      "27": 3,
+      "33": 3,
+      "35": 1,
+      "36": 1,
+      "37": 1,
+      "38": 1,
+      "39": 3,
+      "41": 1,
+      "42": 2,
+      "43": 2,
+      "46": 2,
+      "47": 1,
+      "48": 3,
+      "50": 2,
+      "51": 2,
+      "54": 2,
+      "55": 1,
+      "56": 3,
+      "58": 1,
+      "59": 1,
+      "60": 1,
+      "62": 2,
+      "65": 1,
+      "67": 1,
+      "68": 2,
+      "70": 1,
+      "71": 3
+     }
+    },
+    "E/W/N": {
+     "actualSlots": 53,
+     "actualDistinctOwners": 21,
+     "minimumObservedEnergy": 2,
+     "maximumObservedEnergy": 71,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 17,
+     "within1OfE72": 1,
+     "within4OfE72": 2,
+     "within20OfE72": 10,
+     "actualEnergyDistribution": {
+      "2": 4,
+      "4": 2,
+      "6": 1,
+      "8": 3,
+      "9": 1,
+      "12": 1,
+      "14": 1,
+      "15": 3,
+      "16": 2,
+      "20": 1,
+      "21": 3,
+      "22": 2,
+      "24": 1,
+      "25": 2,
+      "27": 2,
+      "28": 1,
+      "30": 3,
+      "31": 1,
+      "32": 2,
+      "38": 2,
+      "43": 1,
+      "44": 1,
+      "49": 1,
+      "51": 2,
+      "53": 1,
+      "55": 1,
+      "56": 3,
+      "61": 1,
+      "65": 2,
+      "68": 1,
+      "71": 1
+     }
+    },
+    "N": {
+     "actualSlots": 137,
+     "actualDistinctOwners": 36,
+     "minimumObservedEnergy": 73,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 137,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "73": 2,
+      "75": 3,
+      "77": 3,
+      "78": 1,
+      "80": 4,
+      "81": 4,
+      "82": 10,
+      "83": 6,
+      "84": 5,
+      "85": 1,
+      "86": 7,
+      "87": 7,
+      "88": 8,
+      "89": 1,
+      "90": 7,
+      "91": 6,
+      "92": 10,
+      "93": 1,
+      "94": 10,
+      "95": 2,
+      "96": 13,
+      "97": 1,
+      "98": 14,
+      "100": 11
+     }
+    },
+    "W": {
+     "actualSlots": 69,
+     "actualDistinctOwners": 28,
+     "minimumObservedEnergy": 73,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 69,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "73": 1,
+      "76": 2,
+      "77": 5,
+      "80": 4,
+      "81": 2,
+      "82": 5,
+      "83": 1,
+      "84": 3,
+      "85": 3,
+      "86": 3,
+      "87": 2,
+      "88": 7,
+      "89": 1,
+      "90": 1,
+      "91": 6,
+      "92": 2,
+      "93": 2,
+      "94": 7,
+      "95": 1,
+      "96": 1,
+      "97": 3,
+      "98": 2,
+      "100": 5
+     }
+    },
+    "W/N": {
+     "actualSlots": 108,
+     "actualDistinctOwners": 30,
+     "minimumObservedEnergy": 78,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 108,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "78": 1,
+      "80": 7,
+      "81": 7,
+      "82": 12,
+      "83": 4,
+      "84": 4,
+      "85": 5,
+      "86": 5,
+      "87": 5,
+      "88": 11,
+      "89": 4,
+      "90": 3,
+      "91": 9,
+      "92": 4,
+      "93": 1,
+      "94": 7,
+      "95": 3,
+      "97": 10,
+      "98": 1,
+      "100": 5
+     }
+    },
+    "ready": {
+     "actualSlots": 142,
+     "actualDistinctOwners": 48,
+     "minimumObservedEnergy": 72,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 142,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "72": 1,
+      "73": 1,
+      "76": 1,
+      "78": 1,
+      "80": 6,
+      "81": 10,
+      "82": 3,
+      "83": 9,
+      "84": 5,
+      "85": 3,
+      "86": 3,
+      "87": 2,
+      "88": 6,
+      "89": 3,
+      "90": 6,
+      "91": 2,
+      "92": 5,
+      "93": 2,
+      "94": 12,
+      "95": 1,
+      "96": 16,
+      "97": 1,
+      "98": 20,
+      "99": 1,
+      "100": 22
+     }
+    }
+   }
+  },
+  "new": {
+   "exactOriginalRun": 52196980580,
+   "rerunVerified": {
+    "arm": "new",
+    "actualOriginalSamplesAndCompletePedigreePrefixExact": true,
+    "originalRun": 52196980580,
+    "allRealPaidChildrenInWindowAccounted": 1,
+    "actualUniqueWindowOwners": 27,
+    "byDay": {
+     "11": {
+      "nativeClockReachedIndividualSlots": 149,
+      "uniqueOwners": 27,
+      "outcomes": {
+       "physiology": 148,
+       "paid-real-child": 1
+      },
+      "actualBroodStageSpecificBlockerCombination": {
+       "energy,mineral": 50,
+       "energy": 23,
+       "water,mineral": 17,
+       "maturity,energy,mineral": 3,
+       "energy,water": 8,
+       "maturity": 2,
+       "maturity,energy": 14,
+       "energy,water,mineral": 11,
+       "mineral": 18,
+       "water": 1,
+       "eligible": 1,
+       "maturity,mineral": 1
+      },
+      "actualAdjacentSupportedAndSafeEmptyTargets": {
+       "withTarget": 124,
+       "withoutTarget": 25
+      },
+      "outcomesByGenuineGeneration": {
+       "4/physiology": 37,
+       "5/physiology": 41,
+       "3/physiology": 17,
+       "7/physiology": 8,
+       "6/physiology": 14,
+       "1/physiology": 11,
+       "8/physiology": 5,
+       "0/physiology": 8,
+       "2/physiology": 7,
+       "2/paid-real-child": 1
+      }
+     },
+     "12": {
+      "nativeClockReachedIndividualSlots": 58,
+      "uniqueOwners": 9,
+      "outcomes": {
+       "physiology": 58
+      },
+      "actualBroodStageSpecificBlockerCombination": {
+       "energy,mineral": 3,
+       "water,mineral": 18,
+       "mineral": 21,
+       "energy": 7,
+       "maturity,energy": 8,
+       "maturity,water,mineral": 1
+      },
+      "actualAdjacentSupportedAndSafeEmptyTargets": {
+       "withTarget": 45,
+       "withoutTarget": 13
+      },
+      "outcomesByGenuineGeneration": {
+       "4/physiology": 2,
+       "5/physiology": 16,
+       "3/physiology": 16,
+       "1/physiology": 8,
+       "0/physiology": 8,
+       "2/physiology": 8
+      }
+     }
+    },
+    "scope": "No nonsampled clock/individual permits inference; exact executed original decisions, coupled multiple blockers not separable causes. Not a new ecology policy."
+   },
+   "independentLocalActualPair": {
+    "allFullOriginalObservationRowsDirectlyEqual": 14,
+    "exactOriginalPaymentIntervals": 12,
+    "allOriginalBirthParentAndDeathtimeIdentities": 573,
+    "entireFinalRecordsOfAlreadyDeadExactlyEqual": 197,
+    "actualUpdateClockSlots": 207,
+    "actualDistinctOwners": 27,
+    "actualDecisionPaths": {
+     "biology-blocked": {
+      "actualSlots": 206,
+      "distinctRealMites": 27
+     },
+     "real-birth": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     }
+    },
+    "actualByDay": {
+     "11": {
+      "biology-blocked": 148,
+      "real-birth": 1
+     },
+     "12": {
+      "biology-blocked": 58
+     }
+    },
+    "actualReachedDecisionCrossClassifiedByAvailableSupportedTargetAndMissingGates": {
+     "supported;energy,mineral": {
+      "actualSlots": 46,
+      "distinctRealMites": 10
+     },
+     "supported;energy": {
+      "actualSlots": 30,
+      "distinctRealMites": 6
+     },
+     "supported;water,mineral": {
+      "actualSlots": 28,
+      "distinctRealMites": 4
+     },
+     "supported;maturity,energy,mineral": {
+      "actualSlots": 2,
+      "distinctRealMites": 1
+     },
+     "supported;energy,water": {
+      "actualSlots": 8,
+      "distinctRealMites": 5
+     },
+     "no-target;maturity": {
+      "actualSlots": 2,
+      "distinctRealMites": 1
+     },
+     "no-target;maturity,energy": {
+      "actualSlots": 4,
+      "distinctRealMites": 2
+     },
+     "supported;energy,water,mineral": {
+      "actualSlots": 11,
+      "distinctRealMites": 10
+     },
+     "supported;mineral": {
+      "actualSlots": 22,
+      "distinctRealMites": 4
+     },
+     "no-target;energy,mineral": {
+      "actualSlots": 7,
+      "distinctRealMites": 2
+     },
+     "supported;maturity,energy": {
+      "actualSlots": 18,
+      "distinctRealMites": 2
+     },
+     "supported;water": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     },
+     "no-target;water,mineral": {
+      "actualSlots": 7,
+      "distinctRealMites": 2
+     },
+     "supported;all-biology-eligible": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     },
+     "no-target;maturity,energy,mineral": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     },
+     "supported;maturity,mineral": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     },
+     "no-target;mineral": {
+      "actualSlots": 17,
+      "distinctRealMites": 2
+     },
+     "supported;maturity,water,mineral": {
+      "actualSlots": 1,
+      "distinctRealMites": 1
+     }
+    },
+    "actualFoodWhichPreemptsBreeding": {},
+    "actualPaidChildren": 1,
+    "directPhysicalFundedParents": 1,
+    "scope": "Multiple resource gates and repeated slots, not counts of extra possible births. Every paid birth agrees with its original physical individual and actual E/W/N split."
+   },
+   "originalSupportedMatureResourceStates": {
+    "E": {
+     "actualSlots": 30,
+     "actualDistinctOwners": 6,
+     "minimumObservedEnergy": 1,
+     "maximumObservedEnergy": 51,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 2,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "1": 1,
+      "3": 1,
+      "4": 3,
+      "6": 1,
+      "7": 1,
+      "8": 2,
+      "10": 2,
+      "11": 2,
+      "14": 1,
+      "15": 2,
+      "17": 1,
+      "18": 2,
+      "20": 1,
+      "22": 2,
+      "24": 1,
+      "26": 1,
+      "28": 1,
+      "30": 1,
+      "32": 1,
+      "34": 1,
+      "47": 1,
+      "51": 1
+     }
+    },
+    "E/N": {
+     "actualSlots": 46,
+     "actualDistinctOwners": 10,
+     "minimumObservedEnergy": 2,
+     "maximumObservedEnergy": 37,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 1,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "2": 3,
+      "3": 1,
+      "4": 1,
+      "6": 3,
+      "7": 3,
+      "8": 1,
+      "9": 2,
+      "10": 3,
+      "11": 3,
+      "12": 1,
+      "14": 1,
+      "15": 3,
+      "16": 2,
+      "17": 1,
+      "19": 3,
+      "20": 1,
+      "21": 1,
+      "22": 2,
+      "23": 1,
+      "24": 2,
+      "26": 3,
+      "29": 1,
+      "31": 1,
+      "33": 2,
+      "37": 1
+     }
+    },
+    "E/W": {
+     "actualSlots": 8,
+     "actualDistinctOwners": 5,
+     "minimumObservedEnergy": 1,
+     "maximumObservedEnergy": 42,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 1,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "1": 1,
+      "6": 1,
+      "12": 1,
+      "14": 1,
+      "18": 1,
+      "22": 1,
+      "36": 1,
+      "42": 1
+     }
+    },
+    "E/W/N": {
+     "actualSlots": 11,
+     "actualDistinctOwners": 10,
+     "minimumObservedEnergy": 1,
+     "maximumObservedEnergy": 18,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 0,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "1": 1,
+      "3": 1,
+      "4": 3,
+      "6": 2,
+      "10": 1,
+      "12": 1,
+      "15": 1,
+      "18": 1
+     }
+    },
+    "N": {
+     "actualSlots": 22,
+     "actualDistinctOwners": 4,
+     "minimumObservedEnergy": 80,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 22,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "80": 1,
+      "82": 2,
+      "84": 1,
+      "87": 2,
+      "89": 1,
+      "91": 2,
+      "93": 1,
+      "94": 2,
+      "96": 3,
+      "97": 1,
+      "98": 4,
+      "100": 2
+     }
+    },
+    "W": {
+     "actualSlots": 1,
+     "actualDistinctOwners": 1,
+     "minimumObservedEnergy": 92,
+     "maximumObservedEnergy": 92,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 1,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "92": 1
+     }
+    },
+    "W/N": {
+     "actualSlots": 28,
+     "actualDistinctOwners": 4,
+     "minimumObservedEnergy": 82,
+     "maximumObservedEnergy": 100,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 28,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "82": 4,
+      "83": 1,
+      "85": 2,
+      "87": 4,
+      "88": 6,
+      "89": 1,
+      "91": 1,
+      "92": 1,
+      "93": 2,
+      "94": 4,
+      "100": 2
+     }
+    },
+    "ready": {
+     "actualSlots": 1,
+     "actualDistinctOwners": 1,
+     "minimumObservedEnergy": 87,
+     "maximumObservedEnergy": 87,
+     "trueEWNDebit36WouldLeaveEnergyStrictlyPositive": 1,
+     "within1OfE72": 0,
+     "within4OfE72": 0,
+     "within20OfE72": 0,
+     "actualEnergyDistribution": {
+      "87": 1
+     }
+    }
+   }
+  }
+ }
+}

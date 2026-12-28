@@ -1,0 +1,495 @@
+{
+ "grass-300": {
+  "actualFounderPlantFamilies": {
+   "prior": {
+    "byActualPlantGeneration": {
+     "0": {
+      "realPlants": 100,
+      "plantsWithAnyTrueDirectSeeds": 97,
+      "trueSeedsProduced": 342,
+      "theseSeedsActuallyGerminated": 43,
+      "founderFamiliesRetained": 100,
+      "founderFamiliesWithGerminatedOffspring": 28,
+      "stillLivingD42": 0,
+      "fates": {
+       "Exhausted": 5,
+       "Eaten": 72,
+       "Expired": 8,
+       "Detached": 15
+      }
+     },
+     "1": {
+      "realPlants": 43,
+      "plantsWithAnyTrueDirectSeeds": 10,
+      "trueSeedsProduced": 11,
+      "theseSeedsActuallyGerminated": 1,
+      "founderFamiliesRetained": 28,
+      "founderFamiliesWithGerminatedOffspring": 1,
+      "stillLivingD42": 10,
+      "fates": {
+       "Detached": 22,
+       "Eaten": 10,
+       "Expired": 1,
+       "living": 10
+      }
+     },
+     "2": {
+      "realPlants": 1,
+      "plantsWithAnyTrueDirectSeeds": 1,
+      "trueSeedsProduced": 1,
+      "theseSeedsActuallyGerminated": 1,
+      "founderFamiliesRetained": 1,
+      "founderFamiliesWithGerminatedOffspring": 1,
+      "stillLivingD42": 0,
+      "fates": {
+       "Detached": 1
+      }
+     },
+     "3": {
+      "realPlants": 1,
+      "plantsWithAnyTrueDirectSeeds": 0,
+      "trueSeedsProduced": 0,
+      "theseSeedsActuallyGerminated": 0,
+      "founderFamiliesRetained": 1,
+      "founderFamiliesWithGerminatedOffspring": 0,
+      "stillLivingD42": 0,
+      "fates": {
+       "Detached": 1
+      }
+     }
+    },
+    "allG1WithinFixedAgeWindows": {
+     "1": {
+      "allG1BornWithEnoughHorizon": 43,
+      "actuallySurvivedToAge": 15,
+      "actuallyDiedEarlier": 28,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 3,
+      "distinctG1WithSeedWithinAgeWindow": 3,
+      "lateBornExcluded": 0
+     },
+     "3": {
+      "allG1BornWithEnoughHorizon": 33,
+      "actuallySurvivedToAge": 4,
+      "actuallyDiedEarlier": 29,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 3,
+      "distinctG1WithSeedWithinAgeWindow": 2,
+      "lateBornExcluded": 10
+     },
+     "7": {
+      "allG1BornWithEnoughHorizon": 33,
+      "actuallySurvivedToAge": 2,
+      "actuallyDiedEarlier": 31,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 4,
+      "distinctG1WithSeedWithinAgeWindow": 3,
+      "lateBornExcluded": 10
+     },
+     "14": {
+      "allG1BornWithEnoughHorizon": 33,
+      "actuallySurvivedToAge": 1,
+      "actuallyDiedEarlier": 32,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 4,
+      "distinctG1WithSeedWithinAgeWindow": 3,
+      "lateBornExcluded": 10
+     },
+     "21": {
+      "allG1BornWithEnoughHorizon": 20,
+      "actuallySurvivedToAge": 1,
+      "actuallyDiedEarlier": 19,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 1,
+      "distinctG1WithSeedWithinAgeWindow": 1,
+      "lateBornExcluded": 23
+     }
+    },
+    "allTrackedFounderFamilyTrueSeeds": 354
+   },
+   "new": {
+    "byActualPlantGeneration": {
+     "0": {
+      "realPlants": 100,
+      "plantsWithAnyTrueDirectSeeds": 97,
+      "trueSeedsProduced": 280,
+      "theseSeedsActuallyGerminated": 72,
+      "founderFamiliesRetained": 100,
+      "founderFamiliesWithGerminatedOffspring": 44,
+      "stillLivingD42": 0,
+      "fates": {
+       "Exhausted": 64,
+       "Expired": 24,
+       "Eaten": 11,
+       "Detached": 1
+      }
+     },
+     "1": {
+      "realPlants": 72,
+      "plantsWithAnyTrueDirectSeeds": 45,
+      "trueSeedsProduced": 48,
+      "theseSeedsActuallyGerminated": 6,
+      "founderFamiliesRetained": 44,
+      "founderFamiliesWithGerminatedOffspring": 5,
+      "stillLivingD42": 40,
+      "fates": {
+       "Exhausted": 18,
+       "Detached": 9,
+       "Eaten": 3,
+       "LeafFall": 1,
+       "SeedSet": 1,
+       "living": 40
+      }
+     },
+     "2": {
+      "realPlants": 6,
+      "plantsWithAnyTrueDirectSeeds": 4,
+      "trueSeedsProduced": 4,
+      "theseSeedsActuallyGerminated": 3,
+      "founderFamiliesRetained": 5,
+      "founderFamiliesWithGerminatedOffspring": 3,
+      "stillLivingD42": 1,
+      "fates": {
+       "Detached": 4,
+       "Exhausted": 1,
+       "living": 1
+      }
+     },
+     "3": {
+      "realPlants": 3,
+      "plantsWithAnyTrueDirectSeeds": 0,
+      "trueSeedsProduced": 0,
+      "theseSeedsActuallyGerminated": 0,
+      "founderFamiliesRetained": 3,
+      "founderFamiliesWithGerminatedOffspring": 0,
+      "stillLivingD42": 1,
+      "fates": {
+       "Detached": 2,
+       "living": 1
+      }
+     }
+    },
+    "allG1WithinFixedAgeWindows": {
+     "1": {
+      "allG1BornWithEnoughHorizon": 72,
+      "actuallySurvivedToAge": 62,
+      "actuallyDiedEarlier": 10,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 23,
+      "distinctG1WithSeedWithinAgeWindow": 22,
+      "lateBornExcluded": 0
+     },
+     "3": {
+      "allG1BornWithEnoughHorizon": 35,
+      "actuallySurvivedToAge": 20,
+      "actuallyDiedEarlier": 15,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 20,
+      "distinctG1WithSeedWithinAgeWindow": 20,
+      "lateBornExcluded": 37
+     },
+     "7": {
+      "allG1BornWithEnoughHorizon": 35,
+      "actuallySurvivedToAge": 16,
+      "actuallyDiedEarlier": 19,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 21,
+      "distinctG1WithSeedWithinAgeWindow": 20,
+      "lateBornExcluded": 37
+     },
+     "14": {
+      "allG1BornWithEnoughHorizon": 30,
+      "actuallySurvivedToAge": 8,
+      "actuallyDiedEarlier": 22,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 20,
+      "distinctG1WithSeedWithinAgeWindow": 19,
+      "lateBornExcluded": 42
+     },
+     "21": {
+      "allG1BornWithEnoughHorizon": 6,
+      "actuallySurvivedToAge": 0,
+      "actuallyDiedEarlier": 6,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 3,
+      "distinctG1WithSeedWithinAgeWindow": 3,
+      "lateBornExcluded": 66
+     }
+    },
+    "allTrackedFounderFamilyTrueSeeds": 332
+   },
+   "scope": "Only 100 true D0 founder families and alternating genuine seed\u2192germinated Plant\u2192new Seed. Lifetime counts at fixed age exclude later births without sufficient common observation time; no causal allocation of extra children to an individual bite."
+  },
+  "actualPaidMiteClocks": {
+   "actualPaymentCount": 162,
+   "explicitPaidBitesD10to20": 0,
+   "groupNote": "Distinct observed (mite owner, next scheduled clock). A ready resource state at feeding does not prove the future actual clock was eligible. Exact same-tick meal preempts later decision.",
+   "rawFeedingEventsOnTheOriginalMiteClock": 2,
+   "distinctSubsequentOwnerClocks": 135,
+   "counts": {
+    "groupsOwnersFollowedToClock": 135,
+    "livingWithoutAdequateFollowupOrDiedBefore": 0,
+    "sameClockAsActualPaidFeeding": 2,
+    "actuallyProducedRealChildAtNextClock": 24
+   },
+   "dailyPayments": {
+    "2": 1,
+    "3": 9,
+    "4": 15,
+    "5": 3,
+    "6": 5,
+    "7": 19,
+    "8": 4,
+    "9": 3,
+    "23": 2,
+    "24": 4,
+    "25": 16,
+    "26": 21,
+    "27": 19,
+    "28": 13,
+    "29": 16,
+    "30": 8,
+    "31": 2,
+    "40": 2
+   }
+  }
+ },
+ "wet-300": {
+  "actualFounderPlantFamilies": {
+   "prior": {
+    "byActualPlantGeneration": {
+     "0": {
+      "realPlants": 100,
+      "plantsWithAnyTrueDirectSeeds": 98,
+      "trueSeedsProduced": 325,
+      "theseSeedsActuallyGerminated": 24,
+      "founderFamiliesRetained": 100,
+      "founderFamiliesWithGerminatedOffspring": 16,
+      "stillLivingD42": 0,
+      "fates": {
+       "Exhausted": 29,
+       "Expired": 51,
+       "Eaten": 8,
+       "Detached": 12
+      }
+     },
+     "1": {
+      "realPlants": 24,
+      "plantsWithAnyTrueDirectSeeds": 10,
+      "trueSeedsProduced": 15,
+      "theseSeedsActuallyGerminated": 2,
+      "founderFamiliesRetained": 16,
+      "founderFamiliesWithGerminatedOffspring": 2,
+      "stillLivingD42": 9,
+      "fates": {
+       "Detached": 10,
+       "Exhausted": 2,
+       "Eaten": 3,
+       "living": 9
+      }
+     },
+     "2": {
+      "realPlants": 2,
+      "plantsWithAnyTrueDirectSeeds": 1,
+      "trueSeedsProduced": 1,
+      "theseSeedsActuallyGerminated": 1,
+      "founderFamiliesRetained": 2,
+      "founderFamiliesWithGerminatedOffspring": 1,
+      "stillLivingD42": 0,
+      "fates": {
+       "Detached": 2
+      }
+     },
+     "3": {
+      "realPlants": 1,
+      "plantsWithAnyTrueDirectSeeds": 0,
+      "trueSeedsProduced": 0,
+      "theseSeedsActuallyGerminated": 0,
+      "founderFamiliesRetained": 1,
+      "founderFamiliesWithGerminatedOffspring": 0,
+      "stillLivingD42": 0,
+      "fates": {
+       "Detached": 1
+      }
+     }
+    },
+    "allG1WithinFixedAgeWindows": {
+     "1": {
+      "allG1BornWithEnoughHorizon": 24,
+      "actuallySurvivedToAge": 13,
+      "actuallyDiedEarlier": 11,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 6,
+      "distinctG1WithSeedWithinAgeWindow": 6,
+      "lateBornExcluded": 0
+     },
+     "3": {
+      "allG1BornWithEnoughHorizon": 16,
+      "actuallySurvivedToAge": 4,
+      "actuallyDiedEarlier": 12,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 5,
+      "distinctG1WithSeedWithinAgeWindow": 4,
+      "lateBornExcluded": 8
+     },
+     "7": {
+      "allG1BornWithEnoughHorizon": 16,
+      "actuallySurvivedToAge": 3,
+      "actuallyDiedEarlier": 13,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 6,
+      "distinctG1WithSeedWithinAgeWindow": 4,
+      "lateBornExcluded": 8
+     },
+     "14": {
+      "allG1BornWithEnoughHorizon": 15,
+      "actuallySurvivedToAge": 1,
+      "actuallyDiedEarlier": 14,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 6,
+      "distinctG1WithSeedWithinAgeWindow": 4,
+      "lateBornExcluded": 9
+     },
+     "21": {
+      "allG1BornWithEnoughHorizon": 13,
+      "actuallySurvivedToAge": 0,
+      "actuallyDiedEarlier": 13,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 4,
+      "distinctG1WithSeedWithinAgeWindow": 2,
+      "lateBornExcluded": 11
+     }
+    },
+    "allTrackedFounderFamilyTrueSeeds": 341
+   },
+   "new": {
+    "byActualPlantGeneration": {
+     "0": {
+      "realPlants": 100,
+      "plantsWithAnyTrueDirectSeeds": 98,
+      "trueSeedsProduced": 321,
+      "theseSeedsActuallyGerminated": 85,
+      "founderFamiliesRetained": 100,
+      "founderFamiliesWithGerminatedOffspring": 48,
+      "stillLivingD42": 0,
+      "fates": {
+       "Expired": 68,
+       "Exhausted": 32
+      }
+     },
+     "1": {
+      "realPlants": 85,
+      "plantsWithAnyTrueDirectSeeds": 54,
+      "trueSeedsProduced": 67,
+      "theseSeedsActuallyGerminated": 12,
+      "founderFamiliesRetained": 48,
+      "founderFamiliesWithGerminatedOffspring": 9,
+      "stillLivingD42": 46,
+      "fates": {
+       "Exhausted": 13,
+       "Detached": 9,
+       "LeafFall": 9,
+       "living": 46,
+       "Eaten": 8
+      }
+     },
+     "2": {
+      "realPlants": 12,
+      "plantsWithAnyTrueDirectSeeds": 7,
+      "trueSeedsProduced": 7,
+      "theseSeedsActuallyGerminated": 2,
+      "founderFamiliesRetained": 9,
+      "founderFamiliesWithGerminatedOffspring": 2,
+      "stillLivingD42": 4,
+      "fates": {
+       "Detached": 4,
+       "Eaten": 3,
+       "LeafFall": 1,
+       "living": 4
+      }
+     },
+     "3": {
+      "realPlants": 2,
+      "plantsWithAnyTrueDirectSeeds": 1,
+      "trueSeedsProduced": 1,
+      "theseSeedsActuallyGerminated": 1,
+      "founderFamiliesRetained": 2,
+      "founderFamiliesWithGerminatedOffspring": 1,
+      "stillLivingD42": 0,
+      "fates": {
+       "LeafFall": 1,
+       "Detached": 1
+      }
+     },
+     "4": {
+      "realPlants": 1,
+      "plantsWithAnyTrueDirectSeeds": 0,
+      "trueSeedsProduced": 0,
+      "theseSeedsActuallyGerminated": 0,
+      "founderFamiliesRetained": 1,
+      "founderFamiliesWithGerminatedOffspring": 0,
+      "stillLivingD42": 0,
+      "fates": {
+       "Eaten": 1
+      }
+     }
+    },
+    "allG1WithinFixedAgeWindows": {
+     "1": {
+      "allG1BornWithEnoughHorizon": 83,
+      "actuallySurvivedToAge": 70,
+      "actuallyDiedEarlier": 13,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 23,
+      "distinctG1WithSeedWithinAgeWindow": 22,
+      "lateBornExcluded": 2
+     },
+     "3": {
+      "allG1BornWithEnoughHorizon": 43,
+      "actuallySurvivedToAge": 24,
+      "actuallyDiedEarlier": 19,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 25,
+      "distinctG1WithSeedWithinAgeWindow": 24,
+      "lateBornExcluded": 42
+     },
+     "7": {
+      "allG1BornWithEnoughHorizon": 43,
+      "actuallySurvivedToAge": 20,
+      "actuallyDiedEarlier": 23,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 28,
+      "distinctG1WithSeedWithinAgeWindow": 24,
+      "lateBornExcluded": 42
+     },
+     "14": {
+      "allG1BornWithEnoughHorizon": 39,
+      "actuallySurvivedToAge": 8,
+      "actuallyDiedEarlier": 31,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 28,
+      "distinctG1WithSeedWithinAgeWindow": 24,
+      "lateBornExcluded": 46
+     },
+     "21": {
+      "allG1BornWithEnoughHorizon": 10,
+      "actuallySurvivedToAge": 1,
+      "actuallyDiedEarlier": 9,
+      "trueSeedBirthsFromTheseG1WithinAgeWindow": 7,
+      "distinctG1WithSeedWithinAgeWindow": 6,
+      "lateBornExcluded": 75
+     }
+    },
+    "allTrackedFounderFamilyTrueSeeds": 396
+   },
+   "scope": "Only 100 true D0 founder families and alternating genuine seed\u2192germinated Plant\u2192new Seed. Lifetime counts at fixed age exclude later births without sufficient common observation time; no causal allocation of extra children to an individual bite."
+  },
+  "actualPaidMiteClocks": {
+   "actualPaymentCount": 31,
+   "explicitPaidBitesD10to20": 0,
+   "groupNote": "Distinct observed (mite owner, next scheduled clock). A ready resource state at feeding does not prove the future actual clock was eligible. Exact same-tick meal preempts later decision.",
+   "rawFeedingEventsOnTheOriginalMiteClock": 0,
+   "distinctSubsequentOwnerClocks": 28,
+   "counts": {
+    "groupsOwnersFollowedToClock": 28,
+    "livingWithoutAdequateFollowupOrDiedBefore": 0,
+    "sameClockAsActualPaidFeeding": 0,
+    "actuallyProducedRealChildAtNextClock": 7
+   },
+   "dailyPayments": {
+    "1": 1,
+    "6": 6,
+    "7": 1,
+    "8": 2,
+    "9": 1,
+    "27": 1,
+    "28": 1,
+    "29": 10,
+    "30": 4,
+    "32": 1,
+    "42": 3
+   }
+  }
+ }
+}
