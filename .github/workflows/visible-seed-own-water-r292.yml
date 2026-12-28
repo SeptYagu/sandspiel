@@ -1,4 +1,5 @@
 name: Sandspiel independent physical plant topology normal research
+# Re-run identical isolated gates after fixing the test-only birth_tick feature guard.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
