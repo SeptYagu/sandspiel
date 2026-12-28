@@ -187,7 +187,7 @@ else
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 630048d8d6fae648dcab749f7e62d632142fe8fb
+   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 0ad56956ec3ec29a4e2961ffb8194cdc0e1b5f48
    python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-native-energy-reserve-appetite-review.json" || rc=$?
    printf 'actual-native-energy-reserve-appetite-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi

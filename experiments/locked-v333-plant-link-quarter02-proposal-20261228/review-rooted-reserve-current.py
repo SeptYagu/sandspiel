@@ -83,8 +83,8 @@ for tick,source,target,parent,new,before,three,after,direct,graph in reserve:
  wne,claims,linked,support,actual_direct,actual_graph,paid=attempt_keys[(tick,source,target,parent)]
  assert paid and wne==three and claims and (actual_direct,actual_graph)==(direct,graph)
  if tuple(new)in root_proofs:
-  tt,si,tj,p,ids,bk,cell,temp=root_proofs[tuple(new)]
-  assert (tt,si,tj,p,ids)==(tick,source,target,parent,new) and support==[bk,cell,temp]
+  tt,si,tj,p,root_ids,bk,cell,temp=root_proofs[tuple(new)]
+  assert (tt,si,tj,p,root_ids)==(tick,source,target,parent,new) and support==[bk,cell,temp]
   assert not (linked and (direct or graph is not None))
   assert cell['species']in('Soil','Organic')and temp>0
   rooted_ids.update(new)

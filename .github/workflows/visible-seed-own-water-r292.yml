@@ -1,5 +1,5 @@
-name: Sandspiel actual native maternal reserve and resource-ready quarter appetite
-# Exact actual finite allocation and true F0 field comparisons.
+name: Sandspiel audit-only recovery of actual native reserve appetite study
+# Re-audit the original same-job sealed native outputs; never recompute the worlds.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,58 +11,73 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-native-physical-link-controls:
+  audit-original-native-output:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        mode: [controls-off, controls-on]
+        include:
+          - scene: grass-300
+            originalArtifact: '18067599980'
+            originalZipSHA: d320aa8d38991533c8e4d98e3a2e2794032c332ec2bb46a6fdc0d2ae9059aa91
+            originalSealSHA: 48e7862b272ee673e31768b669e7e7384ac7076791db600d9a2bcc447da41e42
+            expectedReviewSHA: 30a13fde23a310128e7aa2ec4f31ae51cf4116d8801f583859feef4f4967a1a0
+          - scene: wet-300
+            originalArtifact: '18069807956'
+            originalZipSHA: 262c331c153515c6081baf9714766ffc0869f1d69fa8263047c039f7b88cfb48
+            originalSealSHA: 0d598f6283ac9296740946a71c0f3469f653f668ee12d9d8d91d72d1be28981c
+            expectedReviewSHA: 9f9e253b8064dfe81c055fa065d40f58be60243ca6f46660b4e0098ff0ab272e
     steps:
       - uses: actions/checkout@v4
-        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
-      - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - name: Original payment, native reserve decision and resource-ready appetite boundaries
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
-      - name: Seal complete or partial native research evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-link02-actual-${{ matrix.scene }}
+          path: original
+          github-token: ${{ github.token }}
+          repository: SeptYagu/sandspiel
+          run-id: '52341110940'
+      - name: Verify original seal and native exit, audit exact original raw with corrected variable binding
+        env:
+          SCENE: ${{ matrix.scene }}
+          ORIGINAL_ARTIFACT: ${{ matrix.originalArtifact }}
+          ORIGINAL_ZIP_SHA: ${{ matrix.originalZipSHA }}
+          ORIGINAL_SEAL_SHA: ${{ matrix.originalSealSHA }}
+          EXPECTED_REVIEW_SHA: ${{ matrix.expectedReviewSHA }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = SeptYagu/sandspiel
+          test "$GITHUB_REF" = refs/heads/dot/test-visible-seed-own-water-r292
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+          review=research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/review-rooted-reserve-current.py
+          test "$(git hash-object "$review")" = 0ad56956ec3ec29a4e2961ffb8194cdc0e1b5f48
+          mkdir -p proof
+          test -z "$(find original -type l -print -quit)"
+          test "$(sha256sum original/evidence.sha256|cut -d' ' -f1)" = "$ORIGINAL_SEAL_SHA"
+          test "$(wc -l < original/evidence.sha256)" -eq 16
+          test "$(find original -type f|wc -l)" -eq 17
+          (cd original && sha256sum --strict -c evidence.sha256) >proof/original-member-verification.txt
+          grep -Fxq 'research=2bf23d0246847de57c16407cc364b85bb5de7cb0' original/provenance.txt
+          grep -Fxq 'source=b3c50469510db35da72c80f4edbbe55bfe9caf03' original/provenance.txt
+          grep -Fxq 'candidateTree=1364f49c8aa736a776803dc2a17d62ee93754c1f' original/provenance.txt
+          grep -Fxq "scene=$SCENE" original/provenance.txt
+          grep -Fxq 'normalExpiry=preserved' original/provenance.txt
+          grep -Fxq 'notRelease=true' original/provenance.txt
+          grep -Fxq 'noDeployment=true' original/provenance.txt
+          diff -u <(printf 'actual-native-energy-reserve-appetite-field-exit=0\nactual-native-energy-reserve-appetite-review-exit=1\n') original/status.txt
+          grep -Fq 'test result: ok. 1 passed; 0 failed' original/actual-field.log
+          test ! -s original/actual-native-energy-reserve-appetite-review.json
+          printf 'auditSource=%s\noriginalRun=52341110940\noriginalSource=2bf23d0246847de57c16407cc364b85bb5de7cb0\noriginalArtifact=%s\noriginalZipDigestReportedByGitHub=%s\noriginalMemberSeal=%s\nscene=%s\noriginalNativeExit=0\noriginalReviewerExit=1\nnoNativeReplay=true\nnoDeployment=true\n' "$GITHUB_SHA" "$ORIGINAL_ARTIFACT" "$ORIGINAL_ZIP_SHA" "$ORIGINAL_SEAL_SHA" "$SCENE" >proof/audit-provenance.txt
+          python3 "$review" original/actual-field >proof/corrected-review.json
+          test "$(sha256sum proof/corrected-review.json|cut -d' ' -f1)" = "$EXPECTED_REVIEW_SHA"
+          printf 'correctedReviewerExit=0\n' >proof/audit-status.txt
+      - name: Seal re-audit outputs only (not duplicate original raw)
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'plant-link02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-physical-quarter-fields:
-    needs: actual-native-physical-link-controls
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        scene: [grass-300, wet-300]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - name: Actual native reserve with resource-ready appetite original100 grass and food-web comparison
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
-      - name: Seal complete or partial native research evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'plant-link02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'plant-link02-audit-only-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
