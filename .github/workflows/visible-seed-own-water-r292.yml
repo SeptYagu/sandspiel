@@ -1,4 +1,4 @@
-name: Sandspiel normal Old terminal paid seed independent research
+name: Sandspiel independent physical plant topology normal research
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -10,9 +10,9 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-old-terminal-native-controls:
+  actual-native-physical-link-controls:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -27,20 +27,20 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Run original normal Old versus Mature and Expired native head cases
-        run: bash research/experiments/locked-v333-old-terminal02-proposal-20261228/run-old-terminal.sh "${{ matrix.mode }}"
-      - name: Seal complete or partial original research evidence
+      - name: Native no-default-change and operation-derived topology controls
+        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
+      - name: Seal complete or partial native research evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'old-terminal02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-old-terminal-fresh-fields:
-    needs: actual-old-terminal-native-controls
+        with: {name: 'plant-link02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
+  actual-physical-quarter-fields:
+    needs: actual-native-physical-link-controls
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -55,13 +55,13 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Add only independent natural Old head eligibility, before unchanged normal expiry
-        run: bash research/experiments/locked-v333-old-terminal02-proposal-20261228/run-old-terminal.sh "${{ matrix.scene }}"
-      - name: Seal complete or partial original research evidence
+      - name: Real paid quarter grain field and independent physical topology oracle
+        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
+      - name: Seal complete or partial native research evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'old-terminal02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'plant-link02-actual-${{ matrix.scene }}', path: proof, if-no-files-found: error, retention-days: 30}
