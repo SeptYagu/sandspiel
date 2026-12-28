@@ -130,6 +130,85 @@ fn established_secondary_root_mineral(u:&mut Universe,i:usize,x:usize,y:usize,w:
     #[cfg(test)] actual_secondary02::after(u,i,k);
 }
 
+// One real lower corner can serve as a near root contact when the
+// original face-connected anchoring has failed. A genuine adjacent Soil
+// tile and a real unobstructed cardinal opening are both mandatory; a
+// fine seed or a shared host blocks that path. Soil remains physical, and
+// no additional graph edge or root object is inferred or created.
+#[cfg(feature="grass-real-diagonal-soil-root")]
+fn actual_diagonal_soil_contact(u:&Universe,i:usize,w:usize,h:usize)->Option<(usize,usize)>{
+    let(x,y)=(i/h,i%h);
+    if u.cells[i].species!=Species::Plant||y+1>=h||u.shared_bed.has_claim(i){return None;}
+    let mut sides=[None,None];if x>0{sides[0]=Some(i-h);}if x+1<w{sides[1]=Some(i+h);}
+    for side in sides.iter().flatten().copied(){
+        let k=side+1;
+        if u.cells[k].species!=Species::Soil||u.shared_bed.has_claim(k){continue;}
+        if let Some(path)=[i+1,side].iter().copied().find(|&p|u.cells[p].species==Species::Empty&&
+            !u.shared_bed.has_claim(p)&&!quarter_bridge::blocks_whole(u,p)){
+            return Some((k,path));
+        }
+    }
+    None
+}
+#[cfg(all(test,feature="grass-real-diagonal-soil-root"))]
+#[derive(Default)]
+struct DiagonalSoilRootWitness{
+    anchors:std::collections::BTreeMap<(usize,usize,usize,usize),(u32,u32,u64,Cell,i16,Cell)>,
+    payments:Vec<serde_json::Value>,
+}
+#[cfg(all(test,feature="grass-real-diagonal-soil-root"))]
+thread_local!{
+    static DIAGONAL_SOIL_ROOT_WITNESS:std::cell::RefCell<Option<DiagonalSoilRootWitness>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="grass-real-diagonal-soil-root"))]
+pub(crate) fn begin_diagonal_soil_root_witness(){
+    DIAGONAL_SOIL_ROOT_WITNESS.with(|r|assert!(r.borrow_mut().replace(DiagonalSoilRootWitness::default()).is_none()));
+}
+#[cfg(all(test,feature="grass-real-diagonal-soil-root"))]
+pub(crate) fn take_diagonal_soil_root_witness()->serde_json::Value{
+    DIAGONAL_SOIL_ROOT_WITNESS.with(|r|{
+        let w=r.borrow_mut().take().unwrap();
+        let anchors=w.anchors.into_iter().map(|((parent,root,soil,path),(first,last,visits,bed,temp,open))|
+            serde_json::json!({"owner":parent,"root":root,"soil":soil,"path":path,"first":first,"last":last,"visits":visits,
+                "firstSoil":bed,"firstSoilTemperature":temp,"firstPath":open})).collect::<Vec<_>>();
+        serde_json::json!({"actualAnchorContexts":anchors,"actualWaterMineralPayments":w.payments})
+    })
+}
+#[cfg(all(test,feature="grass-real-diagonal-soil-root"))]
+fn observe_diagonal_root(u:&Universe,i:usize,k:usize,path:usize,a:Cell,b:Cell,dw:u8,dn:u8,rng:Vec<u32>,stamp:u16){
+    assert!(u.rooted_plants[i]&&u.cells[i].species==Species::Plant&&u.cells[k].species==Species::Soil);
+    assert_eq!(u.cells[path].species,Species::Empty);assert!(!u.shared_bed.has_claim(path)&&!quarter_bridge::blocks_whole(u,path));
+    assert_eq!((u.cells[k].ra,u.cells[k].rb),(b.ra-dn,b.rb-dw));
+    assert_eq!((u.cells[i].ra,u.cells[i].rb),(a.ra,pack(water(a.rb)+dw,nutrient(a.rb)+dn)));
+    assert_eq!((u.birth[i],u.simulation_random_state()),(stamp,rng));
+    if let Some(t)=u.life_trial.as_ref(){
+        let owner=t.positions[i].expect("actual newly diagonally anchored Plant");
+        assert!(t.records[owner].finish.is_none()&&t.records[owner].species==Species::Plant);
+        let tick=u.simulation_ticks;
+        DIAGONAL_SOIL_ROOT_WITNESS.with(|r|if let Some(w)=r.borrow_mut().as_mut(){
+            let row=w.anchors.entry((owner,i,k,path)).or_insert((tick,tick,0,b,u.temperatures[k],u.cells[path]));
+            row.1=tick;row.2+=1;
+            if dw!=0||dn!=0{
+                w.payments.push(serde_json::json!({"tick":tick,"owner":owner,"root":i,"soil":k,"path":path,
+                    "rootBefore":a,"rootAfter":u.cells[i],"rootStamp":stamp,"soilBefore":b,"soilAfter":u.cells[k],"soilTemperature":u.temperatures[k],
+                    "actualPath":u.cells[path],"waterPaid":dw,"mineralPaid":dn}));
+            }
+        });
+    }
+}
+#[cfg(feature="grass-real-diagonal-soil-root")]
+fn draw_diagonal_soil_contact(u:&mut Universe,i:usize,k:usize,path:usize){
+    let a=u.cells[i];let b=u.cells[k];let(w,n)=(water(a.rb),nutrient(a.rb));
+    let (mut dw,mut dn)=(0,0);
+    #[cfg(test)] let witness=(u.simulation_random_state(),u.birth[i]);
+    if u.temperatures[k]>0{
+        if w<MAX_WATER&&b.rb>0{dw=1;}
+        if w+dw>0&&n<4&&b.ra>=2{dn=1;}
+        u.cells[k].rb-=dw;u.cells[k].ra-=dn;u.cells[i].rb=pack(w+dw,n+dn);
+        if dn!=0{u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);}
+    }
+    #[cfg(test)] observe_diagonal_root(u,i,k,path,a,b,dw,dn,witness.0,witness.1);
+}
 pub fn transport(u:&mut Universe) {
     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
     transport_at(u,&plants);
@@ -160,6 +239,27 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             if u.cells[j].species==Species::Plant&&!rooted[j] {
                 rooted[j]=true;
                 queue.push(j);
+            }
+        }
+    }
+    #[cfg(feature="grass-real-diagonal-soil-root")]
+    let mut diagonal_roots=Vec::new();
+    #[cfg(feature="grass-real-diagonal-soil-root")]
+    if queue.len()!=plants.len(){
+        // The original complete face flood above stays authoritative for
+        // every already rooted cell. Only an otherwise unrooted real body
+        // gains this actual local lower-corner anchor.
+        for &i in plants{
+            if !rooted[i]{
+                if let Some((k,path))=actual_diagonal_soil_contact(u,i,w,h){
+                    rooted[i]=true;queue.push(i);diagonal_roots.push((i,k,path));
+                }
+            }
+        }
+        while head<queue.len(){
+            let i=queue[head];head+=1;
+            for j in near(i/h,i%h,w,h).iter().flatten().copied(){
+                if u.cells[j].species==Species::Plant&&!rooted[j]{rooted[j]=true;queue.push(j);}
             }
         }
     }
@@ -208,6 +308,12 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             u.cells[i].rb=pack(a,b);
         }
         #[cfg(feature="established-root-secondary-mineral")] established_secondary_root_mineral(u,i,x,y,w,h); #[cfg(feature="grass-root-organic-mineral")] root_organic_mineral::draw(u,i,x,y,w,h);
+    }
+    #[cfg(feature="grass-real-diagonal-soil-root")]
+    for(i,k,path)in diagonal_roots{
+        // Ordinary rooted plants and the existing actual face uptake have
+        // priority. A newly diagonal root can draw only the real remainder.
+        if actual_diagonal_soil_contact(u,i,w,h)==Some((k,path)){draw_diagonal_soil_contact(u,i,k,path);}
     }
 }
 fn fungus_water_source(u:&Universe,j:usize)->bool {
@@ -1821,4 +1927,78 @@ fn actual_old_terminal02_paid_head_stage_boundaries(){
   assert_eq!(&q.u.ecology_stats()[25..=26],&stock[..]);q.u.life_trial.as_ref().unwrap().audit(&q.u);
  }}
  let old=if cfg!(feature="old-terminal-paid-seed"){72}else{0};assert_eq!((npaid,nold,refused),(24+old,old,264-old));println!("ACTUAL_OLD_TERMINAL02 cases=288 original_mature=24 old_paid={} refused={} source_expiry_preserved=true",old,refused);
+}
+
+#[cfg(test)]
+#[test]
+fn actual_diagonal_soil_root_native_boundaries(){
+    use crate::{lifetime::Trial,EMPTY_CELL};
+    let enabled=cfg!(feature="grass-real-diagonal-soil-root");
+    #[cfg(feature="grass-real-diagonal-soil-root")]begin_diagonal_soil_root_witness();
+    let mut rows=Vec::new();let mut anchored=0u32;
+    for seed in 1..=48u32{for mode in 0..14usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let i=u.get_index(4,4);let below=i+1;let left=i-9;let right=i+9;let dl=left+1;let dr=right+1;let top=i-1;
+        let soil=if mode==1{dr}else{dl};
+        u.cells[i]=new_cell(Species::Plant,70,if mode==12{0}else{pack(2,1)},0);
+        if mode!=8&&mode!=9{
+            u.cells[soil]=if mode==7{new_cell(Species::Organic,pack(3,5),0,0)}else{new_cell(Species::Soil,if mode==10{0}else if mode==12{1}else{5},if mode==3{0}else if mode==12{1}else{3},0)};
+        }
+        if mode==8{u.cells[left-1]=new_cell(Species::Soil,5,3,0);}
+        if mode==4{u.temperatures[soil]=0;}
+        match mode{
+            1=>u.cells[right]=EMPTY_CELL,
+            2|3|4|10|12=>u.cells[below]=EMPTY_CELL,
+            5=>{u.cells[below]=new_cell(Species::Soil,5,3,0);u.cells[left]=EMPTY_CELL;},
+            6=>{},
+            13=>{u.cells[below]=new_cell(Species::Water,110,0,0);u.cells[left]=new_cell(Species::Stone,0,0,0);},
+            _=>{u.cells[below]=EMPTY_CELL;u.cells[left]=EMPTY_CELL;},
+        }
+        if mode==11{u.cells[top]=new_cell(Species::Plant,66,pack(2,1),0);u.cells[left-1]=new_cell(Species::Soil,5,3,0);}
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);if mode==11{lifecycle::born(&mut u,top);}
+        u.restore_simulation_ticks(9600);u.marks.clear();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"stock":quarter_bridge::stock_plus_quarters(u)});
+        let prior=u.cells.clone();let before=snap(&u);transport(&mut u);let after=snap(&u);
+        assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);u.life_trial.as_ref().unwrap().audit(&u);
+        let eligible=matches!(mode,0|1|2|3|4|10|12);
+        let saved=enabled&&eligible;
+        if saved{
+            anchored+=1;assert_eq!(u.cells[i].species,Species::Plant);assert!(u.rooted_plants[i]);
+            let(dw,dn)=match mode{3=>(0,1),4=>(0,0),10|12=>(1,0),_=>(1,1)};
+            assert_eq!((u.cells[soil].ra,u.cells[soil].rb),(prior[soil].ra-dn,prior[soil].rb-dw));
+            assert_eq!(u.cells[i].rb,pack(water(prior[i].rb)+dw,nutrient(prior[i].rb)+dn));
+            assert_eq!(u.cells[i].ra,prior[i].ra);
+        }else if !matches!(mode,5|11){assert_eq!(u.cells[i].species,Species::Organic);}
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"saved":saved,"before":before,"after":after}));
+    }}
+    assert_eq!(anchored,if enabled{336}else{0});
+    #[cfg(feature="grass-real-diagonal-soil-root")]{
+        let v=take_diagonal_soil_root_witness();let contexts=v["actualAnchorContexts"].as_array().unwrap();
+        assert_eq!(contexts.iter().map(|v|v["visits"].as_u64().unwrap()).sum::<u64>(),336);
+        assert_eq!(v["actualWaterMineralPayments"].as_array().unwrap().len(),288);
+    }
+    if let Ok(path)=std::env::var("SAND_DIAGONAL_ROOT_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_DIAGONAL_SOIL_ROOT enabled={} cases={} actualNewRoot={} realPhysicalMaterialAndIdentity=true",enabled,rows.len(),anchored);
+}
+#[cfg(all(test,feature="physical-quarter-self-funded-native-branch"))]
+#[test]
+fn actual_diagonal_soil_root_finegrain_blocked_negative(){
+    use crate::{lifetime::Trial,EMPTY_CELL};
+    for seed in 1..=48u32{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let i=u.get_index(4,4);let source=u.get_index(2,4);let target=u.get_index(3,4);
+        u.cells[i]=new_cell(Species::Plant,70,pack(2,1),0);
+        u.cells[source]=new_cell(Species::Plant,95,pack(3,1),0);
+        u.cells[target]=EMPTY_CELL;u.cells[source+1]=new_cell(Species::Soil,5,3,0);u.cells[target+1]=new_cell(Species::Soil,5,3,0);
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);lifecycle::born(&mut u,source);
+        let t=u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(9);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+        u.restore_simulation_ticks(9600);u.generation=2;u.marks.clear();
+        u.test_quarters.mode=1;u.test_quarters.r374_require_operation_edge=true;u.test_quarters.r374_prefer_wet_upper_one=true;u.test_quarters.independent_runtime_link_decisions=true;
+        assert!(quarter_bridge::offer_reserve_branch(&mut u,source,target,3,1,95));assert!(quarter_bridge::blocks_whole(&u,target));
+        let ledger=quarter_bridge::stock_plus_quarters(&u);let rng=u.simulation_random_state();
+        transport(&mut u);assert_eq!(u.cells[i].species,Species::Organic);assert_eq!(u.cells[source].species,Species::Plant);
+        assert!(quarter_bridge::blocks_whole(&u,target));assert_eq!(quarter_bridge::stock_plus_quarters(&u),ledger);assert_eq!(u.simulation_random_state(),rng);
+        u.life_trial.as_ref().unwrap().audit(&u);
+    }
+    println!("ACTUAL_DIAGONAL_REAL_QUARTER_BLOCK 48 genuine paid grain occupations prevent fabricated rooting");
 }

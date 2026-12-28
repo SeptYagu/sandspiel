@@ -109,6 +109,9 @@ mite-paid-soil-drink-spare-mineral = []
 # Separate paid Organic root working reserve, optional and default off.
 grass-root-organic-mineral = []
 grass-root-organic-second-reserve = ["grass-root-organic-mineral"]
+# Optional actual lower diagonal Soil contact only when the original face
+# root flood leaves a real Plant unrooted and an orthogonal opening exists.
+grass-real-diagonal-soil-root = ["physical-quarter-bank-runtime"]
 
 [dependencies]
 cfg-if = "0.1.7"
