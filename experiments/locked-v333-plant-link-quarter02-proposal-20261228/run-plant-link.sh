@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 4809574790233d0fa19e0ba92be0caeae5ae68ff
+test "$(git hash-object "$manifest")" = 5a9c59f8cb458735904313816eaf1b301f792508
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -359,9 +359,48 @@ PY_GROUP
     /usr/bin/time -v -o "$P/actual-complete-grain-mineral-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-complete-paid-grain-mineral" --lib >"$P/actual-complete-grain-mineral-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-complete-grain-mineral-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_PAID_SOIL_DIRECT_BROOD_CONTROLS="$P/actual-soil-direct-brood-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-soil-direct-brood-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_paid_soil_direct_brood_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-soil-direct-brood-off.log" 2>&1 || rc=$?
+    printf 'actual-soil-direct-brood-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Eq 'ACTUAL_PAID_SOIL_DIRECT_BROOD enabled=false cases=960 eligible=240 actualPaid=0 nativeExpected=[1-9][0-9]* trueSourceAndRoll=true' "$P/actual-soil-direct-brood-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_PAID_SOIL_DIRECT_BROOD_CONTROLS="$P/actual-soil-direct-brood-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-soil-direct-brood-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,mite-paid-soil-direct-brood" --lib actual_paid_soil_direct_brood_native_boundaries -- --nocapture --test-threads=1 >"$P/actual-soil-direct-brood-on.log" 2>&1 || rc=$?
+    printf 'actual-soil-direct-brood-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Eq 'ACTUAL_PAID_SOIL_DIRECT_BROOD enabled=true cases=960 eligible=240 actualPaid=[1-9][0-9]* nativeExpected=[1-9][0-9]* trueSourceAndRoll=true' "$P/actual-soil-direct-brood-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-soil-direct-brood-paired-review.json" <<'PY_SOIL_BROOD' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-soil-direct-brood-controls-off.json').read_text());b=json.loads((p/'actual-soil-direct-brood-controls-on.json').read_text());assert len(a)==len(b)==960
+eligible=paid=failed=unchanged=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'],x['oracleRoll'],x['oracleAfterRoll'])==(y['seed'],y['mode'],y['before'],y['oracleRoll'],y['oracleAfterRoll']) and not x['actualNewAttempt']
+ if y['actualNewContextExpected']:
+  assert y['actualNewAttempt'] and len(y['witness'])==1;eligible+=1;v=y['witness'][0]
+  assert v['roll']==y['oracleRoll'] and v['rngAfterRoll']==y['oracleAfterRoll'] and v['actualPaidBirth']==y['actualPaidBirth']==(v['roll']==0)
+  if v['actualPaidBirth']:
+   assert v['donorBefore']['ra']-v['donorAfter']['ra']==1 and v['donorBefore']['rb']==v['donorAfter']['rb'] and v['actualMineralPaid']==1 and v['actualEnergyPaid']==36
+   child=v['child'];assert y['after']['trial']['records'][child]['parent']==v['parent'];paid+=1
+  else:
+   assert v['child'] is None and v['donorBefore']==v['donorAfter']and v['parentBefore']==v['parentAfter']and v['targetBefore']==v['targetAfter']and v['actualMineralPaid']==0;failed+=1
+  assert x['after']['stock']==y['after']['stock']
+ else:assert x==y;unchanged+=1
+assert eligible==240 and paid==sum(v['oracleRoll']==0 for v in b if v['actualNewContextExpected'])and failed==240-paid and unchanged==720
+print(json.dumps(dict(actualPaired=960,actualEligibleNativeAttempts=eligible,actualSuccessfulRealSoilMineralAndBirths=paid,actualFailedRollsWithoutDebit=failed,actualOtherFullExact=unchanged)))
+PY_SOIL_BROOD
+    printf 'actual-soil-direct-brood-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-soil-direct-brood-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,mite-paid-soil-direct-brood" --lib >"$P/actual-soil-direct-brood-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-soil-direct-brood-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-complete-paid-grain-mineral"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,mite-paid-soil-direct-brood"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -379,7 +418,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 3cacfea217b82ca89f2b24b1b59509d65ab7847f
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 7bbb4619ea431adef67cfbf1c9b0c39b4033ae77
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

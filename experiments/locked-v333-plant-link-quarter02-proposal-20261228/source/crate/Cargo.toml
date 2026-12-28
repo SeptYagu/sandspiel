@@ -116,6 +116,8 @@ mite-old-normal-paid-brood = []
 # Optional: one spare real soil mineral with an already selected ordinary
 # drink, only a warm naturally mature N-empty Mite; retain producer reserve.
 mite-paid-soil-drink-spare-mineral = []
+# Directly pay a scarce real adjacent Soil mineral only on a native successful brood window.
+mite-paid-soil-direct-brood = []
 
 # Separate paid Organic root working reserve, optional and default off.
 grass-root-organic-mineral = []

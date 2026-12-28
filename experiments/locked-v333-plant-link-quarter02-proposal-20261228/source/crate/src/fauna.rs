@@ -396,6 +396,92 @@ fn actual_old_mite_paid_brood(u:&mut Universe,i:usize,j:usize){
         });
     }
 }
+// A true warm, hydrated, mature Mite with the existing required E
+// but no N may fund the missing single brood mineral directly from a
+// real adjacent warm moist Soil surplus. The actual original brood
+// window, safe supported vacancy, odds and original reproduction
+// costs all remain. Pay only if that actual roll succeeds, before a
+// different hungry meal; no donor/failed roll -> no new mineral.
+#[cfg(feature="mite-paid-soil-direct-brood")]
+fn soil_direct_brood_context(u:&Universe,i:usize,x:i32,y:i32,offset:usize,mature:bool)->Option<(usize,usize,bool)>{
+    let a=u.cells[i];
+    if !u.generous_ecology()||!mature||a.species!=Species::Mite||a.ra<72||
+        water(a.rb)==0||nutrient(a.rb)!=0||!(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[i])||
+        !brood_window(a.species,u.birth[i],u.simulation_ticks){return None;}
+    let adjacent=||ADJ.iter().cycle().skip(offset).take(8).copied();
+    let j=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
+        .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|{
+            if u.cells[j].species!=Species::Empty||u.shared_bed.has_claim(j){return false;}
+            #[cfg(any(test,feature="physical-quarter-bank-runtime"))] if super::botany::quarter_bridge::blocks_whole(u,j){return false;}
+            true
+        })?;
+    let h=u.height as usize;
+    let (k,contact)=adjacent().filter(|&(dx,dy)|dx.abs()+dy.abs()==1)
+        .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find_map(|k|{
+            let b=u.cells[k];
+            if b.species!=Species::Soil||b.rb==0||u.temperatures[k]<=0||u.shared_bed.has_claim(k){return None;}
+            let (kx,ky)=((k/h)as i32,(k%h)as i32);
+            let contact=ADJ[..4].iter().any(|&(dx,dy)|matches!(species(u,kx+dx,ky+dy),Species::Plant|Species::Seed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf|Species::TreeSeed));
+            if b.ra<(if contact{4}else{3}){return None;}Some((k,contact))
+        })?;
+    Some((k,j,contact))
+}
+#[cfg(all(test,feature="mite-paid-soil-direct-brood"))]
+thread_local!{
+    static SOIL_DIRECT_BROOD_WITNESS:std::cell::RefCell<Option<Vec<serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="mite-paid-soil-direct-brood"))]
+pub(crate) fn begin_soil_direct_brood_receipts(){SOIL_DIRECT_BROOD_WITNESS.with(|v|assert!(v.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="mite-paid-soil-direct-brood"))]
+pub(crate) fn take_soil_direct_brood_receipts()->Vec<serde_json::Value>{SOIL_DIRECT_BROOD_WITNESS.with(|v|v.borrow_mut().take().unwrap())}
+#[cfg(feature="mite-paid-soil-direct-brood")]
+fn try_soil_direct_brood(u:&mut Universe,i:usize,x:i32,y:i32,offset:usize,mature:bool)->bool{
+    let Some((k,j,contact))=soil_direct_brood_context(u,i,x,y,offset,mature)else{return false;};
+    let a=u.cells[i];let b=u.cells[k];let target=u.cells[j];
+    #[cfg(test)]
+    let before_rng=u.simulation_random_state();
+    let odds=u.brood_interval(2);let roll=u.rng.gen_range(0..odds);let success=roll==0;
+    #[cfg(test)]
+    let after_rng=u.simulation_random_state();
+    let h=u.height as usize;let (jx,jy)=((j/h)as i32,(j%h)as i32);
+    #[cfg(test)]
+    let witness=u.life_trial.as_ref().map(|t|{
+        let id=t.positions[i].expect("actual candidate Mite");assert!(t.records[id].finish.is_none()&&t.records[id].species==Species::Mite);
+        (id,u.birth[i],u.temperatures[i],u.temperatures[k],u.temperatures[j],species(u,jx,jy+1))
+    });
+    if success{
+        u.cells[k].ra-=1;u.cells[i].rb=pack(water(a.rb),1);
+        reproduce(u,i,j);
+        #[cfg(test)]{
+            let share=u8::from(water(a.rb)>=2);
+            assert_eq!((u.cells[i].species,u.cells[i].ra,u.cells[i].rb,u.cells[i].clock),(Species::Mite,a.ra-36,pack(water(a.rb)-share,0),a.clock));
+            assert_eq!((u.cells[j].species,u.cells[j].ra,u.cells[j].rb),(Species::Mite,35,pack(share,0)));
+            assert_eq!((u.cells[k].species,u.cells[k].ra,u.cells[k].rb,u.cells[k].clock),(Species::Soil,b.ra-1,b.rb,b.clock));
+            assert_eq!(u.simulation_random_state(),after_rng);
+        }
+    }else{
+        #[cfg(test)]assert_eq!((u.cells[i],u.cells[k],u.cells[j]),(a,b,target));
+    }
+    #[cfg(test)]
+    if let Some((id,birth,temp,bed_temp,target_temp,child_support))=witness{
+        let t=u.life_trial.as_ref().unwrap();let child=t.positions[j];
+        assert_eq!(t.positions[i],Some(id));assert_eq!(u.birth[i],birth);
+        if success{let c=child.expect("actual paid child");assert_eq!(t.records[c].parent,Some(id));assert_eq!(t.records[c].birth_tick(),u.simulation_ticks);}
+        else{assert!(child.is_none());}
+        let (kx,ky)=((k/h)as i32,(k%h)as i32);
+        let root_contacts=ADJ[..4].iter().map(|&(dx,dy)|species(u,kx+dx,ky+dy)).collect::<Vec<_>>();
+        SOIL_DIRECT_BROOD_WITNESS.with(|r|if let Some(rows)=r.borrow_mut().as_mut(){rows.push(serde_json::json!({
+            "tick":u.simulation_ticks,"parent":id,"child":child,"parentSite":i,"donorSite":k,"targetSite":j,
+            "parentBirth":t.records[id].birth_tick(),"parentStamp":birth,"parentTemperature":temp,"soilTemperature":bed_temp,
+            "targetTemperatureBefore":target_temp,"targetSupport":child_support,"soilContactsLivingProducer":contact,"soilCardinalSpecies":root_contacts,
+            "parentBefore":a,"parentAfter":u.cells[i],"donorBefore":b,"donorAfter":u.cells[k],"targetBefore":target,"targetAfter":u.cells[j],
+            "odds":odds,"roll":roll,"actualPaidBirth":success,"actualMineralPaid":u8::from(success),"actualEnergyPaid":36*u8::from(success),
+            "actualWaterPaid":u8::from(water(a.rb)>=2&&success),"rngBeforeRoll":before_rng,"rngAfterRoll":after_rng
+        }));});
+    }
+    #[cfg(not(test))] let _=(contact,jx,jy,a,b,target);
+    success
+}
 fn move_to(u:&mut Universe,i:usize,j:usize) {
     let displace=u.cells[j].species==Species::Fungus ||
         (u.cells[i].species==Species::Predator && parts_grass(u) && u.cells[j].species==Species::Plant);
@@ -746,6 +832,8 @@ fn update(u:&mut Universe,x:i32,y:i32) {
             if let Some(j)=best {move_to(u,i,j);return;}
         }
     }
+    #[cfg(feature="mite-paid-soil-direct-brood")]
+    if try_soil_direct_brood(u,i,x,y,offset,mature){return;}
     // A kill consumes a whole mite. Leave it alive until the predator
     // can absorb the entire meal, while still allowing it to track prey.
     let meal_limit=if c.species==Species::Predator {100-PREY_ENERGY}else{79};
@@ -1996,4 +2084,67 @@ fn actual_paid_direct_root_reserve_graze_native_boundaries(){
     #[cfg(feature="mite-paid-direct-root-reserve-graze")]assert_eq!(take_paid_direct_root_grazes().len(),paid);
     if let Ok(path)=std::env::var("SAND_PAID_DIRECT_ROOT_GRAZE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
     println!("ACTUAL_PAID_DIRECT_ROOT_RESERVE_GRAZE enabled={} cases=960 actualPaid={} ownStructureMaterialUnchanged=true",enabled,paid);
+}
+
+#[cfg(test)]
+#[test]
+fn actual_paid_soil_direct_brood_native_boundaries(){
+    use crate::lifetime::Trial;
+    let enabled=cfg!(feature="mite-paid-soil-direct-brood");
+    #[cfg(feature="mite-paid-soil-direct-brood")]begin_soil_direct_brood_receipts();
+    let mut rows=Vec::new();let(mut paid,mut expected_paid,mut eligible)=(0usize,0usize,0usize);
+    for seed in 1..=48u32{for mode in 0..20usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        u.test_generous_ecology=mode!=17;
+        let i=u.get_index(4,4);let child=u.get_index(5,4);
+        let donor=if mode==3{u.get_index(3,4)}else{u.get_index(4,5)};
+        let actor=if mode==18{Species::Predator}else{Species::Mite};
+        let (e,w,n)=match mode{0=>(75,2,0),1=>(75,2,0),2=>(85,1,0),3=>(95,6,0),4=>(72,1,0),5=>(71,2,0),6=>(75,0,0),7=>(75,2,1),_=>(75,2,0)};
+        if mode!=15{u.cells[i]=cell(actor,e,pack(w,n),0);}
+        let soil_n=match mode{8=>2,9=>3,1=>4,_=>3};
+        u.cells[donor]=if mode==19{cell(Species::Organic,pack(3,3),50,0)}else{cell(Species::Soil,soil_n,if mode==13{0}else{3},0)};
+        if mode==10{u.temperatures[donor]=0;}
+        if mode==1||mode==9{let r=u.get_index(4,6);u.cells[r]=cell(Species::Plant,55,pack(1,0),0);}
+        if mode!=11{u.cells[child]=EMPTY_CELL;}
+        if mode==12{for y in 5..=6{let j=u.get_index(5,y);u.cells[j]=EMPTY_CELL;}}
+        Trial::start(&mut u,false);if mode!=15{lifecycle::born(&mut u,i);}
+        if mode==1||mode==9{let j=u.get_index(4,6);lifecycle::born(&mut u,j);}
+        let tick=if mode==16{lifecycle::assigned_limit_ticks(Species::Mite,0)-lifecycle::TICKS_PER_PHASE}else if mode==14{2*crate::climate::DAY_TICKS+8}else{2*crate::climate::DAY_TICKS};
+        u.restore_simulation_ticks(tick);
+        if mode==15{
+            u.paint(4,4,1,Mite);let clock=u.cells[i].clock;u.cells[i]=cell(Mite,e,pack(w,n),clock);
+            let period=crate::climate::DAY_TICKS/8;let due=(u.birth[i].saturating_sub(1)as u32*37*8)%period;
+            u.restore_simulation_ticks(tick+due);
+            assert!(matches!(lifecycle::stage_at(&u,i),Stage::Young));
+            assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));
+        }
+        if mode==16{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Old));assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));}
+        if mode<=4{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Mature));assert!(brood_window(Mite,u.birth[i],u.simulation_ticks));assert_ne!((u.simulation_ticks/8)%MAINTENANCE_STRIDE,0);}
+        u.generation=2;u.marks.clear();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"stock":u.ecology_stats()[25..=26]});
+        let before=snap(&u);
+        let known=mode<=4;let odds=u.brood_interval(2);let mut oracle=u.rng.clone();let _offset=oracle.gen_range(0u32..8);let oracle_roll=oracle.gen_range(0..odds);
+        let oracle_state=vec![oracle.position as u32,(oracle.position>>32)as u32,u.generation as u32];
+        if known{eligible+=1;expected_paid+=usize::from(oracle_roll==0);}
+        let parent=u.life_trial.as_ref().unwrap().positions[i].unwrap();
+        update(&mut u,4,4);let after=snap(&u);assert_eq!(before["stock"],after["stock"]);u.life_trial.as_ref().unwrap().audit(&u);
+        #[cfg(feature="mite-paid-soil-direct-brood")]
+        let observed={let v=take_soil_direct_brood_receipts();begin_soil_direct_brood_receipts();v};
+        #[cfg(not(feature="mite-paid-soil-direct-brood"))] let observed:Vec<serde_json::Value>=Vec::new();
+        assert_eq!(observed.len(),usize::from(enabled&&known),"actual eligible seed {} mode {}",seed,mode);
+        if enabled&&known{
+            let v=&observed[0];assert_eq!((v["parent"].as_u64().unwrap()as usize,v["roll"].as_i64().unwrap(),v["actualPaidBirth"].as_bool().unwrap()),(parent,i64::from(oracle_roll),oracle_roll==0));
+            assert_eq!(v["rngAfterRoll"],serde_json::json!(oracle_state));assert_eq!(v["donorBefore"]["rb"],v["donorAfter"]["rb"]);
+            if oracle_roll==0{
+                assert_eq!(v["actualMineralPaid"],1);assert_eq!(v["actualEnergyPaid"],36);assert_eq!(u.cells[donor].ra,soil_n-1);assert_eq!(u.cells[child].species,Species::Mite);
+                let id=u.life_trial.as_ref().unwrap().positions[child].unwrap();assert_eq!(u.life_trial.as_ref().unwrap().records[id].parent,Some(parent));paid+=1;
+            }else{assert_eq!(v["donorBefore"],v["donorAfter"]);assert_eq!(v["actualMineralPaid"],0);assert_eq!(v["targetBefore"],v["targetAfter"]);}
+        }
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"actualNewContextExpected":known,"oracleRoll":oracle_roll,"oracleAfterRoll":oracle_state,"actualNewAttempt":enabled&&known,"actualPaidBirth":enabled&&known&&oracle_roll==0,"witness":observed,"before":before,"after":after}));
+    }}
+    assert_eq!(rows.len(),960);assert_eq!(eligible,240);assert!(expected_paid>0&&expected_paid<eligible);
+    assert_eq!(paid,if enabled{expected_paid}else{0});
+    #[cfg(feature="mite-paid-soil-direct-brood")]assert!(take_soil_direct_brood_receipts().is_empty());
+    if let Ok(path)=std::env::var("SAND_PAID_SOIL_DIRECT_BROOD_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_PAID_SOIL_DIRECT_BROOD enabled={} cases=960 eligible=240 actualPaid={} nativeExpected={} trueSourceAndRoll=true",enabled,paid,expected_paid);
 }
