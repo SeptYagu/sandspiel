@@ -378,6 +378,48 @@ fn drinkable(u:&Universe,i:usize)->bool {
     c.species==Species::Water||(c.species==Species::Soil&&c.rb>0&&u.temperatures[i]>0)
 }
 
+// Only an already-selected, real drink from moist warm Soil can carry
+// stored mineral. Never search for a new soil or add resources to the map.
+// The real soil retains two mineral units, or three when it currently
+// contacts living producer tissue. One actual sip, no new RNG or energy.
+#[cfg(feature="mite-paid-soil-drink-spare-mineral")]
+fn soil_drink_spare_mineral(u:&Universe,i:usize,j:usize,mature:bool)->Option<bool>{
+    let a=u.cells[i];let b=u.cells[j];
+    if a.species!=Species::Mite||!mature||!u.generous_ecology()||
+        !(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&u.temperatures[i])||
+        water(a.rb)>=2||nutrient(a.rb)!=0||b.species!=Species::Soil||b.rb==0||b.ra<3||
+        u.temperatures[j]<=0||u.shared_bed.has_claim(j){return None;}
+    let h=u.height as usize;let(x,y)=((j/h)as i32,(j%h)as i32);
+    let contact=ADJ[..4].iter().any(|&(dx,dy)|matches!(species(u,x+dx,y+dy),Species::Plant|Species::Seed|Species::TreeRoot|Species::TreeStem|Species::TreeLeaf|Species::TreeSeed));
+    (b.ra>=if contact{4}else{3}).then_some(contact)
+}
+#[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+thread_local!{
+    static PAID_MINERAL_SOIL_DRINKS:std::cell::RefCell<Option<Vec<serde_json::Value>>> = std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+pub(crate) fn begin_paid_soil_drink_receipts(){PAID_MINERAL_SOIL_DRINKS.with(|a|assert!(a.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+pub(crate) fn take_paid_soil_drink_receipts()->Vec<serde_json::Value>{PAID_MINERAL_SOIL_DRINKS.with(|a|a.borrow_mut().take().unwrap())}
+#[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+fn record_paid_soil_drink(u:&Universe,i:usize,j:usize,a:Cell,b:Cell,contact:bool,birth:u16,rng:Vec<u32>){
+    let c=u.cells[i];let d=u.cells[j];
+    assert_eq!((c.species,c.ra,c.rb,c.clock),(Species::Mite,a.ra,pack(water(a.rb)+1,1),a.clock));
+    assert_eq!((d.species,d.ra,d.rb,d.clock),(Species::Soil,b.ra-1,b.rb-1,b.clock));
+    assert_eq!(u.birth[i],birth);assert_eq!(u.simulation_random_state(),rng);
+    assert!(soil_drink_spare_mineral(u,i,j,true).is_none(),"real already paid recipient is no longer N-empty");
+    if let Some(tr)=u.life_trial.as_ref(){
+        let id=tr.positions[i].expect("real original Mite sip");
+        assert!(tr.records[id].finish.is_none()&&tr.records[id].species==Species::Mite);
+        let h=u.height as usize;let(x,y)=((j/h)as i32,(j%h)as i32);
+        let contacts=ADJ[..4].iter().map(|&(dx,dy)|species(u,x+dx,y+dy)).collect::<Vec<_>>();
+        PAID_MINERAL_SOIL_DRINKS.with(|v|if let Some(rows)=v.borrow_mut().as_mut(){rows.push(serde_json::json!({
+            "tick":u.simulation_ticks,"mite":id,"miteSite":i,"miteBirth":tr.records[id].birth_tick(),"miteStamp":birth,"miteTemperature":u.temperatures[i],
+            "miteBefore":a,"miteAfter":c,"soilSite":j,"soilBefore":b,"soilAfter":d,"soilTemperature":u.temperatures[j],
+            "soilContactsLivingProducer":contact,"soilCardinalSpecies":contacts,"actualPaidWater":1,"actualPaidMineral":1
+        }));});
+    }
+}
 fn nearby_water(u:&Universe,x:i32,y:i32)->Option<(i32,i32)> {
     let mut nearest=None;
     let mut best=5;
@@ -649,9 +691,18 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 if drinkable(u,j) {
                     #[cfg(test)]
                     if u.habitat.measure_hunger {u.habitat.water_flux[consumer][0]+=1;}
+                    #[cfg(feature="mite-paid-soil-drink-spare-mineral")]
+                    let mineral=soil_drink_spare_mineral(u,i,j,mature);
+                    #[cfg(not(feature="mite-paid-soil-drink-spare-mineral"))]
+                    let mineral:Option<bool>=None;
+                    #[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+                    let witness=(u.cells[i],u.birth[i],u.simulation_random_state());
                     if p.species==Species::Water {u.cells[j]=EMPTY_CELL;u.temperatures[j]=super::thermal::AMBIENT;}
-                    else {u.cells[j].rb-=1;}
-                    let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a));break;
+                    else {u.cells[j].rb-=1;if mineral.is_some(){u.cells[j].ra-=1;}}
+                    let a=u.cells[i].rb;u.cells[i].rb=pack(water(a)+1,nutrient(a)+u8::from(mineral.is_some()));
+                    #[cfg(all(test,feature="mite-paid-soil-drink-spare-mineral"))]
+                    if let Some(contact)=mineral{record_paid_soil_drink(u,i,j,witness.0,p,contact,witness.1,witness.2);}
+                    break;
                 }
             }
         }
@@ -1696,4 +1747,43 @@ fn actual_paid_litter_instead_producer_native_boundaries(){
     #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]assert_eq!(take_paid_litter_producer_receipts().len(),(paid[0]+paid[1])as usize);
     if let Ok(path)=std::env::var("SAND_PAID_LITTER_PRODUCER_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
     println!("ACTUAL_PAID_LITTER_PRODUCER enabled={} cases={} plantAndQuarterPaid={:?} realMineralOnly=true",enabled,rows.len(),paid);
+}
+
+#[cfg(test)]
+#[test]
+fn actual_paid_spare_mineral_soil_drink_native_boundary(){
+    use crate::lifetime::Trial;
+    let enabled=cfg!(feature="mite-paid-soil-drink-spare-mineral");
+    #[cfg(feature="mite-paid-soil-drink-spare-mineral")]begin_paid_soil_drink_receipts();
+    let(mut rows,mut paid)=(Vec::new(),0u32);
+    for seed in 1..=48u32{for mode in 0..16usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        u.test_generous_ecology=mode!=11;
+        let i=u.get_index(4,4);let j=u.get_index(4,5);let contact=u.get_index(4,6);
+        let animal=if mode==10{Species::Predator}else{Species::Mite};
+        let en=match mode{1=>75,14=>40,_=>65};let w=if mode==12{2}else if mode==1{1}else{0};let n=u8::from(mode==2);
+        u.cells[i]=cell(animal,en,pack(w,n),0);
+        u.cells[j]=if mode==9{cell(Species::Water,110,0,0)}else{cell(Species::Soil,match mode{3=>2,4=>3,1|15=>4,_=>3},if mode==5{0}else{3},0)};
+        if mode==1||mode==4{u.cells[contact]=cell(Species::Plant,50,pack(1,0),0);}
+        if mode==15{u.cells[contact]=cell(Species::Seed,20,pack(1,0),0);}
+        if mode==6{u.temperatures[j]=0;}
+        if mode==13{u.temperatures[i]=2;}
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);
+        if mode==1||mode==4||mode==15{lifecycle::born(&mut u,contact);}
+        let tick=match mode{7=>1208,8=>43208,_=>9608};u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"ledger":u.ecology_stats()[25..=26]});
+        let before=snap(&u);let a=u.cells[i];let b=u.cells[j];update(&mut u,4,4);let after=snap(&u);
+        assert_eq!(before["ledger"],after["ledger"]);u.life_trial.as_ref().unwrap().audit(&u);
+        let expected=enabled&&matches!(mode,0|1|14|15);
+        if expected{
+            assert_eq!((u.cells[i].species,u.cells[i].ra,nutrient(u.cells[i].rb)),(Species::Mite,a.ra,1));
+            assert_eq!((u.cells[j].species,u.cells[j].ra,u.cells[j].rb),(Species::Soil,b.ra-1,b.rb-1));
+            assert_eq!(water(u.cells[i].rb),water(a.rb)+1);paid+=1;
+        }
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedNewMineral":expected,"before":before,"after":after}));
+    }}
+    assert_eq!(paid,if enabled{192}else{0});
+    #[cfg(feature="mite-paid-soil-drink-spare-mineral")]assert_eq!(take_paid_soil_drink_receipts().len(),paid as usize);
+    if let Ok(path)=std::env::var("SAND_PAID_SOIL_DRINK_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_PAID_SOIL_DRINK_MINERAL enabled={} cases={} paid={} originalDrinkAndMaterial=true",enabled,rows.len(),paid);
 }

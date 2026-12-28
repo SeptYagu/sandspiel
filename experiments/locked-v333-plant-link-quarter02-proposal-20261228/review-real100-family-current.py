@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -81,36 +81,22 @@ for v in mite.values():
  if v['parent'] in range(100,200) and v['birth']<=MDL and not v['arrival']:mite_direct_by[v['parent']-100]+=1
 direct_mite_normal=state(MDL)['original_mite_direct_by_normal_limit']
 assert sum(mite_direct_by)==direct_mite_normal
-# All native new actions carry real target identities and real donor material.
-rows=json.loads((p/'actual-paid-litter-instead-producer.json').read_text())
-owners=collections.Counter();target_kinds=collections.Counter();plant_owners=set();seed_owners=set();original_mites=set();original_plants=set()
+rows=json.loads((p/'actual-paid-soil-drink-mineral.json').read_text())
+paid=collections.Counter();original=collections.Counter();contact_count=0;first_by_owner={}
 for v in rows:
- i,j,k,tk,owner=v['miteSite'],v['donorSite'],v['targetSite'],v['tick'],v['mite']
- assert len({i,j,k})==3 and all(0<=m<450*450 for m in (i,j,k))
- a,b,d,e=v['before'],v['after'],v['donorBefore'],v['donorAfter']
- w,n=a['rb']&15,a['rb']>>4;dw,dn=d['ra']&15,d['ra']>>4
- assert a['species']==b['species']=='Mite' and 72<=a['ra']<=79 and w>0 and n==0 and b['ra']==a['ra']and b['rb']==(16|w)and b['clock']==a['clock']
- assert d['species']==e['species']=='Organic' and v['donorTemperature']>0 and e['ra']==((dn-1)<<4)|dw and e['rb']==d['rb']and e['clock']==d['clock']
- assert len(v['donorCardinalSpecies'])==4 and v['donorContactsLivingProducer']==any(s in ('Plant','Seed','TreeRoot','TreeStem','TreeLeaf','TreeSeed')for s in v['donorCardinalSpecies'])
- assert (dn>=3 if v['donorContactsLivingProducer'] else dn>=2) and 3<=v['miteTemperature']<=42
- assert v['actualPaidMineral']==1 and v['targetBefore']==v['targetAfter']
- x,y=divmod(i,450);u,w0=divmod(j,450);assert max(abs(x-u),abs(y-w0))==1
- mt=R[owner];assert mt['species']=='Mite' and mt['birth']<=tk<=(mt['finish']or[END])[0]
- stamp=mt['birth']//1200+1;age=tk//1200+1-stamp;jitter=((stamp*0x97f4a7c1&0xffffffff)>>16)%16
+ i,j,tk,owner=v['miteSite'],v['soilSite'],v['tick'],v['mite'];assert i!=j and 0<=i<450*450 and 0<=j<450*450
+ x,y=divmod(i,450);a1,b1=divmod(j,450);assert max(abs(x-a1),abs(y-b1))==1
+ a,b,c,d=v['miteBefore'],v['miteAfter'],v['soilBefore'],v['soilAfter'];w,n=a['rb']&15,a['rb']>>4
+ assert a['species']==b['species']=='Mite' and w<2 and n==0 and b['rb']==16+w+1 and b['ra']==a['ra'] and b['clock']==a['clock']
+ assert c['species']==d['species']=='Soil' and c['ra']==d['ra']+1 and c['rb']==d['rb']+1 and d['clock']==c['clock']
+ assert v['actualPaidWater']==v['actualPaidMineral']==1 and v['soilTemperature']>0 and 3<=v['miteTemperature']<=42
+ assert len(v['soilCardinalSpecies'])==4 and v['soilContactsLivingProducer']==any(s in ('Plant','Seed','TreeRoot','TreeStem','TreeLeaf','TreeSeed')for s in v['soilCardinalSpecies'])
+ assert d['ra']>=(3 if v['soilContactsLivingProducer']else 2)
+ m=R[owner];assert m['species']=='Mite' and m['birth']==v['miteBirth']<=tk<=(m['finish']or[END])[0]
+ stamp=m['birth']//1200+1;age=tk//1200+1-stamp;jitter=((stamp*0x97f4a7c1&0xffffffff)>>16)%16
  assert v['miteStamp']==stamp and 2<=age<32+jitter
- owners[owner]+=1
- if 100<=owner<200:original_mites.add(owner)
- kind=v['targetKind'];target_kinds[kind]+=1
- if kind=='Plant':
-  assert v['targetQuarter'] is None and v['targetBefore']['species']=='Plant'and v['targetBefore']['ra']<46
-  pr=v['targetPlantOwner'];r=R[pr];assert r['species']=='Plant'and r['birth']<=tk<=(r['finish']or[END])[0]
-  plant_owners.add(pr)
-  if pr<100:original_plants.add(pr)
- else:
-  assert kind=='Quarter'and v['targetPlantOwner'] is None
-  u,w0=divmod(k,450);assert abs(x-u)+abs(y-w0)==1
-  qv=v['targetQuarter'];i0=qv['id'];r=R[i0];assert r['species']=='Seed'and r['parent']==qv['parent']and r['birth']==qv['born']<=tk<=(r['finish']or[END])[0]
-  assert (qv['slot'][0]//2)*450+qv['slot'][1]//2==k
-  seed_owners.add(i0)
-proof=dict(actualMineralOnlyPayments=len(rows),actualTargetKinds=dict(target_kinds),actualRecipients=len(owners),actualOriginalMiteRecipients=len(original_mites),actualOriginalMitePayments=sum(owners[i]for i in original_mites),actualDistinctImmediatelyUntouchedPlantOwners=len(plant_owners),actualOriginalPlantOwnersImmediatelyUntouched=len(original_plants),actualDistinctImmediatelyUntouchedQuarterSeeds=len(seed_owners),actualPaidMineralAndTrueTargetIdentityExact=True)
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualPaidLitterProducerProof=proof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+ paid[owner]+=1;first_by_owner.setdefault(owner,tk);contact_count+=int(v['soilContactsLivingProducer'])
+ if owner in range(100,200) and tk<=MDL:original[owner]+=1
+later={v['parent'] for v in mite.values()if v['parent']in original and first_by_owner[v['parent']]<=v['birth']<=MDL}
+proof=dict(actualSoilMineralDrinkPayments=len(rows),actualOriginal100MiteMineralDrinkPayments=sum(original.values()),actualOriginal100MiteRecipients=len(original),actualAllMiteRecipients=len(paid),actualProducerContactPayments=contact_count,actualOriginalRecipientsWithLaterOrSameTickRealBirthAssociationOnly=len(later),actualExactOriginalWaterMineralDebitAndRetainedFertility=True)
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualSoilDrinkMineralProof=proof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
