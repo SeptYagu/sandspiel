@@ -1,11 +1,12 @@
-//! R361 research-only bridge of the already retained physical four-grain Bank.
-//! Bank physical storage is independent of observer identities. No change to
-//! default runtime, saves, or ordinary cell physics when this witness is absent.
+//! Experimental physical four-grain Bank. The same physical operations run
+//! with an independent witness in tests or explicitly enabled without it.
+//! Default and existing saves remain unchanged; runtime feature is research only.
 use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::{funded_quarter_packet_policy,funded_quarter_packet_upper_surplus,funded_quarter_packet_upper_wet_one},quarter_physical_dry_key::physical_local_key};
 use super::*;
 use crate::{soil,EMPTY_CELL};
 use rand::Rng;
 use std::{collections::BTreeMap,mem};
+#[cfg(feature="physical-quarter-bank-runtime")] use std::convert::TryFrom;
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 struct Identity { id:usize,parent:usize }
@@ -18,27 +19,27 @@ pub(crate) struct Kernel {
     pub(crate) r374_prefer_wet_upper_one:bool, // already-paid mixed upper E1; false default
     #[cfg(feature="physical-plant-operation-links")] pub(crate) independent_runtime_link_decisions:bool,
     #[cfg(feature="physical-plant-operation-links")] pub(crate) independent_runtime_link_checks:u64,
-    // Explicit test-harness-only physical path, never enabled by existing fixtures or default.
+    // Explicit witness-free physics, never implicitly enabled by existing fixtures or default.
     // The validated graph + funded W1/W2 policy is mandatory; no identity records are fabricated.
     #[cfg(feature="physical-plant-operation-links")] pub(crate) observer_free_physics:bool,
     // Optional proof receipts only; defaults remain disabled in Trial.
-    r377_graph_attempts:Vec<Option<(u8,[usize;4],[Option<usize>;4])>>,
-    r377_graph_paid:Vec<(u32,usize,usize,u8)>,
+    #[cfg(test)] r377_graph_attempts:Vec<Option<(u8,[usize;4],[Option<usize>;4])>>,
+    #[cfg(test)] r377_graph_paid:Vec<(u32,usize,usize,u8)>,
     bank:Bank,
-    ids:BTreeMap<Pos,Identity>,
+    #[cfg(test)] ids:BTreeMap<Pos,Identity>,
     pub(crate) packets:u64,
     pub(crate) moves:u64,
     pub(crate) genuine_germination:u64,
     pub(crate) genuine_eaten:u64,
     pub(crate) quarter_returned:u64,
     pub(crate) water_returned:u64,
-    packet_history:Vec<(u32,usize,usize,[usize;4],[u8;4],[u8;4],u8,u8,u8,u8,u8)>,
-    finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
-    rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
-    meal_history:Vec<(usize,u32,usize,Cell,Cell,u8,u8)>,
-    pub(crate) first_packet:Option<serde_json::Value>,
-    pub(crate) first_germination:Option<serde_json::Value>,
-    pub(crate) first_meal:Option<serde_json::Value>,
+    #[cfg(test)] packet_history:Vec<(u32,usize,usize,[usize;4],[u8;4],[u8;4],u8,u8,u8,u8,u8)>,
+    #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
+    #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
+    #[cfg(test)] meal_history:Vec<(usize,u32,usize,Cell,Cell,u8,u8)>,
+    #[cfg(test)] pub(crate) first_packet:Option<serde_json::Value>,
+    #[cfg(test)] pub(crate) first_germination:Option<serde_json::Value>,
+    #[cfg(test)] pub(crate) first_meal:Option<serde_json::Value>,
 }
 fn slots(i:usize,h:usize)->[Pos;4]{let (x,y)=((i/h)*2,(i%h)*2);[(x,y),(x+1,y),(x,y+1),(x+1,y+1)]}
 fn grid(p:Pos,h:usize)->usize{p.0/2*h+p.1/2}
@@ -52,14 +53,17 @@ impl Kernel{
     fn density(&self,i:usize,h:usize)->usize{slots(i,h).iter().filter(|p|self.bank.grains.contains_key(p)).count()}
     fn move_one(&mut self,u:&Universe,from:Pos,to:Pos){
         assert!(self.bank.move_grain(from,to,u.width as usize,u.height as usize));
+        #[cfg(test)]
         if let Some(id)=self.ids.remove(&from){
             assert!(u.life_trial.is_some()&&!self.observer_free());
             assert!(self.ids.insert(to,id).is_none());
         }else{assert!(self.observer_free()&&u.life_trial.is_none()&&self.ids.is_empty(),"actual distinct moving seed identity");}
+        #[cfg(not(test))] assert!(self.observer_free());
         self.moves+=1;
     }
     fn end(&mut self,u:&mut Universe,p:Pos,g:Grain,cause:Outcome,left_water:u8)->Option<Identity>{
         assert_eq!(self.bank.finish_grain(p,left_water),Some(g));
+        #[cfg(test)] {
         let id=self.ids.remove(&p);
         if let Some(id)=id{
             assert!(u.life_trial.is_some()&&!self.observer_free());
@@ -69,6 +73,8 @@ impl Kernel{
             self.finish_history.push((id.id,id.parent,u.simulation_ticks,cause,p,left_water));
         }else{assert!(self.observer_free()&&u.life_trial.is_none()&&self.ids.is_empty(),"actual physical seed identity");}
         id
+        }
+        #[cfg(not(test))] {let _=(u,cause);assert!(self.observer_free());None}
     }
     fn settle(&mut self,u:&mut Universe,p:Pos,g:Grain)->bool{
         let h=u.height as usize;let i=grid(p,h);let y=i%h;
@@ -80,10 +86,12 @@ impl Kernel{
         let chance=if u.generous_ecology(){2}else{4};if u.rng.gen_range(0..chance)!=0{return false;}
         u.cells[j].ra-=1;u.cells[j].rb-=1;
         let id=self.end(u,p,g,Outcome::Germinated,0);
-        let child=id.map(|id|crate::lifetime::r361_rooted_from_quarter(u,id.id,i));
+        #[cfg(test)] let child=id.map(|id|crate::lifetime::r361_rooted_from_quarter(u,id.id,i));
+        #[cfg(not(test))] let _=id;
         lifecycle::born(u,i);u.marks.write(i);u.cells[i]=Cell{species:Species::Plant,ra:g.energy,rb:pack(g.water+1,0),clock:u.generation.wrapping_add(1)};
         u.grass_observation.record(u.simulation_ticks,false);
         self.genuine_germination+=1;
+        #[cfg(test)]
         if let (Some(id),Some(child))=(id,child){
             self.rooted_history.push((id.id,child,u.simulation_ticks,i,j,bed,u.cells[j]));
             if self.first_germination.is_none(){self.first_germination=Some(serde_json::json!({"tick":u.simulation_ticks,"seed":id.id,"child":child,"parent":id.parent,"physicalQuarterSlot":p,"paidBedIndex":j,"bedBefore":bed,"bedAfter":u.cells[j],"seedWater":g.water,"newPlant":u.cells[i]}));}
@@ -156,6 +164,8 @@ impl Kernel{
         u.cells[i].ra=before.ra.saturating_add(g.energy.min(7)).min(100);
         let id=self.end(u,p,g,Outcome::Eaten,g.water-dw);
         self.genuine_eaten+=1;
+        #[cfg(not(test))] let _=id;
+        #[cfg(test)]
         if let Some(id)=id{
             self.meal_history.push((id.id,u.simulation_ticks,i,before,u.cells[i],dw,g.energy));
             if self.first_meal.is_none(){self.first_meal=Some(serde_json::json!({"tick":u.simulation_ticks,"seed":id.id,"position":p,"realMiteCell":i,"before":before,"after":u.cells[i],"realWaterTransfer":dw,"actualQuarterHusk":1}));}
@@ -163,8 +173,12 @@ impl Kernel{
         true
     }
 }
+fn has_witness(u:&Universe)->bool{
+    #[cfg(test)] {u.life_trial.is_some()}
+    #[cfg(not(test))] {let _=u;false}
+}
 pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
-    let mode=u.test_quarters.mode;let has_witness=u.life_trial.is_some();let free=u.test_quarters.observer_free();
+    let mode=u.test_quarters.mode;let has_witness=has_witness(u);let free=u.test_quarters.observer_free();
     if mode==0||w<mode||(!has_witness&&!free){return false;}
     if free{
         assert!(!has_witness&&mode==1&&u.test_quarters.r374_require_operation_edge&&u.test_quarters.r374_prefer_wet_upper_one);
@@ -173,26 +187,27 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     let h=u.height as usize;let y=i%h;
     if y+1>=h||u.cells[i].species!=Species::Plant||u.cells[i+1].species!=Species::Plant||
         u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
-    let parent=if has_witness{crate::lifetime::r361_real_terminal_parent(u,i)}else{None};
+    #[cfg(test)] let parent=if has_witness{crate::lifetime::r361_real_terminal_parent(u,i)}else{None};
     let choice=if u.test_quarters.r374_prefer_wet_upper_one{
         funded_quarter_packet_upper_wet_one(w,n,e,u.simulation_ticks,i)
     }else if u.test_quarters.prefer_upper_paid_head_energy{
         funded_quarter_packet_upper_surplus(w,n,e,u.simulation_ticks,i)
     }else{funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)};
     let Some(f)=choice else{return false;};
-    let mark=u.life_trial.as_ref().and_then(|t|t.r373_direct_vertical_marked(i));
-    let graph=if mark==Some(true){None}else{u.life_trial.as_ref().and_then(|t|t.r377_graph_path(i))};
+    #[cfg(test)] let mark=u.life_trial.as_ref().and_then(|t|t.r373_direct_vertical_marked(i));
+    #[cfg(test)] let graph=if mark==Some(true){None}else{u.life_trial.as_ref().and_then(|t|t.r377_graph_path(i))};
+    #[cfg(not(test))] let (mark,graph):(Option<bool>,Option<(u8,[usize;4])>)=(None,None);
     #[cfg(feature="physical-plant-operation-links")]
     let (mark,graph)=if u.test_quarters.independent_runtime_link_decisions{
         // The independent physically populated links select the admission.
         // The old true lifetime graph remains an independent falsifier only.
         let m=Some(u.plant_links.direct(i));let g=if m==Some(true){None}else{u.plant_links.graph_path(i)};
-        if has_witness{assert_eq!((m,g),(mark,graph),"independent runtime vs original actual operation proof");}
+        #[cfg(test)] if has_witness{assert_eq!((m,g),(mark,graph),"independent runtime vs original actual operation proof");}
         u.test_quarters.independent_runtime_link_checks+=1;
         (m,g)
     }else{(mark,graph)};
 
-    let audited_graph=if has_witness{graph.map(|(kind,path)|{
+    #[cfg(test)] let audited_graph=if has_witness{graph.map(|(kind,path)|{
         let t=u.life_trial.as_ref().unwrap();let owners=path.map(|j|t.positions[j]);
         assert!(parent.is_some()&&owners.iter().all(|&o|o==parent),"actual operation graph falsely joined independent owner");
         (kind,path,owners)
@@ -200,26 +215,28 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     if u.test_quarters.r374_require_operation_edge{
         // Direct mark or a bounded operation-derived path; independent ID
         // audits the true owner of the paid packet, never admits a path.
-        if has_witness{u.test_quarters.r377_graph_attempts.push(audited_graph);}
+        #[cfg(test)] if has_witness{u.test_quarters.r377_graph_attempts.push(audited_graph);}
         if mark!=Some(true)&&graph.is_none(){return false;}
-        if has_witness{assert!(parent.is_some(),"R374 operation proof falsely marked unrelated real owners");}
+        #[cfg(test)] if has_witness{assert!(parent.is_some(),"R374 operation proof falsely marked unrelated real owners");}
     }
-    if has_witness&&parent.is_none(){return false;}
+    #[cfg(test)] if has_witness&&parent.is_none(){return false;}
     if !has_witness{assert!(free);}
     let ps=slots(i,h);let g=std::array::from_fn(|j|Grain{born:u.simulation_ticks,water:f.water[j],energy:f.energy[j]});
     if !u.test_quarters.bank.insert_paid_packet(i,u.width as usize,h,g){return false;}
-    let ids=parent.map(|parent|crate::lifetime::r361_allocate_quarters(u,i,parent));
-    if let Some(parent)=parent{
+    #[cfg(test)] let ids=parent.map(|parent|crate::lifetime::r361_allocate_quarters(u,i,parent));
+    #[cfg(test)] if let Some(parent)=parent{
         if u.test_quarters.r374_require_operation_edge{if let Some((kind,_))=graph{u.test_quarters.r377_graph_paid.push((u.simulation_ticks,i,parent,kind));}}
     }
     for(j,p)in ps.iter().copied().enumerate(){
-        if let (Some(parent),Some(ids))=(parent,ids){assert!(u.test_quarters.ids.insert(p,Identity{id:ids[j],parent}).is_none());}
+        #[cfg(not(test))] let _=(j,p);
+        #[cfg(test)] if let (Some(parent),Some(ids))=(parent,ids){assert!(u.test_quarters.ids.insert(p,Identity{id:ids[j],parent}).is_none());}
         u.grass_seed_birth_observation.record(u.simulation_ticks,false);
     }
     if f.residual_water>0{let v=&mut u.test_quarters.bank.husks.entry(ps[0]).or_default().water;*v=v.checked_add(u32::from(f.residual_water)).unwrap();}
-    let before=u.cells[i];lifecycle::clear(u,i);u.cells[i]=EMPTY_CELL;u.marks.write(i);
+    #[cfg(test)] let before=u.cells[i];
+    lifecycle::clear(u,i);u.cells[i]=EMPTY_CELL;u.marks.write(i);
     u.test_quarters.packets+=1;
-    if let (Some(parent),Some(ids))=(parent,ids){
+    #[cfg(test)] if let (Some(parent),Some(ids))=(parent,ids){
         u.test_quarters.packet_history.push((u.simulation_ticks,i,parent,ids,f.water,f.energy,f.residual_water,f.unused_energy,w,n,e));
         if u.test_quarters.first_packet.is_none(){u.test_quarters.first_packet=Some(serde_json::json!({"tick":u.simulation_ticks,"head":i,"parent":parent,"actualChildIDs":ids,"realHeadBefore":before,"headAfterMaintenanceEnergy":e,"headWater":w,"actualFourPhysicalSlots":ps,"water":f.water,"energy":f.energy,"unusedEnergy":f.unused_energy,"residualWater":f.residual_water,"wholeStructuralMineralToFourRealQuarters":true}));}
     }
@@ -236,6 +253,7 @@ pub(crate) fn autonomous_bite(u:&mut Universe,i:usize,j:usize)->bool{
     let Some(p)=slots(j,u.height as usize).iter().copied().find(|p|u.test_quarters.bank.grains.contains_key(p))else{return false;};
     let mut k=mem::take(&mut u.test_quarters);let paid=k.bite(u,i,p);u.test_quarters=k;paid
 }
+#[cfg(test)]
 pub(crate) fn audit(u:&Universe,owned:&mut[[usize;3]]){
     let k=&u.test_quarters;
     assert_eq!(k.ids.len(),k.bank.grains.len());
@@ -249,6 +267,7 @@ pub(crate) fn audit(u:&Universe,owned:&mut[[usize;3]]){
 pub(crate) fn stock_plus_quarters(u:&Universe)->[u64;2]{
     let coarse=u.ecology_stats();let(w,q)=u.test_quarters.bank.totals();[u64::from(coarse[25])+w,4*u64::from(coarse[26])+q]
 }
+#[cfg(test)]
 pub(crate) fn receipt(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;let(w,q)=k.bank.totals();let words=k.bank.checkpoint(u.width as usize,u.height as usize).unwrap();
     assert_eq!(Bank::decode(&words,u.width as usize,u.height as usize),Some(k.bank.clone()));
@@ -263,6 +282,7 @@ pub(crate) fn physical_counters(u:&Universe)->[u64;7]{
     let k=&u.test_quarters;[k.packets,k.moves,k.genuine_germination,k.genuine_eaten,k.quarter_returned,k.water_returned,k.independent_runtime_link_checks]
 }
 #[cfg(feature="physical-plant-operation-links")]
+#[cfg(test)]
 pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     let (x,y)=(&a.test_quarters,&b.test_quarters);
     assert!(a.life_trial.is_some()&&b.life_trial.is_none()&&!x.observer_free()&&y.observer_free());
@@ -274,6 +294,7 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
 }
 #[cfg(feature="physical-plant-operation-links")]
+#[cfg(test)]
 pub(crate) fn physical_snapshot(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;let(w,q)=k.bank.totals();
     let words=k.bank.checkpoint(u.width as usize,u.height as usize).unwrap();
@@ -289,10 +310,12 @@ pub(crate) fn physical_snapshot(u:&Universe)->serde_json::Value{
 #[cfg(feature="physical-plant-operation-links")]
 fn genuine_observerless_mode(u:&Universe)->bool{
     let k=&u.test_quarters;
-    u.life_trial.is_none()&&k.observer_free()&&k.mode==1&&k.independent_runtime_link_decisions&&k.r374_require_operation_edge&&k.r374_prefer_wet_upper_one&&!k.conserve_paid_head_energy&&!k.prefer_upper_paid_head_energy&&
-        k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none()
+    #[cfg(test)] let witness_empty=!has_witness(u)&&k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none();
+    #[cfg(not(test))] let witness_empty=true;
+    witness_empty&&k.observer_free()&&k.mode==1&&k.independent_runtime_link_decisions&&k.r374_require_operation_edge&&k.r374_prefer_wet_upper_one&&!k.conserve_paid_head_energy&&!k.prefer_upper_paid_head_energy
 }
 #[cfg(feature="physical-plant-operation-links")]
+#[cfg(test)]
 pub(crate) fn assert_same_observerless_physical(a:&Universe,b:&Universe){
     assert!(genuine_observerless_mode(a)&&genuine_observerless_mode(b));
     let(x,y)=(&a.test_quarters,&b.test_quarters);
@@ -327,6 +350,37 @@ pub(crate) fn restore_observerless_layers(u:&mut Universe,bank_words:&[u32],grap
     u.plant_links=graph;true
 }
 
+// One explicit experimental runtime interface. Checkpoint has a separate
+// version and exact lengths; does not change any existing browser save.
+#[cfg(feature="physical-quarter-bank-runtime")]
+pub(crate) fn activate_runtime(u:&mut Universe)->bool{
+    if has_witness(u)||u.test_quarters.mode!=0||!u.test_quarters.bank.grains.is_empty()||!u.test_quarters.bank.husks.is_empty(){return false;}
+    if u.plant_links.checkpoint(&u.cells).is_none(){return false;}
+    let k=&mut u.test_quarters;
+    k.mode=1;k.r374_require_operation_edge=true;k.r374_prefer_wet_upper_one=true;
+    k.independent_runtime_link_decisions=true;k.observer_free_physics=true;
+    true
+}
+#[cfg(feature="physical-quarter-bank-runtime")]
+pub(crate) fn runtime_words(u:&Universe)->Option<Vec<u32>>{
+    let (bank,graph,counters,stock)=stable_observerless_layers(u)?;
+    let mut words=vec![0x51423101,u32::try_from(bank.len()).ok()?,u32::try_from(graph.len()).ok()?];
+    for x in counters.iter().chain(stock.iter()){words.extend_from_slice(&[*x as u32,(*x>>32)as u32]);}
+    words.extend_from_slice(&bank);words.extend_from_slice(&graph);
+    Some(words)
+}
+#[cfg(feature="physical-quarter-bank-runtime")]
+pub(crate) fn restore_runtime_words(u:&mut Universe,words:&[u32])->bool{
+    const HEADER:usize=21;
+    if words.len()<HEADER||words[0]!=0x51423101{return false;}
+    let Some(bank_end)=HEADER.checked_add(words[1]as usize)else{return false;};
+    if bank_end.checked_add(words[2]as usize)!=Some(words.len()){return false;}
+    let val=|j|u64::from(words[3+j*2])|(u64::from(words[4+j*2])<<32);
+    let counters=std::array::from_fn(|i|val(i));let stock=[val(7),val(8)];
+    restore_observerless_layers(u,&words[HEADER..bank_end],&words[bank_end..],counters,stock)
+}
+
+#[cfg(test)]
 pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;assert_eq!(k.packet_history.len()as u64,k.packets);assert_eq!(k.rooted_history.len()as u64,k.genuine_germination);assert_eq!(k.meal_history.len()as u64,k.genuine_eaten);
     assert_eq!(k.finish_history.len()+k.ids.len(),k.packet_history.len()*4);

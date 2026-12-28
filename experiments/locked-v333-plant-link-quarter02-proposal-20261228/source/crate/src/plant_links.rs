@@ -67,7 +67,7 @@ impl Links {
  // they start with Links::new, never infer relationships from proximity.
  // Header: format, width, height, row count, four exact u64 event counters.
  // Body: strictly ordered index and nonzero physical flag mask.
- #[cfg(test)]
+ #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
  pub(crate) fn checkpoint(&self,cells:&[Cell])->Option<Vec<u32>>{
   const FORMAT:u32=0x504c3101;const HEADER:usize=12;
   if self.tx.is_some()||self.h==0||cells.len()!=self.flags.len()||self.flags.len()%self.h!=0||self.flags.is_empty(){return None;}
@@ -94,7 +94,7 @@ impl Links {
   words.extend(body);
   Some(words)
  }
- #[cfg(test)]
+ #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
  pub(crate) fn decode_checkpoint(words:&[u32],w:usize,h:usize,cells:&[Cell])->Option<Self>{
   const FORMAT:u32=0x504c3101;const HEADER:usize=12;
   let n=w.checked_mul(h)?;

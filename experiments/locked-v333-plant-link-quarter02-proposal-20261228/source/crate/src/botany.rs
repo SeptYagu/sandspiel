@@ -543,7 +543,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
             // meadows from ever renewing. Leave the stalk rooted below.
             if suitable && lit && (matches!(stage,Stage::Mature)||(cfg!(feature="old-terminal-paid-seed")&&matches!(stage,Stage::Old))) && e>=12 && y>0 && y+1<h &&
                 u.cells[i+1].species==Species::Plant &&
-                { #[cfg(test)] { !quarter_bridge::blocks_terminal(u,i-1) } #[cfg(not(test))] { true } } &&
+                { #[cfg(any(test,feature="physical-quarter-bank-runtime"))] { !quarter_bridge::blocks_terminal(u,i-1) } #[cfg(not(any(test,feature="physical-quarter-bank-runtime")))] { true } } &&
                 {
                     #[cfg(not(feature="fertile-crown-seed"))]
                     {
@@ -555,7 +555,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                         (x+(u.simulation_ticks/super::climate::DAY_TICKS) as usize)%4==0 && (phase+x*13)%(if generous {96}else{192})==0 && ripe_head_open(u,i,x)
                     }
                 } {
-                #[cfg(test)]
+                #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
                 if quarter_bridge::offer(u,i,a,n,e) {return;}
                 #[cfg(all(test,feature="old-terminal-paid-seed"))] if matches!(stage,Stage::Old){actual_old_terminal02::before(u,i,e,a,n);}
                 #[cfg(test)]
@@ -574,7 +574,7 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                 // Grow upward first, then branch into an unoccupied side.
                 let target=[ns[3],ns[1],ns[2]].iter().flatten().copied().find(|&j|{
                     if u.cells[j].species!=Species::Empty{return false;}
-                    #[cfg(test)] if quarter_bridge::blocks_whole(u,j){return false;}
+                    #[cfg(any(test,feature="physical-quarter-bank-runtime"))] if quarter_bridge::blocks_whole(u,j){return false;}
                     true
                 });
                 if let Some(j)=target {
@@ -1405,12 +1405,12 @@ mod spent_litter_seat_tests {
 }
 
 // Independently verified portable quarter-grain storage helpers. They
-// remain test-only until the explicit smaller collision physics is wired.
-#[cfg(test)]
+// are opt-in for the explicit smaller collision physics; default is unchanged.
+#[cfg(any(test,feature="physical-quarter-bank-runtime"))]
 mod quarter_storage;
-#[cfg(test)]
+#[cfg(any(test,feature="physical-quarter-bank-runtime"))]
 mod quarter_physical_dry_key;
-#[cfg(test)]
+#[cfg(any(test,feature="physical-quarter-bank-runtime"))]
 pub(super) mod quarter_bridge;
 
 #[cfg(all(test,feature="paid-fungal-litter-daughter"))]

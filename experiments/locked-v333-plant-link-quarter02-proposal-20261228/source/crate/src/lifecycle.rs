@@ -10,7 +10,7 @@ pub enum Outcome {
     Expired, Exhausted, Detached, Hazard, Temperature, LeafFall,
     Eaten,
     #[cfg(test)] Overwritten,
-    #[cfg(test)] Germinated,
+    #[cfg(any(test,feature="physical-quarter-bank-runtime"))] Germinated,
     #[cfg(test)] SeedSet,
 }
 

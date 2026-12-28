@@ -499,7 +499,7 @@ fn update(u:&mut Universe,x:i32,y:i32) {
                 }
             }
         }
-        #[cfg(test)]
+        #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
         if c.species==Species::Mite&&u.test_quarters.mode!=0{
             for(dx,dy)in adjacent(){if let Some(j)=index(u,x+dx,y+dy){if super::botany::quarter_bridge::autonomous_bite(u,i,j){return;}}}
         }

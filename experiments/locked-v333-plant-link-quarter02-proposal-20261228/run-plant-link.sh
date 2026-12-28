@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Research only. Existing locked formal source plus test-only harness, no publication.
+# Research only. Existing formal source plus isolated non-test WASM candidate; no publication.
 set -euo pipefail
 scene="${1:?fresh scene}"; case "$scene" in controls-off|controls-on|grass-300|wet-300):;;*) exit 2;; esac
 BASE=b3c50469510db35da72c80f4edbbe55bfe9caf03
@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = c1b39e38e755ebf8fb2b9aad5497ac3b217363b6
+test "$(git hash-object "$manifest")" = fdd79cf5d49e6658d75858feab118121f4c00056
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -106,9 +106,13 @@ if [[ "$scene" == controls-off ]]; then
    printf 'actual-composite-old-controls-exit=%s\n' "$rc" >>"$P/status.txt"
    if ((rc==0)); then grep -Fq 'ACTUAL_OLD_TERMINAL02 cases=288 original_mature=24 old_paid=72 refused=192 source_expiry_preserved=true' "$P/actual-composite-old-controls.log";grep -q '1 passed; 0 failed' "$P/actual-composite-old-controls.log"; fi
   fi
+  if ((rc==0)); then
+   /usr/bin/time -v -o "$P/actual-default-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --lib >"$P/actual-default-non-test-check.log" 2>&1 || rc=$?
+   printf 'actual-default-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-plant-operation-links"
+  feature="$feature,physical-quarter-bank-runtime"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -129,23 +133,42 @@ elif [[ "$scene" == controls-on ]]; then
    printf 'actual-layer-graph-checkpoint-controls-exit=%s\n' "$rc" >>"$P/status.txt"
    if ((rc==0)); then grep -Fq 'ACTUAL_PLANT_LINK_SAVE_CODEC cases=32 paid_growth_atomic_roundtrip=true malformed_rejected=true old_missing_empty_no_inference=true' "$P/actual-layer-graph-checkpoint-controls.log";grep -q '1 passed; 0 failed' "$P/actual-layer-graph-checkpoint-controls.log"; fi
   fi
+  if ((rc==0)); then
+   /usr/bin/time -v -o "$P/actual-runtime-wasm-build.time" wasm-pack build ./crate --target bundler --release --out-dir "$RUNNER_TEMP/runtime-pkg" -- --locked --features "$feature" >"$P/actual-runtime-wasm-build.log" 2>&1 || rc=$?
+   printf 'actual-runtime-wasm-build-exit=%s\n' "$rc" >>"$P/status.txt"
+   if ((rc==0)); then
+    mapfile -t ws < <(find "$RUNNER_TEMP/runtime-pkg" -type f -name '*_bg.wasm')
+    test "${#ws[@]}" -eq 1
+    cp "${ws[0]}" "$P/actual-runtime.wasm"
+    (cd "$P" && sha256sum actual-runtime.wasm >actual-runtime-wasm.sha256)
+    wasm-pack --version >>"$P/provenance.txt"
+   fi
+  fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-plant-operation-links"
+  feature="$feature,physical-quarter-bank-runtime"
   export SAND_NATIVE_FIELD_OPENING="$RUNNER_TEMP/opening"
   SAND_RESEARCH_WASM="$wasm" EXPECT_WASM_SHA=87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d SAND_NATIVE_OPENING_OUT="$SAND_NATIVE_FIELD_OPENING" node "$Q/export-opening.cjs" stock "$scene" --native-opening >"$P/original-fresh-plan.json"
   expected="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["documentSHA256"])' "$Q/actual-opening-fingerprints.json" "$scene")"
   test "$(sha256sum "$SAND_NATIVE_FIELD_OPENING/opening.json"|cut -d' ' -f1)" = "$expected"
   cp "$SAND_NATIVE_FIELD_OPENING/opening.json" "$P/actual-opening.json"
-  export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
+  B="$RUNNER_TEMP/runtime-controls"
+  (cd "$B" && sha256sum -c evidence.sha256 >"$P/input-build-seal-verification.txt" && sha256sum -c actual-runtime-wasm.sha256 >>"$P/input-build-seal-verification.txt")
+  grep -Fxq "research=$GITHUB_SHA" "$B/provenance.txt"
+  grep -Fxq "candidateTree=$(git write-tree)" "$B/provenance.txt"
+  grep -Fxq 'actual-runtime-wasm-build-exit=0' "$B/status.txt"
+  cp "$B/actual-runtime-wasm.sha256" "$P/actual-runtime-wasm.sha256"
+  cp "$B/provenance.txt" "$P/actual-runtime-build-provenance.txt"
+  runtime_sha="$(cut -d' ' -f1 "$B/actual-runtime-wasm.sha256")"
+  test "$(git hash-object "$CAND/run-runtime-wasm.cjs")" = 0de35f57d0e275edeeb53b0c4f55c8b66a7b7514
   snap "$P/before-actual-field.txt"
-  /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_observerless_quarter_layer_checkpoint_continuation -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-layer-checkpoint-field-exit=%s\n' "$rc" >"$P/status.txt"
+  /usr/bin/time -v -o "$P/actual-field.time" node "$CAND/run-runtime-wasm.cjs" "$B/actual-runtime.wasm" "$SAND_NATIVE_FIELD_OPENING" "$P/actual-field" "$runtime_sha" >"$P/actual-field.log" 2>&1 || rc=$?
+  printf 'actual-non-test-wasm-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
-   grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   python3 "$CAND/review-layer-checkpoint-current.py" "$P/actual-field" > "$P/actual-layer-checkpoint-review.json" || rc=$?
-   printf 'actual-layer-checkpoint-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-runtime-current.py")" = 3844213b6a945cdea336ab19dd3f7964759d492a
+   python3 "$CAND/review-runtime-current.py" "$P/actual-field" "$runtime_sha" >"$P/actual-runtime-review.json" || rc=$?
+   printf 'actual-runtime-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

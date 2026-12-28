@@ -150,7 +150,7 @@ pub struct Universe {
     shared_bed_keys: Vec<usize>,
     #[cfg(test)]
     test_shared_bed: bool,
-    #[cfg(test)]
+    #[cfg(any(test,feature="physical-quarter-bank-runtime"))]
     test_quarters: botany::quarter_bridge::Kernel,
     birth_observation: birth_observation::BirthObservation,
     colony_arrivals: colonization::ArrivalObservation,
@@ -376,9 +376,29 @@ impl<'a> SandApi<'a> {
     }
 }
 
+#[cfg(feature="physical-quarter-bank-runtime")]
+#[wasm_bindgen]
+impl Universe {
+    // Feature-only research interface, not the normal save/renderer.
+    // Explicit activation admits only the already tested W1/W2 policy.
+    // Existing worlds and ordinary feature builds never activate implicitly.
+    pub fn activate_quarter_bank_research(&mut self)->bool{
+        if !self.undo_stack.is_empty()||!self.redo_stack.is_empty(){return false;}
+        botany::quarter_bridge::activate_runtime(self)
+    }
+    pub fn quarter_bank_research_active(&self)->bool{self.test_quarters.mode!=0}
+    pub fn quarter_bank_research_checkpoint(&self)->Vec<u32>{
+        botany::quarter_bridge::runtime_words(self).unwrap_or_default()
+    }
+    pub fn restore_quarter_bank_research_checkpoint(&mut self,words:Vec<u32>)->bool{
+        botany::quarter_bridge::restore_runtime_words(self,&words)
+    }
+}
+
 #[wasm_bindgen]
 impl Universe {
     pub fn reset(&mut self) {
+        #[cfg(feature="physical-quarter-bank-runtime")] {self.test_quarters=Default::default();}
         #[cfg(feature="physical-plant-operation-links")] self.plant_links.reset();
         self.colony_arrivals.reset(self.simulation_ticks);
         self.water_flow.stop();
@@ -476,6 +496,7 @@ impl Universe {
     }
 
     pub fn restore_simulation_ticks(&mut self, ticks:u32) {
+        #[cfg(feature="physical-quarter-bank-runtime")] assert!(self.test_quarters.mode==0,"active research Bank requires complete layer restore");
         #[cfg(feature="physical-plant-operation-links")] self.plant_links.reset();
         self.colony_arrivals.reset(ticks);
         self.water_flow.stop();
@@ -564,6 +585,7 @@ impl Universe {
 
     pub fn shared_bed_checkpoint(&self)->Vec<u32>{self.shared_bed.checkpoint()}
     pub fn restore_shared_bed_checkpoint(&mut self,words:Vec<u32>)->bool{
+        #[cfg(feature="physical-quarter-bank-runtime")] if self.test_quarters.mode!=0{return false;}
         let Some(bank)=shared_bed::Bank::decode(&words,self.cells.len(),self.height as usize) else {return false;};
         #[cfg(feature="physical-plant-operation-links")] self.plant_links.reset();
         self.shared_bed=bank;true
@@ -929,6 +951,7 @@ impl Universe {
     }
 
     pub fn push_undo(&mut self) -> u32 {
+        #[cfg(feature="physical-quarter-bank-runtime")] if self.test_quarters.mode!=0{return 0;}
         self.clear_redo();
         self.next_undo_id = self.next_undo_id.wrapping_add(1).max(1);
         let id=self.next_undo_id;
@@ -947,6 +970,7 @@ impl Universe {
     /// Restore an edit checkpoint. GPU fluid history is intentionally cleared
     /// by the caller, but time, temperatures and modeled climate rewind.
     pub fn pop_undo_checkpoint(&mut self) -> u32 {
+        #[cfg(feature="physical-quarter-bank-runtime")] if self.test_quarters.mode!=0{return 0;}
         if self.undo_stack.is_empty() {return 0;}
         self.clear_redo();
         let state=self.undo_stack.pop_front().unwrap();
@@ -981,6 +1005,7 @@ impl Universe {
     }
 
     fn exchange_edit(&mut self, redo: bool) -> u32 {
+        #[cfg(feature="physical-quarter-bank-runtime")] if self.test_quarters.mode!=0{return 0;}
         if if redo { self.redo_stack.is_empty() } else { self.undo_stack.is_empty() } {
             return 0;
         }
@@ -1070,7 +1095,7 @@ impl Universe {
             shared_bed:Default::default(),
             shared_bed_keys:Vec::new(),
             #[cfg(test)] test_shared_bed:false,
-            #[cfg(test)] test_quarters:Default::default(),
+            #[cfg(any(test,feature="physical-quarter-bank-runtime"))] test_quarters:Default::default(),
             birth_observation: Default::default(),
             grass_observation: Default::default(),
             grass_seed_birth_observation: Default::default(),
@@ -1223,7 +1248,7 @@ impl Universe {
                 climate::step(self);
                 fauna::step(self);
             }
-            #[cfg(test)] botany::quarter_bridge::step(self);
+            #[cfg(any(test,feature="physical-quarter-bank-runtime"))] botany::quarter_bridge::step(self);
             shared_bed::step(self);
             colonization::step(self);
         }

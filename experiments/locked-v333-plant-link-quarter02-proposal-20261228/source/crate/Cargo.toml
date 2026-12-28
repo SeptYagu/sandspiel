@@ -16,6 +16,8 @@ fertile-crown-seed = []
 old-terminal-paid-seed = []
 # Independent physical operation topology, experimental and OFF by default.
 physical-plant-operation-links = []
+# Opt-in non-test research Bank; no existing/default browser activation.
+physical-quarter-bank-runtime = ["physical-plant-operation-links"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]

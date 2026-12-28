@@ -1,5 +1,4 @@
-name: Sandspiel physical quarter bank and operation graph checkpoint research
-# Identical native control gates plus actual stable layer restore and continuation.
+name: Sandspiel explicit non-test physical quarter Bank research
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,9 +10,9 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-native-physical-link-controls:
+  actual-native-and-runtime-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -26,11 +25,26 @@ jobs:
         with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - name: Native unchanged default, physical links, observerless and graph checkpoint controls
+        with: {toolchain: '1.101.0', targets: wasm32-unknown-unknown}
+      - name: Restore official pinned packaging tool
+        if: matrix.mode == 'controls-on'
+        id: wasm-pack-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ runner.arch }}-0.15.1
+      - name: Install official pinned packaging tool
+        if: matrix.mode == 'controls-on' && steps.wasm-pack-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version 0.15.1 --locked
+      - name: Verify packaging tool
+        if: matrix.mode == 'controls-on'
+        run: wasm-pack --version | grep -Fx 'wasm-pack 0.15.1'
+      - name: Original native controls and explicit non-test WASM
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
-      - name: Seal complete or partial native research evidence
+      - name: Seal complete or partial original research evidence
         if: always()
         run: |
           mkdir -p proof
@@ -38,10 +52,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'plant-link02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-physical-quarter-fields:
-    needs: actual-native-physical-link-controls
+  actual-non-test-wasm-fields:
+    needs: actual-native-and-runtime-build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -54,11 +68,15 @@ jobs:
         with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Actual active physical Bank and graph checkpoint restore and uninterrupted comparison
+      - uses: actions/download-artifact@v4
+        with: {name: plant-link02-controls-on, path: "${{ runner.temp }}/runtime-controls"}
+      - name: Actual non-test WASM 300 field and active checkpoint restoration
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.scene }}"
-      - name: Seal complete or partial native research evidence
+      - name: Seal complete or partial original research evidence
         if: always()
         run: |
           mkdir -p proof
