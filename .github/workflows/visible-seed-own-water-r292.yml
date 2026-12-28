@@ -22,7 +22,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - name: Actual 64 ordered physical controls with no ecology change
-        run: bash research/experiments/organic-second-donor-competition-proposal-20261227/run-proposal.sh controls
+        run: bash research/experiments/organic-donor-competition-run130-evidence-20261228/run-repaired.sh controls
       - name: Seal complete and partial actual control proof
         if: always()
         run: |
@@ -48,7 +48,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - name: Actual ordinary prefix and exact previous physical and payment comparison
-        run: bash research/experiments/organic-second-donor-competition-proposal-20261227/run-proposal.sh "${{ matrix.scene }}"
+        run: bash research/experiments/organic-donor-competition-run130-evidence-20261228/run-repaired.sh "${{ matrix.scene }}"
       - name: Seal complete and partial actual field evidence
         if: always()
         run: |
