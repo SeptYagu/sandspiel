@@ -987,6 +987,7 @@ fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
     #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")] crate::fauna::begin_paid_litter_producer_receipts();
     #[cfg(feature="mite-paid-soil-drink-spare-mineral")] crate::fauna::begin_paid_soil_drink_receipts();
     #[cfg(feature="grass-real-diagonal-soil-root")] crate::botany::begin_diagonal_soil_root_witness();
+    #[cfg(feature="mite-paid-young-plant-minimum-graze")] crate::fauna::begin_paid_young_graze_receipts();
     let mut f=File::create(out.join("actual-450-lineage.ndjson")).unwrap();let mut peakfile=File::create(out.join("actual-450-family-peak.ndjson")).unwrap();
     let mut pure_peak=0u32;let mut all_peak=0u32;let mut first_pure_live=None;let mut first_pure_descendants=None;let mut first_original_direct=None;let mut checks=0u64;
     let mut prior_records=u.life_trial.as_ref().unwrap().records.len();
@@ -1003,7 +1004,7 @@ fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
         if first_pure_descendants.is_none()&&a.original_family_true_descendants>=1000{first_pure_descendants=Some(u.simulation_ticks());}
         if first_original_direct.is_none()&&a.original_mite_direct_by_normal_limit>=1000{first_original_direct=Some(u.simulation_ticks());}
     };
-    emit(&mut f,&json!({"kind":"actual-opening","terrainSHA":digest,"scene":scene,"actual200RealPaidOpening":true,"actualPlantReceipts":plants,"actualMiteReceipts":mites,"actualNormalPlantDeadline":plant_limit,"actualNormalMiteDeadline":mite_limit,"actualOpening":initial,"actualStock":stock,"actualNoLaterNutrition":true,"actualSelfFundedQualificationProfile":qualified,"actualOldMiteNormalPaidBrood":cfg!(feature="mite-old-normal-paid-brood"),"actualPaidLitterInsteadProducer":cfg!(feature="physical-quarter-mite-spare-litter-instead-producer"),"actualPaidSoilDrinkSpareMineral":cfg!(feature="mite-paid-soil-drink-spare-mineral"),"actualRealDiagonalSoilRoot":cfg!(feature="grass-real-diagonal-soil-root")}));
+    emit(&mut f,&json!({"kind":"actual-opening","terrainSHA":digest,"scene":scene,"actual200RealPaidOpening":true,"actualPlantReceipts":plants,"actualMiteReceipts":mites,"actualNormalPlantDeadline":plant_limit,"actualNormalMiteDeadline":mite_limit,"actualOpening":initial,"actualStock":stock,"actualNoLaterNutrition":true,"actualSelfFundedQualificationProfile":qualified,"actualOldMiteNormalPaidBrood":cfg!(feature="mite-old-normal-paid-brood"),"actualPaidLitterInsteadProducer":cfg!(feature="physical-quarter-mite-spare-litter-instead-producer"),"actualPaidSoilDrinkSpareMineral":cfg!(feature="mite-paid-soil-drink-spare-mineral"),"actualRealDiagonalSoilRoot":cfg!(feature="grass-real-diagonal-soil-root"),"actualPaidYoungPlantMinimumGraze":cfg!(feature="mite-paid-young-plant-minimum-graze")}));
     for tick in stops{
         while u.simulation_ticks()<tick{
             u.tick();let len=u.life_trial.as_ref().unwrap().records.len();
@@ -1031,6 +1032,8 @@ fn actual_locked_450_paid100_grass_and_mite_original_lineage(){
     serde_json::to_writer(File::create(out.join("actual-paid-soil-drink-mineral.json")).unwrap(),&crate::fauna::take_paid_soil_drink_receipts()).unwrap();
     #[cfg(feature="grass-real-diagonal-soil-root")]
     serde_json::to_writer(File::create(out.join("actual-real-diagonal-soil-root.json")).unwrap(),&crate::botany::take_diagonal_soil_root_witness()).unwrap();
+    #[cfg(feature="mite-paid-young-plant-minimum-graze")]
+    serde_json::to_writer(File::create(out.join("actual-paid-young-graze.json")).unwrap(),&crate::fauna::take_paid_young_graze_receipts()).unwrap();
     let family=actual_mite_family450(&u,mite_limit);
     emit(&mut f,&json!({"kind":"actual-complete","lastTick":u.simulation_ticks(),"noExpiry":false,"actualInitial100Plants":100,"actualInitial100Mites":100,"actualFamilyChecks":checks,"actualOriginalFamilyLivePeak":pure_peak,"actualWholeFieldMitePeak":all_peak,"actualFirstOriginalFamilyLive1000":first_pure_live,"actualFirstOriginalFamilyDescendants1000":first_pure_descendants,"actualFirstOriginalDirectNormal1000":first_original_direct,"actualFinalFamily":family,"actualNoPostOpeningNutrition":true}));
 }

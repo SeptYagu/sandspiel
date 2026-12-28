@@ -1,4 +1,4 @@
-name: Sandspiel real lower diagonal Soil anchoring of otherwise unrooted grass
+name: Sandspiel finite paid Young Plant graze preserving actual root
 # Exact actual finite allocation and true F0 field comparisons.
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original producer controls and actual paired physical diagonal root boundaries
+      - name: Original producer controls, retained diagonal root and actual paired Young grazing boundaries
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -58,7 +58,7 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Only default-off real diagonal root contact, original 450 paid100 grass and mite
+      - name: Retained diagonal root plus only new paid Young graze, original 450 paid100 grass and mite
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
       - name: Seal complete or partial native research evidence
         if: always()

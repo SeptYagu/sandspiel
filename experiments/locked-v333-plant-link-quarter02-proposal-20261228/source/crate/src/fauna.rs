@@ -162,6 +162,49 @@ fn paid_low_plant_bite(a:Cell,b:Cell)->Option<u8>{
     let bite=24u8.min(100u8.saturating_sub(a.ra)).min(b.ra-22);
     (bite>0&&a.ra+bite>=72).then_some(bite)
 }
+// An actual naturally Young shoot can start at the existing fine-seed
+// minimum E12. If the original partial bite is unavailable, allow only a
+// real smaller payment that retains at least that energy and structure,
+// and that brings the grazer's real E/W/N to its original brood-reserve
+// conditions. Before any actual birth the ordinary age/clock/roll/cost
+// still apply. Never replace a currently paid ordinary adult bite.
+#[cfg(feature="mite-paid-young-plant-minimum-graze")]
+fn paid_young_plant_bite(u:&Universe,i:usize,j:usize)->Option<u8>{
+    let a=u.cells[i];let b=u.cells[j];
+    if !u.generous_ecology()||a.species!=Species::Mite||b.species!=Species::Plant||!(13..46).contains(&b.ra)||
+        u.birth[j]==0||!matches!(lifecycle::stage_at(u,j),Stage::Young)||u.shared_bed.has_claim(j)||
+        (water(a.rb)==0&&water(b.rb)==0)||(nutrient(a.rb)==0&&nutrient(b.rb)==0){return None;}
+    let bite=24u8.min(100u8.saturating_sub(a.ra)).min(b.ra-12);
+    (bite>0&&a.ra+bite>=72).then_some(bite)
+}
+#[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+thread_local!{
+    static PAID_YOUNG_PLANT_GRAZES:std::cell::RefCell<Option<Vec<serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+pub(crate) fn begin_paid_young_graze_receipts(){PAID_YOUNG_PLANT_GRAZES.with(|v|assert!(v.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+pub(crate) fn take_paid_young_graze_receipts()->Vec<serde_json::Value>{PAID_YOUNG_PLANT_GRAZES.with(|v|v.borrow_mut().take().unwrap())}
+#[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+fn observe_young_plant_graze(u:&Universe,i:usize,j:usize,a:Cell,b:Cell,bite:u8,birth:u16,temp:i16,rng:Vec<u32>){
+    let eater=u.cells[i];let plant=u.cells[j];
+    let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+    assert!(a.species==Species::Mite&&b.species==Species::Plant&&u.birth[j]!=0&&matches!(lifecycle::stage_at(u,j),Stage::Young));
+    assert!(paid_low_plant_bite(a,b).is_none()&&bite>0&&b.ra-bite>=12&&a.ra+bite>=72);
+    assert_eq!((eater.species,eater.ra,eater.rb,eater.clock),(a.species,a.ra+bite,pack(water(a.rb)+dw,nutrient(a.rb)+dn),a.clock));
+    assert_eq!((plant.species,plant.ra,plant.rb,plant.clock),(b.species,b.ra-bite,pack(water(b.rb)-dw,nutrient(b.rb)-dn),b.clock));
+    assert!(water(eater.rb)>0&&nutrient(eater.rb)>0);
+    assert_eq!((u.birth[j],u.temperatures[j],u.simulation_random_state()),(birth,temp,rng));
+    if let Some(t)=u.life_trial.as_ref(){
+        let m=t.positions[i].expect("real paid grazer");let owner=t.positions[j].expect("real preserved Young Plant owner");
+        assert_eq!((t.records[m].species,t.records[owner].species),(Species::Mite,Species::Plant));
+        assert!(t.records[m].finish.is_none()&&t.records[owner].finish.is_none());
+        PAID_YOUNG_PLANT_GRAZES.with(|v|if let Some(rows)=v.borrow_mut().as_mut(){rows.push(serde_json::json!({
+            "tick":u.simulation_ticks,"mite":m,"plant":owner,"miteSite":i,"plantSite":j,"plantBirth":t.records[owner].birth_tick(),
+            "miteBefore":a,"miteAfter":eater,"plantBefore":b,"plantAfter":plant,"plantStamp":birth,"plantTemperature":temp,"energyPaid":bite,"waterPaid":dw,"storedMineralPaid":dn
+        }));});
+    }
+}
 // Food is converted into reserves; overflow remains as litter.
 pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let a=u.cells[i];let b=u.cells[j];
@@ -176,7 +219,11 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
     let grazes=true;
     #[cfg(feature="mite-paid-low-plant-graze")] let small=if u.generous_ecology(){paid_low_plant_bite(a,b)}else{None};
     #[cfg(not(feature="mite-paid-low-plant-graze"))] let small:Option<u8>=None;
-    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&(b.ra>=46||small.is_some()) {
+    #[cfg(feature="mite-paid-young-plant-minimum-graze")]
+    let young=if grazes&&small.is_none(){paid_young_plant_bite(u,i,j)}else{None};
+    #[cfg(not(feature="mite-paid-young-plant-minimum-graze"))]
+    let young:Option<u8>=None;
+    if grazes&&a.species==Species::Mite&&matches!(b.species,Species::Plant|Species::TreeLeaf)&&(b.ra>=46||small.is_some()||young.is_some()) {
         // One tile is a patch of foliage. Take a finite bite from its
         // real reserves, preserving its structural mineral and its age.
         let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));
@@ -187,13 +234,17 @@ pub(super) fn eat(u:&mut Universe,i:usize,j:usize) {
         let bite=24u8.min(100u8.saturating_sub(a.ra));
         #[cfg(not(feature="grazing-capacity-conservation"))]
         let bite=24;
-        let bite=small.unwrap_or(bite);
+        let bite=small.or(young).unwrap_or(bite);
+        #[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+        let young_witness=young.map(|_|(u.birth[j],u.temperatures[j],u.simulation_random_state()));
         u.cells[i].rb=pack(water(a.rb)+dw,nutrient(a.rb)+dn);
         u.cells[i].ra=a.ra.saturating_add(bite).min(100);
         u.cells[j].rb=pack(water(b.rb)-dw,nutrient(b.rb)-dn);
         u.cells[j].ra=b.ra-bite;
         #[cfg(all(test,feature="mite-paid-low-plant-graze"))]
         if small.is_some(){fresh_low_graze::actual(u,i,j,a,b,bite);}
+        #[cfg(all(test,feature="mite-paid-young-plant-minimum-graze"))]
+        if let Some((stamp,temp,rng))=young_witness{observe_young_plant_graze(u,i,j,a,b,bite,stamp,temp,rng);}
         return;
     }
     let bw=water(b.rb);let bn=nutrient(b.rb)+1;
@@ -1786,4 +1837,49 @@ fn actual_paid_spare_mineral_soil_drink_native_boundary(){
     #[cfg(feature="mite-paid-soil-drink-spare-mineral")]assert_eq!(take_paid_soil_drink_receipts().len(),paid as usize);
     if let Ok(path)=std::env::var("SAND_PAID_SOIL_DRINK_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
     println!("ACTUAL_PAID_SOIL_DRINK_MINERAL enabled={} cases={} paid={} originalDrinkAndMaterial=true",enabled,rows.len(),paid);
+}
+
+#[cfg(test)]
+#[test]
+fn actual_paid_young_plant_minimum_graze_native_boundaries(){
+    use crate::lifetime::Trial;
+    let enabled=cfg!(feature="mite-paid-young-plant-minimum-graze");
+    #[cfg(feature="mite-paid-young-plant-minimum-graze")]begin_paid_young_graze_receipts();
+    let mut rows=Vec::new();let mut paid=0u32;
+    for seed in 1..=48u32{for mode in 0..18usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        u.test_generous_ecology=mode!=13;u.test_partial_leaf_grazing=mode!=14;
+        let i=u.get_index(4,4);let j=u.get_index(5,4);
+        let actor=if mode==15{Species::Predator}else{Species::Mite};
+        let target=if mode==16{Species::Seed}else{Species::Plant};
+        let (ae,aw,an,be,bw,bn)=match mode{
+            0=>(65,1,1,19,3,0),1=>(70,1,0,16,3,2),2=>(64,1,0,28,3,2),3=>(61,1,1,23,2,0),4=>(72,0,1,13,2,0),
+            5=>(72,1,1,12,2,1),6=>(50,1,1,18,2,1),7=>(70,0,0,20,0,1),8=>(70,1,0,20,2,0),9=>(70,1,1,35,2,1),
+            12=>(65,1,1,46,2,1),17=>(75,1,0,12,2,1),_=>(65,1,1,19,2,1)
+        };
+        u.cells[i]=cell(actor,ae,pack(aw,an),0);
+        u.cells[j]=if mode==10||mode==11{cell(target,be,pack(bw,bn),0)}else{EMPTY_CELL};
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);
+        if mode==10{lifecycle::born(&mut u,j);}
+        u.restore_simulation_ticks(9608);
+        if mode!=10&&mode!=11{
+            u.paint(5,4,1,target);let clock=u.cells[j].clock;u.cells[j]=cell(target,be,pack(bw,bn),clock);
+        }
+        u.generation=2;u.marks.clear();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"stock":u.ecology_stats()[25..=26]});
+        let before=snap(&u);let orig=u.cells.clone();update(&mut u,4,4);let after=snap(&u);
+        assert_eq!(before["stock"],after["stock"]);u.life_trial.as_ref().unwrap().audit(&u);
+        let expected=enabled&&mode<=4;
+        if expected{
+            paid+=1;let a=orig[i];let b=orig[j];let bite=24u8.min(100-a.ra).min(b.ra-12);
+            let dw=water(b.rb).min(1).min(MAX_WATER-water(a.rb));let dn=nutrient(b.rb).min(1).min(MAX_RESERVE-nutrient(a.rb));
+            assert_eq!((u.cells[i].species,u.cells[i].ra,u.cells[i].rb),(Species::Mite,ae+bite,pack(aw+dw,an+dn)));
+            assert_eq!((u.cells[j].species,u.cells[j].ra,u.cells[j].rb),(Species::Plant,be-bite,pack(bw-dw,bn-dn)));assert_eq!(be-bite,12);
+        }
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"expectedNewYoungBite":expected,"before":before,"after":after}));
+    }}
+    assert_eq!(paid,if enabled{240}else{0});
+    #[cfg(feature="mite-paid-young-plant-minimum-graze")]assert_eq!(take_paid_young_graze_receipts().len(),paid as usize);
+    if let Ok(path)=std::env::var("SAND_PAID_YOUNG_GRAZE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_PAID_YOUNG_GRAZE enabled={} cases={} paid={} originalGrowthAndMaterial=true",enabled,rows.len(),paid);
 }
