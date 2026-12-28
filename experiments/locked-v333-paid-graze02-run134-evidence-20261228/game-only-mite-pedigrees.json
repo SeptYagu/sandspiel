@@ -1,0 +1,3280 @@
+{
+ "grass-300": {
+  "prior": {
+   "actualDailyReconciledWithPhysicalMites": [
+    {
+     "day": 1,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 2,
+     "immigrants": 1,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 1
+    },
+    {
+     "day": 3,
+     "immigrants": 0,
+     "children": 3,
+     "deaths": {},
+     "livingEnd": 4
+    },
+    {
+     "day": 4,
+     "immigrants": 1,
+     "children": 2,
+     "deaths": {},
+     "livingEnd": 7
+    },
+    {
+     "day": 5,
+     "immigrants": 0,
+     "children": 2,
+     "deaths": {},
+     "livingEnd": 9
+    },
+    {
+     "day": 6,
+     "immigrants": 0,
+     "children": 9,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 17
+    },
+    {
+     "day": 7,
+     "immigrants": 0,
+     "children": 24,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 40
+    },
+    {
+     "day": 8,
+     "immigrants": 0,
+     "children": 19,
+     "deaths": {
+      "Exhausted": 2
+     },
+     "livingEnd": 57
+    },
+    {
+     "day": 9,
+     "immigrants": 1,
+     "children": 24,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 6
+     },
+     "livingEnd": 75
+    },
+    {
+     "day": 10,
+     "immigrants": 0,
+     "children": 25,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 7
+     },
+     "livingEnd": 90
+    },
+    {
+     "day": 11,
+     "immigrants": 0,
+     "children": 21,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 16
+     },
+     "livingEnd": 94
+    },
+    {
+     "day": 12,
+     "immigrants": 0,
+     "children": 43,
+     "deaths": {
+      "Exhausted": 23
+     },
+     "livingEnd": 114
+    },
+    {
+     "day": 13,
+     "immigrants": 0,
+     "children": 62,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 24
+     },
+     "livingEnd": 149
+    },
+    {
+     "day": 14,
+     "immigrants": 0,
+     "children": 48,
+     "deaths": {
+      "Exhausted": 29,
+      "Expired": 1
+     },
+     "livingEnd": 167
+    },
+    {
+     "day": 15,
+     "immigrants": 0,
+     "children": 65,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 50
+     },
+     "livingEnd": 179
+    },
+    {
+     "day": 16,
+     "immigrants": 0,
+     "children": 86,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 41
+     },
+     "livingEnd": 223
+    },
+    {
+     "day": 17,
+     "immigrants": 0,
+     "children": 73,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 39
+     },
+     "livingEnd": 254
+    },
+    {
+     "day": 18,
+     "immigrants": 0,
+     "children": 53,
+     "deaths": {
+      "Expired": 7,
+      "Exhausted": 54
+     },
+     "livingEnd": 246
+    },
+    {
+     "day": 19,
+     "immigrants": 0,
+     "children": 56,
+     "deaths": {
+      "Expired": 5,
+      "Exhausted": 83
+     },
+     "livingEnd": 214
+    },
+    {
+     "day": 20,
+     "immigrants": 0,
+     "children": 54,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 81
+     },
+     "livingEnd": 183
+    },
+    {
+     "day": 21,
+     "immigrants": 1,
+     "children": 37,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 69
+     },
+     "livingEnd": 150
+    },
+    {
+     "day": 22,
+     "immigrants": 0,
+     "children": 21,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 80
+     },
+     "livingEnd": 87
+    },
+    {
+     "day": 23,
+     "immigrants": 1,
+     "children": 12,
+     "deaths": {
+      "Exhausted": 40
+     },
+     "livingEnd": 60
+    },
+    {
+     "day": 24,
+     "immigrants": 0,
+     "children": 15,
+     "deaths": {
+      "Exhausted": 31
+     },
+     "livingEnd": 44
+    },
+    {
+     "day": 25,
+     "immigrants": 1,
+     "children": 21,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 12
+     },
+     "livingEnd": 52
+    },
+    {
+     "day": 26,
+     "immigrants": 1,
+     "children": 3,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 28
+     },
+     "livingEnd": 27
+    },
+    {
+     "day": 27,
+     "immigrants": 0,
+     "children": 5,
+     "deaths": {
+      "Exhausted": 12
+     },
+     "livingEnd": 20
+    },
+    {
+     "day": 28,
+     "immigrants": 0,
+     "children": 8,
+     "deaths": {
+      "Exhausted": 7
+     },
+     "livingEnd": 21
+    },
+    {
+     "day": 29,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 9
+     },
+     "livingEnd": 12
+    },
+    {
+     "day": 30,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Exhausted": 7
+     },
+     "livingEnd": 6
+    },
+    {
+     "day": 31,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 6
+    },
+    {
+     "day": 32,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2
+     },
+     "livingEnd": 4
+    },
+    {
+     "day": 33,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 34,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 2
+    },
+    {
+     "day": 35,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 2
+    },
+    {
+     "day": 36,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 2
+    },
+    {
+     "day": 37,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2
+     },
+     "livingEnd": 0
+    },
+    {
+     "day": 38,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 39,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 40,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 41,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 42,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    }
+   ],
+   "miteIdentities": 800,
+   "naturalImmigrants": 7,
+   "totalActualChildren": 793,
+   "immigrantsWithAnyRealChildren": 6,
+   "directFromImmigrants": 18,
+   "deeperGenerations": 775,
+   "actualBreedingIndividuals": 391,
+   "deepestNativeGeneration": 16,
+   "earliestUniqueImmigrant": {
+    "birth": 10952,
+    "directChildren": 2,
+    "realDescendantsExcludingImmigrant": 5,
+    "deepestGeneration": 2,
+    "descendantsD42Alive": 0
+   },
+   "allRemainingImmigrantFamiliesDescendants": 788,
+   "familiesByNumberOfDescendants": {
+    "0": 1,
+    "2": 1,
+    "3": 1,
+    "5": 1,
+    "6": 1,
+    "308": 1,
+    "469": 1
+   },
+   "byParentGeneration": {
+    "0": {
+     "individuals": 7,
+     "actualBreedingParents": 6,
+     "actualDirectChildren": 18,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 1,
+      "1": 1,
+      "2": 3,
+      "5": 1,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 3,
+      "Expired": 4
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 7,
+      "3dReached": 7,
+      "5dReached": 7,
+      "7dDiedEarlier": 6,
+      "finalExhaustedN0": 2,
+      "finalExhaustedW0": 0,
+      "7dReached": 1
+     }
+    },
+    "1": {
+     "individuals": 18,
+     "actualBreedingParents": 11,
+     "actualDirectChildren": 29,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 7,
+      "1": 3,
+      "2": 4,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 3,
+      "Exhausted": 15
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 18,
+      "3dReached": 14,
+      "5dReached": 5,
+      "7dDiedEarlier": 16,
+      "5dDiedEarlier": 13,
+      "finalExhaustedN0": 7,
+      "finalExhaustedW0": 6,
+      "3dDiedEarlier": 4,
+      "7dReached": 2
+     }
+    },
+    "2": {
+     "individuals": 29,
+     "actualBreedingParents": 19,
+     "actualDirectChildren": 44,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 10,
+      "1": 8,
+      "2": 3,
+      "3": 3,
+      "4": 4,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 5,
+      "Exhausted": 24
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 28,
+      "3dReached": 23,
+      "5dReached": 13,
+      "7dDiedEarlier": 29,
+      "finalExhaustedN0": 15,
+      "finalExhaustedW0": 5,
+      "5dDiedEarlier": 16,
+      "3dDiedEarlier": 6,
+      "1dDiedEarlier": 1
+     }
+    },
+    "3": {
+     "individuals": 44,
+     "actualBreedingParents": 27,
+     "actualDirectChildren": 47,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 17,
+      "1": 15,
+      "2": 7,
+      "3": 3,
+      "4": 1,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 3,
+      "Exhausted": 41
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 42,
+      "3dReached": 29,
+      "5dReached": 9,
+      "7dDiedEarlier": 43,
+      "7dReached": 1,
+      "5dDiedEarlier": 35,
+      "finalExhaustedN0": 21,
+      "finalExhaustedW0": 13,
+      "3dDiedEarlier": 15,
+      "1dDiedEarlier": 2
+     }
+    },
+    "4": {
+     "individuals": 47,
+     "actualBreedingParents": 27,
+     "actualDirectChildren": 59,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 20,
+      "1": 10,
+      "2": 10,
+      "3": 3,
+      "4": 2,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 44,
+      "Expired": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 40,
+      "3dReached": 31,
+      "5dReached": 11,
+      "7dDiedEarlier": 47,
+      "finalExhaustedN0": 19,
+      "finalExhaustedW0": 15,
+      "3dDiedEarlier": 16,
+      "5dDiedEarlier": 36,
+      "1dDiedEarlier": 7
+     }
+    },
+    "5": {
+     "individuals": 59,
+     "actualBreedingParents": 36,
+     "actualDirectChildren": 73,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 23,
+      "1": 18,
+      "2": 9,
+      "3": 4,
+      "4": 2,
+      "5": 1,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 52,
+      "Expired": 7
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 54,
+      "3dDiedEarlier": 25,
+      "5dDiedEarlier": 41,
+      "7dDiedEarlier": 56,
+      "finalExhaustedN0": 17,
+      "finalExhaustedW0": 35,
+      "3dReached": 34,
+      "5dReached": 18,
+      "7dReached": 3,
+      "1dDiedEarlier": 5
+     }
+    },
+    "6": {
+     "individuals": 73,
+     "actualBreedingParents": 35,
+     "actualDirectChildren": 95,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 38,
+      "1": 8,
+      "2": 8,
+      "3": 11,
+      "4": 4,
+      "5": 2,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 64,
+      "Expired": 9
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 59,
+      "3dDiedEarlier": 34,
+      "5dDiedEarlier": 55,
+      "7dDiedEarlier": 71,
+      "finalExhaustedN0": 26,
+      "finalExhaustedW0": 37,
+      "3dReached": 39,
+      "5dReached": 18,
+      "7dReached": 2,
+      "1dDiedEarlier": 14
+     }
+    },
+    "7": {
+     "individuals": 95,
+     "actualBreedingParents": 46,
+     "actualDirectChildren": 99,
+     "maxActualChildrenFromOne": 9,
+     "actualParentsByChildren": {
+      "0": 49,
+      "1": 21,
+      "2": 11,
+      "3": 9,
+      "4": 3,
+      "8": 1,
+      "9": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 7,
+      "Exhausted": 88
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 83,
+      "3dReached": 57,
+      "5dReached": 16,
+      "7dReached": 3,
+      "7dDiedEarlier": 92,
+      "5dDiedEarlier": 79,
+      "finalExhaustedN0": 42,
+      "finalExhaustedW0": 56,
+      "3dDiedEarlier": 38,
+      "1dDiedEarlier": 12
+     }
+    },
+    "8": {
+     "individuals": 99,
+     "actualBreedingParents": 47,
+     "actualDirectChildren": 94,
+     "maxActualChildrenFromOne": 8,
+     "actualParentsByChildren": {
+      "0": 52,
+      "1": 24,
+      "2": 14,
+      "3": 3,
+      "4": 1,
+      "5": 3,
+      "6": 1,
+      "8": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 95,
+      "Expired": 4
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 81,
+      "3dReached": 50,
+      "5dDiedEarlier": 81,
+      "7dDiedEarlier": 98,
+      "finalExhaustedN0": 53,
+      "finalExhaustedW0": 69,
+      "3dDiedEarlier": 49,
+      "5dReached": 18,
+      "7dReached": 1,
+      "1dDiedEarlier": 18
+     }
+    },
+    "9": {
+     "individuals": 94,
+     "actualBreedingParents": 48,
+     "actualDirectChildren": 97,
+     "maxActualChildrenFromOne": 7,
+     "actualParentsByChildren": {
+      "0": 46,
+      "1": 22,
+      "2": 13,
+      "3": 7,
+      "4": 4,
+      "5": 1,
+      "7": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 93,
+      "Expired": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 75,
+      "3dReached": 46,
+      "5dDiedEarlier": 78,
+      "7dDiedEarlier": 94,
+      "finalExhaustedN0": 60,
+      "finalExhaustedW0": 65,
+      "5dReached": 16,
+      "1dDiedEarlier": 19,
+      "3dDiedEarlier": 48
+     }
+    },
+    "10": {
+     "individuals": 97,
+     "actualBreedingParents": 38,
+     "actualDirectChildren": 60,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 59,
+      "1": 25,
+      "2": 7,
+      "3": 4,
+      "4": 1,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 97
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 74,
+      "3dDiedEarlier": 60,
+      "5dDiedEarlier": 87,
+      "7dDiedEarlier": 97,
+      "finalExhaustedN0": 66,
+      "finalExhaustedW0": 72,
+      "1dDiedEarlier": 23,
+      "3dReached": 37,
+      "5dReached": 10
+     }
+    },
+    "11": {
+     "individuals": 60,
+     "actualBreedingParents": 22,
+     "actualDirectChildren": 33,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 38,
+      "1": 17,
+      "2": 2,
+      "3": 1,
+      "4": 1,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 60
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 48,
+      "3dReached": 23,
+      "5dDiedEarlier": 53,
+      "7dDiedEarlier": 60,
+      "finalExhaustedN0": 37,
+      "finalExhaustedW0": 47,
+      "5dReached": 7,
+      "3dDiedEarlier": 37,
+      "1dDiedEarlier": 12
+     }
+    },
+    "12": {
+     "individuals": 33,
+     "actualBreedingParents": 15,
+     "actualDirectChildren": 26,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 18,
+      "1": 7,
+      "2": 6,
+      "3": 1,
+      "4": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 33
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 22,
+      "3dReached": 14,
+      "5dDiedEarlier": 31,
+      "7dDiedEarlier": 33,
+      "finalExhaustedN0": 25,
+      "finalExhaustedW0": 27,
+      "3dDiedEarlier": 19,
+      "1dDiedEarlier": 11,
+      "5dReached": 2
+     }
+    },
+    "13": {
+     "individuals": 26,
+     "actualBreedingParents": 8,
+     "actualDirectChildren": 13,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 18,
+      "1": 6,
+      "2": 1,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 26
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 21,
+      "3dReached": 8,
+      "5dDiedEarlier": 25,
+      "7dDiedEarlier": 26,
+      "finalExhaustedN0": 22,
+      "finalExhaustedW0": 24,
+      "3dDiedEarlier": 18,
+      "1dDiedEarlier": 5,
+      "5dReached": 1
+     }
+    },
+    "14": {
+     "individuals": 13,
+     "actualBreedingParents": 5,
+     "actualDirectChildren": 5,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "0": 8,
+      "1": 5
+     },
+     "actualTerminalFates": {
+      "Exhausted": 13
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 7,
+      "3dDiedEarlier": 11,
+      "5dDiedEarlier": 12,
+      "7dDiedEarlier": 13,
+      "finalExhaustedN0": 11,
+      "finalExhaustedW0": 12,
+      "3dReached": 2,
+      "1dDiedEarlier": 6,
+      "5dReached": 1
+     }
+    },
+    "15": {
+     "individuals": 5,
+     "actualBreedingParents": 1,
+     "actualDirectChildren": 1,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "0": 4,
+      "1": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 4,
+      "Expired": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 2,
+      "3dDiedEarlier": 4,
+      "5dDiedEarlier": 4,
+      "7dDiedEarlier": 5,
+      "finalExhaustedN0": 4,
+      "finalExhaustedW0": 3,
+      "1dDiedEarlier": 3,
+      "3dReached": 1,
+      "5dReached": 1
+     }
+    },
+    "16": {
+     "individuals": 1,
+     "actualBreedingParents": 0,
+     "actualDirectChildren": 0,
+     "maxActualChildrenFromOne": 0,
+     "actualParentsByChildren": {
+      "0": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 1,
+      "3dDiedEarlier": 1,
+      "5dDiedEarlier": 1,
+      "7dDiedEarlier": 1,
+      "finalExhaustedN0": 0,
+      "finalExhaustedW0": 0
+     }
+    }
+   },
+   "birthsByWindow": {
+    "opening-D3": 3,
+    "D3-10": 105,
+    "D10-20": 561,
+    "D20-30": 124
+   },
+   "firstFamilyBirthsByWindow": {
+    "opening-D3": 3,
+    "D3-10": 2
+   }
+  },
+  "new": {
+   "actualDailyReconciledWithPhysicalMites": [
+    {
+     "day": 1,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 2,
+     "immigrants": 1,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 1
+    },
+    {
+     "day": 3,
+     "immigrants": 0,
+     "children": 11,
+     "deaths": {},
+     "livingEnd": 12
+    },
+    {
+     "day": 4,
+     "immigrants": 0,
+     "children": 22,
+     "deaths": {},
+     "livingEnd": 34
+    },
+    {
+     "day": 5,
+     "immigrants": 0,
+     "children": 15,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 48
+    },
+    {
+     "day": 6,
+     "immigrants": 0,
+     "children": 19,
+     "deaths": {
+      "Exhausted": 4
+     },
+     "livingEnd": 63
+    },
+    {
+     "day": 7,
+     "immigrants": 0,
+     "children": 30,
+     "deaths": {
+      "Exhausted": 15
+     },
+     "livingEnd": 78
+    },
+    {
+     "day": 8,
+     "immigrants": 0,
+     "children": 12,
+     "deaths": {
+      "Exhausted": 31
+     },
+     "livingEnd": 59
+    },
+    {
+     "day": 9,
+     "immigrants": 1,
+     "children": 6,
+     "deaths": {
+      "Exhausted": 18
+     },
+     "livingEnd": 48
+    },
+    {
+     "day": 10,
+     "immigrants": 0,
+     "children": 3,
+     "deaths": {
+      "Exhausted": 22,
+      "Expired": 1
+     },
+     "livingEnd": 28
+    },
+    {
+     "day": 11,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Exhausted": 16,
+      "Expired": 2
+     },
+     "livingEnd": 11
+    },
+    {
+     "day": 12,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 4
+     },
+     "livingEnd": 6
+    },
+    {
+     "day": 13,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 5
+    },
+    {
+     "day": 14,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 4
+    },
+    {
+     "day": 15,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 16,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 2
+    },
+    {
+     "day": 17,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2
+     },
+     "livingEnd": 0
+    },
+    {
+     "day": 18,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 19,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 20,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 21,
+     "immigrants": 1,
+     "children": 1,
+     "deaths": {},
+     "livingEnd": 2
+    },
+    {
+     "day": 22,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 2
+    },
+    {
+     "day": 23,
+     "immigrants": 0,
+     "children": 8,
+     "deaths": {},
+     "livingEnd": 10
+    },
+    {
+     "day": 24,
+     "immigrants": 0,
+     "children": 10,
+     "deaths": {},
+     "livingEnd": 20
+    },
+    {
+     "day": 25,
+     "immigrants": 1,
+     "children": 28,
+     "deaths": {},
+     "livingEnd": 49
+    },
+    {
+     "day": 26,
+     "immigrants": 0,
+     "children": 42,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 90
+    },
+    {
+     "day": 27,
+     "immigrants": 0,
+     "children": 25,
+     "deaths": {
+      "Exhausted": 24
+     },
+     "livingEnd": 91
+    },
+    {
+     "day": 28,
+     "immigrants": 0,
+     "children": 25,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 37
+     },
+     "livingEnd": 78
+    },
+    {
+     "day": 29,
+     "immigrants": 0,
+     "children": 28,
+     "deaths": {
+      "Exhausted": 27
+     },
+     "livingEnd": 79
+    },
+    {
+     "day": 30,
+     "immigrants": 0,
+     "children": 6,
+     "deaths": {
+      "Exhausted": 24,
+      "Expired": 1
+     },
+     "livingEnd": 60
+    },
+    {
+     "day": 31,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 13
+     },
+     "livingEnd": 45
+    },
+    {
+     "day": 32,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 3
+     },
+     "livingEnd": 39
+    },
+    {
+     "day": 33,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 5,
+      "Exhausted": 4
+     },
+     "livingEnd": 30
+    },
+    {
+     "day": 34,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 6,
+      "Exhausted": 4
+     },
+     "livingEnd": 20
+    },
+    {
+     "day": 35,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 6,
+      "Exhausted": 1
+     },
+     "livingEnd": 13
+    },
+    {
+     "day": 36,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 9,
+      "Exhausted": 1
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 37,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 3
+     },
+     "livingEnd": 0
+    },
+    {
+     "day": 38,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 39,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 40,
+     "immigrants": 1,
+     "children": 1,
+     "deaths": {},
+     "livingEnd": 2
+    },
+    {
+     "day": 41,
+     "immigrants": 0,
+     "children": 2,
+     "deaths": {},
+     "livingEnd": 4
+    },
+    {
+     "day": 42,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 4
+    }
+   ],
+   "miteIdentities": 300,
+   "naturalImmigrants": 5,
+   "totalActualChildren": 295,
+   "immigrantsWithAnyRealChildren": 5,
+   "directFromImmigrants": 23,
+   "deeperGenerations": 272,
+   "actualBreedingIndividuals": 146,
+   "deepestNativeGeneration": 9,
+   "earliestUniqueImmigrant": {
+    "birth": 10952,
+    "directChildren": 9,
+    "realDescendantsExcludingImmigrant": 116,
+    "deepestGeneration": 8,
+    "descendantsD42Alive": 0
+   },
+   "allRemainingImmigrantFamiliesDescendants": 179,
+   "familiesByNumberOfDescendants": {
+    "3": 2,
+    "8": 1,
+    "116": 1,
+    "165": 1
+   },
+   "byParentGeneration": {
+    "0": {
+     "individuals": 5,
+     "actualBreedingParents": 5,
+     "actualDirectChildren": 23,
+     "maxActualChildrenFromOne": 9,
+     "actualParentsByChildren": {
+      "1": 1,
+      "3": 1,
+      "4": 1,
+      "6": 1,
+      "9": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 2,
+      "Expired": 2,
+      "living": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 5,
+      "3dReached": 3,
+      "5dReached": 3,
+      "7dDiedEarlier": 4,
+      "finalExhaustedN0": 2,
+      "finalExhaustedW0": 0,
+      "3dDiedEarlier": 1,
+      "5dDiedEarlier": 1,
+      "3dStillLiveShortFollowup": 1,
+      "5dStillLiveShortFollowup": 1,
+      "7dStillLiveShortFollowup": 1
+     }
+    },
+    "1": {
+     "individuals": 23,
+     "actualBreedingParents": 16,
+     "actualDirectChildren": 39,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 7,
+      "1": 7,
+      "2": 3,
+      "3": 2,
+      "4": 2,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 17,
+      "Expired": 3,
+      "living": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 23,
+      "3dReached": 16,
+      "5dDiedEarlier": 12,
+      "7dDiedEarlier": 19,
+      "finalExhaustedN0": 9,
+      "finalExhaustedW0": 6,
+      "5dReached": 8,
+      "7dReached": 1,
+      "3dDiedEarlier": 4,
+      "3dStillLiveShortFollowup": 3,
+      "5dStillLiveShortFollowup": 3,
+      "7dStillLiveShortFollowup": 3
+     }
+    },
+    "2": {
+     "individuals": 39,
+     "actualBreedingParents": 25,
+     "actualDirectChildren": 59,
+     "maxActualChildrenFromOne": 7,
+     "actualParentsByChildren": {
+      "0": 14,
+      "1": 10,
+      "2": 7,
+      "3": 3,
+      "4": 2,
+      "5": 1,
+      "6": 1,
+      "7": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 37,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 35,
+      "3dReached": 23,
+      "5dReached": 9,
+      "7dDiedEarlier": 37,
+      "finalExhaustedN0": 27,
+      "finalExhaustedW0": 17,
+      "5dDiedEarlier": 30,
+      "3dDiedEarlier": 16,
+      "1dDiedEarlier": 4,
+      "7dReached": 2
+     }
+    },
+    "3": {
+     "individuals": 59,
+     "actualBreedingParents": 33,
+     "actualDirectChildren": 64,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 26,
+      "1": 17,
+      "2": 6,
+      "3": 7,
+      "4": 1,
+      "5": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 46,
+      "Expired": 13
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 53,
+      "3dReached": 32,
+      "5dDiedEarlier": 42,
+      "7dDiedEarlier": 53,
+      "finalExhaustedN0": 21,
+      "finalExhaustedW0": 21,
+      "5dReached": 17,
+      "3dDiedEarlier": 27,
+      "1dDiedEarlier": 6,
+      "7dReached": 6
+     }
+    },
+    "4": {
+     "individuals": 64,
+     "actualBreedingParents": 37,
+     "actualDirectChildren": 62,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 27,
+      "1": 23,
+      "2": 8,
+      "3": 2,
+      "4": 3,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 59,
+      "Expired": 5
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 56,
+      "3dReached": 32,
+      "5dReached": 11,
+      "7dDiedEarlier": 60,
+      "finalExhaustedN0": 43,
+      "finalExhaustedW0": 33,
+      "5dDiedEarlier": 53,
+      "1dDiedEarlier": 8,
+      "3dDiedEarlier": 32,
+      "7dReached": 4
+     }
+    },
+    "5": {
+     "individuals": 62,
+     "actualBreedingParents": 18,
+     "actualDirectChildren": 25,
+     "maxActualChildrenFromOne": 2,
+     "actualParentsByChildren": {
+      "0": 44,
+      "1": 11,
+      "2": 7
+     },
+     "actualTerminalFates": {
+      "Exhausted": 52,
+      "Expired": 10
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 46,
+      "3dReached": 28,
+      "5dDiedEarlier": 51,
+      "7dDiedEarlier": 57,
+      "finalExhaustedN0": 41,
+      "finalExhaustedW0": 31,
+      "3dDiedEarlier": 34,
+      "1dDiedEarlier": 16,
+      "5dReached": 11,
+      "7dReached": 5
+     }
+    },
+    "6": {
+     "individuals": 25,
+     "actualBreedingParents": 8,
+     "actualDirectChildren": 15,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 17,
+      "1": 4,
+      "2": 2,
+      "3": 1,
+      "4": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 21,
+      "Expired": 4
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 20,
+      "3dDiedEarlier": 12,
+      "5dDiedEarlier": 18,
+      "7dDiedEarlier": 24,
+      "finalExhaustedN0": 13,
+      "finalExhaustedW0": 9,
+      "3dReached": 13,
+      "5dReached": 7,
+      "1dDiedEarlier": 5,
+      "7dReached": 1
+     }
+    },
+    "7": {
+     "individuals": 15,
+     "actualBreedingParents": 3,
+     "actualDirectChildren": 6,
+     "maxActualChildrenFromOne": 3,
+     "actualParentsByChildren": {
+      "0": 12,
+      "1": 1,
+      "2": 1,
+      "3": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 12,
+      "Expired": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dDiedEarlier": 9,
+      "3dDiedEarlier": 11,
+      "5dDiedEarlier": 12,
+      "7dDiedEarlier": 13,
+      "finalExhaustedN0": 12,
+      "finalExhaustedW0": 10,
+      "1dReached": 6,
+      "3dReached": 4,
+      "5dReached": 3,
+      "7dReached": 2
+     }
+    },
+    "8": {
+     "individuals": 6,
+     "actualBreedingParents": 1,
+     "actualDirectChildren": 2,
+     "maxActualChildrenFromOne": 2,
+     "actualParentsByChildren": {
+      "0": 5,
+      "2": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 5,
+      "Expired": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 4,
+      "3dDiedEarlier": 4,
+      "5dDiedEarlier": 5,
+      "7dDiedEarlier": 5,
+      "finalExhaustedN0": 4,
+      "finalExhaustedW0": 3,
+      "1dDiedEarlier": 2,
+      "3dReached": 2,
+      "5dReached": 1,
+      "7dReached": 1
+     }
+    },
+    "9": {
+     "individuals": 2,
+     "actualBreedingParents": 0,
+     "actualDirectChildren": 0,
+     "maxActualChildrenFromOne": 0,
+     "actualParentsByChildren": {
+      "0": 2
+     },
+     "actualTerminalFates": {
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 2,
+      "3dReached": 2,
+      "5dReached": 2,
+      "7dDiedEarlier": 2
+     }
+    }
+   },
+   "birthsByWindow": {
+    "opening-D3": 11,
+    "D3-10": 107,
+    "D10-20": 1,
+    "D20-30": 173,
+    "D30-42": 3
+   },
+   "firstFamilyBirthsByWindow": {
+    "opening-D3": 11,
+    "D3-10": 105
+   }
+  },
+  "scope": "Every actual mite parent and distinct immigrant founder; descendant figures do not establish an interaction mechanism, 100-mite-founder target, or equal lifetime opportunity. Unrelated immigrants are not artificially paired."
+ },
+ "wet-300": {
+  "prior": {
+   "actualDailyReconciledWithPhysicalMites": [
+    {
+     "day": 1,
+     "immigrants": 2,
+     "children": 6,
+     "deaths": {},
+     "livingEnd": 8
+    },
+    {
+     "day": 2,
+     "immigrants": 1,
+     "children": 2,
+     "deaths": {},
+     "livingEnd": 11
+    },
+    {
+     "day": 3,
+     "immigrants": 0,
+     "children": 14,
+     "deaths": {},
+     "livingEnd": 25
+    },
+    {
+     "day": 4,
+     "immigrants": 0,
+     "children": 55,
+     "deaths": {},
+     "livingEnd": 80
+    },
+    {
+     "day": 5,
+     "immigrants": 0,
+     "children": 85,
+     "deaths": {},
+     "livingEnd": 165
+    },
+    {
+     "day": 6,
+     "immigrants": 0,
+     "children": 63,
+     "deaths": {
+      "Exhausted": 4
+     },
+     "livingEnd": 224
+    },
+    {
+     "day": 7,
+     "immigrants": 2,
+     "children": 61,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 21
+     },
+     "livingEnd": 263
+    },
+    {
+     "day": 8,
+     "immigrants": 1,
+     "children": 67,
+     "deaths": {
+      "Expired": 5,
+      "Exhausted": 42
+     },
+     "livingEnd": 284
+    },
+    {
+     "day": 9,
+     "immigrants": 0,
+     "children": 44,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 53
+     },
+     "livingEnd": 273
+    },
+    {
+     "day": 10,
+     "immigrants": 0,
+     "children": 50,
+     "deaths": {
+      "Expired": 6,
+      "Exhausted": 100
+     },
+     "livingEnd": 217
+    },
+    {
+     "day": 11,
+     "immigrants": 1,
+     "children": 63,
+     "deaths": {
+      "Expired": 15,
+      "Exhausted": 62
+     },
+     "livingEnd": 204
+    },
+    {
+     "day": 12,
+     "immigrants": 1,
+     "children": 51,
+     "deaths": {
+      "Expired": 7,
+      "Exhausted": 35
+     },
+     "livingEnd": 214
+    },
+    {
+     "day": 13,
+     "immigrants": 3,
+     "children": 42,
+     "deaths": {
+      "Expired": 11,
+      "Exhausted": 62
+     },
+     "livingEnd": 186
+    },
+    {
+     "day": 14,
+     "immigrants": 2,
+     "children": 22,
+     "deaths": {
+      "Expired": 10,
+      "Exhausted": 56
+     },
+     "livingEnd": 144
+    },
+    {
+     "day": 15,
+     "immigrants": 1,
+     "children": 11,
+     "deaths": {
+      "Expired": 8,
+      "Exhausted": 43
+     },
+     "livingEnd": 105
+    },
+    {
+     "day": 16,
+     "immigrants": 1,
+     "children": 7,
+     "deaths": {
+      "Exhausted": 42,
+      "Expired": 3
+     },
+     "livingEnd": 68
+    },
+    {
+     "day": 17,
+     "immigrants": 3,
+     "children": 4,
+     "deaths": {
+      "Exhausted": 25,
+      "Expired": 6
+     },
+     "livingEnd": 44
+    },
+    {
+     "day": 18,
+     "immigrants": 6,
+     "children": 9,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 2
+     },
+     "livingEnd": 53
+    },
+    {
+     "day": 19,
+     "immigrants": 1,
+     "children": 14,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 7
+     },
+     "livingEnd": 58
+    },
+    {
+     "day": 20,
+     "immigrants": 5,
+     "children": 3,
+     "deaths": {
+      "Expired": 12,
+      "Exhausted": 12
+     },
+     "livingEnd": 42
+    },
+    {
+     "day": 21,
+     "immigrants": 0,
+     "children": 3,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 9
+     },
+     "livingEnd": 35
+    },
+    {
+     "day": 22,
+     "immigrants": 1,
+     "children": 12,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 4
+     },
+     "livingEnd": 40
+    },
+    {
+     "day": 23,
+     "immigrants": 0,
+     "children": 8,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 12
+     },
+     "livingEnd": 32
+    },
+    {
+     "day": 24,
+     "immigrants": 0,
+     "children": 14,
+     "deaths": {
+      "Exhausted": 13
+     },
+     "livingEnd": 33
+    },
+    {
+     "day": 25,
+     "immigrants": 3,
+     "children": 10,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 5
+     },
+     "livingEnd": 40
+    },
+    {
+     "day": 26,
+     "immigrants": 2,
+     "children": 2,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 23
+     },
+     "livingEnd": 20
+    },
+    {
+     "day": 27,
+     "immigrants": 2,
+     "children": 1,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 13
+     },
+     "livingEnd": 9
+    },
+    {
+     "day": 28,
+     "immigrants": 2,
+     "children": 2,
+     "deaths": {
+      "Exhausted": 1
+     },
+     "livingEnd": 12
+    },
+    {
+     "day": 29,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Exhausted": 4
+     },
+     "livingEnd": 8
+    },
+    {
+     "day": 30,
+     "immigrants": 1,
+     "children": 0,
+     "deaths": {
+      "Exhausted": 2
+     },
+     "livingEnd": 7
+    },
+    {
+     "day": 31,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 6
+    },
+    {
+     "day": 32,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 1
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 33,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 2
+    },
+    {
+     "day": 34,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 1
+    },
+    {
+     "day": 35,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 1
+    },
+    {
+     "day": 36,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 0
+    },
+    {
+     "day": 37,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 38,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 39,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 40,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 41,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 42,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    }
+   ],
+   "miteIdentities": 766,
+   "naturalImmigrants": 41,
+   "totalActualChildren": 725,
+   "immigrantsWithAnyRealChildren": 6,
+   "directFromImmigrants": 19,
+   "deeperGenerations": 706,
+   "actualBreedingIndividuals": 355,
+   "deepestNativeGeneration": 18,
+   "earliestUniqueImmigrant": {
+    "birth": 1272,
+    "directChildren": 6,
+    "realDescendantsExcludingImmigrant": 137,
+    "deepestGeneration": 10,
+    "descendantsD42Alive": 0
+   },
+   "allRemainingImmigrantFamiliesDescendants": 588,
+   "familiesByNumberOfDescendants": {
+    "0": 35,
+    "1": 1,
+    "2": 1,
+    "5": 1,
+    "6": 1,
+    "137": 1,
+    "574": 1
+   },
+   "byParentGeneration": {
+    "0": {
+     "individuals": 41,
+     "actualBreedingParents": 6,
+     "actualDirectChildren": 19,
+     "maxActualChildrenFromOne": 8,
+     "actualParentsByChildren": {
+      "0": 35,
+      "1": 3,
+      "2": 1,
+      "6": 1,
+      "8": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 7,
+      "Exhausted": 34
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 40,
+      "3dReached": 16,
+      "5dReached": 9,
+      "7dReached": 3,
+      "7dDiedEarlier": 38,
+      "3dDiedEarlier": 25,
+      "5dDiedEarlier": 32,
+      "finalExhaustedN0": 32,
+      "finalExhaustedW0": 8,
+      "1dDiedEarlier": 1
+     }
+    },
+    "1": {
+     "individuals": 19,
+     "actualBreedingParents": 15,
+     "actualDirectChildren": 43,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 4,
+      "1": 5,
+      "2": 3,
+      "3": 2,
+      "4": 1,
+      "5": 2,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Expired": 9,
+      "Exhausted": 10
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 19,
+      "3dReached": 18,
+      "5dReached": 15,
+      "7dDiedEarlier": 17,
+      "7dReached": 2,
+      "finalExhaustedN0": 9,
+      "finalExhaustedW0": 6,
+      "5dDiedEarlier": 4,
+      "3dDiedEarlier": 1
+     }
+    },
+    "2": {
+     "individuals": 43,
+     "actualBreedingParents": 29,
+     "actualDirectChildren": 62,
+     "maxActualChildrenFromOne": 7,
+     "actualParentsByChildren": {
+      "0": 14,
+      "1": 11,
+      "2": 10,
+      "3": 4,
+      "4": 3,
+      "7": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 12,
+      "Exhausted": 31
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 43,
+      "3dReached": 38,
+      "5dReached": 23,
+      "7dReached": 5,
+      "7dDiedEarlier": 38,
+      "finalExhaustedN0": 29,
+      "finalExhaustedW0": 11,
+      "5dDiedEarlier": 20,
+      "3dDiedEarlier": 5
+     }
+    },
+    "3": {
+     "individuals": 62,
+     "actualBreedingParents": 37,
+     "actualDirectChildren": 65,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 25,
+      "1": 20,
+      "2": 10,
+      "3": 3,
+      "4": 4
+     },
+     "actualTerminalFates": {
+      "Expired": 16,
+      "Exhausted": 46
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 61,
+      "3dReached": 56,
+      "5dReached": 33,
+      "7dReached": 9,
+      "7dDiedEarlier": 53,
+      "finalExhaustedN0": 33,
+      "finalExhaustedW0": 19,
+      "5dDiedEarlier": 29,
+      "3dDiedEarlier": 6,
+      "1dDiedEarlier": 1
+     }
+    },
+    "4": {
+     "individuals": 65,
+     "actualBreedingParents": 38,
+     "actualDirectChildren": 89,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 27,
+      "1": 17,
+      "2": 6,
+      "3": 7,
+      "4": 3,
+      "5": 3,
+      "6": 2
+     },
+     "actualTerminalFates": {
+      "Expired": 15,
+      "Exhausted": 50
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 63,
+      "3dReached": 52,
+      "5dReached": 28,
+      "7dDiedEarlier": 61,
+      "finalExhaustedN0": 39,
+      "finalExhaustedW0": 24,
+      "3dDiedEarlier": 13,
+      "5dDiedEarlier": 37,
+      "7dReached": 4,
+      "1dDiedEarlier": 2
+     }
+    },
+    "5": {
+     "individuals": 89,
+     "actualBreedingParents": 40,
+     "actualDirectChildren": 80,
+     "maxActualChildrenFromOne": 7,
+     "actualParentsByChildren": {
+      "0": 49,
+      "1": 18,
+      "2": 13,
+      "3": 5,
+      "4": 2,
+      "6": 1,
+      "7": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 83,
+      "Expired": 6
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 81,
+      "3dReached": 51,
+      "5dReached": 18,
+      "7dDiedEarlier": 85,
+      "finalExhaustedN0": 54,
+      "finalExhaustedW0": 38,
+      "5dDiedEarlier": 71,
+      "7dReached": 4,
+      "3dDiedEarlier": 38,
+      "1dDiedEarlier": 8
+     }
+    },
+    "6": {
+     "individuals": 80,
+     "actualBreedingParents": 36,
+     "actualDirectChildren": 70,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 44,
+      "1": 11,
+      "2": 18,
+      "3": 5,
+      "4": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 70,
+      "Expired": 10
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 69,
+      "3dReached": 49,
+      "5dDiedEarlier": 60,
+      "7dDiedEarlier": 76,
+      "finalExhaustedN0": 47,
+      "finalExhaustedW0": 36,
+      "5dReached": 20,
+      "7dReached": 4,
+      "3dDiedEarlier": 31,
+      "1dDiedEarlier": 11
+     }
+    },
+    "7": {
+     "individuals": 70,
+     "actualBreedingParents": 25,
+     "actualDirectChildren": 58,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 45,
+      "1": 9,
+      "2": 7,
+      "3": 4,
+      "4": 3,
+      "5": 1,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 62,
+      "Expired": 8
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 63,
+      "3dReached": 40,
+      "5dDiedEarlier": 55,
+      "7dDiedEarlier": 67,
+      "finalExhaustedN0": 44,
+      "finalExhaustedW0": 25,
+      "5dReached": 15,
+      "3dDiedEarlier": 30,
+      "1dDiedEarlier": 7,
+      "7dReached": 3
+     }
+    },
+    "8": {
+     "individuals": 58,
+     "actualBreedingParents": 27,
+     "actualDirectChildren": 44,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 31,
+      "1": 15,
+      "2": 9,
+      "3": 2,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 52,
+      "Expired": 6
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 52,
+      "3dDiedEarlier": 23,
+      "5dDiedEarlier": 47,
+      "7dDiedEarlier": 54,
+      "finalExhaustedN0": 39,
+      "finalExhaustedW0": 29,
+      "3dReached": 35,
+      "5dReached": 11,
+      "1dDiedEarlier": 6,
+      "7dReached": 4
+     }
+    },
+    "9": {
+     "individuals": 44,
+     "actualBreedingParents": 25,
+     "actualDirectChildren": 45,
+     "maxActualChildrenFromOne": 3,
+     "actualParentsByChildren": {
+      "0": 19,
+      "1": 11,
+      "2": 8,
+      "3": 6
+     },
+     "actualTerminalFates": {
+      "Exhausted": 39,
+      "Expired": 5
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 39,
+      "3dDiedEarlier": 21,
+      "5dDiedEarlier": 36,
+      "7dDiedEarlier": 43,
+      "finalExhaustedN0": 29,
+      "finalExhaustedW0": 28,
+      "3dReached": 23,
+      "1dDiedEarlier": 5,
+      "5dReached": 8,
+      "7dReached": 1
+     }
+    },
+    "10": {
+     "individuals": 45,
+     "actualBreedingParents": 19,
+     "actualDirectChildren": 34,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 26,
+      "1": 12,
+      "2": 3,
+      "3": 1,
+      "4": 2,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 43,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 35,
+      "3dDiedEarlier": 22,
+      "5dDiedEarlier": 39,
+      "7dDiedEarlier": 44,
+      "finalExhaustedN0": 31,
+      "finalExhaustedW0": 21,
+      "3dReached": 23,
+      "5dReached": 6,
+      "1dDiedEarlier": 10,
+      "7dReached": 1
+     }
+    },
+    "11": {
+     "individuals": 34,
+     "actualBreedingParents": 7,
+     "actualDirectChildren": 22,
+     "maxActualChildrenFromOne": 8,
+     "actualParentsByChildren": {
+      "0": 27,
+      "1": 3,
+      "2": 2,
+      "7": 1,
+      "8": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 30,
+      "Expired": 4
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 25,
+      "3dDiedEarlier": 21,
+      "5dDiedEarlier": 29,
+      "7dDiedEarlier": 33,
+      "finalExhaustedN0": 21,
+      "finalExhaustedW0": 19,
+      "3dReached": 13,
+      "5dReached": 5,
+      "1dDiedEarlier": 9,
+      "7dReached": 1
+     }
+    },
+    "12": {
+     "individuals": 22,
+     "actualBreedingParents": 12,
+     "actualDirectChildren": 30,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 10,
+      "1": 6,
+      "2": 1,
+      "3": 1,
+      "4": 2,
+      "5": 1,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 20,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 19,
+      "3dReached": 16,
+      "5dDiedEarlier": 16,
+      "7dDiedEarlier": 22,
+      "finalExhaustedN0": 11,
+      "finalExhaustedW0": 14,
+      "5dReached": 6,
+      "3dDiedEarlier": 6,
+      "1dDiedEarlier": 3
+     }
+    },
+    "13": {
+     "individuals": 30,
+     "actualBreedingParents": 13,
+     "actualDirectChildren": 21,
+     "maxActualChildrenFromOne": 3,
+     "actualParentsByChildren": {
+      "0": 17,
+      "1": 7,
+      "2": 4,
+      "3": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 28,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 27,
+      "3dReached": 14,
+      "5dDiedEarlier": 25,
+      "7dDiedEarlier": 29,
+      "finalExhaustedN0": 18,
+      "finalExhaustedW0": 14,
+      "3dDiedEarlier": 16,
+      "5dReached": 5,
+      "1dDiedEarlier": 3,
+      "7dReached": 1
+     }
+    },
+    "14": {
+     "individuals": 21,
+     "actualBreedingParents": 10,
+     "actualDirectChildren": 20,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 11,
+      "1": 5,
+      "2": 2,
+      "3": 1,
+      "4": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 19,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 19,
+      "3dReached": 13,
+      "5dDiedEarlier": 16,
+      "7dDiedEarlier": 20,
+      "finalExhaustedN0": 16,
+      "finalExhaustedW0": 8,
+      "5dReached": 5,
+      "7dReached": 1,
+      "3dDiedEarlier": 8,
+      "1dDiedEarlier": 2
+     }
+    },
+    "15": {
+     "individuals": 20,
+     "actualBreedingParents": 10,
+     "actualDirectChildren": 15,
+     "maxActualChildrenFromOne": 3,
+     "actualParentsByChildren": {
+      "0": 10,
+      "1": 6,
+      "2": 3,
+      "3": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 17,
+      "Expired": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 20,
+      "3dDiedEarlier": 6,
+      "5dDiedEarlier": 14,
+      "7dDiedEarlier": 19,
+      "finalExhaustedN0": 14,
+      "finalExhaustedW0": 4,
+      "3dReached": 14,
+      "5dReached": 6,
+      "7dReached": 1
+     }
+    },
+    "16": {
+     "individuals": 15,
+     "actualBreedingParents": 4,
+     "actualDirectChildren": 6,
+     "maxActualChildrenFromOne": 2,
+     "actualParentsByChildren": {
+      "0": 11,
+      "1": 2,
+      "2": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 14,
+      "Expired": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 14,
+      "3dReached": 7,
+      "5dDiedEarlier": 13,
+      "7dDiedEarlier": 15,
+      "finalExhaustedN0": 14,
+      "finalExhaustedW0": 8,
+      "5dReached": 2,
+      "3dDiedEarlier": 8,
+      "1dDiedEarlier": 1
+     }
+    },
+    "17": {
+     "individuals": 6,
+     "actualBreedingParents": 2,
+     "actualDirectChildren": 2,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "0": 4,
+      "1": 2
+     },
+     "actualTerminalFates": {
+      "Expired": 3,
+      "Exhausted": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 5,
+      "3dReached": 3,
+      "5dReached": 3,
+      "7dDiedEarlier": 6,
+      "3dDiedEarlier": 3,
+      "5dDiedEarlier": 3,
+      "finalExhaustedN0": 3,
+      "finalExhaustedW0": 1,
+      "1dDiedEarlier": 1
+     }
+    },
+    "18": {
+     "individuals": 2,
+     "actualBreedingParents": 0,
+     "actualDirectChildren": 0,
+     "maxActualChildrenFromOne": 0,
+     "actualParentsByChildren": {
+      "0": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 2,
+      "3dDiedEarlier": 2,
+      "5dDiedEarlier": 2,
+      "7dDiedEarlier": 2,
+      "finalExhaustedN0": 2,
+      "finalExhaustedW0": 0
+     }
+    }
+   },
+   "birthsByWindow": {
+    "opening-D3": 22,
+    "D3-10": 425,
+    "D10-20": 226,
+    "D20-30": 52
+   },
+   "firstFamilyBirthsByWindow": {
+    "opening-D3": 12,
+    "D3-10": 125
+   }
+  },
+  "new": {
+   "actualDailyReconciledWithPhysicalMites": [
+    {
+     "day": 1,
+     "immigrants": 4,
+     "children": 4,
+     "deaths": {},
+     "livingEnd": 8
+    },
+    {
+     "day": 2,
+     "immigrants": 0,
+     "children": 3,
+     "deaths": {},
+     "livingEnd": 11
+    },
+    {
+     "day": 3,
+     "immigrants": 0,
+     "children": 8,
+     "deaths": {},
+     "livingEnd": 19
+    },
+    {
+     "day": 4,
+     "immigrants": 0,
+     "children": 14,
+     "deaths": {},
+     "livingEnd": 33
+    },
+    {
+     "day": 5,
+     "immigrants": 1,
+     "children": 28,
+     "deaths": {},
+     "livingEnd": 62
+    },
+    {
+     "day": 6,
+     "immigrants": 0,
+     "children": 43,
+     "deaths": {},
+     "livingEnd": 105
+    },
+    {
+     "day": 7,
+     "immigrants": 0,
+     "children": 15,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 1
+     },
+     "livingEnd": 117
+    },
+    {
+     "day": 8,
+     "immigrants": 0,
+     "children": 14,
+     "deaths": {
+      "Expired": 7,
+      "Exhausted": 11
+     },
+     "livingEnd": 113
+    },
+    {
+     "day": 9,
+     "immigrants": 0,
+     "children": 12,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 44
+     },
+     "livingEnd": 79
+    },
+    {
+     "day": 10,
+     "immigrants": 0,
+     "children": 7,
+     "deaths": {
+      "Exhausted": 21,
+      "Expired": 1
+     },
+     "livingEnd": 64
+    },
+    {
+     "day": 11,
+     "immigrants": 0,
+     "children": 3,
+     "deaths": {
+      "Expired": 5,
+      "Exhausted": 14
+     },
+     "livingEnd": 48
+    },
+    {
+     "day": 12,
+     "immigrants": 0,
+     "children": 5,
+     "deaths": {
+      "Exhausted": 7,
+      "Expired": 5
+     },
+     "livingEnd": 41
+    },
+    {
+     "day": 13,
+     "immigrants": 0,
+     "children": 4,
+     "deaths": {
+      "Expired": 8,
+      "Exhausted": 2
+     },
+     "livingEnd": 35
+    },
+    {
+     "day": 14,
+     "immigrants": 0,
+     "children": 5,
+     "deaths": {
+      "Expired": 5,
+      "Exhausted": 2
+     },
+     "livingEnd": 33
+    },
+    {
+     "day": 15,
+     "immigrants": 0,
+     "children": 2,
+     "deaths": {
+      "Expired": 4,
+      "Exhausted": 7
+     },
+     "livingEnd": 24
+    },
+    {
+     "day": 16,
+     "immigrants": 0,
+     "children": 2,
+     "deaths": {
+      "Exhausted": 4,
+      "Expired": 2
+     },
+     "livingEnd": 20
+    },
+    {
+     "day": 17,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 1
+     },
+     "livingEnd": 19
+    },
+    {
+     "day": 18,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 2
+     },
+     "livingEnd": 16
+    },
+    {
+     "day": 19,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 4
+     },
+     "livingEnd": 11
+    },
+    {
+     "day": 20,
+     "immigrants": 0,
+     "children": 1,
+     "deaths": {
+      "Expired": 3,
+      "Exhausted": 2
+     },
+     "livingEnd": 7
+    },
+    {
+     "day": 21,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 2
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 22,
+     "immigrants": 1,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 3
+    },
+    {
+     "day": 23,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 3
+    },
+    {
+     "day": 24,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 2
+    },
+    {
+     "day": 25,
+     "immigrants": 1,
+     "children": 1,
+     "deaths": {},
+     "livingEnd": 4
+    },
+    {
+     "day": 26,
+     "immigrants": 0,
+     "children": 7,
+     "deaths": {
+      "Expired": 1
+     },
+     "livingEnd": 10
+    },
+    {
+     "day": 27,
+     "immigrants": 2,
+     "children": 2,
+     "deaths": {},
+     "livingEnd": 14
+    },
+    {
+     "day": 28,
+     "immigrants": 0,
+     "children": 13,
+     "deaths": {},
+     "livingEnd": 27
+    },
+    {
+     "day": 29,
+     "immigrants": 1,
+     "children": 21,
+     "deaths": {},
+     "livingEnd": 49
+    },
+    {
+     "day": 30,
+     "immigrants": 0,
+     "children": 20,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 7
+     },
+     "livingEnd": 61
+    },
+    {
+     "day": 31,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Exhausted": 15
+     },
+     "livingEnd": 46
+    },
+    {
+     "day": 32,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 1
+     },
+     "livingEnd": 44
+    },
+    {
+     "day": 33,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 1,
+      "Exhausted": 1
+     },
+     "livingEnd": 42
+    },
+    {
+     "day": 34,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 2,
+      "Exhausted": 1
+     },
+     "livingEnd": 39
+    },
+    {
+     "day": 35,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 9,
+      "Exhausted": 1
+     },
+     "livingEnd": 29
+    },
+    {
+     "day": 36,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 16,
+      "Exhausted": 1
+     },
+     "livingEnd": 12
+    },
+    {
+     "day": 37,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {
+      "Expired": 12
+     },
+     "livingEnd": 0
+    },
+    {
+     "day": 38,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 39,
+     "immigrants": 0,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 0
+    },
+    {
+     "day": 40,
+     "immigrants": 1,
+     "children": 0,
+     "deaths": {},
+     "livingEnd": 1
+    },
+    {
+     "day": 41,
+     "immigrants": 2,
+     "children": 3,
+     "deaths": {},
+     "livingEnd": 6
+    },
+    {
+     "day": 42,
+     "immigrants": 0,
+     "children": 8,
+     "deaths": {},
+     "livingEnd": 14
+    }
+   ],
+   "miteIdentities": 261,
+   "naturalImmigrants": 13,
+   "totalActualChildren": 248,
+   "immigrantsWithAnyRealChildren": 9,
+   "directFromImmigrants": 28,
+   "deeperGenerations": 220,
+   "actualBreedingIndividuals": 134,
+   "deepestNativeGeneration": 11,
+   "earliestUniqueImmigrant": {
+    "birth": 1272,
+    "directChildren": 4,
+    "realDescendantsExcludingImmigrant": 115,
+    "deepestGeneration": 11,
+    "descendantsD42Alive": 0
+   },
+   "allRemainingImmigrantFamiliesDescendants": 133,
+   "familiesByNumberOfDescendants": {
+    "0": 4,
+    "1": 1,
+    "7": 1,
+    "9": 1,
+    "10": 1,
+    "22": 1,
+    "23": 1,
+    "26": 1,
+    "35": 1,
+    "115": 1
+   },
+   "byParentGeneration": {
+    "0": {
+     "individuals": 13,
+     "actualBreedingParents": 9,
+     "actualDirectChildren": 28,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 4,
+      "1": 2,
+      "2": 1,
+      "3": 3,
+      "4": 1,
+      "5": 1,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 6,
+      "Exhausted": 4,
+      "living": 3
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 13,
+      "3dReached": 9,
+      "5dReached": 6,
+      "7dReached": 5,
+      "7dDiedEarlier": 5,
+      "5dDiedEarlier": 4,
+      "finalExhaustedN0": 3,
+      "finalExhaustedW0": 1,
+      "3dDiedEarlier": 1,
+      "3dStillLiveShortFollowup": 3,
+      "5dStillLiveShortFollowup": 3,
+      "7dStillLiveShortFollowup": 3
+     }
+    },
+    "1": {
+     "individuals": 28,
+     "actualBreedingParents": 18,
+     "actualDirectChildren": 38,
+     "maxActualChildrenFromOne": 6,
+     "actualParentsByChildren": {
+      "0": 10,
+      "1": 9,
+      "2": 3,
+      "3": 3,
+      "4": 2,
+      "6": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 14,
+      "Exhausted": 10,
+      "living": 4
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 27,
+      "3dReached": 22,
+      "5dReached": 17,
+      "7dDiedEarlier": 20,
+      "7dReached": 4,
+      "finalExhaustedN0": 8,
+      "finalExhaustedW0": 5,
+      "5dDiedEarlier": 7,
+      "3dDiedEarlier": 2,
+      "3dStillLiveShortFollowup": 4,
+      "5dStillLiveShortFollowup": 4,
+      "7dStillLiveShortFollowup": 4,
+      "1dStillLiveShortFollowup": 1
+     }
+    },
+    "2": {
+     "individuals": 38,
+     "actualBreedingParents": 18,
+     "actualDirectChildren": 41,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 20,
+      "1": 4,
+      "2": 7,
+      "3": 5,
+      "4": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 17,
+      "Expired": 16,
+      "living": 5
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 32,
+      "3dReached": 31,
+      "5dReached": 24,
+      "7dDiedEarlier": 24,
+      "finalExhaustedN0": 15,
+      "finalExhaustedW0": 8,
+      "5dDiedEarlier": 9,
+      "7dReached": 9,
+      "3dDiedEarlier": 2,
+      "1dDiedEarlier": 1,
+      "1dStillLiveShortFollowup": 5,
+      "3dStillLiveShortFollowup": 5,
+      "5dStillLiveShortFollowup": 5,
+      "7dStillLiveShortFollowup": 5
+     }
+    },
+    "3": {
+     "individuals": 41,
+     "actualBreedingParents": 25,
+     "actualDirectChildren": 47,
+     "maxActualChildrenFromOne": 5,
+     "actualParentsByChildren": {
+      "0": 16,
+      "1": 13,
+      "2": 6,
+      "3": 3,
+      "4": 2,
+      "5": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 18,
+      "Exhausted": 21,
+      "living": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 38,
+      "3dReached": 37,
+      "5dReached": 23,
+      "7dDiedEarlier": 30,
+      "7dReached": 9,
+      "finalExhaustedN0": 21,
+      "finalExhaustedW0": 13,
+      "5dDiedEarlier": 16,
+      "3dDiedEarlier": 2,
+      "1dDiedEarlier": 1,
+      "1dStillLiveShortFollowup": 2,
+      "3dStillLiveShortFollowup": 2,
+      "5dStillLiveShortFollowup": 2,
+      "7dStillLiveShortFollowup": 2
+     }
+    },
+    "4": {
+     "individuals": 47,
+     "actualBreedingParents": 25,
+     "actualDirectChildren": 41,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 22,
+      "1": 14,
+      "2": 7,
+      "3": 3,
+      "4": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 37,
+      "Expired": 10
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 45,
+      "3dReached": 35,
+      "5dReached": 17,
+      "7dDiedEarlier": 42,
+      "finalExhaustedN0": 34,
+      "finalExhaustedW0": 26,
+      "7dReached": 5,
+      "5dDiedEarlier": 30,
+      "3dDiedEarlier": 12,
+      "1dDiedEarlier": 2
+     }
+    },
+    "5": {
+     "individuals": 41,
+     "actualBreedingParents": 19,
+     "actualDirectChildren": 29,
+     "maxActualChildrenFromOne": 4,
+     "actualParentsByChildren": {
+      "0": 22,
+      "1": 12,
+      "2": 5,
+      "3": 1,
+      "4": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 16,
+      "Exhausted": 25
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 41,
+      "3dReached": 31,
+      "5dReached": 21,
+      "7dReached": 7,
+      "5dDiedEarlier": 20,
+      "7dDiedEarlier": 34,
+      "finalExhaustedN0": 23,
+      "finalExhaustedW0": 20,
+      "3dDiedEarlier": 10
+     }
+    },
+    "6": {
+     "individuals": 29,
+     "actualBreedingParents": 10,
+     "actualDirectChildren": 11,
+     "maxActualChildrenFromOne": 2,
+     "actualParentsByChildren": {
+      "0": 19,
+      "1": 9,
+      "2": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 23,
+      "Expired": 6
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 25,
+      "3dDiedEarlier": 9,
+      "5dDiedEarlier": 15,
+      "7dDiedEarlier": 27,
+      "finalExhaustedN0": 20,
+      "finalExhaustedW0": 18,
+      "3dReached": 20,
+      "5dReached": 14,
+      "1dDiedEarlier": 4,
+      "7dReached": 2
+     }
+    },
+    "7": {
+     "individuals": 11,
+     "actualBreedingParents": 5,
+     "actualDirectChildren": 8,
+     "maxActualChildrenFromOne": 3,
+     "actualParentsByChildren": {
+      "0": 6,
+      "1": 3,
+      "2": 1,
+      "3": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 5,
+      "Expired": 6
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 11,
+      "3dReached": 9,
+      "5dDiedEarlier": 5,
+      "7dDiedEarlier": 6,
+      "finalExhaustedN0": 5,
+      "finalExhaustedW0": 3,
+      "3dDiedEarlier": 2,
+      "5dReached": 6,
+      "7dReached": 5
+     }
+    },
+    "8": {
+     "individuals": 8,
+     "actualBreedingParents": 2,
+     "actualDirectChildren": 2,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "0": 6,
+      "1": 2
+     },
+     "actualTerminalFates": {
+      "Exhausted": 6,
+      "Expired": 2
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 8,
+      "3dReached": 6,
+      "5dDiedEarlier": 3,
+      "7dDiedEarlier": 8,
+      "finalExhaustedN0": 6,
+      "finalExhaustedW0": 6,
+      "3dDiedEarlier": 2,
+      "5dReached": 5
+     }
+    },
+    "9": {
+     "individuals": 2,
+     "actualBreedingParents": 2,
+     "actualDirectChildren": 2,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "1": 2
+     },
+     "actualTerminalFates": {
+      "Expired": 1,
+      "Exhausted": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 2,
+      "3dReached": 2,
+      "5dReached": 1,
+      "7dReached": 1,
+      "5dDiedEarlier": 1,
+      "7dDiedEarlier": 1,
+      "finalExhaustedN0": 0,
+      "finalExhaustedW0": 1
+     }
+    },
+    "10": {
+     "individuals": 2,
+     "actualBreedingParents": 1,
+     "actualDirectChildren": 1,
+     "maxActualChildrenFromOne": 1,
+     "actualParentsByChildren": {
+      "0": 1,
+      "1": 1
+     },
+     "actualTerminalFates": {
+      "Expired": 1,
+      "Exhausted": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dReached": 2,
+      "3dReached": 2,
+      "5dReached": 1,
+      "7dReached": 1,
+      "5dDiedEarlier": 1,
+      "7dDiedEarlier": 1,
+      "finalExhaustedN0": 0,
+      "finalExhaustedW0": 1
+     }
+    },
+    "11": {
+     "individuals": 1,
+     "actualBreedingParents": 0,
+     "actualDirectChildren": 0,
+     "maxActualChildrenFromOne": 0,
+     "actualParentsByChildren": {
+      "0": 1
+     },
+     "actualTerminalFates": {
+      "Exhausted": 1
+     },
+     "actualSurvivalAndFinalReserves": {
+      "1dDiedEarlier": 1,
+      "3dDiedEarlier": 1,
+      "5dDiedEarlier": 1,
+      "7dDiedEarlier": 1,
+      "finalExhaustedN0": 1,
+      "finalExhaustedW0": 0
+     }
+    }
+   },
+   "birthsByWindow": {
+    "opening-D3": 15,
+    "D3-10": 133,
+    "D10-20": 25,
+    "D20-30": 64,
+    "D30-42": 11
+   },
+   "firstFamilyBirthsByWindow": {
+    "opening-D3": 3,
+    "D3-10": 87,
+    "D10-20": 25
+   }
+  },
+  "scope": "Every actual mite parent and distinct immigrant founder; descendant figures do not establish an interaction mechanism, 100-mite-founder target, or equal lifetime opportunity. Unrelated immigrants are not artificially paired."
+ }
+}
