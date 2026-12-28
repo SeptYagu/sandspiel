@@ -598,6 +598,17 @@ fn step_cell_impl(u:&mut Universe,x:usize,y:usize,light:u8,observe_direct:bool) 
                         * if matches!(stage,Stage::Old){2}else{1};
                     let mature=matches!(stage,Stage::Mature|Stage::Old);
                     let species=if mature&&e>=(if generous{77}else{85})&&u.rng.gen_range(0..seed_chance)==0{Species::Seed}else{Species::Plant};
+                    // The original native decision has ALREADY selected a
+                    // genuine Seed. One actual maternal reserve mineral,
+                    // one water and 48 E can fund four smaller bodies in
+                    // the same real empty destination without sacrificing
+                    // the mature source. If any extra guard fails, the
+                    // original ordinary branch, RNG and payment continue.
+                    #[cfg(feature="physical-quarter-reserve-branch-packet")]
+                    if species==Species::Seed&&quarter_bridge::offer_reserve_branch(u,i,j,a,n,e){
+                        u.grass_mineral_flow.record(super::grass_mineral_flow::Event::ReserveToSeed);
+                        return;
+                    }
                     n-=1;e-=30;
                     // The new shoot carries one unit of the parent's water so
                     // it does not start out already desiccated.

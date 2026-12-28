@@ -28,6 +28,8 @@ physical-quarter-mite-paid-need = ["physical-quarter-bank-runtime"]
 physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
 # Separate additional half-phase on the existing admitted day; real strong packets only.
 physical-quarter-strong-half-phase = ["physical-quarter-bank-runtime"]
+# Separate opt-in: real already-selected ordinary side seed paid from a living maternal reserve.
+physical-quarter-reserve-branch-packet = ["physical-quarter-bank-runtime"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]

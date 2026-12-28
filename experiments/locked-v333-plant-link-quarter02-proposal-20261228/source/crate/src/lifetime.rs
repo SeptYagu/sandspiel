@@ -1160,6 +1160,17 @@ pub(crate) fn r361_allocate_quarters(u:&mut Universe,i:usize,parent:usize)->[usi
     assert!(t.records[parent].living()&&t.records[parent].finish.is_none());
     std::array::from_fn(|_|{let id=t.records.len();let mut r=Individual::new(Seed,Some(parent),tick);r.parts=[1,0,0];t.records.push(r);id})
 }
+// Actual independent test identity for a paid maternal reserve branch.
+// Unlike terminal conversion the real living tissue is not removed.
+#[cfg(feature="physical-quarter-reserve-branch-packet")]
+pub(crate) fn r361_allocate_reserve_quarters(u:&mut Universe,i:usize,j:usize,parent:usize)->[usize;4]{
+    assert_eq!(r361_real_terminal_parent(u,i),Some(parent));assert_eq!(u.cells[j].species,Species::Empty);
+    let tick=u.simulation_ticks;let t=u.life_trial.as_mut().unwrap();
+    assert!(t.positions[j].is_none()&&t.records[parent].living()&&t.records[parent].finish.is_none());
+    let before=t.records[parent].parts;
+    let ids=std::array::from_fn(|_|{let id=t.records.len();let mut r=Individual::new(Seed,Some(parent),tick);r.parts=[1,0,0];t.records.push(r);id});
+    assert_eq!(t.positions[i],Some(parent));assert_eq!(t.records[parent].parts,before);ids
+}
 pub(crate) fn r361_finish_quarter(u:&mut Universe,id:usize,parent:usize,i:usize,cell:Cell,cause:Outcome){
     let t=u.life_trial.as_mut().unwrap();let r=&mut t.records[id];
     assert_eq!((r.parts,r.species,r.parent,r.finish),([1,0,0],Seed,Some(parent),None));assert!(u.simulation_ticks>=r.birth);
