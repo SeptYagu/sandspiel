@@ -111,4 +111,18 @@ for key,(wne,claims,linked,support,direct,graph,paid)in attempt_keys.items():
  block_counts[reason]+=1
 o.update(actualBranchSeedAttemptCount=len(attempts),actualBranchSeedAttemptFirstRecordedGateCounts=block_counts,actualRootedReserveNewPackets=len(root_proofs),actualRootedReserveNewF0Packets=sum(row[3]<100 and row[0]<=DL for row in root_proofs.values()),actualRootedReserveTrueGrainIDs=len(rooted_ids),actualRootedReserveTrueF0NormalIDs=len(rooted_ids&reserve_f0),actualRootedReserveGrainFates=collections.Counter(death.get(i,'AliveD42')for i in rooted_ids))
 o.update(actualNativeEnergyReservePaidPackets=len(native_energy_packets),actualNativeEnergyReserveF0PaidPackets=sum(p<100 and t<=DL for t,_,_,p,_,_ in native_energy_packets),actualNativeEnergyReserveTrueGrainIDs=len(native_energy_ids),actualNativeEnergyReserveTrueF0NormalIDs=len(native_energy_f0),actualNativeEnergyReserveGrainFates=collections.Counter(death.get(i,'AliveD42')for i in native_energy_ids),actualNativeEnergyReserveTrueGerminations=sum(i in germ for i in native_energy_ids),actualNativeEnergyReserveMiteMeals=sum(i in paid_meal for i in native_energy_ids),actualNativeEnergyReserveRootedPackets=sum(tuple(row[4]) in root_proofs for row in native_energy_packets),actualNativeEnergyReserveFirstTick=min((row[0]for row in native_energy_packets),default=None))
+# The existing appetite gate is not a germination or animal-count correction.
+# A refusal row is one real contact; one grain or mite can recur.
+refusals=q['actualRealPaidNeedRefusals'];refused=set();consumers=set();before_n=collections.Counter()
+for i,parent,mite,tick,site,b,pos,E,W,born in refusals:
+ assert i in ids and ids[i]==(parent,born,W,E) and R[i]['birth']==born
+ assert R[i]['species']=='Seed' and R[i]['parent']==parent and born<=tick<=(R[i]['finish']or[END])[0]
+ assert mite in mites and mites[mite]['birth']<=tick<=(mites[mite]['finish']or[END])[0]
+ assert b['species']=='Mite' and b['ra']>=72 and (b['rb']&15)>0
+ assert len(pos)==2 and 0<=pos[0]<600 and 0<=pos[1]<600 and 0<=site<90000
+ assert abs(site//300-pos[0]//2)+abs(site%300-pos[1]//2)==1
+ before_n[b['rb']>>4]+=1;refused.add(i);consumers.add(mite)
+# Every actually committed quarter meal must still be a real resource need.
+assert all(b['ra']<72 or (b['rb']&15)==0 for _,_,_,b,*_ in meals)
+o.update(actualNeedRefusalContactEvents=len(refusals),actualNeedRefusalDistinctGrainIDs=len(refused),actualNeedRefusalOriginalF0NormalGrainIDs=len(refused&quarter_f0),actualNeedRefusalNewEnergyReserveGrainIDs=len(refused&native_energy_ids),actualNeedRefusalDistinctMites=len(consumers),actualNeedRefusalContactMineralBefore=before_n,actualNeedRefusalDistinctGrainFates=collections.Counter(death.get(i,'AliveD42')for i in refused),actualNeedRefusalDistinctGrainGerminations=len(refused&set(germ)),actualNeedRefusalDistinctGrainLaterMeals=len(refused&paid_meal),actualNeedRefusalFirstTick=min((r[3]for r in refusals),default=None))
 print(json.dumps(o,indent=2))

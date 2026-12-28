@@ -127,7 +127,7 @@ if [[ "$scene" == controls-off ]]; then
    fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-mite-paid-need"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -164,12 +164,17 @@ elif [[ "$scene" == controls-on ]]; then
     if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*native_energy_paid=[1-9][0-9]* true_owner_and_material_closed=true' "$P/actual-reserve-branch-on.log";fi
    fi
    if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-quarter-mite-need-control.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_physical_quarter_mite_need_boundary_unchanged_payment -- --nocapture --test-threads=1 >"$P/actual-quarter-mite-need-control.log" 2>&1 || rc=$?
+    printf 'actual-quarter-mite-need-control-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_QUARTER_PAID_NEED refused_already_e72_wet=128 actual_paid_other=256 unchanged_nutrient_and_material=true' "$P/actual-quarter-mite-need-control.log";grep -q '1 passed; 0 failed' "$P/actual-quarter-mite-need-control.log";fi
+   fi
+   if ((rc==0));then
     /usr/bin/time -v -o "$P/actual-new-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib >"$P/actual-new-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-new-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
    fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-mite-paid-need"
   export SAND_NATIVE_FIELD_OPENING="$RUNNER_TEMP/opening"
   SAND_RESEARCH_WASM="$wasm" EXPECT_WASM_SHA=87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d SAND_NATIVE_OPENING_OUT="$SAND_NATIVE_FIELD_OPENING" node "$Q/export-opening.cjs" stock "$scene" --native-opening >"$P/original-fresh-plan.json"
   expected="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["documentSHA256"])' "$Q/actual-opening-fingerprints.json" "$scene")"
@@ -178,13 +183,13 @@ else
   export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_independent_plant_links_paid_quarter_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-energy-reserve-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-native-energy-reserve-appetite-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 49992cb28261572561aba225e95af98da2e276cc
-   python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-native-energy-reserve-review.json" || rc=$?
-   printf 'actual-native-energy-reserve-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 630048d8d6fae648dcab749f7e62d632142fe8fb
+   python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-native-energy-reserve-appetite-review.json" || rc=$?
+   printf 'actual-native-energy-reserve-appetite-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock
