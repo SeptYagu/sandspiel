@@ -53,12 +53,12 @@ test "$(git hash-object crate/src/botany.rs)" = aa85ec0b7c8c4428554dc818e690d50b
 test "$(git hash-object crate/src/root_organic_mineral_field_research.rs)" = 7a2bd0563235cf6dd96d125948ad1ef7dcacebdf
 test "$(git write-tree)" = 98731809c97a0bc2ce63f0b3a5402072cd781da2
 OLDTERM="$R/experiments/locked-v333-old-terminal02-proposal-20261228"
-test "$(git hash-object "$OLDTERM/old-stage-only.patch")" = cc74f15670cb2810c7b8448b78afec9207581d7f
+test "$(git hash-object "$OLDTERM/old-stage-only.patch")" = c5247c786a0973c70b05bc96fd938d29d1d6f566
 git apply --check --index "$OLDTERM/old-stage-only.patch";git apply --index "$OLDTERM/old-stage-only.patch"
 test "$(git hash-object crate/Cargo.toml)" = f684b5dcc12cf11fe1e9c0400c19a0c483d43732
-test "$(git hash-object crate/src/botany.rs)" = a06e6ed688e7c9951e2787144413ada548e05d6b
+test "$(git hash-object crate/src/botany.rs)" = 66dc4e5383493e1d8b2fc44c0bc29c324d87d861
 test "$(git hash-object crate/src/root_organic_mineral_field_research.rs)" = d4b162f0502d98126a733449490861cb99396ff2
-test "$(git write-tree)" = 8c9759beb1ed7a1bb5bf64b7942f9f34b0383541
+test "$(git write-tree)" = 333d2f955a50c703d892c385851e63d73a107576
 test "$(git hash-object "$EVID/game-only-metrics.json")" = 0dc5b1d5ddd02cbbf9d2d47f165c6413e0dd83a1
 test "$(git hash-object "$EVID/game-only-second-reference-digests.json")" = 9f3f99383f454de6be8e7d1137d9c897f00d8506
 test "$(git hash-object "$Q/export-opening.cjs")" = 6de5da5e592aa225756cf2a8e5a41b3be3028d24

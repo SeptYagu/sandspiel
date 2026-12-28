@@ -85,7 +85,7 @@
 +   q.set_with(x,y,Plant,if mode==4{10}else{52},pack(if matches!(mode,0|1|11){2}else{0},if mode==10{2}else{0}));q.u.birth[i]=q.u.birth[low];
 +  }else{
 +   // Root-only plant requires a true registered identity.
-+   q.set_with(x,y,Plant,52,0);lifetime::arrive(&mut q.u,i,Plant);lifecycle::born(&mut q.u,i);
++   lifetime::arrive(&mut q.u,i,Plant);q.set_with(x,y,Plant,52,0);lifecycle::born(&mut q.u,i);
 +  }
 +  q.u.temperatures.fill(18);if mode==6{q.u.temperatures[i]=1;}
 +  let birth=q.u.birth[i];let want=if mode==0{0}else if mode==7{1}else if mode==8{2}else{3};
