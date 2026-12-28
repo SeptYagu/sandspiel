@@ -749,12 +749,23 @@ mod tests{
             let shift=if mode==1{0}else{interval/2};
             let tick=(day*DAY..(day+1)*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%interval==shift).unwrap();
             assert_eq!(((tick/8)as usize+x*13)%interval,shift);
-            s.u.restore_simulation_ticks(tick);s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
+            // This is an isolated stage-boundary fixture, not an old-save
+            // restore or a natural field advance. The old coarse clock
+            // restore intentionally resets the independent physical links;
+            // preserve the real operation graph established just above.
+            s.u.simulation_ticks=tick;s.u.thermal_tick=tick as u8;
+            s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
+            assert_eq!(s.u.plant_links.direct(head),mode!=4);
+            crate::plant_links::audit(&s.u);
             assert_eq!((x+(tick/DAY)as usize)%4,if mode==3{1}else{0});
             assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Mature));
             s.u.test_quarters.mode=1;s.u.test_quarters.r374_prefer_wet_upper_one=true;
             s.u.test_quarters.r374_require_operation_edge=true;s.u.test_quarters.independent_runtime_link_decisions=true;
             let stock=stock_plus_quarters(&s.u);let before=s.u.grass_seed_birth_observation();
+            // The original observer has not been reset. Use the actual two
+            // route totals across its native day buckets, not a single
+            // first-day counter from an assumed restored observation.
+            let totals=|v:&[u32]|{let mut result=[0u32;2];for row in v[1..].chunks_exact(3){result[0]+=row[1];result[1]+=row[2];}result};
             let owner=s.u.life_trial.as_ref().unwrap().positions[host].unwrap();let cap=s.u.cells[head-1];
             step_cell(&mut s.u,x,y,100);
             let paid=mode==1||(mode==0&&cfg!(feature="physical-quarter-strong-half-phase"));
@@ -762,7 +773,7 @@ mod tests{
             if paid{
                 assert_eq!(s.u.test_quarters.packets,1);assert_eq!(s.u.cells[head],EMPTY_CELL);
                 assert_eq!(s.u.test_quarters.ids.len(),4);assert!(s.u.test_quarters.ids.values().all(|id|id.parent==owner));
-                assert_eq!(after[2],before[2]+4);assert_eq!(after[3],before[3]);
+                let old=totals(&before);assert_eq!(totals(&after),[old[0]+4,old[1]]);
                 if mode==0{extra+=1;}else{regular+=1;}
             }else{
                 assert_eq!(s.u.test_quarters.packets,0);assert!(s.u.test_quarters.ids.is_empty());
