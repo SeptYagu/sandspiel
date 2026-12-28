@@ -741,9 +741,14 @@ mod tests{
             }else{assert!(!s.u.plant_links.direct(head));}
             assert_eq!(stock_plus_quarters(&s.u),stock);crate::plant_links::audit(&s.u);
             if mode==5{s.set(x,y-1,Stone);}
-            let day=if mode==3{9}else{8};let shift=if mode==1{0}else{96};
-            assert!(!s.u.generous_ecology());
-            let tick=(day*DAY..(day+1)*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==shift).unwrap();
+            let day=if mode==3{9}else{8};
+            // The native Scenario does use generous ecology. Read the
+            // actual period from the same existing condition as production;
+            // do not assume this fixture is the slower non-generous arm.
+            let interval=if s.u.generous_ecology(){96}else{192};
+            let shift=if mode==1{0}else{interval/2};
+            let tick=(day*DAY..(day+1)*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%interval==shift).unwrap();
+            assert_eq!(((tick/8)as usize+x*13)%interval,shift);
             s.u.restore_simulation_ticks(tick);s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
             assert_eq!((x+(tick/DAY)as usize)%4,if mode==3{1}else{0});
             assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Mature));
