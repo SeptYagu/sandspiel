@@ -1,5 +1,5 @@
-name: Sandspiel actual 450 original paid100 mite-family qualification
-# Exact actual true 450 founder-family identity qualification.
+name: Sandspiel actual 450 paid-need quarter feeding producer protection
+# Actual new paid-need appetite ecology, original families independently measured.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original native controls and independent physical operation proof
+      - name: Original native controls and actual paid-need boundaries
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -58,7 +58,7 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Actual native true initial 100 grass and 100 mite family on original 450 terrain
+      - name: Actual native paid-need appetite on true original100 grass and mite family
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
       - name: Seal complete or partial native research evidence
         if: always()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Research only. Existing formal source plus isolated actual 450 original mite-family identity qualification; no publication.
+# Research only. Existing formal source plus isolated actual 450 paid-need appetite original lineage experiment; no publication.
 set -euo pipefail
 scene="${1:?fresh scene}"; case "$scene" in controls-off|controls-on|grass-450|wet-450):;;*) exit 2;; esac
 BASE=b3c50469510db35da72c80f4edbbe55bfe9caf03
@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 53627097d5e898ff1ee1750ed75e9e97f9894604
+test "$(git hash-object "$manifest")" = d8af822c46c2121807d7e8f6dd269456cc763927
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -112,7 +112,7 @@ if [[ "$scene" == controls-off ]]; then
   fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-bank-runtime"
+  feature="$feature,physical-quarter-mite-paid-need"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -133,9 +133,14 @@ elif [[ "$scene" == controls-on ]]; then
    printf 'actual-layer-graph-checkpoint-controls-exit=%s\n' "$rc" >>"$P/status.txt"
    if ((rc==0)); then grep -Fq 'ACTUAL_PLANT_LINK_SAVE_CODEC cases=32 paid_growth_atomic_roundtrip=true malformed_rejected=true old_missing_empty_no_inference=true' "$P/actual-layer-graph-checkpoint-controls.log";grep -q '1 passed; 0 failed' "$P/actual-layer-graph-checkpoint-controls.log"; fi
   fi
+  if ((rc==0)); then
+   /usr/bin/time -v -o "$P/actual-new-paid-need-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_physical_quarter_mite_need_boundary_unchanged_payment -- --nocapture --test-threads=1 >"$P/actual-new-paid-need-controls.log" 2>&1 || rc=$?
+   printf 'actual-new-paid-need-controls-exit=%s\n' "$rc" >>"$P/status.txt"
+   if ((rc==0)); then grep -Fq 'ACTUAL_QUARTER_PAID_NEED refused_already_e72_wet=128 actual_paid_other=256 unchanged_nutrient_and_material=true' "$P/actual-new-paid-need-controls.log";grep -q '1 passed; 0 failed' "$P/actual-new-paid-need-controls.log"; fi
+  fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-bank-runtime"
+  feature="$feature,physical-quarter-mite-paid-need"
   terrain="$RUNNER_TEMP/original-terrain"
   # Normal read of an existing same-repository Actions game terrain only.
   # Old original raw terrain/logs are never copied into the new proof.
@@ -152,13 +157,13 @@ else
   export SAND_NATIVE_450_TERRAIN="$terrain/opening.json" SAND_NATIVE_450_SCENE="$scene" SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_450_paid100_grass_and_mite_original_lineage -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-450-original-family-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-native-450-paid-need-family-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 43de67a272227d9dd8f2f67de00873942b73cb2c
-   python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-original-family-review.json" || rc=$?
-   printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-mite-need-family-current.py")" = accd7ce795c96b0822527d6062b26855d1072ca1
+   python3 "$CAND/review-mite-need-family-current.py" "$P/actual-field" >"$P/actual-450-paid-need-family-review.json" || rc=$?
+   printf 'actual-450-paid-need-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock

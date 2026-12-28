@@ -39,6 +39,7 @@ pub(crate) struct Kernel {
     #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
     #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
     #[cfg(test)] meal_history:Vec<(usize,u32,usize,Cell,Cell,u8,u8)>,
+    #[cfg(all(test,feature="physical-quarter-mite-paid-need"))] need_refusals:Vec<(usize,usize,usize,u32,usize,Cell,Pos,u8,u8,u32)>,
     #[cfg(test)] pub(crate) first_packet:Option<serde_json::Value>,
     #[cfg(test)] pub(crate) first_germination:Option<serde_json::Value>,
     #[cfg(test)] pub(crate) first_meal:Option<serde_json::Value>,
@@ -160,7 +161,25 @@ impl Kernel{
         let h=u.height as usize;let j=grid(p,h);
         if u.cells[i].species!=Species::Mite||((i/h).abs_diff(j/h)+(i%h).abs_diff(j%h))!=1{return false;}
         let Some(g)=self.bank.grains.get(&p).copied()else{return false;};
-        let before=u.cells[i];let dw=g.water.min(MAX_WATER-water(before.rb));
+        let before=u.cells[i];
+        // Quarter meals transfer no mineral. A hydrated mite that already
+        // meets the actual existing 72E brood energy reserve does not
+        // consume a real grain merely to top up that energy. All mineral
+        // needs, coarse foods, thirst handling, brood and other feeding
+        // remain original. This option is OFF unless explicitly selected.
+        #[cfg(feature="physical-quarter-mite-paid-need")]
+        if before.ra>=72&&water(before.rb)>0{
+            #[cfg(test)] if let Some(id)=self.ids.get(&p){
+                let t=u.life_trial.as_ref().expect("actual optional refusal witness");
+                let mite=t.positions[i].expect("actual neighboring mote");
+                assert_eq!(t.records[mite].species,Species::Mite);
+                assert_eq!(t.records[id.id].species,Species::Seed);
+                assert!(t.records[id.id].finish.is_none());
+                self.need_refusals.push((id.id,id.parent,mite,u.simulation_ticks,i,before,p,g.energy,g.water,g.born));
+            }
+            return false;
+        }
+        let dw=g.water.min(MAX_WATER-water(before.rb));
         u.cells[i].rb=pack(water(before.rb)+dw,nutrient(before.rb));
         // Historical actual quarter meal was 7 energy, never a full 30E/1N meal.
         u.cells[i].ra=before.ra.saturating_add(g.energy.min(7)).min(100);
@@ -388,7 +407,13 @@ pub(crate) fn restore_runtime_words(u:&mut Universe,words:&[u32])->bool{
 pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     let k=&u.test_quarters;assert_eq!(k.packet_history.len()as u64,k.packets);assert_eq!(k.rooted_history.len()as u64,k.genuine_germination);assert_eq!(k.meal_history.len()as u64,k.genuine_eaten);
     assert_eq!(k.finish_history.len()+k.ids.len(),k.packet_history.len()*4);
-    serde_json::json!({"actualAllPacketFundingRows":k.packet_history,"actualAllQuarterFinishRows":k.finish_history,"actualAllRootedChildReceipts":k.rooted_history,"actualAllActualQuarterMealReceipts":k.meal_history,"actualFinalPhysicalCheckpointWords":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"actualFinalIndependentPhysicalOwnerSlots":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>()})
+    let evidence=serde_json::json!({"actualAllPacketFundingRows":k.packet_history,"actualAllQuarterFinishRows":k.finish_history,"actualAllRootedChildReceipts":k.rooted_history,"actualAllActualQuarterMealReceipts":k.meal_history,"actualFinalPhysicalCheckpointWords":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"actualFinalIndependentPhysicalOwnerSlots":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>()});
+    #[cfg(feature="physical-quarter-mite-paid-need")] {
+        let mut evidence=evidence;
+        evidence["actualRealPaidNeedRefusals"]=serde_json::json!(&k.need_refusals);
+        evidence
+    }
+    #[cfg(not(feature="physical-quarter-mite-paid-need"))] {evidence}
 }
 
 #[cfg(test)]
@@ -510,6 +535,37 @@ mod tests{
         }}}
         assert_eq!((new,old,refused),(64,64,128));
         println!("ACTUAL_SAT_MIN_REAL_PAID newly_paid={} previous_paid={} refused={} real_owner=true material_closed=true",new,old,refused);
+    }
+    #[cfg(feature="physical-quarter-mite-paid-need")]
+    #[test]
+    fn actual_physical_quarter_mite_need_boundary_unchanged_payment(){
+        let (mut refuse,mut pay)=(0u32,0u32);
+        for seed in 1..=32u32{for en in [71u8,72,79]{for w in [0u8,1]{for n in [0u8,1]{
+            let(mut s,head,_,mite)=fixture(seed,2,0,90,false);
+            s.u.test_quarters.mode=2;s.u.test_quarters.r374_prefer_wet_upper_one=true;
+            let stock=stock_plus_quarters(&s.u);
+            assert!(offer(&mut s.u,head,2,0,90));assert_eq!(stock_plus_quarters(&s.u),stock);
+            s.u.cells[mite].ra=en;s.u.cells[mite].rb=pack(w,n);
+            // Explicit finite isolated fixture, not field extra food.
+            let stock=stock_plus_quarters(&s.u);let rng=s.u.simulation_random_state();
+            let prior=s.u.cells.clone();let bank=s.u.test_quarters.bank.clone();let ids=s.u.test_quarters.ids.clone();let p=slots(head,s.h)[0];
+            let grain=bank.grains[&p];let id=ids[&p];
+            let ate=autonomous_bite(&mut s.u,mite,head);
+            if en>=72&&w>0{
+                assert!(!ate);assert_eq!(s.u.cells,prior);assert_eq!(s.u.test_quarters.bank,bank);
+                assert_eq!(s.u.test_quarters.ids,ids);assert_eq!(s.u.test_quarters.need_refusals.len(),1);
+                assert_eq!(s.u.test_quarters.need_refusals[0].0,id.id);assert_eq!(s.u.test_quarters.genuine_eaten,0);refuse+=1;
+            }else{
+                assert!(ate);assert!(!s.u.test_quarters.bank.grains.contains_key(&p));assert_eq!(s.u.test_quarters.ids.len(),3);
+                assert_eq!(s.u.test_quarters.genuine_eaten,1);assert!(s.u.test_quarters.need_refusals.is_empty());
+                let after=s.u.cells[mite];assert_eq!(after.ra,en+grain.energy.min(7));assert_eq!(nutrient(after.rb),n);
+                assert_eq!(water(after.rb),w+grain.water.min(MAX_WATER-w));pay+=1;
+            }
+            assert_eq!(stock_plus_quarters(&s.u),stock);assert_eq!(s.u.simulation_random_state(),rng);
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+        }}}}
+        assert_eq!((refuse,pay),(128,256));
+        println!("ACTUAL_QUARTER_PAID_NEED refused_already_e72_wet=128 actual_paid_other=256 unchanged_nutrient_and_material=true");
     }
     #[test]
     fn r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback(){
