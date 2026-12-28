@@ -1,0 +1,1625 @@
+{
+ "researchRun": 52196980580,
+ "formalSource": "b3c50469510db35da72c80f4edbbe55bfe9caf03",
+ "previousResearchRun": 52195602557,
+ "pairConvention": "prior is fresh #133 second reserve; new is the same initial state plus only the existing optional low-plant-graze feature. In common-life review left root = prior, right second = new, historical column names only.",
+ "actualNativeControl": {
+  "boundaryCases": 624,
+  "actuallyPaid": 192,
+  "originalNeutral": 432,
+  "realMovementCases": 48,
+  "independentSameJobSeals": 6
+ },
+ "processResources": {
+  "controls": {
+   "includingCargoWallSeconds": 46.89,
+   "actualTestSeconds": 0.0,
+   "userCPUSeconds": 79.94,
+   "systemCPUSeconds": 6.23,
+   "effectiveCores": 1.8377052676476862,
+   "peakRSSKiB": 675492,
+   "hostNonIdleNorIOWaitPercent": 47.26020081179235,
+   "hostStealPercent": 0.0,
+   "hostCountersNotProcessOnly": true
+  },
+  "grass-300": {
+   "includingCargoWallSeconds": 163.2,
+   "actualTestSeconds": 133.25,
+   "userCPUSeconds": 182.01,
+   "systemCPUSeconds": 4.56,
+   "effectiveCores": 1.1431985294117648,
+   "peakRSSKiB": 677124,
+   "hostNonIdleNorIOWaitPercent": 29.033197437390797,
+   "hostStealPercent": 0.0,
+   "hostCountersNotProcessOnly": true
+  },
+  "wet-300": {
+   "includingCargoWallSeconds": 219.86,
+   "actualTestSeconds": 177.38,
+   "userCPUSeconds": 246.58,
+   "systemCPUSeconds": 6.07,
+   "effectiveCores": 1.1491403620485763,
+   "peakRSSKiB": 676380,
+   "hostNonIdleNorIOWaitPercent": 29.201766768362095,
+   "hostStealPercent": 0.0,
+   "hostCountersNotProcessOnly": true
+  }
+ },
+ "maps": {
+  "grass-300": {
+   "sameJobSeals": 13,
+   "gameOnlyCandidateAndReference": {
+    "scene": "grass-300",
+    "originalBaselineRun": 52195602557,
+    "originalBaselineArtifact": 18010028692,
+    "scope": "Fresh actual prior #133 second reserve vs only existing finite low-graze additionally enabled, identical funded opening, no global or per-bite causal life/seed attribution",
+    "baseline": {
+     "normalDeadlineDirectF0Seeds": 342,
+     "allParentTrueSeedIDs": 450,
+     "trueG1Germinated": 43,
+     "trueG1AliveD42": 10,
+     "allMiteRealDirectChildren": 793,
+     "meanF0ObservedOrFinishedDays": 17.9726875,
+     "F0TerminalFates": {
+      "Detached": 15,
+      "Eaten": 72,
+      "Exhausted": 5,
+      "Expired": 8
+     },
+     "D42Grass": 98,
+     "D42Mites": 0,
+     "D42Predators": 0,
+     "D42Liquid": 0,
+     "organicPaymentsTotal": 146,
+     "secondReservePayments": 56
+    },
+    "actual": {
+     "normalDeadlineDirectF0Seeds": 280,
+     "allParentTrueSeedIDs": 378,
+     "trueG1Germinated": 72,
+     "trueG1AliveD42": 40,
+     "allMiteRealDirectChildren": 295,
+     "meanF0ObservedOrFinishedDays": 27.33587083333333,
+     "F0TerminalFates": {
+      "Exhausted": 64,
+      "Expired": 24,
+      "Eaten": 11,
+      "Detached": 1
+     },
+     "D42Grass": 110,
+     "D42Mites": 4,
+     "D42Predators": 0,
+     "D42Liquid": 0,
+     "organicPaymentsTotal": 105,
+     "secondReservePayments": 52
+    },
+    "firstNewActualPartialBite": 10968,
+    "firstDifferentFullSample": 20399,
+    "wholeFullStateLineageRowsExact": 2,
+    "wholeOrganicPaymentRowsExact": 12,
+    "allSamplesBeforeFirstNewPhysicalPaymentExact": true,
+    "actualPaidGrazeEventsByRealRecipientPlant": {
+     "OtherPlant": 59,
+     "F0": 101,
+     "G1": 2
+    },
+    "actualEnergyFromPlant": {
+     "OtherPlant": 863,
+     "F0": 1538,
+     "G1": 40
+    },
+    "actualWaterFromPlant": {
+     "OtherPlant": 20,
+     "F0": 68,
+     "G1": 0
+    },
+    "actualStoredMineralFromPlant": {
+     "OtherPlant": 0,
+     "F0": 7,
+     "G1": 0
+    },
+    "uniqueEaters": 86,
+    "actualLongerObservationOfPaidOwners": {
+     "OtherPlant": {
+      "uniquePaidPlants": 6,
+      "survivingAtLeast8MoreTicksAfterFirstPayment": 6,
+      "survivingAtLeast1MoreDayAfterFirstPayment": 3,
+      "uniqueRealBotanicalChildrenLater": 11,
+      "D42Alive": 0
+     },
+     "F0": {
+      "uniquePaidPlants": 20,
+      "survivingAtLeast8MoreTicksAfterFirstPayment": 20,
+      "survivingAtLeast1MoreDayAfterFirstPayment": 13,
+      "uniqueRealBotanicalChildrenLater": 3,
+      "D42Alive": 0
+     },
+     "G1": {
+      "uniquePaidPlants": 2,
+      "survivingAtLeast8MoreTicksAfterFirstPayment": 2,
+      "survivingAtLeast1MoreDayAfterFirstPayment": 2,
+      "uniqueRealBotanicalChildrenLater": 1,
+      "D42Alive": 2
+     }
+    },
+    "notLIFE120": true,
+    "notMite100FounderAcceptance": true
+   },
+   "actualImmediateAndLaterFollowup": {
+    "actualFirstNewPaidBite": 10968,
+    "originalAndCurrentD0Exact": true,
+    "allComparableRawPriorSnapshotsExactUntilFirstNewPayment": true,
+    "baseline": {
+     "F0finish": {
+      "Exhausted": 5,
+      "Eaten": 72,
+      "Expired": 8,
+      "Detached": 15
+     },
+     "F0directNormal": 342
+    },
+    "candidate": {
+     "F0finish": {
+      "Exhausted": 64,
+      "Expired": 24,
+      "Eaten": 11,
+      "Detached": 1
+     },
+     "F0directNormal": 280
+    },
+    "actualUniquePlants": 28,
+    "actualUniqueMites": 86,
+    "actualSmallPaymentEvents": 162,
+    "actualFoodEnergyRemoved": 2441,
+    "actualWaterPaid": 88,
+    "actualStoredMineralPaid": 7,
+    "participantFollowup": {
+     "F0": {
+      "owners": 20,
+      "totalPayments": 101,
+      "genuineDirectChildrenLater": 3,
+      "ownersWithLaterChildren": 2,
+      "D42Fates": {
+       "Eaten": 11,
+       "Expired": 6,
+       "Exhausted": 3
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 20,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 20,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 13,
+        "actuallyDiedBefore": 7,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 17,
+        "liveInsufficientFollowup": 0
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 20,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 18,
+        "actuallyDiedBefore": 2,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 14,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 17,
+        "liveInsufficientFollowup": 0
+       }
+      }
+     },
+     "G1": {
+      "owners": 2,
+      "totalPayments": 2,
+      "genuineDirectChildrenLater": 1,
+      "ownersWithLaterChildren": 1,
+      "D42Fates": {
+       "living": 2
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 2
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 2,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 2
+       }
+      }
+     },
+     "OtherPlant": {
+      "owners": 6,
+      "totalPayments": 59,
+      "genuineDirectChildrenLater": 11,
+      "ownersWithLaterChildren": 3,
+      "D42Fates": {
+       "Detached": 3,
+       "Eaten": 1,
+       "Exhausted": 1,
+       "Expired": 1
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 5,
+        "actuallyDiedBefore": 1,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 3,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 5,
+        "liveInsufficientFollowup": 0
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 5,
+        "actuallyDiedBefore": 1,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 3,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 5,
+        "liveInsufficientFollowup": 0
+       }
+      }
+     },
+     "Mite": {
+      "owners": 86,
+      "totalPayments": 162,
+      "genuineDirectChildrenLater": 130,
+      "ownersWithLaterChildren": 61,
+      "D42Fates": {
+       "Exhausted": 61,
+       "Expired": 24,
+       "living": 1
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 8,
+        "actuallyDiedBefore": 77,
+        "liveInsufficientFollowup": 1
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 86,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 82,
+        "liveInsufficientFollowup": 1
+       }
+      }
+     }
+    },
+    "warning": "Event participants and actual later families, not individual saved lives, causal reproduction, or mite special 100 founder qualification."
+   },
+   "realMaternalFertilityAndRootEndpointWindows": {
+    "prior": {
+     "normalAge100FounderSeeds": 342,
+     "mothersWithAtLeastTenSeeds": 0,
+     "mothersWithZeroSeeds": 3,
+     "maxSingleMother": 9,
+     "actualFounderSeedDistribution": {
+      "0": 3,
+      "1": 3,
+      "2": 26,
+      "3": 26,
+      "4": 21,
+      "5": 10,
+      "6": 7,
+      "7": 1,
+      "8": 1,
+      "9": 2
+     },
+     "actualWindowOutcomes": {
+      "opening\u2013D3": {
+       "motherDaysAtRiskTicks": 2851241,
+       "seeds": 250,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 297,
+       "rootBothEndpointsAndNoSeedIntervals": 93,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 204,
+       "seedsFromRootBothEndpoints": 250,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D3\u20135": {
+       "motherDaysAtRiskTicks": 1900800,
+       "seeds": 2,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 198,
+       "rootBothEndpointsAndNoSeedIntervals": 197,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 1,
+       "seedsFromRootBothEndpoints": 2,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D5\u201310": {
+       "motherDaysAtRiskTicks": 4679803,
+       "seeds": 13,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 485,
+       "rootBothEndpointsAndNoSeedIntervals": 475,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 10,
+       "seedsFromRootBothEndpoints": 13,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 1,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D10\u201320": {
+       "motherDaysAtRiskTicks": 6397445,
+       "seeds": 70,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 621,
+       "rootBothEndpointsAndNoSeedIntervals": 568,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 53,
+       "seedsFromRootBothEndpoints": 64,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 12,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 3,
+       "seedsFromMothersNotAliveAtRightEndpoint": 3
+      },
+      "D20\u201330": {
+       "motherDaysAtRiskTicks": 1088483,
+       "seeds": 7,
+       "seedsFromMothersNotAliveAtRightEndpoint": 1,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 104,
+       "rootBothEndpointsAndNoSeedIntervals": 99,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 5,
+       "seedsFromRootBothEndpoints": 6,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D30\u2013normal deadline": {
+       "motherDaysAtRiskTicks": 336008,
+       "seeds": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 32,
+       "rootBothEndpointsAndNoSeedIntervals": 32,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 0,
+       "seedsFromRootBothEndpoints": 0,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      }
+     },
+     "qualification": "No daily snapshot gives continuous root contact, shoot hydration, adequate mineral, recipient room, or causal threshold. Counts are founder IDs, not total grass."
+    },
+    "new": {
+     "normalAge100FounderSeeds": 280,
+     "mothersWithAtLeastTenSeeds": 0,
+     "mothersWithZeroSeeds": 3,
+     "maxSingleMother": 7,
+     "actualFounderSeedDistribution": {
+      "0": 3,
+      "1": 5,
+      "2": 36,
+      "3": 31,
+      "4": 19,
+      "5": 4,
+      "7": 2
+     },
+     "actualWindowOutcomes": {
+      "opening\u2013D3": {
+       "motherDaysAtRiskTicks": 2851241,
+       "seeds": 251,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 297,
+       "rootBothEndpointsAndNoSeedIntervals": 93,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 204,
+       "seedsFromRootBothEndpoints": 251,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D3\u20135": {
+       "motherDaysAtRiskTicks": 1900800,
+       "seeds": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 198,
+       "rootBothEndpointsAndNoSeedIntervals": 198,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 0,
+       "seedsFromRootBothEndpoints": 0,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D5\u201310": {
+       "motherDaysAtRiskTicks": 4752000,
+       "seeds": 9,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 495,
+       "rootBothEndpointsAndNoSeedIntervals": 488,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 7,
+       "seedsFromRootBothEndpoints": 9,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D10\u201320": {
+       "motherDaysAtRiskTicks": 9182261,
+       "seeds": 5,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 949,
+       "rootBothEndpointsAndNoSeedIntervals": 944,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 5,
+       "seedsFromRootBothEndpoints": 5,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D20\u201330": {
+       "motherDaysAtRiskTicks": 6510909,
+       "seeds": 15,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 640,
+       "rootBothEndpointsAndNoSeedIntervals": 627,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 13,
+       "seedsFromRootBothEndpoints": 15,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 1,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D30\u2013normal deadline": {
+       "motherDaysAtRiskTicks": 1045225,
+       "seeds": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 99,
+       "rootBothEndpointsAndNoSeedIntervals": 99,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 0,
+       "seedsFromRootBothEndpoints": 0,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      }
+     },
+     "qualification": "No daily snapshot gives continuous root contact, shoot hydration, adequate mineral, recipient room, or causal threshold. Counts are founder IDs, not total grass."
+    }
+   },
+   "pairedOriginalFounderWindows": {
+    "seedCountsByExactSharedAndExclusiveLifeWindows": {
+     "all": {
+      "root": {
+       "actualSeeds": 342,
+       "birthsInSharedParentLifetime": 342,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 17253780
+      },
+      "second": {
+       "actualSeeds": 280,
+       "birthsInSharedParentLifetime": 266,
+       "birthsAfterPairedParentFinish": 14,
+       "motherExposureTicks": 26242436
+      },
+      "coincidentMotherBirthTickCount": 245,
+      "sharedLifeMothersUp": 3,
+      "sharedLifeMothersDown": 43,
+      "sharedLifeMothersTied": 54,
+      "commonMothersTimeAtRiskTicks": 17253780
+     },
+     "D1\u20133": {
+      "root": {
+       "actualSeeds": 250,
+       "birthsInSharedParentLifetime": 250,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 2851241
+      },
+      "second": {
+       "actualSeeds": 251,
+       "birthsInSharedParentLifetime": 251,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 2851241
+      },
+      "coincidentMotherBirthTickCount": 245,
+      "sharedLifeMothersUp": 1,
+      "sharedLifeMothersDown": 1,
+      "sharedLifeMothersTied": 98,
+      "commonMothersTimeAtRiskTicks": 2851241
+     },
+     "D4\u20135": {
+      "root": {
+       "actualSeeds": 2,
+       "birthsInSharedParentLifetime": 2,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1900800
+      },
+      "second": {
+       "actualSeeds": 0,
+       "birthsInSharedParentLifetime": 0,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1900800
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 0,
+      "sharedLifeMothersDown": 1,
+      "sharedLifeMothersTied": 99,
+      "commonMothersTimeAtRiskTicks": 1900800
+     },
+     "D6\u201320": {
+      "root": {
+       "actualSeeds": 83,
+       "birthsInSharedParentLifetime": 83,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 11077248
+      },
+      "second": {
+       "actualSeeds": 14,
+       "birthsInSharedParentLifetime": 13,
+       "birthsAfterPairedParentFinish": 1,
+       "motherExposureTicks": 13934261
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 3,
+      "sharedLifeMothersDown": 37,
+      "sharedLifeMothersTied": 60,
+      "commonMothersTimeAtRiskTicks": 11077248
+     },
+     "D21\u201329": {
+      "root": {
+       "actualSeeds": 7,
+       "birthsInSharedParentLifetime": 7,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1011683
+      },
+      "second": {
+       "actualSeeds": 15,
+       "birthsInSharedParentLifetime": 2,
+       "birthsAfterPairedParentFinish": 13,
+       "motherExposureTicks": 6270219
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 1,
+      "sharedLifeMothersDown": 5,
+      "sharedLifeMothersTied": 94,
+      "commonMothersTimeAtRiskTicks": 1011683
+     },
+     "D30\u2013deadline": {
+      "root": {
+       "actualSeeds": 0,
+       "birthsInSharedParentLifetime": 0,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 412808
+      },
+      "second": {
+       "actualSeeds": 0,
+       "birthsInSharedParentLifetime": 0,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1285915
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 0,
+      "sharedLifeMothersDown": 0,
+      "sharedLifeMothersTied": 100,
+      "commonMothersTimeAtRiskTicks": 412808
+     }
+    },
+    "trueG1AllOutcomesIncludingUncertain": {
+     "root": {
+      "1": {
+       "confirmedReached": 15,
+       "actuallyDiedBeforeAge": 28,
+       "stillAliveWithoutCompleteFollowup": 0,
+       "observedCohortSize": 43
+      },
+      "3": {
+       "confirmedReached": 4,
+       "actuallyDiedBeforeAge": 29,
+       "stillAliveWithoutCompleteFollowup": 10,
+       "observedCohortSize": 43
+      },
+      "7": {
+       "confirmedReached": 2,
+       "actuallyDiedBeforeAge": 31,
+       "stillAliveWithoutCompleteFollowup": 10,
+       "observedCohortSize": 43
+      },
+      "14": {
+       "confirmedReached": 1,
+       "actuallyDiedBeforeAge": 32,
+       "stillAliveWithoutCompleteFollowup": 10,
+       "observedCohortSize": 43
+      },
+      "21": {
+       "confirmedReached": 1,
+       "actuallyDiedBeforeAge": 32,
+       "stillAliveWithoutCompleteFollowup": 10,
+       "observedCohortSize": 43
+      }
+     },
+     "second": {
+      "1": {
+       "confirmedReached": 62,
+       "actuallyDiedBeforeAge": 10,
+       "stillAliveWithoutCompleteFollowup": 0,
+       "observedCohortSize": 72
+      },
+      "3": {
+       "confirmedReached": 20,
+       "actuallyDiedBeforeAge": 20,
+       "stillAliveWithoutCompleteFollowup": 32,
+       "observedCohortSize": 72
+      },
+      "7": {
+       "confirmedReached": 16,
+       "actuallyDiedBeforeAge": 24,
+       "stillAliveWithoutCompleteFollowup": 32,
+       "observedCohortSize": 72
+      },
+      "14": {
+       "confirmedReached": 8,
+       "actuallyDiedBeforeAge": 30,
+       "stillAliveWithoutCompleteFollowup": 34,
+       "observedCohortSize": 72
+      },
+      "21": {
+       "confirmedReached": 0,
+       "actuallyDiedBeforeAge": 32,
+       "stillAliveWithoutCompleteFollowup": 40,
+       "observedCohortSize": 72
+      }
+     }
+    },
+    "note": "Real events of the same 100 D0 F0 only. G1 age counts include all known early deaths, even if born too late for a full observation window, and distinguish still-alive insufficient followup. Not cause, individual identity match between descendants, formal LIFE-120, or biome generalization."
+   },
+   "originalLastTissueReserves": {
+    "prior": {
+     "Exhausted": {
+      "n": 5,
+      "Wzero": 4,
+      "Nzero": 4,
+      "WandNzero": 4,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 0,
+      "E1or2": 5,
+      "endByD3": 0,
+      "endD3to20": 2,
+      "endAfterD20": 3
+     },
+     "Eaten": {
+      "n": 72,
+      "Wzero": 39,
+      "Nzero": 70,
+      "WandNzero": 39,
+      "bothPresent": 2,
+      "E23to45FoodSideOnly": 64,
+      "E1or2": 0,
+      "endByD3": 0,
+      "endD3to20": 58,
+      "endAfterD20": 14
+     },
+     "Expired": {
+      "n": 8,
+      "Wzero": 3,
+      "Nzero": 5,
+      "WandNzero": 2,
+      "bothPresent": 2,
+      "E23to45FoodSideOnly": 3,
+      "E1or2": 0,
+      "endByD3": 0,
+      "endD3to20": 0,
+      "endAfterD20": 8
+     },
+     "Detached": {
+      "n": 15,
+      "Wzero": 6,
+      "Nzero": 14,
+      "WandNzero": 6,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 10,
+      "E1or2": 0,
+      "endByD3": 1,
+      "endD3to20": 12,
+      "endAfterD20": 2
+     }
+    },
+    "new": {
+     "Exhausted": {
+      "n": 64,
+      "Wzero": 60,
+      "Nzero": 58,
+      "WandNzero": 56,
+      "bothPresent": 2,
+      "E23to45FoodSideOnly": 0,
+      "E1or2": 64,
+      "endByD3": 0,
+      "endD3to20": 13,
+      "endAfterD20": 51
+     },
+     "Expired": {
+      "n": 24,
+      "Wzero": 17,
+      "Nzero": 23,
+      "WandNzero": 17,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 2,
+      "E1or2": 3,
+      "endByD3": 0,
+      "endD3to20": 0,
+      "endAfterD20": 24
+     },
+     "Eaten": {
+      "n": 11,
+      "Wzero": 5,
+      "Nzero": 10,
+      "WandNzero": 5,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 9,
+      "E1or2": 0,
+      "endByD3": 0,
+      "endD3to20": 0,
+      "endAfterD20": 11
+     },
+     "Detached": {
+      "n": 1,
+      "Wzero": 0,
+      "Nzero": 0,
+      "WandNzero": 0,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 0,
+      "E1or2": 0,
+      "endByD3": 1,
+      "endD3to20": 0,
+      "endAfterD20": 0
+     }
+    },
+    "label": "Actual last individual tissue and recorded category; sampled stock is before final update, not proof of why food, water, or mineral was scarce."
+   }
+  },
+  "wet-300": {
+   "sameJobSeals": 13,
+   "gameOnlyCandidateAndReference": {
+    "scene": "wet-300",
+    "originalBaselineRun": 52195602557,
+    "originalBaselineArtifact": 18010427813,
+    "scope": "Fresh actual prior #133 second reserve vs only existing finite low-graze additionally enabled, identical funded opening, no global or per-bite causal life/seed attribution",
+    "baseline": {
+     "normalDeadlineDirectF0Seeds": 325,
+     "allParentTrueSeedIDs": 385,
+     "trueG1Germinated": 24,
+     "trueG1AliveD42": 9,
+     "allMiteRealDirectChildren": 725,
+     "meanF0ObservedOrFinishedDays": 26.4553875,
+     "F0TerminalFates": {
+      "Detached": 12,
+      "Eaten": 8,
+      "Exhausted": 29,
+      "Expired": 51
+     },
+     "D42Grass": 73,
+     "D42Mites": 0,
+     "D42Predators": 0,
+     "D42Liquid": 0,
+     "organicPaymentsTotal": 530,
+     "secondReservePayments": 272
+    },
+    "actual": {
+     "normalDeadlineDirectF0Seeds": 321,
+     "allParentTrueSeedIDs": 396,
+     "trueG1Germinated": 85,
+     "trueG1AliveD42": 46,
+     "allMiteRealDirectChildren": 248,
+     "meanF0ObservedOrFinishedDays": 30.366779166666667,
+     "F0TerminalFates": {
+      "Expired": 68,
+      "Exhausted": 32
+     },
+     "D42Grass": 143,
+     "D42Mites": 14,
+     "D42Predators": 0,
+     "D42Liquid": 636,
+     "organicPaymentsTotal": 230,
+     "secondReservePayments": 65
+    },
+    "firstNewActualPartialBite": 1288,
+    "firstDifferentFullSample": 10799,
+    "wholeFullStateLineageRowsExact": 1,
+    "wholeOrganicPaymentRowsExact": 11,
+    "allSamplesBeforeFirstNewPhysicalPaymentExact": true,
+    "actualPaidGrazeEventsByRealRecipientPlant": {
+     "F0": 24,
+     "G1": 7
+    },
+    "actualEnergyFromPlant": {
+     "F0": 378,
+     "G1": 103
+    },
+    "actualWaterFromPlant": {
+     "F0": 16,
+     "G1": 4
+    },
+    "actualStoredMineralFromPlant": {
+     "F0": 1,
+     "G1": 0
+    },
+    "uniqueEaters": 22,
+    "actualLongerObservationOfPaidOwners": {
+     "F0": {
+      "uniquePaidPlants": 14,
+      "survivingAtLeast8MoreTicksAfterFirstPayment": 14,
+      "survivingAtLeast1MoreDayAfterFirstPayment": 14,
+      "uniqueRealBotanicalChildrenLater": 6,
+      "D42Alive": 0
+     },
+     "G1": {
+      "uniquePaidPlants": 6,
+      "survivingAtLeast8MoreTicksAfterFirstPayment": 6,
+      "survivingAtLeast1MoreDayAfterFirstPayment": 1,
+      "uniqueRealBotanicalChildrenLater": 2,
+      "D42Alive": 2
+     }
+    },
+    "notLIFE120": true,
+    "notMite100FounderAcceptance": true
+   },
+   "actualImmediateAndLaterFollowup": {
+    "actualFirstNewPaidBite": 1288,
+    "originalAndCurrentD0Exact": true,
+    "allComparableRawPriorSnapshotsExactUntilFirstNewPayment": true,
+    "baseline": {
+     "F0finish": {
+      "Exhausted": 29,
+      "Expired": 51,
+      "Eaten": 8,
+      "Detached": 12
+     },
+     "F0directNormal": 325
+    },
+    "candidate": {
+     "F0finish": {
+      "Expired": 68,
+      "Exhausted": 32
+     },
+     "F0directNormal": 321
+    },
+    "actualUniquePlants": 20,
+    "actualUniqueMites": 22,
+    "actualSmallPaymentEvents": 31,
+    "actualFoodEnergyRemoved": 481,
+    "actualWaterPaid": 20,
+    "actualStoredMineralPaid": 1,
+    "participantFollowup": {
+     "F0": {
+      "owners": 14,
+      "totalPayments": 24,
+      "genuineDirectChildrenLater": 6,
+      "ownersWithLaterChildren": 3,
+      "D42Fates": {
+       "Expired": 14
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 10,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 0
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 14,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 10,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 0
+       }
+      }
+     },
+     "G1": {
+      "owners": 6,
+      "totalPayments": 7,
+      "genuineDirectChildrenLater": 2,
+      "ownersWithLaterChildren": 1,
+      "D42Fates": {
+       "Eaten": 3,
+       "living": 2,
+       "Exhausted": 1
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 1
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 1
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 6,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 1
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 4,
+        "liveInsufficientFollowup": 1
+       }
+      }
+     },
+     "OtherPlant": {
+      "owners": 0,
+      "totalPayments": 0,
+      "genuineDirectChildrenLater": 0,
+      "ownersWithLaterChildren": 0,
+      "D42Fates": {},
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 0,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       }
+      }
+     },
+     "Mite": {
+      "owners": 22,
+      "totalPayments": 31,
+      "genuineDirectChildrenLater": 26,
+      "ownersWithLaterChildren": 15,
+      "D42Fates": {
+       "Expired": 9,
+       "Exhausted": 11,
+       "living": 2
+      },
+      "afterFirst": {
+       "8": {
+        "actuallyObservedToHorizon": 22,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 22,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 19,
+        "actuallyDiedBefore": 1,
+        "liveInsufficientFollowup": 2
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 3,
+        "actuallyDiedBefore": 17,
+        "liveInsufficientFollowup": 2
+       }
+      },
+      "afterLast": {
+       "8": {
+        "actuallyObservedToHorizon": 22,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "136": {
+        "actuallyObservedToHorizon": 22,
+        "actuallyDiedBefore": 0,
+        "liveInsufficientFollowup": 0
+       },
+       "9600": {
+        "actuallyObservedToHorizon": 19,
+        "actuallyDiedBefore": 1,
+        "liveInsufficientFollowup": 2
+       },
+       "67200": {
+        "actuallyObservedToHorizon": 1,
+        "actuallyDiedBefore": 19,
+        "liveInsufficientFollowup": 2
+       }
+      }
+     }
+    },
+    "warning": "Event participants and actual later families, not individual saved lives, causal reproduction, or mite special 100 founder qualification."
+   },
+   "realMaternalFertilityAndRootEndpointWindows": {
+    "prior": {
+     "normalAge100FounderSeeds": 325,
+     "mothersWithAtLeastTenSeeds": 1,
+     "mothersWithZeroSeeds": 2,
+     "maxSingleMother": 18,
+     "actualFounderSeedDistribution": {
+      "0": 2,
+      "1": 8,
+      "2": 30,
+      "3": 28,
+      "4": 12,
+      "5": 11,
+      "6": 4,
+      "7": 4,
+      "18": 1
+     },
+     "actualWindowOutcomes": {
+      "opening\u2013D3": {
+       "motherDaysAtRiskTicks": 2880000,
+       "seeds": 265,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 300,
+       "rootBothEndpointsAndNoSeedIntervals": 92,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 208,
+       "seedsFromRootBothEndpoints": 265,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D3\u20135": {
+       "motherDaysAtRiskTicks": 1920000,
+       "seeds": 11,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 200,
+       "rootBothEndpointsAndNoSeedIntervals": 189,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 11,
+       "seedsFromRootBothEndpoints": 11,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D5\u201310": {
+       "motherDaysAtRiskTicks": 4800000,
+       "seeds": 33,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 496,
+       "rootBothEndpointsAndNoSeedIntervals": 474,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 22,
+       "seedsFromRootBothEndpoints": 31,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 4,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 2
+      },
+      "D10\u201320": {
+       "motherDaysAtRiskTicks": 7725205,
+       "seeds": 14,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 757,
+       "rootBothEndpointsAndNoSeedIntervals": 744,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 13,
+       "seedsFromRootBothEndpoints": 13,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 28,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 1,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D20\u201330": {
+       "motherDaysAtRiskTicks": 5813752,
+       "seeds": 2,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 601,
+       "rootBothEndpointsAndNoSeedIntervals": 599,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 2,
+       "seedsFromRootBothEndpoints": 2,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D30\u2013normal deadline": {
+       "motherDaysAtRiskTicks": 2258215,
+       "seeds": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 214,
+       "rootBothEndpointsAndNoSeedIntervals": 214,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 0,
+       "seedsFromRootBothEndpoints": 0,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      }
+     },
+     "qualification": "No daily snapshot gives continuous root contact, shoot hydration, adequate mineral, recipient room, or causal threshold. Counts are founder IDs, not total grass."
+    },
+    "new": {
+     "normalAge100FounderSeeds": 321,
+     "mothersWithAtLeastTenSeeds": 0,
+     "mothersWithZeroSeeds": 2,
+     "maxSingleMother": 8,
+     "actualFounderSeedDistribution": {
+      "0": 2,
+      "1": 8,
+      "2": 24,
+      "3": 32,
+      "4": 19,
+      "5": 6,
+      "6": 4,
+      "7": 1,
+      "8": 4
+     },
+     "actualWindowOutcomes": {
+      "opening\u2013D3": {
+       "motherDaysAtRiskTicks": 2880000,
+       "seeds": 263,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 300,
+       "rootBothEndpointsAndNoSeedIntervals": 86,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 214,
+       "seedsFromRootBothEndpoints": 263,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D3\u20135": {
+       "motherDaysAtRiskTicks": 1920000,
+       "seeds": 9,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 200,
+       "rootBothEndpointsAndNoSeedIntervals": 191,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 9,
+       "seedsFromRootBothEndpoints": 9,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D5\u201310": {
+       "motherDaysAtRiskTicks": 4800000,
+       "seeds": 17,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 500,
+       "rootBothEndpointsAndNoSeedIntervals": 484,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 16,
+       "seedsFromRootBothEndpoints": 17,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0
+      },
+      "D10\u201320": {
+       "motherDaysAtRiskTicks": 9024498,
+       "seeds": 10,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 933,
+       "rootBothEndpointsAndNoSeedIntervals": 925,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 8,
+       "seedsFromRootBothEndpoints": 10,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D20\u201330": {
+       "motherDaysAtRiskTicks": 7540018,
+       "seeds": 22,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 781,
+       "rootBothEndpointsAndNoSeedIntervals": 764,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 17,
+       "seedsFromRootBothEndpoints": 22,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      },
+      "D30\u2013normal deadline": {
+       "motherDaysAtRiskTicks": 2987592,
+       "seeds": 0,
+       "motherIntervalsSurvivedWithRootAtBothEndpoints": 284,
+       "rootBothEndpointsAndNoSeedIntervals": 284,
+       "rootBothEndpointsAndOneOrMoreSeedIntervals": 0,
+       "seedsFromRootBothEndpoints": 0,
+       "motherIntervalsSurvivedButMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMissingRootAtOneOrBothEndpoints": 0,
+       "seedsFromMothersNotAliveAtRightEndpoint": 0
+      }
+     },
+     "qualification": "No daily snapshot gives continuous root contact, shoot hydration, adequate mineral, recipient room, or causal threshold. Counts are founder IDs, not total grass."
+    }
+   },
+   "pairedOriginalFounderWindows": {
+    "seedCountsByExactSharedAndExclusiveLifeWindows": {
+     "all": {
+      "root": {
+       "actualSeeds": 325,
+       "birthsInSharedParentLifetime": 323,
+       "birthsAfterPairedParentFinish": 2,
+       "motherExposureTicks": 25397172
+      },
+      "second": {
+       "actualSeeds": 321,
+       "birthsInSharedParentLifetime": 318,
+       "birthsAfterPairedParentFinish": 3,
+       "motherExposureTicks": 29152108
+      },
+      "coincidentMotherBirthTickCount": 200,
+      "sharedLifeMothersUp": 33,
+      "sharedLifeMothersDown": 31,
+      "sharedLifeMothersTied": 36,
+      "commonMothersTimeAtRiskTicks": 23810156
+     },
+     "D1\u20133": {
+      "root": {
+       "actualSeeds": 265,
+       "birthsInSharedParentLifetime": 265,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 2880000
+      },
+      "second": {
+       "actualSeeds": 263,
+       "birthsInSharedParentLifetime": 263,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 2880000
+      },
+      "coincidentMotherBirthTickCount": 199,
+      "sharedLifeMothersUp": 27,
+      "sharedLifeMothersDown": 24,
+      "sharedLifeMothersTied": 49,
+      "commonMothersTimeAtRiskTicks": 2880000
+     },
+     "D4\u20135": {
+      "root": {
+       "actualSeeds": 11,
+       "birthsInSharedParentLifetime": 11,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1920000
+      },
+      "second": {
+       "actualSeeds": 9,
+       "birthsInSharedParentLifetime": 9,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 1920000
+      },
+      "coincidentMotherBirthTickCount": 1,
+      "sharedLifeMothersUp": 8,
+      "sharedLifeMothersDown": 8,
+      "sharedLifeMothersTied": 84,
+      "commonMothersTimeAtRiskTicks": 1920000
+     },
+     "D6\u201320": {
+      "root": {
+       "actualSeeds": 47,
+       "birthsInSharedParentLifetime": 46,
+       "birthsAfterPairedParentFinish": 1,
+       "motherExposureTicks": 12525205
+      },
+      "second": {
+       "actualSeeds": 27,
+       "birthsInSharedParentLifetime": 27,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 13824498
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 15,
+      "sharedLifeMothersDown": 21,
+      "sharedLifeMothersTied": 64,
+      "commonMothersTimeAtRiskTicks": 12323180
+     },
+     "D21\u201329": {
+      "root": {
+       "actualSeeds": 2,
+       "birthsInSharedParentLifetime": 1,
+       "birthsAfterPairedParentFinish": 1,
+       "motherExposureTicks": 5274070
+      },
+      "second": {
+       "actualSeeds": 22,
+       "birthsInSharedParentLifetime": 19,
+       "birthsAfterPairedParentFinish": 3,
+       "motherExposureTicks": 6848818
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 7,
+      "sharedLifeMothersDown": 1,
+      "sharedLifeMothersTied": 92,
+      "commonMothersTimeAtRiskTicks": 4558932
+     },
+     "D30\u2013deadline": {
+      "root": {
+       "actualSeeds": 0,
+       "birthsInSharedParentLifetime": 0,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 2797897
+      },
+      "second": {
+       "actualSeeds": 0,
+       "birthsInSharedParentLifetime": 0,
+       "birthsAfterPairedParentFinish": 0,
+       "motherExposureTicks": 3678792
+      },
+      "coincidentMotherBirthTickCount": 0,
+      "sharedLifeMothersUp": 0,
+      "sharedLifeMothersDown": 0,
+      "sharedLifeMothersTied": 100,
+      "commonMothersTimeAtRiskTicks": 2128044
+     }
+    },
+    "trueG1AllOutcomesIncludingUncertain": {
+     "root": {
+      "1": {
+       "confirmedReached": 13,
+       "actuallyDiedBeforeAge": 11,
+       "stillAliveWithoutCompleteFollowup": 0,
+       "observedCohortSize": 24
+      },
+      "3": {
+       "confirmedReached": 4,
+       "actuallyDiedBeforeAge": 12,
+       "stillAliveWithoutCompleteFollowup": 8,
+       "observedCohortSize": 24
+      },
+      "7": {
+       "confirmedReached": 3,
+       "actuallyDiedBeforeAge": 13,
+       "stillAliveWithoutCompleteFollowup": 8,
+       "observedCohortSize": 24
+      },
+      "14": {
+       "confirmedReached": 1,
+       "actuallyDiedBeforeAge": 15,
+       "stillAliveWithoutCompleteFollowup": 8,
+       "observedCohortSize": 24
+      },
+      "21": {
+       "confirmedReached": 0,
+       "actuallyDiedBeforeAge": 15,
+       "stillAliveWithoutCompleteFollowup": 9,
+       "observedCohortSize": 24
+      }
+     },
+     "second": {
+      "1": {
+       "confirmedReached": 70,
+       "actuallyDiedBeforeAge": 13,
+       "stillAliveWithoutCompleteFollowup": 2,
+       "observedCohortSize": 85
+      },
+      "3": {
+       "confirmedReached": 24,
+       "actuallyDiedBeforeAge": 24,
+       "stillAliveWithoutCompleteFollowup": 37,
+       "observedCohortSize": 85
+      },
+      "7": {
+       "confirmedReached": 20,
+       "actuallyDiedBeforeAge": 28,
+       "stillAliveWithoutCompleteFollowup": 37,
+       "observedCohortSize": 85
+      },
+      "14": {
+       "confirmedReached": 8,
+       "actuallyDiedBeforeAge": 38,
+       "stillAliveWithoutCompleteFollowup": 39,
+       "observedCohortSize": 85
+      },
+      "21": {
+       "confirmedReached": 1,
+       "actuallyDiedBeforeAge": 39,
+       "stillAliveWithoutCompleteFollowup": 45,
+       "observedCohortSize": 85
+      }
+     }
+    },
+    "note": "Real events of the same 100 D0 F0 only. G1 age counts include all known early deaths, even if born too late for a full observation window, and distinguish still-alive insufficient followup. Not cause, individual identity match between descendants, formal LIFE-120, or biome generalization."
+   },
+   "originalLastTissueReserves": {
+    "prior": {
+     "Exhausted": {
+      "n": 29,
+      "Wzero": 13,
+      "Nzero": 13,
+      "WandNzero": 13,
+      "bothPresent": 16,
+      "E23to45FoodSideOnly": 0,
+      "E1or2": 29,
+      "endByD3": 0,
+      "endD3to20": 18,
+      "endAfterD20": 11
+     },
+     "Expired": {
+      "n": 51,
+      "Wzero": 21,
+      "Nzero": 43,
+      "WandNzero": 21,
+      "bothPresent": 8,
+      "E23to45FoodSideOnly": 12,
+      "E1or2": 7,
+      "endByD3": 0,
+      "endD3to20": 0,
+      "endAfterD20": 51
+     },
+     "Eaten": {
+      "n": 8,
+      "Wzero": 4,
+      "Nzero": 8,
+      "WandNzero": 4,
+      "bothPresent": 0,
+      "E23to45FoodSideOnly": 6,
+      "E1or2": 1,
+      "endByD3": 0,
+      "endD3to20": 8,
+      "endAfterD20": 0
+     },
+     "Detached": {
+      "n": 12,
+      "Wzero": 9,
+      "Nzero": 11,
+      "WandNzero": 9,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 5,
+      "E1or2": 1,
+      "endByD3": 0,
+      "endD3to20": 11,
+      "endAfterD20": 1
+     }
+    },
+    "new": {
+     "Expired": {
+      "n": 68,
+      "Wzero": 37,
+      "Nzero": 62,
+      "WandNzero": 37,
+      "bothPresent": 6,
+      "E23to45FoodSideOnly": 21,
+      "E1or2": 10,
+      "endByD3": 0,
+      "endD3to20": 0,
+      "endAfterD20": 68
+     },
+     "Exhausted": {
+      "n": 32,
+      "Wzero": 28,
+      "Nzero": 31,
+      "WandNzero": 28,
+      "bothPresent": 1,
+      "E23to45FoodSideOnly": 0,
+      "E1or2": 32,
+      "endByD3": 0,
+      "endD3to20": 18,
+      "endAfterD20": 14
+     }
+    },
+    "label": "Actual last individual tissue and recorded category; sampled stock is before final update, not proof of why food, water, or mineral was scarce."
+   }
+  }
+ }
+}
