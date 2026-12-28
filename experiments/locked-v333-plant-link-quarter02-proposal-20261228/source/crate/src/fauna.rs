@@ -2100,7 +2100,7 @@ fn actual_paid_soil_direct_brood_native_boundaries(){
         let donor=if mode==3{u.get_index(3,4)}else{u.get_index(4,5)};
         let actor=if mode==18{Species::Predator}else{Species::Mite};
         let (e,w,n)=match mode{0=>(75,2,0),1=>(75,2,0),2=>(85,1,0),3=>(95,6,0),4=>(72,1,0),5=>(71,2,0),6=>(75,0,0),7=>(75,2,1),_=>(75,2,0)};
-        if mode!=15{u.cells[i]=cell(actor,e,pack(w,n),0);}
+        if mode!=15{u.cells[i]=cell(actor,e,pack(w,n),0);}else{u.cells[i]=EMPTY_CELL;}
         let soil_n=match mode{8=>2,9=>3,1=>4,_=>3};
         u.cells[donor]=if mode==19{cell(Species::Organic,pack(3,3),50,0)}else{cell(Species::Soil,soil_n,if mode==13{0}else{3},0)};
         if mode==10{u.temperatures[donor]=0;}
@@ -2112,7 +2112,7 @@ fn actual_paid_soil_direct_brood_native_boundaries(){
         let tick=if mode==16{lifecycle::assigned_limit_ticks(Species::Mite,0)-lifecycle::TICKS_PER_PHASE}else if mode==14{2*crate::climate::DAY_TICKS+8}else{2*crate::climate::DAY_TICKS};
         u.restore_simulation_ticks(tick);
         if mode==15{
-            u.paint(4,4,1,Species::Mite);let clock=u.cells[i].clock;u.cells[i]=cell(Species::Mite,e,pack(w,n),clock);
+            u.paint(4,4,1,Species::Mite);assert_eq!(u.cells[i].species,Species::Mite);assert!(u.life_trial.as_ref().unwrap().positions[i].is_some());let clock=u.cells[i].clock;u.cells[i]=cell(Species::Mite,e,pack(w,n),clock);
             let period=crate::climate::DAY_TICKS/8;let due=(u.birth[i].saturating_sub(1)as u32*37*8)%period;
             u.restore_simulation_ticks(tick+due);
             assert!(matches!(lifecycle::stage_at(&u,i),Stage::Young));
