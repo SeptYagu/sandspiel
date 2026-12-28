@@ -73,10 +73,10 @@ for (tick,source,target,parent),(WNE,claims,linked,support,direct,graph,paid)in 
   assert cell['species']in('Soil','Organic')and temp>0 and (bed//300==source//300 and bed==source+1 or bed%300==source%300 and abs(bed//300-source//300)==1)
 v=ss[-1]['physical']['seed'];side=sum(v[k]for k in range(3,len(v),3))
 assert side==len(attempts)+3*len(reserve)
-rooted_ids=set()
+rooted_ids=set();native_energy_ids=set();native_energy_packets=[];native_energy_f0=set()
 for tick,source,target,parent,new,before,three,after,direct,graph in reserve:
  W,N,E=three
- assert before['species']==after['species']=='Plant'and W>=2 and N>0 and E>=85
+ assert before['species']==after['species']=='Plant'and W>=2 and N>0 and E>=77
  assert after['ra']==E-48 and after['rb']==(((N-1)<<4)|(W-1))
  assert source!=target and (target==source-1 and source%300>0 or source%300==target%300 and abs(source//300-target//300)==1)
  assert (tick,source,target,parent)in attempt_keys
@@ -92,6 +92,10 @@ for tick,source,target,parent,new,before,three,after,direct,graph in reserve:
  a=fund[tuple(new)];assert a[:3]==(tick,target,parent) and sum(a[3])==1 and a[4]==[12]*4 and a[5:]==(0,0,1,0,48)
  assert not(reserve_ids&set(new));reserve_ids.update(new)
  if parent<100 and tick<=DL:reserve_f0.update(new)
+ if E<85:
+  native_energy_packets.append((tick,source,target,parent,new,three))
+  native_energy_ids.update(new)
+  if parent<100 and tick<=DL:native_energy_f0.update(new)
 o.update(actualReserveBranchPaidPackets=len(reserve),actualReserveBranchF0PaidPackets=sum(parent<100 and tick<=DL for tick,_,_,parent,*_ in reserve),actualReserveBranchTrueGrains=len(reserve_ids),actualReserveBranchTrueF0NormalGrains=len(reserve_f0),actualReserveBranchGrainFates=collections.Counter(death.get(i,'AliveD42')for i in reserve_ids),actualReserveBranchGerminated=sum(i in germ for i in reserve_ids),actualReserveBranchMiteMeals=sum(i in paid_meal for i in reserve_ids),actualTerminalPaidPackets=len(ps)-len(reserve))
 assert len(rooted_ids)==4*len(root_proofs)
 block_counts=collections.Counter()
@@ -100,10 +104,11 @@ for key,(wne,claims,linked,support,direct,graph,paid)in attempt_keys.items():
  if paid:reason='actual_paid'
  elif W<2:reason='W_below_2'
  elif N==0:reason='N_empty'
- elif E<85:reason='E_below_85'
+ elif E<77:reason='E_below_native_77'
  elif not claims:reason='source_or_target_claim'
  elif not(linked and (direct or graph is not None))and support is None:reason='no_actual_link_or_warm_root'
  else:reason='other_actual_refusal'
  block_counts[reason]+=1
 o.update(actualBranchSeedAttemptCount=len(attempts),actualBranchSeedAttemptFirstRecordedGateCounts=block_counts,actualRootedReserveNewPackets=len(root_proofs),actualRootedReserveNewF0Packets=sum(row[3]<100 and row[0]<=DL for row in root_proofs.values()),actualRootedReserveTrueGrainIDs=len(rooted_ids),actualRootedReserveTrueF0NormalIDs=len(rooted_ids&reserve_f0),actualRootedReserveGrainFates=collections.Counter(death.get(i,'AliveD42')for i in rooted_ids))
+o.update(actualNativeEnergyReservePaidPackets=len(native_energy_packets),actualNativeEnergyReserveF0PaidPackets=sum(p<100 and t<=DL for t,_,_,p,_,_ in native_energy_packets),actualNativeEnergyReserveTrueGrainIDs=len(native_energy_ids),actualNativeEnergyReserveTrueF0NormalIDs=len(native_energy_f0),actualNativeEnergyReserveGrainFates=collections.Counter(death.get(i,'AliveD42')for i in native_energy_ids),actualNativeEnergyReserveTrueGerminations=sum(i in germ for i in native_energy_ids),actualNativeEnergyReserveMiteMeals=sum(i in paid_meal for i in native_energy_ids),actualNativeEnergyReserveRootedPackets=sum(tuple(row[4]) in root_proofs for row in native_energy_packets),actualNativeEnergyReserveFirstTick=min((row[0]for row in native_energy_packets),default=None))
 print(json.dumps(o,indent=2))

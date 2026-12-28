@@ -323,8 +323,12 @@ pub(crate) fn offer_reserve_branch(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u
 fn offer_reserve_branch_inner(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u8)->bool{
     let has_witness=has_witness(u);
     let k=&u.test_quarters;
+    // The original branch decision already required E77 in generous ecology
+    // (E85 otherwise). Permit that exact readiness for the real unchanged
+    // E48 packet payment; never weaken water, mineral, owner or graph guards.
+    let readiness=if cfg!(feature="physical-quarter-reserve-native-energy")&&u.generous_ecology(){77}else{85};
     if k.mode!=1||!k.r374_require_operation_edge||!k.independent_runtime_link_decisions||(!has_witness&&!k.observer_free())||
-        w<2||n==0||e<85{return false;}
+        w<2||n==0||e<readiness{return false;}
     let h=u.height as usize;let width=u.width as usize;let y=i%h;
     if i>=u.cells.len()||j>=u.cells.len()||u.cells[i].species!=Species::Plant||u.cells[j].species!=Species::Empty||
         !(y>0&&j==i-1||i%h==j%h&&(i/h).abs_diff(j/h)==1)||
@@ -830,10 +834,12 @@ mod tests{
     #[cfg(feature="physical-plant-operation-links")]
     #[test]
     fn actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue(){
-        fn pair(seed:u32,mode:u8,quarter:bool)->(Scenario,usize,usize,usize){
+        fn pair(seed:u32,case:u8,quarter:bool)->(Scenario,usize,usize,usize){
             let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+            s.u.test_generous_ecology=case<6||case==8;
+            let mode=match case{6=>2,7=>0,8=>4,_=>case};
             let(x,y)=(4usize,3usize);let head=s.idx(x,y);let target=head-1;let host=head+1;
-            let w=if mode==1{1}else{3};let e=if mode==2{80}else{95};
+            let w=if mode==1{1}else{3};let e=if case==8{78}else if mode==2{80}else{95};
             if mode>=4{
                 // A real single rooted plant with no inferred connection.
                 s.set_with(x,y,Plant,e,pack(w,1));s.set_with(x,y+1,Soil,4,4);
@@ -866,8 +872,8 @@ mod tests{
             s.u.test_quarters.mode=if quarter{1}else{0};s.u.test_quarters.r374_prefer_wet_upper_one=true;s.u.test_quarters.r374_require_operation_edge=true;s.u.test_quarters.independent_runtime_link_decisions=true;
             (s,head,target,host)
         }
-        let(mut paid,mut ordinary,mut non_seed,mut rooted_paid)=(0u32,0u32,0u32,0u32);let mut native_seed_events=[0u32;6];
-        for seed in 1..=256u32{for mode in 0..6u8{
+        let(mut paid,mut ordinary,mut non_seed,mut rooted_paid,mut native_energy_paid)=(0u32,0u32,0u32,0u32,0u32);let mut native_seed_events=[0u32;9];
+        for seed in 1..=256u32{for mode in 0..9u8{
             let(mut a,head,target,host)=pair(seed,mode,false);let(mut b,head2,target2,host2)=pair(seed,mode,true);
             assert_eq!((head,target,host),(head2,target2,host2));assert_eq!(a.u.cells,b.u.cells);
             let stock=stock_plus_quarters(&a.u);assert_eq!(stock_plus_quarters(&b.u),stock);
@@ -876,8 +882,9 @@ mod tests{
             assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
             let old_seed=a.u.cells[target].species==Seed;
             if old_seed{native_seed_events[mode as usize]+=1;}
-            let expect=old_seed&&(mode==0&&cfg!(feature="physical-quarter-reserve-branch-packet")||
-                mode==4&&cfg!(feature="physical-quarter-rooted-reserve-source"));
+            let expect=old_seed&&((mode==0||mode==7)&&cfg!(feature="physical-quarter-reserve-branch-packet")||
+                mode==4&&cfg!(feature="physical-quarter-rooted-reserve-source")||
+                (mode==2||mode==8)&&cfg!(feature="physical-quarter-reserve-native-energy"));
             let total=|u:&Universe|{let v=u.grass_seed_birth_observation();v[1..].chunks_exact(3).fold([0u32;2],|s,r|[s[0]+r[1],s[1]+r[2]])};
             if expect{
                 assert_eq!(b.u.test_quarters.packets,1);assert_eq!(b.u.cells[target].species,Empty);
@@ -888,7 +895,13 @@ mod tests{
                 assert_eq!(b.u.life_trial.as_ref().unwrap().positions[head],Some(owner));
                 #[cfg(feature="physical-quarter-reserve-branch-packet")]
                 assert_eq!(b.u.test_quarters.reserve_branch_history.len(),1);
-                if mode==4{
+                if mode==2||mode==8{
+                    native_energy_paid+=1;
+                    let actual_energy=a.u.cells[head].ra+30;
+                    assert_eq!(actual_energy,if mode==8{77}else{79});
+                    assert_eq!(b.u.cells[head].ra,actual_energy-48);
+                }
+                if mode==4||mode==8{
                     rooted_paid+=1;
                     #[cfg(feature="physical-quarter-rooted-reserve-source")]
                     {assert_eq!(b.u.test_quarters.rooted_reserve_history.len(),1);assert!(!b.u.plant_links.direct(head));}
@@ -901,12 +914,18 @@ mod tests{
             }
             for u in [&a.u,&b.u]{assert_eq!(stock_plus_quarters(u),stock);crate::plant_links::audit(u);u.life_trial.as_ref().unwrap().audit(u);}
         }}
-        assert!(native_seed_events.iter().all(|&x|x>=8));
+        assert!(native_seed_events[..6].iter().all(|&x|x>=8));
+        assert_eq!(native_seed_events[6],0,"non-generous low-energy native decisions never select Seed");
+        assert!(native_seed_events[7]>0&&native_seed_events[8]>0);
         let prior=native_seed_events.iter().sum::<u32>();
-        assert_eq!(prior,paid+ordinary);assert_eq!(prior+non_seed,1536);
-        assert_eq!(rooted_paid,if cfg!(feature="physical-quarter-rooted-reserve-source"){native_seed_events[4]}else{0});
-        assert_eq!(paid-rooted_paid,if cfg!(feature="physical-quarter-reserve-branch-packet"){native_seed_events[0]}else{0});
-        println!("ACTUAL_ROOTED_RESERVE_CONTROL native_seed_events={:?} paid={} rooted_paid={} ordinary={} non_seed={} true_owner_and_material_closed=true",native_seed_events,paid,rooted_paid,ordinary,non_seed);
+        assert_eq!(prior,paid+ordinary);assert_eq!(prior+non_seed,2304);
+        let low=if cfg!(feature="physical-quarter-reserve-native-energy"){native_seed_events[2]+native_seed_events[8]}else{0};
+        assert_eq!(native_energy_paid,low);
+        assert_eq!(rooted_paid,(if cfg!(feature="physical-quarter-rooted-reserve-source"){native_seed_events[4]}else{0})+
+            if cfg!(feature="physical-quarter-reserve-native-energy"){native_seed_events[8]}else{0});
+        assert_eq!(paid-rooted_paid,(if cfg!(feature="physical-quarter-reserve-branch-packet"){native_seed_events[0]+native_seed_events[7]}else{0})+
+            if cfg!(feature="physical-quarter-reserve-native-energy"){native_seed_events[2]}else{0});
+        println!("ACTUAL_ROOTED_RESERVE_CONTROL native_seed_events={:?} paid={} rooted_paid={} ordinary={} non_seed={} native_energy_paid={} true_owner_and_material_closed=true",native_seed_events,paid,rooted_paid,ordinary,non_seed,native_energy_paid);
     }
     #[cfg(feature="physical-plant-operation-links")]
     #[test]
