@@ -1163,8 +1163,14 @@ pub(crate) fn r361_allocate_quarters(u:&mut Universe,i:usize,parent:usize)->[usi
 // Actual independent test identity for a paid maternal reserve branch.
 // Unlike terminal conversion the real living tissue is not removed.
 #[cfg(feature="physical-quarter-reserve-branch-packet")]
-pub(crate) fn r361_allocate_reserve_quarters(u:&mut Universe,i:usize,j:usize,parent:usize)->[usize;4]{
-    assert_eq!(r361_real_terminal_parent(u,i),Some(parent));assert_eq!(u.cells[j].species,Species::Empty);
+pub(crate) fn r361_actual_reserve_source_parent(u:&Universe,i:usize)->Option<usize>{
+    let t=u.life_trial.as_ref()?;let owner=t.positions[i]?;let r=&t.records[owner];
+    (u.cells[i].species==Plant&&r.species==Plant&&r.living()&&r.finish.is_none()).then_some(owner)
+}
+#[cfg(feature="physical-quarter-reserve-branch-packet")]
+pub(crate) fn r361_allocate_reserve_quarters(u:&mut Universe,i:usize,j:usize,parent:usize,rooted_alternative:bool)->[usize;4]{
+    assert_eq!(if rooted_alternative{r361_actual_reserve_source_parent(u,i)}else{r361_real_terminal_parent(u,i)},Some(parent));
+    assert_eq!(u.cells[j].species,Species::Empty);
     let tick=u.simulation_ticks;let t=u.life_trial.as_mut().unwrap();
     assert!(t.positions[j].is_none()&&t.records[parent].living()&&t.records[parent].finish.is_none());
     let before=t.records[parent].parts;

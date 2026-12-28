@@ -38,6 +38,10 @@ pub(crate) struct Kernel {
     #[cfg(test)] packet_history:Vec<(u32,usize,usize,[usize;4],[u8;4],[u8;4],u8,u8,u8,u8,u8)>,
     #[cfg(all(test,feature="physical-quarter-reserve-branch-packet"))]
     reserve_branch_history:Vec<(u32,usize,usize,usize,[usize;4],Cell,[u8;3],Cell,bool,Option<(u8,[usize;4])>)>,
+    #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
+    rooted_reserve_history:Vec<(u32,usize,usize,usize,[usize;4],usize,Cell,i16)>,
+    #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
+    reserve_branch_attempts:Vec<(u32,usize,usize,usize,[u8;3],bool,bool,Option<(usize,Cell,i16)>,bool,Option<(u8,[usize;4])>,bool)>,
     #[cfg(test)] finish_history:Vec<(usize,usize,u32,Outcome,Pos,u8)>,
     #[cfg(test)] rooted_history:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
     #[cfg(all(test,feature="physical-quarter-firm-organic-germination"))]
@@ -288,18 +292,50 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
 // Real coarse structural N stays in the mother; a single actual stored N
 // changes into four quarter minerals, one of her available water units and
 // finite E48 become the unchanged W1 four E12 allocations.
+#[cfg(feature="physical-quarter-rooted-reserve-source")]
+fn reserve_root_contact(u:&Universe,i:usize)->Option<(usize,Cell,i16)>{
+    let h=u.height as usize;
+    if i>=u.cells.len()||u.cells[i].species!=Species::Plant{return None;}
+    // Identical actual bottom/side root-contact species as ordinary
+    // plant transport, with a real warm and unclaimed bed at action.
+    near(i/h,i%h,u.width as usize,h)[..3].iter().flatten().copied()
+        .find(|&k|matches!(u.cells[k].species,Species::Soil|Species::Organic)&&u.temperatures[k]>0&&!u.shared_bed.has_claim(k))
+        .map(|k|(k,u.cells[k],u.temperatures[k]))
+}
 #[cfg(feature="physical-quarter-reserve-branch-packet")]
 pub(crate) fn offer_reserve_branch(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u8)->bool{
+    #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
+    let attempt=if has_witness(u)&&u.test_quarters.mode==1{
+        let h=u.height as usize;
+        let parent=crate::lifetime::r361_actual_reserve_source_parent(u,i).expect("actual existing branch decision owner");
+        let direct=u.plant_links.direct(i);let graph=if direct{None}else{u.plant_links.graph_path(i)};
+        let linked_below=i%h+1<h&&u.cells[i+1].species==Species::Plant&&!u.shared_bed.has_claim(i+1);
+        Some((u.simulation_ticks,i,j,parent,[w,n,e],!u.shared_bed.has_claim(i)&&!u.shared_bed.has_claim(j),linked_below,reserve_root_contact(u,i),direct,graph))
+    }else{None};
+    let paid=offer_reserve_branch_inner(u,i,j,w,n,e);
+    #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
+    if let Some((tick,i,j,parent,wne,claims_clear,linked_below,support,direct,graph))=attempt{
+        u.test_quarters.reserve_branch_attempts.push((tick,i,j,parent,wne,claims_clear,linked_below,support,direct,graph,paid));
+    }
+    paid
+}
+#[cfg(feature="physical-quarter-reserve-branch-packet")]
+fn offer_reserve_branch_inner(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u8)->bool{
     let has_witness=has_witness(u);
     let k=&u.test_quarters;
     if k.mode!=1||!k.r374_require_operation_edge||!k.independent_runtime_link_decisions||(!has_witness&&!k.observer_free())||
         w<2||n==0||e<85{return false;}
     let h=u.height as usize;let width=u.width as usize;let y=i%h;
-    if i>=u.cells.len()||j>=u.cells.len()||y+1>=h||u.cells[i].species!=Species::Plant||
-        u.cells[i+1].species!=Species::Plant||u.cells[j].species!=Species::Empty||
+    if i>=u.cells.len()||j>=u.cells.len()||u.cells[i].species!=Species::Plant||u.cells[j].species!=Species::Empty||
         !(y>0&&j==i-1||i%h==j%h&&(i/h).abs_diff(j/h)==1)||
         !matches!(lifecycle::stage_at(u,i),Stage::Mature|Stage::Old)||
-        u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1)||u.shared_bed.has_claim(j){return false;}
+        u.shared_bed.has_claim(i)||u.shared_bed.has_claim(j){return false;}
+    let linked_below=y+1<h&&u.cells[i+1].species==Species::Plant&&!u.shared_bed.has_claim(i+1);
+    #[cfg(feature="physical-quarter-rooted-reserve-source")]
+    let contact=reserve_root_contact(u,i);
+    #[cfg(not(feature="physical-quarter-rooted-reserve-source"))]
+    let contact:Option<(usize,Cell,i16)>=None;
+    if !linked_below&&contact.is_none(){return false;}
     let direct=u.plant_links.direct(i);let graph=if direct{None}else{u.plant_links.graph_path(i)};
     u.test_quarters.independent_runtime_link_checks+=1;
     #[cfg(test)] if has_witness{
@@ -307,12 +343,18 @@ pub(crate) fn offer_reserve_branch(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u
         let expected=if mark==Some(true){None}else{trial.r377_graph_path(i)};
         assert_eq!((Some(direct),graph),(mark,expected),"actual reserve branch independent graph versus witness");
     }
-    if !direct&&graph.is_none(){return false;}
+    // Keep the previous real operation-link pathway first. A directly
+    // rooted living reserve source need not have a second tissue cell.
+    // The graph result remains actual (including false/None); do not infer
+    // a connection or make up a parent for an unrelated neighbor.
+    let rooted_alternative=!(linked_below&&(direct||graph.is_some()));
+    if rooted_alternative&&contact.is_none(){return false;}
     #[cfg(test)] let parent=if has_witness{
-        let parent=crate::lifetime::r361_real_terminal_parent(u,i).expect("actual reserve maternal tissue owner");
-        if let Some((_,path))=graph{
+        let parent=(if rooted_alternative{crate::lifetime::r361_actual_reserve_source_parent(u,i)}
+            else{crate::lifetime::r361_real_terminal_parent(u,i)}).expect("actual reserve maternal tissue owner");
+        if !rooted_alternative{if let Some((_,path))=graph{
             let t=u.life_trial.as_ref().unwrap();assert!(path.iter().all(|&k|t.positions[k]==Some(parent)));
-        }
+        }}
         Some(parent)
     }else{None};
     let f=funded_quarter_packet_upper_wet_one(1,0,48,u.simulation_ticks,j).expect("existing actual W1 minimum payment");
@@ -320,7 +362,7 @@ pub(crate) fn offer_reserve_branch(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u
     let ps=slots(j,h);let g=std::array::from_fn(|k|Grain{born:u.simulation_ticks,water:f.water[k],energy:f.energy[k]});
     if !u.test_quarters.bank.insert_paid_packet(j,width,h,g){return false;}
     #[cfg(test)] let before=u.cells[i];
-    #[cfg(test)] let ids=parent.map(|p|crate::lifetime::r361_allocate_reserve_quarters(u,i,j,p));
+    #[cfg(test)] let ids=parent.map(|p|crate::lifetime::r361_allocate_reserve_quarters(u,i,j,p,rooted_alternative));
     // Commit all true source debits, then record actual independent births.
     u.cells[i].ra=e-48;u.cells[i].rb=pack(w-1,n-1);
     lifecycle::clear(u,j);u.marks.write(j);
@@ -336,6 +378,12 @@ pub(crate) fn offer_reserve_branch(u:&mut Universe,i:usize,j:usize,w:u8,n:u8,e:u
         // source proof records the genuine source N1 reserve debit.
         u.test_quarters.packet_history.push((u.simulation_ticks,j,parent,ids,f.water,f.energy,0,0,1,0,48));
         u.test_quarters.reserve_branch_history.push((u.simulation_ticks,i,j,parent,ids,before,[w,n,e],u.cells[i],direct,graph));
+        #[cfg(feature="physical-quarter-rooted-reserve-source")]
+        if rooted_alternative{
+            let (bed,cell,temp)=contact.unwrap();
+            assert_eq!((u.cells[bed],u.temperatures[bed]),(cell,temp));
+            u.test_quarters.rooted_reserve_history.push((u.simulation_ticks,i,j,parent,ids,bed,cell,temp));
+        }
         if u.test_quarters.first_packet.is_none(){
             u.test_quarters.first_packet=Some(serde_json::json!({"tick":u.simulation_ticks,"route":"paid-maternal-reserve-branch","source":i,"target":j,"parent":parent,"actualChildIDs":ids,"sourceBefore":before,"actualPrePaymentWaterNAndEnergy":[w,n,e],"sourceAfter":u.cells[i],"actualFourPhysicalSlots":ps,"water":f.water,"energy":f.energy,"wholeReserveMineralToFourRealQuarters":true}));
         }
@@ -394,6 +442,8 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
     #[cfg(feature="physical-quarter-reserve-branch-packet")]
     assert!(y.reserve_branch_history.is_empty());
+    #[cfg(feature="physical-quarter-rooted-reserve-source")]
+    assert!(y.rooted_reserve_history.is_empty()&&y.reserve_branch_attempts.is_empty());
 }
 #[cfg(feature="physical-plant-operation-links")]
 #[cfg(test)]
@@ -415,6 +465,8 @@ fn genuine_observerless_mode(u:&Universe)->bool{
     #[cfg(test)] let witness_empty=!has_witness(u)&&k.ids.is_empty()&&k.packet_history.is_empty()&&k.finish_history.is_empty()&&k.rooted_history.is_empty()&&k.meal_history.is_empty()&&k.r377_graph_attempts.is_empty()&&k.r377_graph_paid.is_empty()&&k.first_packet.is_none()&&k.first_germination.is_none()&&k.first_meal.is_none();
     #[cfg(all(test,feature="physical-quarter-reserve-branch-packet"))]
     let witness_empty=witness_empty&&k.reserve_branch_history.is_empty();
+    #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
+    let witness_empty=witness_empty&&k.rooted_reserve_history.is_empty()&&k.reserve_branch_attempts.is_empty();
     #[cfg(not(test))] let witness_empty=true;
     witness_empty&&k.observer_free()&&k.mode==1&&k.independent_runtime_link_decisions&&k.r374_require_operation_edge&&k.r374_prefer_wet_upper_one&&!k.conserve_paid_head_energy&&!k.prefer_upper_paid_head_energy
 }
@@ -496,6 +548,11 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     {evidence["actualFirmOrganicRootSupportReceipts"]=serde_json::json!(&k.organic_root_proofs);}
     #[cfg(feature="physical-quarter-reserve-branch-packet")]
     {evidence["actualReserveBranchPacketFundingRows"]=serde_json::json!(&k.reserve_branch_history);}
+    #[cfg(feature="physical-quarter-rooted-reserve-source")]
+    {
+        evidence["actualRootedReserveBranchProofRows"]=serde_json::json!(&k.rooted_reserve_history);
+        evidence["actualReserveBranchNativeAttemptRows"]=serde_json::json!(&k.reserve_branch_attempts);
+    }
     evidence
 }
 
@@ -777,15 +834,22 @@ mod tests{
             let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
             let(x,y)=(4usize,3usize);let head=s.idx(x,y);let target=head-1;let host=head+1;
             let w=if mode==1{1}else{3};let e=if mode==2{80}else{95};
-            s.set_with(x,y+1,Plant,100,pack(3,1));
-            if mode==3{s.set_with(x,y,Plant,e,pack(w,1));}
-            else{s.set_with(x,y,Soil,2,w);}
+            if mode>=4{
+                // A real single rooted plant with no inferred connection.
+                s.set_with(x,y,Plant,e,pack(w,1));s.set_with(x,y+1,Soil,4,4);
+            }else{
+                s.set_with(x,y+1,Plant,100,pack(3,1));
+                if mode==3{s.set_with(x,y,Plant,e,pack(w,1));}
+                else{s.set_with(x,y,Soil,2,w);}
+            }
             s.set_with(x,y+2,Soil,4,4);s.set_with(x-1,y,Wall,0,0);s.set_with(x+1,y,Wall,0,0);
-            s.u.temperatures.fill(18);Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,host);
-            if mode==3{lifecycle::born(&mut s.u,head);}
+            s.u.temperatures.fill(18);if mode==5{s.u.temperatures[host]=0;}
+            Trial::start(&mut s.u,false);
+            if mode>=4{lifecycle::born(&mut s.u,head);}
+            else{lifecycle::born(&mut s.u,host);if mode==3{lifecycle::born(&mut s.u,head);}}
             let h=s.h;let t=s.u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(h);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
             let stock=stock_plus_quarters(&s.u);
-            if mode!=3{
+            if mode<3{
                 let(mut a,mut n,mut en)=(3,1,100);assert!(crate::sprout::extend(&mut s.u,host,y+1,&mut a,&mut n,&mut en));
                 s.u.cells[host].ra=en;s.u.cells[host].rb=pack(a,n);
                 assert_eq!((s.u.cells[head].ra,s.u.cells[head].rb),(36,pack(w,1)));
@@ -802,8 +866,8 @@ mod tests{
             s.u.test_quarters.mode=if quarter{1}else{0};s.u.test_quarters.r374_prefer_wet_upper_one=true;s.u.test_quarters.r374_require_operation_edge=true;s.u.test_quarters.independent_runtime_link_decisions=true;
             (s,head,target,host)
         }
-        let(mut paid,mut ordinary,mut non_seed)=(0u32,0u32,0u32);let mut native_seed_events=[0u32;4];
-        for seed in 1..=256u32{for mode in 0..4u8{
+        let(mut paid,mut ordinary,mut non_seed,mut rooted_paid)=(0u32,0u32,0u32,0u32);let mut native_seed_events=[0u32;6];
+        for seed in 1..=256u32{for mode in 0..6u8{
             let(mut a,head,target,host)=pair(seed,mode,false);let(mut b,head2,target2,host2)=pair(seed,mode,true);
             assert_eq!((head,target,host),(head2,target2,host2));assert_eq!(a.u.cells,b.u.cells);
             let stock=stock_plus_quarters(&a.u);assert_eq!(stock_plus_quarters(&b.u),stock);
@@ -812,7 +876,8 @@ mod tests{
             assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
             let old_seed=a.u.cells[target].species==Seed;
             if old_seed{native_seed_events[mode as usize]+=1;}
-            let expect=old_seed&&mode==0&&cfg!(feature="physical-quarter-reserve-branch-packet");
+            let expect=old_seed&&(mode==0&&cfg!(feature="physical-quarter-reserve-branch-packet")||
+                mode==4&&cfg!(feature="physical-quarter-rooted-reserve-source"));
             let total=|u:&Universe|{let v=u.grass_seed_birth_observation();v[1..].chunks_exact(3).fold([0u32;2],|s,r|[s[0]+r[1],s[1]+r[2]])};
             if expect{
                 assert_eq!(b.u.test_quarters.packets,1);assert_eq!(b.u.cells[target].species,Empty);
@@ -823,6 +888,11 @@ mod tests{
                 assert_eq!(b.u.life_trial.as_ref().unwrap().positions[head],Some(owner));
                 #[cfg(feature="physical-quarter-reserve-branch-packet")]
                 assert_eq!(b.u.test_quarters.reserve_branch_history.len(),1);
+                if mode==4{
+                    rooted_paid+=1;
+                    #[cfg(feature="physical-quarter-rooted-reserve-source")]
+                    {assert_eq!(b.u.test_quarters.rooted_reserve_history.len(),1);assert!(!b.u.plant_links.direct(head));}
+                }
                 paid+=1;
             }else{
                 assert_eq!(b.u.test_quarters.packets,0);assert!(b.u.test_quarters.ids.is_empty());
@@ -833,9 +903,10 @@ mod tests{
         }}
         assert!(native_seed_events.iter().all(|&x|x>=8));
         let prior=native_seed_events.iter().sum::<u32>();
-        assert_eq!(prior,paid+ordinary);assert_eq!(prior+non_seed,1024);
-        assert_eq!(paid,if cfg!(feature="physical-quarter-reserve-branch-packet"){native_seed_events[0]}else{0});
-        println!("ACTUAL_RESERVE_BRANCH_CONTROL native_seed_events={:?} paid={} ordinary={} non_seed={} true_owner_and_material_closed=true",native_seed_events,paid,ordinary,non_seed);
+        assert_eq!(prior,paid+ordinary);assert_eq!(prior+non_seed,1536);
+        assert_eq!(rooted_paid,if cfg!(feature="physical-quarter-rooted-reserve-source"){native_seed_events[4]}else{0});
+        assert_eq!(paid-rooted_paid,if cfg!(feature="physical-quarter-reserve-branch-packet"){native_seed_events[0]}else{0});
+        println!("ACTUAL_ROOTED_RESERVE_CONTROL native_seed_events={:?} paid={} rooted_paid={} ordinary={} non_seed={} true_owner_and_material_closed=true",native_seed_events,paid,rooted_paid,ordinary,non_seed);
     }
     #[cfg(feature="physical-plant-operation-links")]
     #[test]

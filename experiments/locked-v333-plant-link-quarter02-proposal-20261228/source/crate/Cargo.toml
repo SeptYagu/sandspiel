@@ -30,6 +30,8 @@ physical-quarter-firm-organic-germination = ["physical-quarter-bank-runtime"]
 physical-quarter-strong-half-phase = ["physical-quarter-bank-runtime"]
 # Separate opt-in: real already-selected ordinary side seed paid from a living maternal reserve.
 physical-quarter-reserve-branch-packet = ["physical-quarter-bank-runtime"]
+# Separate alternative for a real directly rooted source, no inferred same-owner link.
+physical-quarter-rooted-reserve-source = ["physical-quarter-reserve-branch-packet"]
 # Independently validated selective wait for genuinely hydrated young caps.
 # Opt-in separately: preserve the broad crown option and the shipping default.
 fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]

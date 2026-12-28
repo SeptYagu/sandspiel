@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = f023c7ec3b1a927b888a228e98253787f6c3a157
+test "$(git hash-object "$manifest")" = fade2567d93ec43571b5f4d4eec8e2b1688afdc1
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -113,11 +113,16 @@ if [[ "$scene" == controls-off ]]; then
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-reserve-branch-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-reserve-branch-off.log" 2>&1 || rc=$?
     printf 'actual-reserve-branch-off-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_RESERVE_BRANCH_CONTROL .* paid=0 ordinary=[1-9][0-9]* .*true_owner_and_material_closed=true' "$P/actual-reserve-branch-off.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=0 rooted_paid=0 ordinary=[1-9][0-9]* .*true_owner_and_material_closed=true' "$P/actual-reserve-branch-off.log";fi
+   fi
+   if ((rc==0)); then
+    /usr/bin/time -v -o "$P/actual-prior-reserve-only.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-prior-reserve-only.log" 2>&1 || rc=$?
+    printf 'actual-prior-reserve-only-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=0 ordinary=[1-9][0-9]* .*true_owner_and_material_closed=true' "$P/actual-prior-reserve-only.log";fi
    fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == controls-on ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source"
   snap "$P/before-controls.txt"
   /usr/bin/time -v -o "$P/actual-new-physical-controls.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_plant_links02_growth_replacement_and_atomic_real_host -- --nocapture --test-threads=1 >"$P/actual-new-physical-controls.log" 2>&1 || rc=$?
   printf 'actual-new-physical-controls-exit=%s\n' "$rc" >"$P/status.txt"
@@ -151,7 +156,7 @@ elif [[ "$scene" == controls-on ]]; then
    if ((rc==0)); then
     /usr/bin/time -v -o "$P/actual-reserve-branch-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_reserve_branch_packets_preserve_native_seed_decision_and_maternal_tissue -- --nocapture --test-threads=1 >"$P/actual-reserve-branch-on.log" 2>&1 || rc=$?
     printf 'actual-reserve-branch-on-exit=%s\n' "$rc" >>"$P/status.txt"
-    if ((rc==0));then grep -E 'ACTUAL_RESERVE_BRANCH_CONTROL .* paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*true_owner_and_material_closed=true' "$P/actual-reserve-branch-on.log";fi
+    if ((rc==0));then grep -E 'ACTUAL_ROOTED_RESERVE_CONTROL .* paid=[1-9][0-9]* rooted_paid=[1-9][0-9]* ordinary=[1-9][0-9]* .*true_owner_and_material_closed=true' "$P/actual-reserve-branch-on.log";fi
    fi
    if ((rc==0));then
     /usr/bin/time -v -o "$P/actual-new-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib >"$P/actual-new-non-test-check.log" 2>&1 || rc=$?
@@ -159,7 +164,7 @@ elif [[ "$scene" == controls-on ]]; then
    fi
   snap "$P/after-controls.txt"
 else
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source"
   export SAND_NATIVE_FIELD_OPENING="$RUNNER_TEMP/opening"
   SAND_RESEARCH_WASM="$wasm" EXPECT_WASM_SHA=87c818e03d87c709eb87b3eeb3b474c7579de770cd76b3e88d8b4858f950744d SAND_NATIVE_OPENING_OUT="$SAND_NATIVE_FIELD_OPENING" node "$Q/export-opening.cjs" stock "$scene" --native-opening >"$P/original-fresh-plan.json"
   expected="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]]["documentSHA256"])' "$Q/actual-opening-fingerprints.json" "$scene")"
@@ -168,13 +173,13 @@ else
   export SAND_FRESH_ARM=second SAND_NATIVE_FIELD_OUT="$P/actual-field"
   snap "$P/before-actual-field.txt"
   /usr/bin/time -v -o "$P/actual-field.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature" --lib actual_locked_02_independent_plant_links_paid_quarter_fields -- --ignored --nocapture --test-threads=1 >"$P/actual-field.log" 2>&1 || rc=$?
-  printf 'actual-native-reserve-branch-field-exit=%s\n' "$rc" >"$P/status.txt"
+  printf 'actual-native-rooted-reserve-field-exit=%s\n' "$rc" >"$P/status.txt"
   snap "$P/after-actual-field.txt"
   if ((rc==0)); then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-reserve-branch-current.py")" = 06b9deb9bdce4306cb9d21850afe5ea86b65683f
-   python3 "$CAND/review-reserve-branch-current.py" "$P/actual-field" >"$P/actual-reserve-branch-review.json" || rc=$?
-   printf 'actual-reserve-branch-review-exit=%s\n' "$rc" >>"$P/status.txt"
+   test "$(git hash-object "$CAND/review-rooted-reserve-current.py")" = 4b9cf5272c0c1486880fb515d8615183f079bfb1
+   python3 "$CAND/review-rooted-reserve-current.py" "$P/actual-field" >"$P/actual-rooted-reserve-review.json" || rc=$?
+   printf 'actual-rooted-reserve-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
 fi
 git diff HEAD --exit-code -- crate/Cargo.lock
