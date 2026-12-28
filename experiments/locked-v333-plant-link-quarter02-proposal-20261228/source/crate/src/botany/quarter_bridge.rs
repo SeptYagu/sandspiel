@@ -3,6 +3,7 @@
 //! Default and existing saves remain unchanged; runtime feature is research only.
 use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::{funded_quarter_packet_policy,funded_quarter_packet_upper_surplus,funded_quarter_packet_upper_wet_one},quarter_physical_dry_key::physical_local_key};
 use super::*;
+#[cfg(feature="physical-quarter-paid-wet-min-share")] use super::seed_packet_payment::funded_quarter_packet_upper_wet_one_finite_share;
 use crate::{soil,EMPTY_CELL};
 use rand::Rng;
 use std::{collections::BTreeMap,mem};
@@ -189,7 +190,8 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
         u.shared_bed.has_claim(i)||u.shared_bed.has_claim(i+1){return false;}
     #[cfg(test)] let parent=if has_witness{crate::lifetime::r361_real_terminal_parent(u,i)}else{None};
     let choice=if u.test_quarters.r374_prefer_wet_upper_one{
-        funded_quarter_packet_upper_wet_one(w,n,e,u.simulation_ticks,i)
+        #[cfg(feature="physical-quarter-paid-wet-min-share")] {funded_quarter_packet_upper_wet_one_finite_share(w,n,e,u.simulation_ticks,i)}
+        #[cfg(not(feature="physical-quarter-paid-wet-min-share"))] {funded_quarter_packet_upper_wet_one(w,n,e,u.simulation_ticks,i)}
     }else if u.test_quarters.prefer_upper_paid_head_energy{
         funded_quarter_packet_upper_surplus(w,n,e,u.simulation_ticks,i)
     }else{funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)};
@@ -416,6 +418,51 @@ mod tests{
         let tick=(8*DAY..9*DAY).find(|t|*t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap();
         s.u.restore_simulation_ticks(tick);s.u.marks.clear();s.u.generation=s.u.generation.wrapping_add(2);
         (s,i,low,m)
+    }
+    #[cfg(feature="physical-quarter-paid-wet-min-share")]
+    #[test]
+    fn actual_wet_minimum_share_real_terminal_ownership_and_paid_bank(){
+        let(mut new,mut old,mut refused)=(0u32,0u32,0u32);
+        for seed in 1..=16u32{for w in [2u8,3,4,6]{for e in [47u8,48,75,76]{
+            let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+            let(x,y)=(4usize,4usize);let host=s.idx(x,y);let head=host-1;
+            s.set_with(x,y,Plant,100,pack(3,1));
+            s.set_with(x,y-1,Soil,1,w);s.set_with(x,y+1,Soil,4,4);
+            s.set_with(x-1,y-1,Wall,0,0);s.set_with(x+1,y-1,Wall,0,0);s.u.temperatures.fill(18);
+            Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,host);
+            let h=s.h;let t=s.u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(h);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+            let before=stock_plus_quarters(&s.u);
+            let(mut a,mut n,mut e0)=(3,1,100);assert!(crate::sprout::extend(&mut s.u,host,y,&mut a,&mut n,&mut e0));
+            s.u.cells[host].ra=e0;s.u.cells[host].rb=pack(a,n);
+            assert_eq!((s.u.cells[head].ra,s.u.cells[head].rb),(36,pack(w,0)));
+            // Isolated explicit head-energy fixture, conserving actual available
+            // parent and child energy. Full field below uses normal photosynthesis.
+            let transfer=e-36;assert!(s.u.cells[host].ra>=transfer);
+            s.u.cells[host].ra-=transfer;s.u.cells[head].ra+=transfer;
+            assert_eq!(s.u.cells[host].ra+s.u.cells[head].ra,100);
+            assert_eq!(stock_plus_quarters(&s.u),before);
+            assert!(s.u.plant_links.direct(head));crate::plant_links::audit(&s.u);
+            s.u.test_quarters.mode=1;s.u.test_quarters.r374_prefer_wet_upper_one=true;s.u.test_quarters.r374_require_operation_edge=true;
+            s.u.test_quarters.independent_runtime_link_decisions=true;
+            let prior=s.u.cells.clone();let rng=s.u.simulation_random_state();
+            let parent=s.u.life_trial.as_ref().unwrap().positions[host].unwrap();
+            let admitted=offer(&mut s.u,head,w,0,e);
+            assert_eq!(admitted,e>=48);
+            if admitted{
+                assert_eq!(s.u.cells[head],EMPTY_CELL);assert_eq!(s.u.cells[host],prior[host]);assert_eq!(s.u.test_quarters.ids.len(),4);
+                let grains=slots(head,h).map(|p|s.u.test_quarters.bank.grains[&p]);assert_eq!(grains.iter().map(|x|u16::from(x.energy)).sum::<u16>(),u16::from(e));
+                assert!(grains.iter().all(|x|x.energy>=12));
+                assert!(s.u.test_quarters.ids.values().all(|id|id.parent==parent));
+                assert_eq!(s.u.test_quarters.packets,1);
+                if e<76{new+=1;}else{old+=1;}
+            }else{
+                assert_eq!(s.u.cells,prior);assert!(s.u.test_quarters.ids.is_empty());assert_eq!(s.u.test_quarters.packets,0);refused+=1;
+            }
+            assert_eq!(s.u.simulation_random_state(),rng);assert_eq!(stock_plus_quarters(&s.u),before);
+            crate::plant_links::audit(&s.u);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+        }}}
+        assert_eq!((new,old,refused),(128,64,64));
+        println!("ACTUAL_WET_MIN_REAL_PAID newly_paid={} previous_paid={} refused={} real_owner=true material_closed=true",new,old,refused);
     }
     #[test]
     fn r374_operation_proof_admits_real_paid_packet_or_true_coarse_fallback(){
