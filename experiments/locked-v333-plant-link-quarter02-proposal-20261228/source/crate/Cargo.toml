@@ -96,6 +96,9 @@ scalar-thermal = []
 # Optional same original paid mild-cold natural-sheltered mite brood.
 # Default remains the original cold behavior; exact payment and windows retained.
 mite-mild-sheltered-paid-brood = []
+# Optional naturally old Mites retain the ordinary paid, warm, paced
+# reproduction window until their original expiry. No extra reserve.
+mite-old-normal-paid-brood = []
 
 # Separate paid Organic root working reserve, optional and default off.
 grass-root-organic-mineral = []

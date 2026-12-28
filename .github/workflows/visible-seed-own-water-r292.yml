@@ -1,4 +1,4 @@
-name: Sandspiel fixed self-funded production profile family and observerless qualification
+name: Sandspiel natural old paid mite brood on fixed producer profile
 # Exact actual finite allocation and true F0 field comparisons.
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original, linked, rooted, native-energy and self-funded real reserve decisions
+      - name: Original producer controls and actual paired natural old Mite paid brood boundaries
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -58,7 +58,7 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Exact #159 production profile on original 450 paid100 grass and mite founder family
+      - name: Only default-off natural Old Mite paid brood on fixed profile, original 450 paid100 grass and mite
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -68,31 +68,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'plant-link02-actual-${{ matrix.profile }}-450', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-active-observerless-parity-300:
-    needs: actual-native-physical-link-controls
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        profile: [grass, wet]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - name: Actual active witness versus no-witness same profile, no new biological intervention
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-300-parity"
-      - name: Seal complete or partial native research evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'plant-link02-observerless-${{ matrix.profile }}-300', path: proof, if-no-files-found: error, retention-days: 30}

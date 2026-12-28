@@ -171,6 +171,53 @@ fn reproduce(u:&mut Universe,i:usize,j:usize) {
     u.temperatures[j]=u.temperatures[i];
     u.birth_observation.record(u.simulation_ticks, a.species);
 }
+// Passive test-only receipt. Native and release biology both call the
+// same original reproduce operation; the recorder has no influence on it.
+#[cfg(all(test,feature="mite-old-normal-paid-brood"))]
+thread_local!{
+    static OLD_MITE_BROOD_RECEIPTS: std::cell::RefCell<Option<Vec<serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="mite-old-normal-paid-brood"))]
+pub(crate) fn begin_old_mite_brood_receipts(){
+    OLD_MITE_BROOD_RECEIPTS.with(|v|assert!(v.borrow_mut().replace(Vec::new()).is_none()));
+}
+#[cfg(all(test,feature="mite-old-normal-paid-brood"))]
+pub(crate) fn take_old_mite_brood_receipts()->Vec<serde_json::Value>{
+    OLD_MITE_BROOD_RECEIPTS.with(|v|v.borrow_mut().take().unwrap())
+}
+#[cfg(all(test,feature="mite-old-normal-paid-brood"))]
+fn actual_old_mite_paid_brood(u:&mut Universe,i:usize,j:usize){
+    let a=u.cells[i];let target=u.cells[j];let tick=u.simulation_ticks;
+    let stamp=u.birth[i];let tp=u.temperatures[i];let tj=u.temperatures[j];
+    let x=(j/u.height as usize)as i32;let y=(j%u.height as usize)as i32;
+    let bed=species(u,x,y+1);
+    assert!(a.species==Species::Mite&&matches!(lifecycle::stage(a.species,tick,stamp),Stage::Old));
+    assert!(u.generous_ecology()&&a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0&&brood_window(a.species,stamp,tick));
+    assert!((super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&tp));
+    assert!(target.species==Species::Empty&&safe(u,x,y)&&support(u,x,y));
+    let own=u.life_trial.as_ref().map(|t|t.positions[i].expect("real old parent"));
+    let random=u.simulation_random_state();
+    reproduce(u,i,j);
+    let share=u8::from(water(a.rb)>=2);let b=u.cells[i];let c=u.cells[j];
+    assert_eq!((b.species,b.ra,b.rb,c.species,c.ra,c.rb),(Species::Mite,a.ra-36,pack(water(a.rb)-share,nutrient(a.rb)-1),Species::Mite,35,pack(share,0)));
+    assert_eq!((u.birth[i],u.birth[j],u.temperatures[i],u.temperatures[j]),(stamp,lifecycle::stamp(tick),tp,tp));
+    assert_eq!(u.simulation_random_state(),random);
+    if let (Some(t),Some(parent))=(u.life_trial.as_ref(),own){
+        let child=t.positions[j].expect("real paid old child");
+        assert_eq!(t.positions[i],Some(parent));assert_eq!(t.records[child].parent,Some(parent));
+        assert_eq!(t.records[child].birth_tick(),tick);
+        assert!(t.records[parent].finish.is_none());
+        OLD_MITE_BROOD_RECEIPTS.with(|v|{
+            if let Some(rows)=v.borrow_mut().as_mut(){rows.push(serde_json::json!({
+                "tick":tick,"parent":parent,"child":child,"parentBirth":t.records[parent].birth_tick(),
+                "source":i,"target":j,"parentStamp":stamp,"childStamp":u.birth[j],
+                "parentBefore":a,"parentAfter":b,"childAfter":c,"targetBefore":target,
+                "parentTemperature":tp,"targetTemperatureBefore":tj,"childTemperature":u.temperatures[j],"targetSupport":bed,
+                "actualOriginalWaterShare":share,"actualOriginalMineralDebit":1,"actualOriginalEnergyDebit":36
+            }));}
+        });
+    }
+}
 fn move_to(u:&mut Universe,i:usize,j:usize) {
     let displace=u.cells[j].species==Species::Fungus ||
         (u.cells[i].species==Species::Predator && parts_grass(u) && u.cells[j].species==Species::Plant);
@@ -553,8 +600,27 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         a.ra>=72&&water(a.rb)>0&&nutrient(a.rb)>0&&mild_sheltered_target_count(u,x,y)>0;
     #[cfg(not(feature="mite-mild-sheltered-paid-brood"))]
     let active_cold_ready=false;
-    let ready=mature && ((super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)||active_cold_ready) &&
+    let ready_reserves=((super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)||active_cold_ready) &&
         a.ra>=(if generous{72}else{85}) && water(a.rb)>0 && nutrient(a.rb)>0;
+    // An already old but not yet expired Mite can still reproduce in its
+    // original paced, warm, paid window. This does not change earlier
+    // food/water actions, age, old maintenance cost or expiry. The natural
+    // stage check also excludes the test-only no-expiry extra lifetime.
+    #[cfg(feature="mite-old-normal-paid-brood")]
+    let old_brood=generous&&c.species==Species::Mite&&matches!(stage,Stage::Old)&&
+        matches!(lifecycle::stage(c.species,u.simulation_ticks,u.birth[i]),Stage::Old)&&
+        (super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t)&&ready_reserves&&
+        brood_window(c.species,u.birth[i],u.simulation_ticks)&&
+        adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
+            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).any(|j|u.cells[j].species==Species::Empty);
+    #[cfg(not(feature="mite-old-normal-paid-brood"))]
+    let old_brood=false;
+    #[cfg(test)]
+    let old_brood=old_brood&&match &mut u.life_trial{
+        Some(trial)=>trial.adult_ready(i,u.simulation_ticks),
+        None=>true,
+    };
+    let ready=(mature||old_brood)&&ready_reserves;
     // Preserve the historical profile's unpaced reproduction alongside
     // its old energy costs. Compare pacing alone in the unpaced trial.
     #[cfg(test)]
@@ -578,7 +644,11 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         }
         // Only an adult leaving a cell behind can displace living tissue.
         if let Some(j)=adjacent().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy))
-            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {reproduce(u,i,j);return;}
+            .filter_map(|(dx,dy)|index(u,x+dx,y+dy)).find(|&j|u.cells[j].species==Species::Empty) {
+            #[cfg(all(test,feature="mite-old-normal-paid-brood"))]
+            if old_brood{actual_old_mite_paid_brood(u,i,j);return;}
+            reproduce(u,i,j);return;
+        }
     }
     if safe(u,x,y+1)&&!support(u,x,y) {
         let j=index(u,x,y+1).unwrap();move_to(u,i,j);return;
@@ -1444,4 +1514,64 @@ fn actual_detritus02_original_finite_contract(){
   assert_eq!(&u.ecology_stats()[25..=26],&sw[..]);assert_eq!(u.birth,age);assert_eq!(u.temperatures,heat);assert_eq!(u.simulation_random_state(),rng);assert_eq!(u.life_trial.as_ref().unwrap().positions[i],owner);u.life_trial.as_ref().unwrap().audit(&u);
  }}
  assert_eq!((paid,refused,repeat),(160,256,64));println!("ACTUAL_DETRITUS02 cases=416 paid=160 refused=256 finite_repeat_controls=64 genuine_resource_transfer_no_new_N=true");
+}
+
+#[cfg(test)]
+#[test]
+fn actual_normal_old_mite_paid_brood_native_boundaries(){
+    use crate::{scenarios::Scenario,lifetime::Trial};
+    let enabled=cfg!(feature="mite-old-normal-paid-brood");
+    let mut rows=Vec::new();let mut counts=[0u32;16];
+    #[cfg(feature="mite-old-normal-paid-brood")] begin_old_mite_brood_receipts();
+    for seed in 1..=64u32{for mode in 0..16usize{
+        let mut s=Scenario::new(7,7);let i=s.idx(2,2);let j=s.idx(3,2);
+        s.u.seed_initial_simulation(seed);s.u.cells.fill(cell(Species::Wall,0,0,0));s.u.temperatures.fill(20);
+        s.u.test_generous_ecology=mode!=13;
+        let actor=if mode==12{Species::Predator}else{Species::Mite};
+        let (e,w,n)=match mode{7=>(90,0,2),8=>(90,2,0),9=>(71,2,2),15=>(75,2,2),_=>(90,2,2)};
+        s.set_with(2,2,actor,e,pack(w,n));
+        if mode!=11{s.set_with(3,2,Species::Empty,0,0);}
+        if mode==15{s.set_with(3,2,Species::Plant,55,pack(2,2));}
+        if mode==10{s.u.temperatures.fill(-3);}
+        Trial::start(&mut s.u,mode==5);
+        let parent=s.u.life_trial.as_ref().unwrap().positions[i].unwrap();
+        lifecycle::born(&mut s.u,i);
+        let tick=match mode{1=>9600,2=>42000,3=>61200,4|5=>62400,6=>43208,12=>100800,14=>1200,_=>43200};
+        s.u.restore_simulation_ticks(tick);
+        if mode!=14{
+            assert!(s.u.life_trial.as_mut().unwrap().adult_ready(i,9600));
+        }
+        s.u.generation=s.u.generation.wrapping_add(1);s.u.marks.clear();
+        let before_stage=lifecycle::stage(actor,tick,s.u.birth[i]);
+        match mode{1|2=>assert!(matches!(before_stage,Stage::Mature)),4|5=>assert!(matches!(before_stage,Stage::Expired)),14=>assert!(matches!(before_stage,Stage::Young)),_=>assert!(matches!(before_stage,Stage::Old))}
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"ledger":u.ecology_stats()[25..=26]});
+        let before=snap(&s.u);update(&mut s.u,2,2);let after=snap(&s.u);
+        assert_eq!(before["ledger"],after["ledger"]);
+        let t=s.u.life_trial.as_ref().unwrap();t.audit(&s.u);
+        let kids=t.records.iter().enumerate().filter(|(_,a)|a.parent==Some(parent)).map(|(k,_)|k).collect::<Vec<_>>();
+        assert!(kids.len()<=1);
+        if !kids.is_empty(){
+            assert!(mode==1||mode==2||(enabled&&(mode==0||mode==3)));
+            assert_eq!(t.positions[j],Some(kids[0]));assert_eq!(t.positions[i],Some(parent));
+            assert_eq!(t.records[kids[0]].birth_tick(),tick);
+            assert_eq!(s.u.cells[j].ra,35);assert!(s.u.cells[j].rb<=1);
+            assert_eq!(nutrient(s.u.cells[i].rb),1);
+            counts[mode]+=1;
+        }
+        if mode==4{assert_eq!(s.u.cells[i].species,Species::Organic);}
+        if mode==5{
+            let pos=t.positions.iter().position(|&v|v==Some(parent)).unwrap();
+            assert!(matches!(lifecycle::stage_at(&s.u,pos),Stage::Old));
+        }
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"tick":tick,"parent":parent,"children":kids,"before":before,"after":after}));
+    }}
+    assert!(counts[1]>0&&counts[2]>0);
+    assert!(if enabled{counts[0]>0&&counts[3]>0}else{counts[0]==0&&counts[3]==0});
+    assert!(counts.iter().skip(4).all(|&n|n==0));
+    #[cfg(feature="mite-old-normal-paid-brood")]
+    assert_eq!(take_old_mite_brood_receipts().len(),(counts[0]+counts[3])as usize);
+    if let Ok(path)=std::env::var("SAND_OLD_MITE_CONTROL_RECEIPTS"){
+        std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();
+    }
+    println!("ACTUAL_NORMAL_OLD_MITE_BROOD enabled={} cases={} paidByMode={:?} originalAgeEnergyWaterMineralAndOwner=true",enabled,rows.len(),counts);
 }

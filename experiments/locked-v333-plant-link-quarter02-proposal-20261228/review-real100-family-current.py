@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -81,4 +81,30 @@ for v in mite.values():
  if v['parent'] in range(100,200) and v['birth']<=MDL and not v['arrival']:mite_direct_by[v['parent']-100]+=1
 direct_mite_normal=state(MDL)['original_mite_direct_by_normal_limit']
 assert sum(mite_direct_by)==direct_mite_normal
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+# Natural age is exact stored birth stamp arithmetic, not model-estimated age.
+def stamp(t):return t//1200%65535+1
+def old_at(b,t):
+ s=stamp(b);jitter=((s*0x97f4a7c1&0xffffffff)>>16)%16
+ return 32+jitter<=(stamp(t)+65535-s)%65535<48+jitter
+expected_old={i for i,r in mite.items()if r['parent'] is not None and old_at(mite[r['parent']]['birth'],r['birth'])}
+old_receipts=json.loads((p/'actual-normal-old-mite-broods.json').read_text())
+actual_old=set();by_original=collections.Counter();old_by_parent=collections.Counter()
+for r in old_receipts:
+ i,pr,tk=r['child'],r['parent'],r['tick'];assert i not in actual_old and i in expected_old
+ actual_old.add(i);old_by_parent[pr]+=1;ch=R[i];parent=R[pr]
+ assert ch['parent']==pr and ch['birth']==tk and r['parentBirth']==parent['birth'] and not ch['arrival']
+ assert r['parentStamp']==stamp(parent['birth']) and r['childStamp']==stamp(tk) and tk%1200==((r['parentStamp']-1)*37*8)%1200
+ assert parent['finish'] is None or tk<=parent['finish'][0]
+ a,b,c=r['parentBefore'],r['parentAfter'],r['childAfter'];w,n=a['rb']&15,a['rb']>>4
+ sh=int(w>=2)
+ assert a['species']==b['species']==c['species']=='Mite' and a['ra']>=72 and w>0 and n>0
+ assert b['ra']==a['ra']-36 and b['rb']==((n-1)<<4)|(w-sh) and c['ra']==35 and c['rb']==sh
+ assert (r['actualOriginalWaterShare'],r['actualOriginalMineralDebit'],r['actualOriginalEnergyDebit'])==(sh,1,36)
+ assert r['targetBefore']['species']=='Empty' and r['targetSupport'] not in {'Empty','Water','Steam','Cloud','Gas','Oil','Acid'}
+ assert 3<=r['parentTemperature']<=42 and 0<=r['targetTemperatureBefore']<=45 and r['childTemperature']==r['parentTemperature']
+ x,y=divmod(r['source'],450);a1,b1=divmod(r['target'],450)
+ assert 0<=r['source']<450*450 and 0<=r['target']<450*450 and max(abs(x-a1),abs(y-b1))==1
+ if 100<=pr<200 and tk<=MDL:by_original[pr]+=1
+assert actual_old==expected_old
+old_proof=dict(actualNaturalOldPaidChildren=len(actual_old),actualNaturalOldOriginal100Direct=sum(by_original.values()),actualOriginalOldBroodParents=len(by_original),actualNaturalOldAllParents=len(old_by_parent),actualOldPaidLineageAndResourcesExact=True)
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualOldBroodProof=old_proof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
