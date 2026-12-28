@@ -1,0 +1,184 @@
+--- a/crate/Cargo.toml
++++ b/crate/Cargo.toml
+@@ -12,6 +12,8 @@
+ carried-visible-seed = []
+ # Explicitly opt into the experimentally measured crown seed renewal mechanism.
+ fertile-crown-seed = []
++# Optional normal-old paid coarse terminal seed; original material/schedule and expiry unchanged.
++old-terminal-paid-seed = []
+ # Independently validated selective wait for genuinely hydrated young caps.
+ # Opt-in separately: preserve the broad crown option and the shipping default.
+ fertile-crown-seed-saturated-wait = ["fertile-crown-seed"]
+--- a/crate/src/botany.rs
++++ b/crate/src/botany.rs
+@@ -541,7 +541,7 @@
+             // A ripe terminal shoot can set seed in place. Waiting for an
+             // empty neighboring cell AND spare minerals prevented dense
+             // meadows from ever renewing. Leave the stalk rooted below.
+-            if suitable && lit && matches!(stage,Stage::Mature) && e>=12 && y>0 && y+1<h &&
++            if suitable && lit && (matches!(stage,Stage::Mature)||(cfg!(feature="old-terminal-paid-seed")&&matches!(stage,Stage::Old))) && e>=12 && y>0 && y+1<h &&
+                 u.cells[i+1].species==Species::Plant &&
+                 { #[cfg(test)] { !quarter_bridge::blocks_terminal(u,i-1) } #[cfg(not(test))] { true } } &&
+                 {
+@@ -557,12 +557,14 @@
+                 } {
+                 #[cfg(test)]
+                 if quarter_bridge::offer(u,i,a,n,e) {return;}
++                #[cfg(all(test,feature="old-terminal-paid-seed"))] if matches!(stage,Stage::Old){actual_old_terminal02::before(u,i,e,a,n);}
+                 #[cfg(test)]
+                 super::lifetime::seed_head(u,i);
+                 lifecycle::born(u,i);
+                 u.cells[i]=new_cell(Species::Seed,e.min(30),pack(a,n),u.generation.wrapping_add(1));
+                 u.grass_seed_birth_observation.record(u.simulation_ticks,false);
+                 #[cfg(all(test,feature="fertile-crown-seed"))] actual_crown02::settled(u,i,e,a,n);
++                #[cfg(all(test,feature="old-terminal-paid-seed"))] if matches!(stage,Stage::Old){actual_old_terminal02::after(u,i);}
+                 return;
+             }
+             if suitable && matches!(stage,Stage::Young) && super::sprout::extend(u,i,y,&mut a,&mut n,&mut e) {
+@@ -1728,3 +1730,69 @@
+  }}
+  assert_eq!((yes,no,last),(160,352,64));println!("ACTUAL_SECONDARY02 cases=512 paid=160 refused=352 repeat_last_reserve=64 realNstock_identity_closed=true");
+ }
++
++#[cfg(all(test,feature="old-terminal-paid-seed"))]
++pub(crate) mod actual_old_terminal02 {
++ use super::*;use serde_json::{json,Value};use std::cell::RefCell;
++ thread_local!{static DATA:RefCell<Option<(Vec<Value>,Option<Value>)>>=RefCell::new(None);}
++ pub(crate) fn begin(){DATA.with(|r|assert!(r.borrow_mut().replace((Vec::new(),None)).is_none()));}
++ pub(crate) fn drain()->Vec<Value>{DATA.with(|r|{let mut s=r.borrow_mut();let(rows,p)=s.as_mut().unwrap();assert!(p.is_none());std::mem::take(rows)})}
++ pub(crate) fn finish(){DATA.with(|r|{let(rows,p)=r.borrow_mut().take().unwrap();assert!(p.is_none()&&rows.is_empty());});}
++ fn c4(c:Cell)->[u8;4]{[c.species as u8,c.ra,c.rb,c.clock]}
++ pub(super) fn before(u:&Universe,i:usize,e:u8,a:u8,n:u8){
++  DATA.with(|r|{let mut s=r.borrow_mut();let Some((_,p))=s.as_mut()else{return;};assert!(p.is_none());assert_eq!(u.test_quarters.mode,0);
++   assert!(matches!(lifecycle::stage_at(u,i),Stage::Old));assert!(!matches!(lifecycle::stage(u.cells[i].species,u.simulation_ticks,u.birth[i]),Stage::Expired));
++   assert!(e>=12&&u.cells[i+1].species==Species::Plant);let tr=u.life_trial.as_ref().unwrap();let mom=tr.positions[i].unwrap();assert_eq!(tr.records[mom].species,Species::Plant);assert!(tr.records[mom].finish.is_none());
++   let h=u.height as usize;let x=i/h;assert_eq!((x+(u.simulation_ticks/crate::climate::DAY_TICKS)as usize)%4,0);assert_eq!(((u.simulation_ticks/8)as usize+x*13)%if u.generous_ecology(){96}else{192},0);
++   assert!(matches!(u.cells[i-1].species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas));
++   *p=Some(json!({"tick":u.simulation_ticks,"site":i,"parent":mom,"parentOldBirthStamp":u.birth[i],"physicalAgePhases":lifecycle::age(u.simulation_ticks,u.birth[i]),"headBefore":c4(u.cells[i]),"paidHeadEWN":[e,a,n],"belowPlant":c4(u.cells[i+1]),"belowOwner":tr.positions[i+1],"aboveAdmitted":c4(u.cells[i-1]),"temperature":u.temperatures[i]}));
++  });
++ }
++ pub(super) fn after(u:&Universe,i:usize){
++  DATA.with(|r|{let mut s=r.borrow_mut();let Some((rows,p))=s.as_mut()else{return;};let Some(mut v)=p.take()else{return;};
++   assert_eq!((v["tick"].as_u64().unwrap(),v["site"].as_u64().unwrap()),(u.simulation_ticks as u64,i as u64));let c=u.cells[i];let tr=u.life_trial.as_ref().unwrap();let id=tr.positions[i].unwrap();assert_eq!(tr.records[id].parent,Some(v["parent"].as_u64().unwrap()as usize));assert_eq!(tr.records[id].birth_tick(),u.simulation_ticks);assert_eq!(tr.records[id].species,Species::Seed);
++   let q=v["paidHeadEWN"].as_array().unwrap();assert_eq!((c.species,c.ra,c.rb),(Species::Seed,(q[0].as_u64().unwrap()as u8).min(30),pack(q[1].as_u64().unwrap()as u8,q[2].as_u64().unwrap()as u8)));
++   v["seedId"]=json!(id);v["seedAfter"]=json!(c4(c));rows.push(v);
++  });
++ }
++}
++
++#[cfg(test)]
++#[test]
++fn actual_old_terminal02_paid_head_stage_boundaries(){
++ use crate::{lifetime::{self,Trial},scenarios::Scenario};use Species::*;
++ let(mut npaid,mut nold,mut refused)=(0usize,0usize,0usize);
++ for seed in 1..=24u32{for mode in 0..12u8 {
++  let mut q=Scenario::new(9,8);q.u.seed_initial_simulation(seed);let (x,y)=(4usize,2usize);let i=q.idx(x,y);let low=i+1;let top=i-1;
++  q.set_with(x,y+1,Plant,50,pack(1,0));if mode==2{q.set_with(x,y+1,Soil,0,3);}
++  q.set_with(x,y+2,Soil,3,2);
++  q.set(x-1,y-1,Wall);
++  // Valid genuine fertile side chute only in the one Old-cap positive.
++  if mode==11{q.set_with(x+1,6,Soil,3,2);}
++  if mode==3{q.set(x,y-1,Stone);}
++  Trial::start(&mut q.u,false);
++  if mode!=2{
++   lifecycle::born(&mut q.u,low);lifetime::grow(&mut q.u,low,i,Plant,false);
++   q.set_with(x,y,Plant,if mode==4{10}else{52},pack(if matches!(mode,0|1|11){2}else{0},if mode==10{2}else{0}));q.u.birth[i]=q.u.birth[low];
++  }else{
++   // Root-only plant requires a true registered identity.
++   q.set_with(x,y,Plant,52,0);lifetime::arrive(&mut q.u,i,Plant);lifecycle::born(&mut q.u,i);
++  }
++  q.u.temperatures.fill(18);if mode==6{q.u.temperatures[i]=1;}
++  let birth=q.u.birth[i];let want=if mode==0{0}else if mode==7{1}else if mode==8{2}else{3};
++  let stage_ok=|t|match (want,lifecycle::stage(Plant,t,birth)){(0,Stage::Mature)|(1,Stage::Young)|(2,Stage::Expired)|(3,Stage::Old)=>true,_=>false};
++  let mut tick=(0u32..450000u32).step_by(8).find(|&t|stage_ok(t)&&(x+(t/crate::climate::DAY_TICKS)as usize)%4==0&&(t as usize/8+x*13)%192==0).unwrap();
++  if mode==9{tick+=8;assert!(stage_ok(tick));}
++  if mode==11{q.u.restore_simulation_ticks(tick-2*lifecycle::TICKS_PER_PHASE);lifetime::grow(&mut q.u,i,top,Seed,true);q.set_with(x,y-1,Seed,23,pack(1,0));lifecycle::born(&mut q.u,top);}
++  q.u.restore_simulation_ticks(tick);q.u.marks.clear();q.u.generation=q.u.generation.wrapping_add(2);
++  let tr=q.u.life_trial.as_ref().unwrap();let owner=tr.positions[i].unwrap();let old=tr.positions[top];let stock=q.u.ecology_stats()[25..=26].to_vec();let before=q.u.grass_seed_birth_observation();
++  step_cell(&mut q.u,x,y,if mode==5{0}else{100});
++  let on=cfg!(feature="old-terminal-paid-seed");let expected=mode==0||(on&&matches!(mode,1|10|11));assert_eq!(q.u.cells[i].species==Seed,expected,"old-stage mode {mode}, feature {on}");
++  if expected{npaid+=1;nold+=usize::from(mode!=0);let tr=q.u.life_trial.as_ref().unwrap();let id=tr.positions[i].unwrap();assert_ne!(owner,id);assert_eq!(tr.records[id].parent,Some(owner));assert_eq!(tr.records[id].birth_tick(),tick);assert!(tr.records[owner].finish.is_none());assert_eq!(tr.positions[low],Some(owner));assert_eq!(q.u.grass_seed_birth_observation()[2],before[2]+1);}
++  else{refused+=1;assert_eq!(q.u.grass_seed_birth_observation()[2],before[2]);}
++  if mode==8{assert_ne!(q.u.cells[i].species,Plant);}
++  if mode==11{let tr=q.u.life_trial.as_ref().unwrap();assert!(tr.records[old.unwrap()].finish.is_none());let pos=q.idx(x+1,y-1);assert_eq!(tr.positions[if on{pos}else{top}],old);}
++  assert_eq!(&q.u.ecology_stats()[25..=26],&stock[..]);q.u.life_trial.as_ref().unwrap().audit(&q.u);
++ }}
++ let old=if cfg!(feature="old-terminal-paid-seed"){72}else{0};assert_eq!((npaid,nold,refused),(24+old,old,264-old));println!("ACTUAL_OLD_TERMINAL02 cases=288 original_mature=24 old_paid={} refused={} source_expiry_preserved=true",old,refused);
++}
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -558,3 +558,74 @@
+     serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
+     emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
+ }
++
++#[cfg(all(feature="mite-paid-low-plant-graze",feature="mite-paid-detrital-energy",feature="fertile-crown-seed",feature="established-root-secondary-mineral",feature="old-terminal-paid-seed"))]
++#[test]
++#[ignore]
++fn actual_locked_02_old_terminal_field(){
++    assert!(cfg!(feature="old-terminal-paid-seed"));
++    assert!(cfg!(feature="established-root-secondary-mineral"));assert!(!cfg!(feature="established-root-secondary-mineral-young-reserve"));
++    assert!(cfg!(feature="fertile-crown-seed"));assert!(!cfg!(feature="fertile-crown-seed-saturated-wait"));
++    assert!(cfg!(feature="mite-paid-detrital-energy"));assert!(!cfg!(feature="mite-paid-detrital-spare-mineral"));
++    assert!(cfg!(feature="mite-paid-low-plant-graze"));
++    assert!(cfg!(feature="grass-root-organic-mineral"));
++    let arm=std::env::var("SAND_FRESH_ARM").unwrap();
++    assert_eq!(arm,"second");
++    assert_eq!(arm=="second",cfg!(feature="grass-root-organic-second-reserve"));
++    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let meta=read_json(&input.join("opening.json"));
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);
++    assert_eq!((start,deadline),(1199,331200));
++    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||
++            meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
++    let mut full=File::create(outdir.join("actual-native-lineage.ndjson")).unwrap();
++    let mut payments=File::create(outdir.join("actual-organic-payment-days.ndjson")).unwrap();
++    let mut actual=initial(&input,&meta,true);let mut control=initial(&input,&meta,false);
++    let initial_physical=snapshot(&actual);check_full(&initial_physical,&snapshot(&control));
++    let ledger=actual.ecology_stats()[25..=26].to_vec();
++    emit(&mut full,&json!({"kind":"actual-native-D0","physical":initial_physical,"lineage":lineage(&actual,deadline)}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    let mut stops:Vec<u32>=(1..=42).map(|q|start+q*9600).collect();
++    stops.push(deadline);stops.sort_unstable();stops.dedup();assert_eq!(stops.len(),43);
++    let mut prev=start;let mut total=0usize;let mut extra=0usize;
++    let mut bites=File::create(outdir.join("actual-proven-low-grazes.ndjson")).unwrap();
++    let mut det=File::create(outdir.join("actual-detrital-energy.ndjson")).unwrap();crate::fauna::actual_detritus02::begin();
++    let mut crowns=File::create(outdir.join("actual-crown-renewals.ndjson")).unwrap();crate::botany::actual_crown02::begin();
++    let mut seconds=File::create(outdir.join("actual-secondary-soil-n.ndjson")).unwrap();crate::botany::actual_secondary02::begin();
++    let mut old_terminal=File::create(outdir.join("actual-old-terminal-normalseeds.ndjson")).unwrap();crate::botany::actual_old_terminal02::begin();
++    crate::fauna::fresh_low_graze::begin();
++    crate::botany::root_organic_mineral::begin();
++    for tick in stops {
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let l=lineage(&actual,deadline);
++        assert_eq!(actual.ecology_stats()[25..=26],ledger[..]);
++        if tick==start+9600{check_full(&d1control,&state);emit(&mut full,&json!({"kind":"actual-native-D1-observer-off","physical":d1control}));}
++        let paid=crate::botany::root_organic_mineral::drain();
++        let mut hits=0usize;for p in &paid{
++            let t=value_u32(&p["tick"]);assert!(prev<t&&t<=tick);
++            let n=value_u32(&p["rootMineralBefore"]);assert!(n==0||(arm=="second"&&n==1));
++            assert_eq!(value_u32(&p["rootMineralAfter"]),n+1);
++            assert_eq!(value_u32(&p["donorMineralBefore"]),value_u32(&p["donorMineralAfter"])+1);
++            hits+=usize::from(n==1);
++        }
++        total+=paid.len();extra+=hits;
++        let old_paid=crate::botany::actual_old_terminal02::drain();emit(&mut old_terminal,&json!({"startTick":prev,"endTick":tick,"actualOldTerminalSeeds":old_paid}));
++        let secondary_paid=crate::botany::actual_secondary02::drain();emit(&mut seconds,&json!({"startTick":prev,"endTick":tick,"actualSecondarySoilMinerals":secondary_paid}));
++        let actual_crowns=crate::botany::actual_crown02::drain();emit(&mut crowns,&json!({"startTick":prev,"endTick":tick,"actualRenewals":actual_crowns}));
++        let actual_meals=crate::fauna::actual_detritus02::drain();emit(&mut det,&json!({"startTick":prev,"endTick":tick,"actualPaid":actual_meals}));
++        let grazed=crate::fauna::fresh_low_graze::drain();
++        assert!(grazed.iter().all(|x|{let t=value_u32(&x["tick"]);prev<t&&t<=tick}));
++        emit(&mut bites,&json!({"startTick":prev,"endTick":tick,"count":grazed.len(),"actualPaidGrazes":grazed}));
++        emit(&mut payments,&json!({"startTick":prev,"endTick":tick,"paid":paid.len(),"secondReservePaid":hits,"actualPayments":paid}));
++        emit(&mut full,&json!({"kind":"actual-native-day","tick":tick,"physical":state,"lineage":l}));prev=tick;
++    }
++    crate::botany::root_organic_mineral::finish();
++    crate::botany::actual_old_terminal02::finish();crate::botany::actual_secondary02::finish();crate::botany::actual_crown02::finish();crate::fauna::actual_detritus02::finish();crate::fauna::fresh_low_graze::finish();
++    assert_eq!(prev,start+42*9600);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
++}
