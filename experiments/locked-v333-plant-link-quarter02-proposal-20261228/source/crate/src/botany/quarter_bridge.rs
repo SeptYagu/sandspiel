@@ -48,6 +48,8 @@ pub(crate) struct Kernel {
     organic_root_proofs:Vec<(usize,usize,u32,usize,usize,usize,Cell,i16,i16,i16)>,
     #[cfg(test)] meal_history:Vec<(usize,u32,usize,Cell,Cell,u8,u8)>,
     #[cfg(all(test,feature="physical-quarter-mite-paid-need"))] need_refusals:Vec<(usize,usize,usize,u32,usize,Cell,Pos,u8,u8,u32)>,
+    #[cfg(all(test,feature="physical-quarter-mite-ready-plant-appetite"))]
+    ready_plant_refusals:Vec<(usize,usize,u32,usize,usize,Cell,Cell)>,
     #[cfg(test)] pub(crate) first_packet:Option<serde_json::Value>,
     #[cfg(test)] pub(crate) first_germination:Option<serde_json::Value>,
     #[cfg(test)] pub(crate) first_meal:Option<serde_json::Value>,
@@ -215,6 +217,20 @@ impl Kernel{
             if self.first_meal.is_none(){self.first_meal=Some(serde_json::json!({"tick":u.simulation_ticks,"seed":id.id,"position":p,"realMiteCell":i,"before":before,"after":u.cells[i],"realWaterTransfer":dw,"actualQuarterHusk":1}));}
         }
         true
+    }
+}
+#[cfg(all(test,feature="physical-quarter-mite-ready-plant-appetite"))]
+pub(crate) fn record_ready_plant_refusal(u:&mut Universe,i:usize,j:usize){
+    // Passive identity receipt only; it never controls feeding or movement.
+    if let Some(t)=u.life_trial.as_ref(){
+        let mite=t.positions[i].expect("real ready Mite owner");
+        let producer=t.positions[j].expect("real unclaimed coarse Plant owner");
+        assert_eq!((t.records[mite].species,t.records[producer].species),(Species::Mite,Species::Plant));
+        assert!(t.records[mite].finish.is_none()&&t.records[producer].finish.is_none());
+        let a=u.cells[i];let b=u.cells[j];
+        assert!(a.species==Species::Mite&&b.species==Species::Plant&&(72..=79).contains(&a.ra)&&water(a.rb)>0&&nutrient(a.rb)>0);
+        assert!(!u.shared_bed.has_claim(j));
+        u.test_quarters.ready_plant_refusals.push((mite,producer,u.simulation_ticks,i,j,a,b));
     }
 }
 fn has_witness(u:&Universe)->bool{
@@ -444,6 +460,8 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert_eq!(x.ids.len(),x.bank.grains.len());
     assert!(y.ids.is_empty()&&y.packet_history.is_empty()&&y.finish_history.is_empty()&&y.rooted_history.is_empty()&&y.meal_history.is_empty()&&y.r377_graph_attempts.is_empty()&&y.r377_graph_paid.is_empty());
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
+    #[cfg(feature="physical-quarter-mite-ready-plant-appetite")]
+    assert!(y.ready_plant_refusals.is_empty());
     #[cfg(feature="physical-quarter-reserve-branch-packet")]
     assert!(y.reserve_branch_history.is_empty());
     #[cfg(feature="physical-quarter-rooted-reserve-source")]
@@ -548,6 +566,8 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     let mut evidence=serde_json::json!({"actualAllPacketFundingRows":k.packet_history,"actualAllQuarterFinishRows":k.finish_history,"actualAllRootedChildReceipts":k.rooted_history,"actualAllActualQuarterMealReceipts":k.meal_history,"actualFinalPhysicalCheckpointWords":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"actualFinalIndependentPhysicalOwnerSlots":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>()});
     #[cfg(feature="physical-quarter-mite-paid-need")]
     {evidence["actualRealPaidNeedRefusals"]=serde_json::json!(&k.need_refusals);}
+    #[cfg(feature="physical-quarter-mite-ready-plant-appetite")]
+    {evidence["actualReadyPlantRefusalRows"]=serde_json::json!(&k.ready_plant_refusals);}
     #[cfg(feature="physical-quarter-firm-organic-germination")]
     {evidence["actualFirmOrganicRootSupportReceipts"]=serde_json::json!(&k.organic_root_proofs);}
     #[cfg(feature="physical-quarter-reserve-branch-packet")]

@@ -494,6 +494,19 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {
+                    // The existing quarter-meal readiness guard does not
+                    // protect an adjacent living coarse producer. In the
+                    // independent quarter mode only, a genuinely mature
+                    // hydrated Mite with actual existing brood E/N reserves
+                    // can leave this particular unclaimed Plant alone.
+                    // All other foods, nutrient needs, ordinary hungry
+                    // feeding, RNG, brood rules and ages are unchanged.
+                    #[cfg(feature="physical-quarter-mite-ready-plant-appetite")]
+                    if u.test_quarters.mode==1&&generous&&mature&&c.species==Species::Mite&&u.cells[j].species==Species::Plant&&
+                        u.cells[i].ra>=72&&water(u.cells[i].rb)>0&&nutrient(u.cells[i].rb)>0&&!u.shared_bed.has_claim(j){
+                        #[cfg(test)] super::botany::quarter_bridge::record_ready_plant_refusal(u,i,j);
+                        continue;
+                    }
                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
                     return;
                 }
@@ -1245,6 +1258,51 @@ fn actual_paid_low_plant_graze_boundary_and_identity(){
         if u.cells[j].species==Species::Plant&&u.cells[j].ra<45{actual+=1;assert!(u.cells[j].ra>=22&&u.cells[i].ra>=72&&water(u.cells[i].rb)>0&&nutrient(u.cells[i].rb)>0);}
     }
     assert_eq!(actual,48);println!("ACTUAL_PAID_LOW_PLANT_OPTION pairs=624 actual_paid=192 original=432 actual_native_movement=48 material_and_identity_closed=true");
+}
+
+#[cfg(all(test,feature="physical-quarter-bank-runtime"))]
+#[test]
+fn actual_mite_ready_plant_appetite_preserves_native_other_food(){
+    use crate::{scenarios::Scenario,lifetime::Trial,climate::DAY_TICKS,botany::quarter_bridge};
+    fn fixture(seed:u32,mode:u8,quarters:bool)->(Scenario,usize,usize){
+        let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+        s.u.test_generous_ecology=mode!=6;s.u.temperatures.fill(20);
+        s.u.cells.fill(cell(Species::Wall,0,0,0));let i=s.idx(4,4);let j=s.idx(3,4);
+        let e=match mode{1=>79,2=>71,_=>72};let w=if mode==3{0}else{2};let n=if mode==4{0}else{1};
+        s.set_with(4,4,Species::Mite,e,pack(w,n));
+        s.set_with(3,4,if mode==8{Species::Seed}else{Species::Plant},if mode==1{20}else{70},pack(2,1));
+        Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,i);lifecycle::born(&mut s.u,j);
+        let tick=if mode==5{8}else if mode==9{47*DAY_TICKS/8+8}else{DAY_TICKS+8};
+        s.u.restore_simulation_ticks(tick);s.u.generation=s.u.generation.wrapping_add(2);s.u.marks.clear();
+        let actual=lifecycle::stage_at(&s.u,i);
+        assert!(match mode{5=>matches!(actual,Stage::Young),9=>matches!(actual,Stage::Old),_=>matches!(actual,Stage::Mature)});
+        s.u.test_quarters.mode=if quarters&&mode!=7{1}else{0};
+        (s,i,j)
+    }
+    let enabled=cfg!(feature="physical-quarter-mite-ready-plant-appetite");
+    let(mut preserved,mut unchanged)=(0u32,0u32);
+    for seed in 1..=32u32{for mode in 0..10u8{
+        let(mut a,i,j)=fixture(seed,mode,false);let(mut b,i2,j2)=fixture(seed,mode,true);
+        assert_eq!((i,j),(i2,j2));assert_eq!(a.u.cells,b.u.cells);
+        let before=b.u.cells.clone();let stock=quarter_bridge::stock_plus_quarters(&a.u);
+        let p=b.u.life_trial.as_ref().unwrap().positions[j].unwrap();
+        update(&mut a.u,4,4);update(&mut b.u,4,4);
+        assert_ne!(a.u.cells[j],before[j],"genuine original coarse food payment executed");
+        let q=quarter_bridge::final_evidence(&b.u);
+        let receipts=q.get("actualReadyPlantRefusalRows").and_then(|v|v.as_array()).map_or(0,|v|v.len());
+        if enabled&&mode<2{
+            preserved+=1;assert_eq!(b.u.cells[j],before[j]);assert_eq!(b.u.cells[i],before[i]);assert_eq!(receipts,1);
+            assert_eq!(b.u.life_trial.as_ref().unwrap().positions[j],Some(p));
+            assert!(b.u.life_trial.as_ref().unwrap().records[p].finish.is_none());
+        }else{
+            unchanged+=1;assert_eq!(receipts,0);assert_eq!(a.u.cells,b.u.cells);
+            assert_eq!(a.u.birth,b.u.birth);assert_eq!(a.u.temperatures,b.u.temperatures);
+            assert_eq!(a.u.simulation_random_state(),b.u.simulation_random_state());
+        }
+        for u in [&a.u,&b.u]{assert_eq!(quarter_bridge::stock_plus_quarters(u),stock);u.life_trial.as_ref().unwrap().audit(u);}
+    }}
+    assert_eq!((preserved,unchanged),if enabled{(64,256)}else{(0,320)});
+    println!("ACTUAL_READY_PLANT_APPETITE pairs=320 preserved={} original={} true_resource_and_owner_closed=true",preserved,unchanged);
 }
 
 #[cfg(test)]

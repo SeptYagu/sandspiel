@@ -125,4 +125,16 @@ for i,parent,mite,tick,site,b,pos,E,W,born in refusals:
 # Every actually committed quarter meal must still be a real resource need.
 assert all(b['ra']<72 or (b['rb']&15)==0 for _,_,_,b,*_ in meals)
 o.update(actualNeedRefusalContactEvents=len(refusals),actualNeedRefusalDistinctGrainIDs=len(refused),actualNeedRefusalOriginalF0NormalGrainIDs=len(refused&quarter_f0),actualNeedRefusalNewEnergyReserveGrainIDs=len(refused&native_energy_ids),actualNeedRefusalDistinctMites=len(consumers),actualNeedRefusalContactMineralBefore=before_n,actualNeedRefusalDistinctGrainFates=collections.Counter(death.get(i,'AliveD42')for i in refused),actualNeedRefusalDistinctGrainGerminations=len(refused&set(germ)),actualNeedRefusalDistinctGrainLaterMeals=len(refused&paid_meal),actualNeedRefusalFirstTick=min((r[3]for r in refusals),default=None))
+# Separate real coarse producer contacts; repeated rows are not new plant IDs.
+plant_refusals=q['actualReadyPlantRefusalRows'];plant_ids=set();ready_mite_ids=set()
+for mite,plant,tick,source,target,a,b in plant_refusals:
+ assert mite in mites and R[plant]['species']=='Plant'and R[mite]['species']=='Mite'
+ assert mites[mite]['matured'] and R[mite]['birth']<=tick<=(R[mite]['finish']or[END])[0]
+ assert R[plant]['birth']<=tick<=(R[plant]['finish']or[END])[0]
+ assert a['species']=='Mite'and b['species']=='Plant'and 72<=a['ra']<=79 and (a['rb']&15)>0 and a['rb']>>4>0
+ assert 0<=source<90000 and 0<=target<90000 and max(abs(source//300-target//300),abs(source%300-target%300))==1
+ plant_ids.add(plant);ready_mite_ids.add(mite)
+plant_f0={i for i in plant_ids if i<100};plant_g1=plant_ids&set(g1)
+fate=lambda i:R[i]['finish'][1]if R[i]['finish']else'AliveD42'
+o.update(actualReadyPlantRefusalContactEvents=len(plant_refusals),actualReadyPlantRefusalDistinctPlants=len(plant_ids),actualReadyPlantRefusalDistinctF0=len(plant_f0),actualReadyPlantRefusalDistinctG1=len(plant_g1),actualReadyPlantRefusalDistinctMites=len(ready_mite_ids),actualReadyPlantRefusalActualF0Contacts=sum(row[1]<100 for row in plant_refusals),actualReadyPlantRefusalActualG1Contacts=sum(row[1]in g1 for row in plant_refusals),actualReadyPlantRefusalWeakPlantContacts=sum(row[6]['ra']<23 for row in plant_refusals),actualReadyPlantRefusalDistinctPlantFates=collections.Counter(fate(i)for i in plant_ids),actualReadyPlantRefusalDistinctG1Fates=collections.Counter(fate(i)for i in plant_g1),actualReadyPlantRefusalDistinctF0Fates=collections.Counter(fate(i)for i in plant_f0),actualReadyPlantRefusalFirstTick=min((row[2]for row in plant_refusals),default=None))
 print(json.dumps(o,indent=2))
