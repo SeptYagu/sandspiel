@@ -1,0 +1,139 @@
+--- a/crate/src/fauna.rs
++++ b/crate/src/fauna.rs
+@@ -169,6 +169,7 @@
+     u.cells[j]=cell(a.species,35,pack(share,0),u.generation.wrapping_add(1));
+     u.temperatures[j]=u.temperatures[i];
+     u.birth_observation.record(u.simulation_ticks, a.species);
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"real-child",serde_json::json!({"child":u.life_trial.as_ref().unwrap().positions[j].unwrap(),"target":j,"childEWN":[u.cells[j].ra,water(u.cells[j].rb),nutrient(u.cells[j].rb)]}));}
+ }
+ fn move_to(u:&mut Universe,i:usize,j:usize) {
+     let displace=u.cells[j].species==Species::Fungus ||
+@@ -367,6 +368,7 @@
+         Some(t)=>t.adult_ready(i,u.simulation_ticks),
+         None=>true,
+     };
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"enter",serde_json::json!({"mature":mature,"young":matches!(stage,Stage::Young),"old":matches!(stage,Stage::Old),"expired":matches!(stage,Stage::Expired)}));}
+     if matches!(stage,Stage::Expired) {die(u,i,Outcome::Expired);return;}
+     let t=u.temperatures[i];
+     let bed=t<super::botany::TEMP_MIN && winter_bed(species(u,x,y+1));
+@@ -440,6 +442,7 @@
+         }
+         die(u,i,Outcome::Exhausted);return;
+     }
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"post-maintenance",serde_json::json!({"resting":resting,"debit":cost}));}
+     // No hunting, drinking, brood or venting until the bed is lost or
+     // the animal warms up. Expiry, hazards and exhaustion still apply.
+     #[cfg(feature="mite-mild-sheltered-paid-brood")]
+@@ -474,7 +477,9 @@
+                 let (a,b)=(x+dx,y+dy);
+                 if safe(u,a,b)&&(dy>=0||support(u,a,b))&&distance(a,b)>score {best=index(u,a,b);score=distance(a,b);}
+             }
+-            if let Some(j)=best {move_to(u,i,j);return;}
++            if let Some(j)=best {
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"real-flee",serde_json::json!({"target":j}));}
++                move_to(u,i,j);return;}
+         }
+     }
+     // A kill consumes a whole mite. Leave it alive until the predator
+@@ -492,7 +497,9 @@
+         for (dx,dy) in adjacent() {
+             if let Some(j)=index(u,x+dx,y+dy) {
+                 if food(c.species,u.cells[j].species) {
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"selected-food",serde_json::json!({"target":j,"species":u.cells[j].species as u8,"raw":[u.cells[j].ra,u.cells[j].rb]}));}
+                     if !super::shared_bed::consume(u,i,j){eat(u,i,j);}
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"paid-food",serde_json::json!({"target":j,"species":u.cells[j].species as u8,"raw":[u.cells[j].ra,u.cells[j].rb]}));}
+                     return;
+                 }
+             }
+@@ -554,8 +561,10 @@
+     } else {scheduled};
+     // More opportunities for the prey population to recover after a dry
+     // spell. Keep the same cohort spacing and the full cost per offspring.
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"decision",serde_json::json!({"mature":mature,"temperatureEligible":(super::botany::TEMP_MIN..=super::botany::TEMP_MAX).contains(&t),"ready":ready,"scheduled":scheduled,"generous":generous,"paced":paced,"targets":actual_d12::target_count(u,x,y)}));}
+     let odds=if c.species==Species::Mite {2} else {3};
+     if scheduled && u.rng.gen_range(0..if generous{u.brood_interval(odds)}else{8})==0 {
++        #[cfg(test)] if actual_d12::current(u,i){actual_d12::row(u,i,"passed-original-draw",serde_json::json!(null));}
+         #[cfg(feature="mite-mild-sheltered-paid-brood")]
+         if active_cold_ready{
+             let j=mild_sheltered_target(u,x,y,offset).expect("previously checked mild natural shelter");
+@@ -1337,3 +1346,21 @@
+         });
+     }
+ }
++
++// Test-only diagnostic: the original update, resource payment, RNG and targets stay untouched.
++#[cfg(test)]
++pub(crate) mod actual_d12 {
++ use super::*;use serde_json::{Value,json};use std::cell::RefCell;
++ thread_local!{static OBS:RefCell<Option<Vec<Value>>>=RefCell::new(None);}
++ pub(crate) fn begin(){OBS.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
++ pub(crate) fn drain()->Vec<Value>{OBS.with(|r|std::mem::take(r.borrow_mut().as_mut().unwrap()))}
++ pub(crate) fn finish(){OBS.with(|r|assert!(r.borrow_mut().take().unwrap().is_empty()));}
++ pub(super) fn current(u:&Universe,i:usize)->bool{
++   u.simulation_ticks>97199&&u.simulation_ticks<=116399&&u.cells[i].species==Species::Mite&&brood_window(Species::Mite,u.birth[i],u.simulation_ticks)&&OBS.with(|r|r.borrow().is_some())
++ }
++ pub(super) fn row(u:&Universe,i:usize,tag:&str,data:Value){
++   let tr=u.life_trial.as_ref().expect("observed genuine native tracking");let owner=tr.positions[i].expect("current living mite");assert_eq!(tr.records[owner].species,Species::Mite);
++   let c=u.cells[i];OBS.with(|v|v.borrow_mut().as_mut().unwrap().push(json!({"tick":u.simulation_ticks,"owner":owner,"site":i,"stage":tag,"EWN":[c.ra,water(c.rb),nutrient(c.rb)],"temperature":u.temperatures[i],"birthStamp":u.birth[i],"data":data})));
++ }
++ pub(super) fn target_count(u:&Universe,x:i32,y:i32)->usize{ADJ.iter().copied().filter(|&(dx,dy)|safe(u,x+dx,y+dy)&&support(u,x+dx,y+dy)&&index(u,x+dx,y+dy).map_or(false,|j|u.cells[j].species==Species::Empty)).count()}
++}
+--- a/crate/src/root_organic_mineral_field_research.rs
++++ b/crate/src/root_organic_mineral_field_research.rs
+@@ -363,3 +363,56 @@
+     serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
+     emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
+ }
++
++#[test]
++#[ignore]
++fn actual_locked_grass02_mite_window_d12(){
++    assert!(cfg!(feature="grass-root-organic-mineral"));
++    let arm=std::env::var("SAND_FRESH_ARM").unwrap();
++    assert!(arm=="prior"||arm=="new");assert_eq!(arm=="new",cfg!(feature="mite-paid-low-plant-graze"));
++    assert!(cfg!(feature="grass-root-organic-second-reserve"));
++    let input=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OPENING").unwrap());
++    let outdir=PathBuf::from(std::env::var("SAND_NATIVE_FIELD_OUT").unwrap());
++    fs::create_dir(&outdir).unwrap();
++    let meta=read_json(&input.join("opening.json"));
++    let start=value_u32(&meta["start"]);let deadline=value_u32(&meta["normalExpiry"]);
++    assert_eq!((start,deadline),(1199,331200));
++    assert!(meta["opening"]=="feef9aa872cfd385525ebd759eda2f9843d0650707471754426f5a5fe4884a41"||
++            meta["opening"]=="757f0f8f708c5193a40c06b38c4fea411caba4b1b83202314804bf175bfa4a68");
++    let mut full=File::create(outdir.join("actual-native-lineage.ndjson")).unwrap();
++    let mut payments=File::create(outdir.join("actual-organic-payment-days.ndjson")).unwrap();
++    let mut actual=initial(&input,&meta,true);let mut control=initial(&input,&meta,false);
++    let initial_physical=snapshot(&actual);check_full(&initial_physical,&snapshot(&control));
++    let ledger=actual.ecology_stats()[25..=26].to_vec();
++    emit(&mut full,&json!({"kind":"actual-native-D0","physical":initial_physical,"lineage":lineage(&actual,deadline)}));
++    while control.simulation_ticks()<start+9600{control.tick();}
++    let d1control=snapshot(&control);drop(control);
++    let stops:Vec<u32>=(1..=12).map(|q|start+q*9600).collect();
++    let mut d12=File::create(outdir.join("actual-window-decisions.ndjson")).unwrap();
++    crate::fauna::actual_d12::begin();
++    let mut prev=start;let mut total=0usize;let mut extra=0usize;
++    crate::botany::root_organic_mineral::begin();
++    for tick in stops {
++        while actual.simulation_ticks()<tick{actual.tick();}
++        let state=snapshot(&actual);let l=lineage(&actual,deadline);
++        assert_eq!(actual.ecology_stats()[25..=26],ledger[..]);
++        if tick==start+9600{check_full(&d1control,&state);emit(&mut full,&json!({"kind":"actual-native-D1-observer-off","physical":d1control}));}
++        let paid=crate::botany::root_organic_mineral::drain();
++        let mut hits=0usize;for p in &paid{
++            let t=value_u32(&p["tick"]);assert!(prev<t&&t<=tick);
++            let n=value_u32(&p["rootMineralBefore"]);assert!(n==0||n==1);
++            assert_eq!(value_u32(&p["rootMineralAfter"]),n+1);
++            assert_eq!(value_u32(&p["donorMineralBefore"]),value_u32(&p["donorMineralAfter"])+1);
++            hits+=usize::from(n==1);
++        }
++        total+=paid.len();extra+=hits;
++        emit(&mut payments,&json!({"startTick":prev,"endTick":tick,"paid":paid.len(),"secondReservePaid":hits,"actualPayments":paid}));
++        let observations=crate::fauna::actual_d12::drain();emit(&mut d12,&json!({"startTick":prev,"endTick":tick,"events":observations}));
++        emit(&mut full,&json!({"kind":"actual-native-day","tick":tick,"physical":state,"lineage":l}));prev=tick;
++    }
++    crate::botany::root_organic_mineral::finish();
++    crate::fauna::actual_d12::finish();assert_eq!(prev,start+12*9600);
++    actual.life_trial.as_ref().unwrap().audit(&actual);
++    serde_json::to_writer(File::create(outdir.join("actual-terminal-trial.json")).unwrap(),actual.life_trial.as_ref().unwrap()).unwrap();
++    emit(&mut full,&json!({"kind":"actual-complete","arm":arm,"noExpiry":false,"individualF0":100,"deadline":deadline,"lastTick":prev,"actualPaidOrganicMinerals":total,"actualSecondReservePays":extra,"observerOffOnD1Exact":true,"notFormalQualification":true}));
++}
