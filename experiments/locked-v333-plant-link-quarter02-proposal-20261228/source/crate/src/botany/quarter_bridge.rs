@@ -686,12 +686,12 @@ pub(crate) fn paid_needed_crowded_grain_instead_plant(u:&mut Universe,i:usize,j:
         assert_eq!(u.simulation_random_state(),witness.3);assert_eq!(u.test_quarters.genuine_eaten,witness.5+1);
         assert_eq!(u.test_quarters.bank.totals(),(witness.4.0-u64::from(dw),witness.4.1));
         assert_eq!(u.test_quarters.density(k,h),density-1);assert!(!u.test_quarters.bank.grains.contains_key(&p));
-        if let Some((actor,owner,id,remaining))=witness.6{
+        if let Some((actor,owner,id,ref remaining))=witness.6{
             let t=u.life_trial.as_ref().unwrap();
             assert_eq!((t.positions[i],t.positions[j]),(Some(actor),Some(owner)));
             assert!(t.records[owner].finish.is_none()&&t.records[actor].finish.is_none());
             assert_eq!(t.records[id.id].finish,Some((u.simulation_ticks,Outcome::Eaten)));
-            let mut kept=Vec::new();for(q,s,g0)in remaining{
+            let mut kept=Vec::new();for &(q,s,g0) in remaining{
                 assert_eq!(u.test_quarters.ids.get(&q),Some(&s));let g1=u.test_quarters.bank.grains[&q];
                 assert_eq!([g1.born,u32::from(g1.water),u32::from(g1.energy)],g0);
                 assert!(t.records[s.id].finish.is_none());
