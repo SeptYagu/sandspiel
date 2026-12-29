@@ -87,6 +87,75 @@ fn around(x:usize,y:usize,w:usize,h:usize)->[Option<usize>;8] {
      if x>0 {Some(i-h)}else{None},
      if x>0&&y>0 {Some(i-h-1)}else{None}]
 }
+// A surface contact is not itself a proven internal vascular connection.
+// Preserve only the actual last mineral in a living warm hydrated lower
+// root, when its actual local warm Soil/Organic sources cannot replenish
+// it. All real operation-grown or atomically restored direct edges, all
+// other transfers (including E/W), and ordinary substrate uptake remain.
+#[cfg(feature="grass-unlinked-root-last-mineral")]
+fn retain_unproven_root_last_mineral(u:&Universe,a:usize,b:usize)->Option<usize>{
+    if b!=a+1||a%(u.height as usize)+1>=u.height as usize{return None;}
+    let c=u.cells[b];let r=u.cells[a];
+    if c.species!=Species::Plant||r.species!=Species::Plant||
+       nutrient(c.rb)!=1||nutrient(r.rb)>1||water(c.rb)==0||c.ra==0||u.birth[b]==0||
+       !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[b])||!u.rooted_plants[b]||
+       matches!(lifecycle::stage(Species::Plant,u.simulation_ticks,u.birth[b]),Stage::Expired)||
+       u.plant_links.proven_vertical_reserve_edge(a,b)||
+       u.shared_bed.has_claim(a)||u.shared_bed.has_claim(b)||
+       quarter_bridge::blocks_whole(u,a)||quarter_bridge::blocks_whole(u,b){return None;}
+    let h=u.height as usize;let w=u.width as usize;
+    let cells=near(b/h,b%h,w,h);
+    if cells.iter().flatten().any(|&i|u.temperatures[i]>0&&
+        ((u.cells[i].species==Species::Soil&&u.cells[i].ra>0)||
+         (u.cells[i].species==Species::Organic&&nutrient(u.cells[i].ra)>0))){return None;}
+    cells[..3].iter().flatten().copied().find(|&i|u.cells[i].species==Species::Soil&&
+        u.cells[i].ra==0&&u.cells[i].rb>0&&u.temperatures[i]>0&&
+        !u.shared_bed.has_claim(i)&&!quarter_bridge::blocks_whole(u,i))
+}
+#[cfg(all(test,feature="grass-unlinked-root-last-mineral"))]
+thread_local!{
+    // Repeated denied transfers retain the SAME last reserve; they are not
+    // independent paid mineral units. Store first actual state, first/last
+    // ticks and count for every distinct real owner/site-contact pair.
+    static UNLINKED_LAST_WITNESS:std::cell::RefCell<Option<std::collections::BTreeMap<(usize,usize,usize,usize),serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="grass-unlinked-root-last-mineral"))]
+pub(crate) fn begin_unlinked_last_witness(){UNLINKED_LAST_WITNESS.with(|r|assert!(r.borrow_mut().replace(std::collections::BTreeMap::new()).is_none()));}
+#[cfg(all(test,feature="grass-unlinked-root-last-mineral"))]
+pub(crate) fn take_unlinked_last_witness()->Vec<serde_json::Value>{UNLINKED_LAST_WITNESS.with(|r|r.borrow_mut().take().unwrap().into_values().collect())}
+#[cfg(all(test,feature="grass-unlinked-root-last-mineral"))]
+fn unlinked_last_witness(u:&Universe,a:usize,b:usize,bed:usize,first:Cell,second:Cell,aw:u8,bw:u8){
+    // The reserve path contains no random event; this witness only sees
+    // true resource decisions after the original native W/E exchange.
+    assert_eq!((u.cells[a].rb,u.cells[b].rb),(pack(aw,nutrient(first.rb)),pack(bw,1)));
+    assert_eq!((u.cells[a].species,u.cells[a].clock,u.cells[b].species,u.cells[b].clock),(first.species,first.clock,second.species,second.clock));
+    let k=(first.ra as i16-second.ra as i16)/4;
+    assert_eq!((u.cells[a].ra,u.cells[b].ra),((first.ra as i16-k)as u8,(second.ra as i16+k)as u8));
+    if let Some(t)=u.life_trial.as_ref(){
+      let x=t.positions[a].expect("real upper plant");let y=t.positions[b].expect("real lower root");
+      assert!(t.records[x].finish.is_none()&&t.records[y].finish.is_none());
+      UNLINKED_LAST_WITNESS.with(|r|if let Some(rows)=r.borrow_mut().as_mut(){
+        let key=(a,b,x,y);
+        if let Some(v)=rows.get_mut(&key){
+            let count=v["actualDecisionCount"].as_u64().unwrap();v["actualDecisionCount"]=serde_json::json!(count+1);
+            v["lastTick"]=serde_json::json!(u.simulation_ticks);
+        }else{
+            let h=u.height as usize;let w=u.width as usize;
+            let neighbors=near(b/h,b%h,w,h).iter().map(|q|q.map(|j|(j,u.cells[j],u.temperatures[j],u.shared_bed.has_claim(j),quarter_bridge::blocks_whole(u,j)))).collect::<Vec<_>>();
+            rows.insert(key,serde_json::json!({
+                "firstTick":u.simulation_ticks,"lastTick":u.simulation_ticks,"actualDecisionCount":1,
+                "upper":a,"lower":b,"upperOwner":x,"lowerOwner":y,"upperOwnerBirth":t.records[x].birth_tick(),"lowerOwnerBirth":t.records[y].birth_tick(),
+                "upperBefore":first,"lowerBefore":second,"upperAfter":u.cells[a],"lowerAfter":u.cells[b],
+                "upperStamp":u.birth[a],"lowerStamp":u.birth[b],"lowerTemperature":u.temperatures[b],
+                "rootBed":bed,"rootBedCell":u.cells[bed],"rootBedTemperature":u.temperatures[bed],
+                "lowerCardinal":neighbors,"actualDonorRooted":u.rooted_plants[b],
+                "actualNoProvenVerticalLink":!u.plant_links.proven_vertical_reserve_edge(a,b),
+                "actualNoPairOrBedConflicts":true,"actualNoMineralTransfer":true
+            }));
+        }
+      });
+    }
+}
 fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
     if u.cells[a].species!=Species::Plant||u.cells[b].species!=Species::Plant{return;}
     let (mut aw,mut an)=(water(u.cells[a].rb),nutrient(u.cells[a].rb));
@@ -95,13 +164,20 @@ fn move_reserves(u:&mut Universe,a:usize,b:usize,vertical:bool) {
     // bonds equalize. Energy equalizes in either direction.
     if bw>0 && aw<MAX_WATER && (if vertical {bw>=aw}else{bw>=aw+2}) {bw-=1;aw+=1;}
     else if !vertical&&aw>=bw+2&&bw<MAX_WATER {aw-=1;bw+=1;}
-    if bn>0 && an<MAX_RESERVE && (if vertical {bn>=an}else{bn>=an+2}) {bn-=1;an+=1;}
+    #[cfg(feature="grass-unlinked-root-last-mineral")]
+    let held_bed=if vertical&&bn==1&&an<=1{retain_unproven_root_last_mineral(u,a,b)}else{None};
+    #[cfg(all(test,feature="grass-unlinked-root-last-mineral"))] let retained_before=(u.cells[a],u.cells[b]);
+    #[cfg(feature="grass-unlinked-root-last-mineral")] let retained=held_bed.is_some();
+    #[cfg(not(feature="grass-unlinked-root-last-mineral"))] let retained=false;
+    if bn>0 && an<MAX_RESERVE && (if vertical {bn>=an}else{bn>=an+2}) && !retained {bn-=1;an+=1;}
     else if !vertical&&an>=bn+2&&bn<MAX_RESERVE {an-=1;bn+=1;}
     u.cells[a].rb=pack(aw,an);u.cells[b].rb=pack(bw,bn);
     let d=u.cells[a].ra as i16-u.cells[b].ra as i16;
     let e=(d/4) as i16;
     u.cells[a].ra=(u.cells[a].ra as i16-e) as u8;
     u.cells[b].ra=(u.cells[b].ra as i16+e) as u8;
+    #[cfg(all(test,feature="grass-unlinked-root-last-mineral"))]
+    if let Some(bed)=held_bed{unlinked_last_witness(u,a,b,bed,retained_before.0,retained_before.1,aw,bw);}
 }
 #[cfg(feature="established-root-secondary-mineral")]
 fn established_secondary_root_mineral(u:&mut Universe,i:usize,x:usize,y:usize,w:usize,h:usize){
@@ -2379,4 +2455,99 @@ fn actual_third_root_mineral_real_paid_fine_block(){
     }
     if let Ok(path)=std::env::var("SAND_THIRD_CONTIGUOUS_ROOT_REAL_FINE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
     println!("ACTUAL_THIRD_ROOT_REAL_FINE_BLOCK 48 genuine paid fine occupations stop the third soil route");
+}
+
+// Isolated true native reserve transfer controls. All source/matter setup is
+// explicit; linked controls create the actual native operation, never a
+// forged identity-based link or unrelated artificial stock.
+#[cfg(all(test,feature="physical-quarter-bank-runtime"))]
+#[test]
+fn actual_unlinked_last_root_native_boundaries(){
+    use crate::{lifetime::Trial,EMPTY_CELL};
+    let enabled=cfg!(feature="grass-unlinked-root-last-mineral");
+    let mut rows=Vec::new();let(mut held,mut linked,mut restored)=(0,0,0);
+    for seed in 1..=48u32{for mode in 0..21usize{
+        let mut u=Universe::new(11,11);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let a=if mode==19{u.get_index(4,4)}else{u.get_index(5,4)};
+        let b=if mode==19{u.get_index(5,4)}else{a+1};
+        let bed=if mode==2{b+11}else{b+1};
+        let n=match mode{5=>2,6=>0,_=>1};
+        let an=match mode{1=>1,7=>2,_=>0};
+        u.cells[b]=new_cell(Species::Plant,if mode==13{0}else{88},pack(if mode==12{0}else{3},n),0);
+        u.cells[a]=new_cell(Species::Plant,40,pack(1,an),0);
+        u.cells[bed]=new_cell(Species::Soil,if mode==8{1}else{0},if mode==9{0}else{3},0);
+        if mode==10{u.temperatures[bed]=0;}
+        if mode==11{u.cells[b+11]=new_cell(Species::Organic,pack(2,2),0,0);}
+        if mode==14{u.temperatures[b]=2;}
+        if mode==16{u.cells[a]=new_cell(Species::Soil,1,2,0);}
+        if mode==17{u.cells[a]=new_cell(Species::Seed,26,pack(1,1),0);u.test_shared_bed=true;}
+        if mode==18{u.cells[a-1]=new_cell(Species::Seed,26,pack(1,1),0);u.test_shared_bed=true;}
+        if mode==20{u.cells[bed]=new_cell(Species::Wall,0,0,0);u.cells[a-11]=new_cell(Species::Soil,0,3,0);}
+        Trial::start(&mut u,false);
+        for j in 0..u.cells.len(){if matches!(u.cells[j].species,Species::Plant|Species::Seed){lifecycle::born(&mut u,j);}}
+        let tr=u.life_trial.as_mut().unwrap();tr.r373_enable_direct_vertical_proof(11);tr.r376_enable_atomic_host_restore();tr.r377_enable_operation_graph();
+        if mode==16||mode==17{
+            if mode==17{assert!(crate::shared_bed::try_park(&mut u,a));assert_eq!(u.cells[a],EMPTY_CELL);u.cells[a]=new_cell(Species::Soil,1,2,0);}
+            let(mut w,mut nr,mut e)=(3,1,88);
+            assert!(crate::sprout::extend(&mut u,b,b%11,&mut w,&mut nr,&mut e));u.cells[b].ra=e;u.cells[b].rb=pack(w,nr);
+            assert!(u.plant_links.direct(a)&&u.plant_links.graph_path(a).is_some());
+            if mode==17{
+                u.temperatures[b]=-13;crate::shared_bed::step(&mut u);u.temperatures[b]=20;
+                assert!(u.plant_links.direct(a)&&u.plant_links.graph_path(a).is_none());
+                restored+=1;
+            }else{linked+=1;}
+        }
+        if mode==18{assert!(crate::shared_bed::try_park(&mut u,a-1));assert!(u.shared_bed.has_claim(a));}
+        let limit=lifecycle::assigned_limit_ticks(Species::Plant,0);
+        let tick=match mode{3=>1200,4=>limit-1200,15=>limit,_=>9600};
+        u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
+        assert_eq!(u.cells[a].species,Species::Plant);assert_eq!(u.cells[b].species,Species::Plant);
+        let t=u.life_trial.as_ref().unwrap();
+        if mode==16||mode==17{assert_eq!(t.positions[a],t.positions[b]);}else{assert_ne!(t.positions[a],t.positions[b]);}
+        #[cfg(feature="grass-unlinked-root-last-mineral")] begin_unlinked_last_witness();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,
+            "rooted":u.rooted_plants,"queue":u.root_queue,"shared":u.shared_bed.checkpoint(),"graph":crate::plant_links::audit(u),"stock":quarter_bridge::stock_plus_quarters(u)});
+        let before=snap(&u);transport(&mut u);let after=snap(&u);u.life_trial.as_ref().unwrap().audit(&u);
+        #[cfg(feature="grass-unlinked-root-last-mineral")] let witness=take_unlinked_last_witness();
+        #[cfg(not(feature="grass-unlinked-root-last-mineral"))] let witness:Vec<serde_json::Value>=Vec::new();
+        let yes=enabled&&mode<=4;assert_eq!(witness.len(),usize::from(yes),"mode {} seed {}",mode,seed);
+        if yes{assert_eq!(nutrient(u.cells[b].rb),1);assert_eq!(nutrient(u.cells[a].rb),an);held+=1;}
+        assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"upper":a,"lower":b,"bed":bed,"eligible":mode<=4,"retained":yes,"before":before,"after":after,"witness":witness}));
+    }}
+    assert_eq!(rows.len(),1008);assert_eq!((held,linked,restored),(if enabled{240}else{0},48,48));
+    if let Ok(path)=std::env::var("SAND_UNLINKED_LAST_ROOT_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_UNLINKED_LAST_ROOT enabled={} cases=1008 retained={} realGrowth=48 realAtomicRestored=48",enabled,held);
+}
+#[cfg(all(test,feature="physical-quarter-self-funded-native-branch"))]
+#[test]
+fn actual_unlinked_last_root_real_paid_fine(){
+    use crate::{lifetime::Trial,EMPTY_CELL,SandApi};
+    let mut rows=Vec::new();
+    for seed in 1..=48u32{
+        let mut u=Universe::new(11,11);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let a=u.get_index(5,4);let b=a+1;let bed=b+1;let giver=u.get_index(4,4);let away=u.get_index(3,4);let moving=u.get_index(6,4);
+        u.cells[b]=new_cell(Species::Plant,88,pack(3,1),0);u.cells[bed]=new_cell(Species::Soil,0,3,0);u.cells[a]=EMPTY_CELL;
+        u.cells[giver]=new_cell(Species::Plant,95,pack(3,1),0);u.cells[giver+1]=new_cell(Species::Soil,5,3,0);
+        u.cells[moving]=new_cell(Species::Plant,40,pack(1,0),0);u.cells[moving+1]=new_cell(Species::Soil,0,3,0);
+        u.cells[away]=EMPTY_CELL;u.cells[away+1]=new_cell(Species::Soil,5,3,0);
+        Trial::start(&mut u,false);for j in (0..u.cells.len()).filter(|&j|u.cells[j].species==Species::Plant).collect::<Vec<_>>(){lifecycle::born(&mut u,j);}
+        let t=u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(11);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+        u.restore_simulation_ticks(9600);u.generation=2;u.marks.clear();
+        u.test_quarters.mode=1;u.test_quarters.r374_require_operation_edge=true;u.test_quarters.r374_prefer_wet_upper_one=true;u.test_quarters.independent_runtime_link_decisions=true;
+        assert!(quarter_bridge::offer_reserve_branch(&mut u,giver,a,3,1,95));
+        let c=u.cells[giver];SandApi{x:4,y:4,universe:&mut u}.move_to(-1,0,c,false);
+        let c=u.cells[moving];SandApi{x:6,y:4,universe:&mut u}.move_to(-1,0,c,false);u.marks.clear();
+        assert_eq!(u.cells[a].species,Species::Plant);assert!(quarter_bridge::blocks_whole(&u,a));
+        #[cfg(feature="grass-unlinked-root-last-mineral")] begin_unlinked_last_witness();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,
+            "rooted":u.rooted_plants,"queue":u.root_queue,"graph":crate::plant_links::audit(u),"bank":quarter_bridge::physical_snapshot(u),"stock":quarter_bridge::stock_plus_quarters(u)});
+        let before=snap(&u);transport(&mut u);let after=snap(&u);u.life_trial.as_ref().unwrap().audit(&u);
+        #[cfg(feature="grass-unlinked-root-last-mineral")] assert!(take_unlinked_last_witness().is_empty());
+        assert_eq!(nutrient(u.cells[a].rb),1);assert_eq!(nutrient(u.cells[b].rb),0);
+        assert_eq!(before["bank"],after["bank"]);assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);
+        rows.push(serde_json::json!({"seed":seed,"upper":a,"lower":b,"bed":bed,"before":before,"after":after}));
+    }
+    if let Ok(path)=std::env::var("SAND_UNLINKED_LAST_ROOT_FINE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_UNLINKED_LAST_ROOT_FINE 48 actual paid fine occupied contact kept original transfer");
 }

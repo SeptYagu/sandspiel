@@ -131,6 +131,8 @@ grass-gravity-isolated-root-seat = ["grass-real-diagonal-soil-root"]
 physical-quarter-mite-needed-crowded-grain-instead-plant = ["physical-quarter-bank-runtime"]
 # Independent real three-face contiguous wet mineral-depleted Soil route, existing reserves first.
 grass-root-contiguous-third-mineral = ["established-root-secondary-mineral","physical-quarter-bank-runtime"]
+# Research only: protect an actual last rooted mineral at an unproven vertical contact.
+grass-unlinked-root-last-mineral = ["physical-quarter-bank-runtime"]
 
 [dependencies]
 cfg-if = "0.1.7"

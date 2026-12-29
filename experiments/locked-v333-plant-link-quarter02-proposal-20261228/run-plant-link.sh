@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 584cb2e8cabd8f9b7ac8a1da7a2d98d88a0504aa
+test "$(git hash-object "$manifest")" = 497d01c70b49ca6e0ba30eff7f67297df627db96
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -530,9 +530,52 @@ PY_THIRD_ROOT
     /usr/bin/time -v -o "$P/actual-third-contiguous-root-mineral-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-root-contiguous-third-mineral" --lib >"$P/actual-third-contiguous-root-mineral-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-third-contiguous-root-mineral-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_UNLINKED_LAST_ROOT_CONTROLS="$P/actual-unlinked-last-root-off.json"
+    export SAND_UNLINKED_LAST_ROOT_FINE_CONTROLS="$P/actual-unlinked-last-root-fine-off.json"
+    /usr/bin/time -v -o "$P/actual-unlinked-last-root-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_unlinked_last_root_ -- --nocapture --test-threads=1 >"$P/actual-unlinked-last-root-off.log" 2>&1 || rc=$?
+    printf 'actual-unlinked-last-root-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_UNLINKED_LAST_ROOT enabled=false cases=1008 retained=0 realGrowth=48 realAtomicRestored=48' "$P/actual-unlinked-last-root-off.log";grep -Fq 'ACTUAL_UNLINKED_LAST_ROOT_FINE 48' "$P/actual-unlinked-last-root-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_UNLINKED_LAST_ROOT_CONTROLS="$P/actual-unlinked-last-root-on.json"
+    export SAND_UNLINKED_LAST_ROOT_FINE_CONTROLS="$P/actual-unlinked-last-root-fine-on.json"
+    /usr/bin/time -v -o "$P/actual-unlinked-last-root-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-unlinked-root-last-mineral" --lib actual_unlinked_last_root_ -- --nocapture --test-threads=1 >"$P/actual-unlinked-last-root-on.log" 2>&1 || rc=$?
+    printf 'actual-unlinked-last-root-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_UNLINKED_LAST_ROOT enabled=true cases=1008 retained=240 realGrowth=48 realAtomicRestored=48' "$P/actual-unlinked-last-root-on.log";grep -Fq 'ACTUAL_UNLINKED_LAST_ROOT_FINE 48' "$P/actual-unlinked-last-root-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-unlinked-last-root-paired-review.json" <<'PY_UNLINKED_LAST' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-unlinked-last-root-off.json').read_text());b=json.loads((p/'actual-unlinked-last-root-on.json').read_text());assert len(a)==len(b)==1008
+held=neutral=linked=restored=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'],x['upper'],x['lower'],x['bed'],x['eligible'])==(y['seed'],y['mode'],y['before'],y['upper'],y['lower'],y['bed'],y['eligible']) and not x['retained']
+ if y['mode']<=4:
+  assert y['retained']and y['eligible']and len(y['witness'])==1;v=y['witness'][0];i,j=y['upper'],y['lower'];A,B=x['after'],y['after']
+  assert v['actualDecisionCount']==1 and v['upper']==i and v['lower']==j and v['upperOwner']!=v['lowerOwner'] and v['actualNoProvenVerticalLink']and v['actualNoMineralTransfer']
+  assert v['lowerBefore']['rb']//16==1 and v['lowerAfter']['rb']//16==1 and B['cells'][j]['rb']==A['cells'][j]['rb']+16 and B['cells'][i]['rb']==A['cells'][i]['rb']-16
+  assert B['cells'][i]['ra']==A['cells'][i]['ra'] and B['cells'][j]['ra']==A['cells'][j]['ra']
+  assert all(u==w for k,(u,w)in enumerate(zip(A['cells'],B['cells']))if k not in (i,j)) and all(A[k]==B[k]for k in A if k!='cells')
+  assert A['rng']==B['rng']==x['before']['rng'] and A['stock']==B['stock']==x['before']['stock'];held+=1
+ else:
+  assert x==y;neutral+=1
+  if y['mode']==16:assert y['before']['graph']['actualGraphEdges']==1;linked+=1
+  if y['mode']==17:assert y['before']['graph']['actualGraphEdges']==0 and y['before']['graph']['actualDirectMarks']==1 and y['before']['graph']['actualDirectRestorations']>0;restored+=1
+assert (held,neutral,linked,restored)==(240,768,48,48)
+f=json.loads((p/'actual-unlinked-last-root-fine-off.json').read_text());g=json.loads((p/'actual-unlinked-last-root-fine-on.json').read_text());assert len(f)==48 and f==g
+print(json.dumps(dict(actualPaired=1008,actualOriginalProvenLastMineralRetentions=held,actualOtherFullExact=neutral,actualRealGrowthControls=linked,actualRealAtomicallyRestoredControls=restored,actualRealFineBlockedFullExact=len(f))))
+PY_UNLINKED_LAST
+    printf 'actual-unlinked-last-root-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-unlinked-last-root-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-unlinked-root-last-mineral" --lib >"$P/actual-unlinked-last-root-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-unlinked-last-root-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-root-contiguous-third-mineral"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-unlinked-root-last-mineral"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -550,7 +593,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 224706307ffa3700184fee5e1902e448d86623b3
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 0b00c17478d8bf58641ea82b4eb36a5050303966
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

@@ -1,4 +1,4 @@
-name: Sandspiel actual third contiguous wet soil root mineral
+name: Sandspiel actual unproven rooted last mineral retention
 # Exact actual finite allocation and true F0 field comparisons.
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
         with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
-      - name: Original producer and dietary controls, actual third contiguous wet soil root mineral
+      - name: Original producer and dietary controls, true unproven rooted last mineral retention
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
       - name: Seal complete or partial native research evidence
         if: always()
@@ -58,7 +58,7 @@ jobs:
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Exact 170 producer root profile plus only actual third wet contiguous donor mineral, original 450 paid100 grass and mite
+      - name: Exact 170 producer root profile plus actual unproven rooted last mineral retention, original 450 paid100 grass and mite
         run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
       - name: Seal complete or partial native research evidence
         if: always()

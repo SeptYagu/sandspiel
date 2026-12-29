@@ -6,7 +6,7 @@ t=json.loads((p/'actual-terminal-trial.json').read_text());R=t['records'];q=json
 B=1199;DL=331200;MDL=62400;END=404399
 assert not t['no_expiry'] and not t['rest'] and t['cooldown']==0
 assert len(daily)==47 and [r['tick']for r in daily]==sorted([B,*[B+d*9600 for d in range(1,43)],MDL,MDL+16,DL,DL+16])
-assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True and o['actualExposedPaidHuskMineral'] is False and o['actualPaidDirectRootReserveGraze'] is True and o['actualCompletePaidGrainMineral'] is False and o['actualPaidSoilDirectBrood'] is False and o['actualGravityIsolatedRootSeat'] is False and o['actualNeededCrowdedFineInsteadPlant'] is False and o['actualThirdContiguousRootMineral'] is True
+assert o['actualSelfFundedQualificationProfile'] is True and o['actualOldMiteNormalPaidBrood'] is False and o['actualPaidLitterInsteadProducer'] is False and o['actualPaidSoilDrinkSpareMineral'] is False and o['actualRealDiagonalSoilRoot'] is True and o['actualPaidYoungPlantMinimumGraze'] is True and o['actualSupportedDensityRoll'] is True and o['actualExposedPaidHuskMineral'] is False and o['actualPaidDirectRootReserveGraze'] is True and o['actualCompletePaidGrainMineral'] is False and o['actualPaidSoilDirectBrood'] is False and o['actualGravityIsolatedRootSeat'] is False and o['actualNeededCrowdedFineInsteadPlant'] is False and o['actualThirdContiguousRootMineral'] is False and o['actualUnlinkedRootLastMineral'] is True
 assert o['kind']=='actual-opening' and o['actual200RealPaidOpening']and o['actualNoLaterNutrition']and o['actualNormalPlantDeadline']==DL and o['actualNormalMiteDeadline']==MDL
 assert [r['species']for r in R[:200]]==['Plant']*100+['Mite']*100
 assert all(r['parent']is None and not r['arrival']and r['birth']==B for r in R[:200])
@@ -231,32 +231,35 @@ for v in groups:
 initial_group=group_mites&set(range(100,200))
 group_children=collections.Counter(r['parent']for r in R if r['species']=='Mite'and r['parent']in initial_group and group_first[r['parent']]<=r['birth']<=MDL)
 groupproof=dict(actualGroupedMealActions=len(groups),actualFourStructuralQuarterGrainsIngested=len(group_seeds),actualRealMiteN=len(groups),actualPaidGrainEnergy=group_energy,actualPaidGrainWater=group_water,actualOriginalF0DirectGrainsIngested=sum(i in seeds for i in group_seeds),actualDistinctOtherBackupGrainsAliveAtAction=len(group_backups),actualDistinctMites=len(group_mites),actualOriginal100MiteRecipients=len(initial_group),actualLaterInitialMiteChildrenAssociationOnly=sum(group_children.values()),firstActionTick=min(group_first.values(),default=None))
-# Actual extended mineral payment after all old roots, only through
-# three real contiguous faces of warm moist Soil, first two N0. The
-# same living rooted owner's own E/W and time do not change.
-third=json.loads((p/'actual-third-contiguous-root-mineral.json').read_text());owners=set();initial=set();firstpay={};donors=set();contact=0;original_paid=0
-def downward_face(i,j):
- x,y=divmod(i,450);a,b=divmod(j,450)
- return abs(x-a)+abs(y-b)==1 and b>=y
-for v in third:
- tick,owner,i,j,k,l=v['tick'],v['owner'],v['root'],v['first'],v['second'],v['donor']
- assert len({i,j,k,l})==4 and all(0<=q0<202500 for q0 in(i,j,k,l))
- assert downward_face(i,j)and downward_face(j,k)and downward_face(k,l)
- x,y=divmod(i,450);kx,ky=divmod(k,450);lx,ly=divmod(l,450);assert abs(x-kx)+abs(y-ky)==2 and abs(x-lx)+abs(y-ly)==3
- a,b=v['rootBefore'],v['rootAfter'];c,d=v['firstBefore'],v['firstAfter'];e,f=v['secondBefore'],v['secondAfter'];g,h=v['donorBefore'],v['donorAfter']
- assert a['species']==b['species']=='Plant'and a['ra']>0 and a['rb']%16>0 and a['rb']//16==0 and b['rb']==a['rb']+16
- assert (a['ra'],a['clock'])==(b['ra'],b['clock'])and 3<=v['rootTemperature']<=42
- assert c==d and e==f and c['species']==e['species']=='Soil'and c['ra']==e['ra']==0 and c['rb']>0 and e['rb']>0
- assert g['species']==h['species']=='Soil'and g['rb']>0 and (h['ra'],h['rb'],h['clock'])==(g['ra']-1,g['rb'],g['clock'])
- assert min(v['firstTemperature'],v['secondTemperature'],v['donorTemperature'])>0 
- contact0=any(z in ('Plant','Seed','TreeRoot','TreeStem','TreeLeaf','TreeSeed')for z in v['donorCardinalSpecies'])
- assert contact0==v['donorContactsLivingProducer']and g['ra']>=(3 if contact0 else 2)
- assert v['actualRootedAfterOriginalFlood']and v['actualNoSharedClaimsOrFineOccupancy']and (v['actualMineralPaid'],v['actualWaterPaid'])==(1,0)and v['rngBefore']==v['rngAfter']
- st=v['rootStamp'];jit=(((st*0x97f4a7c1)&0xffffffff)>>16)%32;age=(tick//1200+1-st)%65535
- assert st>0 and 4<=age<256+jit
- r=R[owner];assert r['species']=='Plant'and r['birth']==v['ownerBirth']<=tick<=(r['finish']or[END])[0]
- owners.add(owner);donors.add(l);firstpay.setdefault(owner,tick);contact+=int(contact0)
- if owner<100:initial.add(owner);original_paid+=1
-later=collections.Counter(r['parent']for r in R if r['species']=='Seed'and r['parent']in initial and firstpay[r['parent']]<=r['birth']<=DL and not r['arrival'])
-thirdproof=dict(actualThirdRootMineralPayments=len(third),actualDistinctRootOwners=len(owners),actualOriginal100RootOwners=len(initial),actualOriginal100PaymentRows=original_paid,actualDistinctDonorSites=len(donors),actualProducerContactDonorsPaidRows=contact,actualMineralPaid=len(third),actualWaterPaid=0,actualLaterOriginalMotherSeedsAssociationOnly=sum(later.values()),firstActionTick=min(firstpay.values(),default=None))
-print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualExposedPaidHuskProof=shellproof,actualPaidDirectRootReserveGrazeProof=rgproof,actualGroupedCompleteGrainMineralProof=groupproof,actualThirdContiguousRootMineralProof=thirdproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))
+# Real unproven vertical contact decisions. Repeated decisions can be
+# the same retained last mineral; never count them as independent units.
+rootlast=json.loads((p/'actual-unlinked-root-last-mineral.json').read_text())
+keys=set();donors=set();receivers=set();same=other=0;firstpay={};original_rows=0;original_checks=0
+for v in rootlast:
+ t,last,cnt,x,y,owner,rec=v['firstTick'],v['lastTick'],v['actualDecisionCount'],v['upper'],v['lower'],v['lowerOwner'],v['upperOwner']
+ key=(x,y,rec,owner);assert key not in keys;keys.add(key)
+ assert 0<=x<y<202500 and y==x+1 and x//450==y//450 and t<=last and isinstance(cnt,int)and cnt>=1
+ a,b,c,d=v['upperBefore'],v['lowerBefore'],v['upperAfter'],v['lowerAfter']
+ assert a['species']==b['species']==c['species']==d['species']=='Plant'and b['rb']//16==1 and a['rb']//16<=1 and b['rb']%16>0 and b['ra']>0
+ aw,bw=a['rb']%16,b['rb']%16
+ transfer=int(bw>0 and aw<6 and bw>=aw)
+ assert c['rb']==16*(a['rb']//16)+aw+transfer and d['rb']==16+bw-transfer
+ energy=a['ra']-b['ra'];de=abs(energy)//4*(1 if energy>=0 else -1)
+ assert (c['ra'],d['ra'],c['clock'],d['clock'])==(a['ra']-de,b['ra']+de,a['clock'],b['clock'])
+ assert v['actualDonorRooted'] and v['actualNoProvenVerticalLink'] and v['actualNoPairOrBedConflicts'] and v['actualNoMineralTransfer'] and 3<=v['lowerTemperature']<=42
+ root=v['rootBed'];nb=v['lowerCardinal'];assert len(nb)==4
+ donorx,donory=divmod(y,450)
+ assert root in (y+1,y-450,y+450) and abs(root//450-donorx)+abs(root%450-donory)==1
+ assert any(z and z[0]==root and z[1]==v['rootBedCell'] and z[2]==v['rootBedTemperature'] and not z[3] and not z[4] for z in nb[:3])
+ m=v['rootBedCell'];assert m['species']=='Soil'and m['ra']==0 and m['rb']>0 and v['rootBedTemperature']>0
+ assert not any(z and z[2]>0 and ((z[1]['species']=='Soil' and z[1]['ra']>0)or(z[1]['species']=='Organic' and z[1]['ra']//16>0))for z in nb)
+ for k,birth in [(owner,v['lowerOwnerBirth']),(rec,v['upperOwnerBirth'])]:
+  r=R[k];assert r['species']=='Plant'and r['birth']==birth<=t<=last<=(r['finish']or[END])[0]
+ st=v['lowerStamp'];jit=(((st*0x97f4a7c1)&0xffffffff)>>16)%32
+ assert st>0 and (t//1200+1-st)%65535<256+jit
+ donors.add(owner);receivers.add(rec);same+=int(owner==rec);other+=int(owner!=rec);firstpay[owner]=min(t,firstpay.get(owner,t))
+ if owner<100:original_rows+=1;original_checks+=cnt
+ originals=donors&set(range(100))
+later=collections.Counter(r['parent']for r in R if r['species']=='Seed'and r['parent']in originals and firstpay[r['parent']]<=r['birth']<=DL and not r['arrival'])
+lastproof=dict(actualDistinctUnprovenContacts=len(rootlast),actualRetainedLastMineralDecisionChecks=sum(v['actualDecisionCount']for v in rootlast),actualNotDistinctPhysicalMineralUnits=True,actualDistinctDonorOwners=len(donors),actualDistinctReceiverOwners=len(receivers),actualSameTrueOwnerUnknownLinkContacts=same,actualSeparateTrueOwnerContacts=other,actualOriginal100DonorOwners=len(originals),actualOriginal100DonorContactRows=original_rows,actualOriginal100DonorDecisionChecks=original_checks,actualLaterOriginalDonorSeedsAssociationOnly=sum(later.values()),firstActionTick=min(firstpay.values(),default=None))
+print(json.dumps(dict(scope='Actual native original100 plant and original100 mite lineage, pure ancestor-family stable population from real individual births/deaths with natural immigration separate. No publication or LIFE120.',scene=o['scene'],actualInitialExact200Payments=True,actualDirectF0GrassSeedsWithinNormalLimit=len(seeds),actualDirectF0GrassSeedsByMother=f0direct_by,actualDirectF0GrassNormalGoalReached=len(seeds)>=1000,actualOriginal100MiteDirectNormalByParent=mite_direct_by,actualOriginal100MiteDirectNormal=direct_mite_normal,actualOriginal100MiteDirectNormalGoalReached=direct_mite_normal>=1000,actualWholeFieldMitePeak=all_peak,actualWholeFieldPeakTick=all_tick,actualOriginalMiteFamilyLivePeak=pure_peak,actualOriginalMiteFamilyPeakTick=pure_tick,actualFirstOriginalFamilyLive1000=first_live,actualFirstOriginalFamilyDescendants1000=first_desc,actualFirstOriginalMiteDirectNormal1000=first_direct,actualOriginalMiteFamilyAtNormalLimit=state(MDL),actualOriginalMiteFamilyFinal=state(END),actualPaidQuarterPackets=payment["actualPaidQuarterPackets"],actualPaymentProof=payment,actualDiagonalSoilRootProof=proof,actualPaidYoungGrazeProof=youngproof,actualSupportedDensityRollProof=rollproof,actualExposedPaidHuskProof=shellproof,actualPaidDirectRootReserveGrazeProof=rgproof,actualGroupedCompleteGrainMineralProof=groupproof,actualUnlinkedRootLastMineralProof=lastproof,actualNoExpiry=False,actualWholeWaterAndQuarterMinerals=o['actualStock']),indent=2))

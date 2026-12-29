@@ -34,6 +34,12 @@ impl Links {
   else if self.right(i)==Some(j){Some((i,RIGHT))}else{None}
  }
  fn has(&self,a:usize,b:usize)->bool{self.edge_key(a,b).is_some_and(|(i,bit)|self.flags[i]&bit!=0)}
+ // A true recorded vegetative edge or the same atomically restored direct
+ // mark is proof for this one vertical transfer. No proximity inference.
+ #[cfg(feature="grass-unlinked-root-last-mineral")]
+ pub(crate) fn proven_vertical_reserve_edge(&self,upper:usize,lower:usize)->bool{
+  self.below(upper)==Some(lower)&&(self.has(upper,lower)||self.direct(upper))
+ }
  pub(crate) fn grown(&mut self,source:usize,child:usize){
   let(i,bit)=self.edge_key(source,child).expect("actual cardinal plant growth");
   self.invalidate(child);
