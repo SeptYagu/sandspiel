@@ -1705,7 +1705,7 @@ mod tests{
             }
             if mode==2{assert!(k.bank.grains[&ps[0]].water>0);}
             if mode==18{s.u.temperatures[i]=2;}
-            s.u.test_quarters=k;s.u.restore_simulation_ticks(tick+8);s.u.generation=2;s.u.marks.clear();
+            s.u.restore_simulation_ticks(tick+8);s.u.test_quarters=k;s.u.generation=2;s.u.marks.clear();
             s.u.life_trial.as_ref().unwrap().audit(&s.u);
             #[cfg(feature="physical-quarter-mite-needed-crowded-grain-instead-plant")] begin_needed_fine_producer_witness();
             let snap=|u:&Universe|{let k=&u.test_quarters;serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,
