@@ -2463,7 +2463,7 @@ fn actual_third_root_mineral_real_paid_fine_block(){
 #[cfg(all(test,feature="physical-quarter-bank-runtime"))]
 #[test]
 fn actual_unlinked_last_root_native_boundaries(){
-    use crate::{lifetime::Trial,EMPTY_CELL};
+    use crate::{lifetime::Trial,EMPTY_CELL,SandApi};
     let enabled=cfg!(feature="grass-unlinked-root-last-mineral");
     let mut rows=Vec::new();let(mut held,mut linked,mut restored)=(0,0,0);
     for seed in 1..=48u32{for mode in 0..21usize{
@@ -2480,8 +2480,18 @@ fn actual_unlinked_last_root_native_boundaries(){
         if mode==11{u.cells[b+11]=new_cell(Species::Organic,pack(2,2),0,0);}
         if mode==14{u.temperatures[b]=2;}
         if mode==16{u.cells[a]=new_cell(Species::Soil,1,2,0);}
-        if mode==17{u.cells[a]=new_cell(Species::Seed,26,pack(1,1),0);u.test_shared_bed=true;}
-        if mode==18{u.cells[a-1]=new_cell(Species::Seed,26,pack(1,1),0);u.test_shared_bed=true;}
+        if mode==17||mode==18{
+            // Real shared-bed low_bed requires both a rooted lower host
+            // and a genuine open above or side of the actual Seed.
+            u.cells[a]=new_cell(Species::Seed,26,pack(1,1),0);
+            u.cells[a-1]=EMPTY_CELL;u.test_shared_bed=true;
+        }
+        if mode==18{
+            // Independent actual upper plant starts at a separate rooted
+            // site. After real parking it can physically occupy a again.
+            u.cells[a-11]=new_cell(Species::Plant,40,pack(1,0),0);
+            u.cells[b-11]=new_cell(Species::Soil,0,3,0);
+        }
         if mode==20{u.cells[bed]=new_cell(Species::Wall,0,0,0);u.cells[a-11]=new_cell(Species::Soil,0,3,0);}
         Trial::start(&mut u,false);
         for j in 0..u.cells.len(){if matches!(u.cells[j].species,Species::Plant|Species::Seed){lifecycle::born(&mut u,j);}}
@@ -2503,7 +2513,21 @@ fn actual_unlinked_last_root_native_boundaries(){
                 restored+=1;
             }else{linked+=1;}
         }
-        if mode==18{assert!(crate::shared_bed::try_park(&mut u,a-1));assert!(u.shared_bed.has_claim(a));}
+        if mode==18{
+            let before_stock=quarter_bridge::stock_plus_quarters(&u);
+            assert!(crate::shared_bed::try_park(&mut u,a));assert_eq!(u.cells[a].species,Species::Empty);
+            assert!(u.shared_bed.has_claim(b));
+            let source=a-11;let c=u.cells[source];let owner=u.life_trial.as_ref().unwrap().positions[source];
+            let birth=u.birth[source];let temp=u.temperatures[source];
+            SandApi{x:4,y:4,universe:&mut u}.move_to(1,0,c,false);
+            assert_eq!((u.cells[a].species,u.cells[a].ra,u.cells[a].rb,u.birth[a],u.temperatures[a]),(c.species,c.ra,c.rb,birth,temp));
+            assert_eq!(u.life_trial.as_ref().unwrap().positions[a],owner);
+            assert!(u.shared_bed.has_claim(b));assert_eq!(quarter_bridge::stock_plus_quarters(&u),before_stock);
+        }
+        #[cfg(feature="grass-unlinked-root-last-mineral")]
+        if mode==16||mode==17{assert!(u.plant_links.proven_vertical_reserve_edge(a,b));}
+        #[cfg(feature="grass-unlinked-root-last-mineral")]
+        if mode!=16&&mode!=17{assert!(!u.plant_links.proven_vertical_reserve_edge(a,b));}
         u.marks.clear();
         assert_eq!(u.cells[a].species,Species::Plant);assert_eq!(u.cells[b].species,Species::Plant);
         let t=u.life_trial.as_ref().unwrap();
@@ -2544,8 +2568,15 @@ fn actual_unlinked_last_root_real_paid_fine(){
         // Move the same actual fertile bed with its original payer;
         // otherwise the lower independent root would refill naturally
         // from the previous adjacent bed after its genuine N transfer.
-        let rich=u.cells[giver+1];SandApi{x:4,y:5,universe:&mut u}.move_to(-1,0,rich,false);
-        assert_eq!(u.cells[away+1],rich);assert_eq!(u.cells[giver+1],EMPTY_CELL);
+        let rich=u.cells[giver+1];let heat=u.temperatures[giver+1];
+        let before_stock=quarter_bridge::stock_plus_quarters(&u);
+        SandApi{x:4,y:5,universe:&mut u}.move_to(-1,0,rich,false);
+        let moved=u.cells[away+1];let vacant=u.cells[giver+1];
+        // The real particle move preserves its species, pore water,
+        // mineral and heat but writes the standard next generation clock.
+        assert_eq!((moved.species,moved.ra,moved.rb,moved.clock,u.temperatures[away+1]),(rich.species,rich.ra,rich.rb,u.generation.wrapping_add(1),heat));
+        assert_eq!((vacant.species,vacant.ra,vacant.rb),(Species::Empty,0,0));
+        assert_eq!(quarter_bridge::stock_plus_quarters(&u),before_stock);
         let c=u.cells[moving];SandApi{x:6,y:4,universe:&mut u}.move_to(-1,0,c,false);u.marks.clear();
         assert_eq!(u.cells[a].species,Species::Plant);assert!(quarter_bridge::blocks_whole(&u,a));
         #[cfg(feature="grass-unlinked-root-last-mineral")] begin_unlinked_last_witness();
