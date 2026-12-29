@@ -125,6 +125,8 @@ grass-root-organic-second-reserve = ["grass-root-organic-mineral"]
 # Optional actual lower diagonal Soil contact only when the original face
 # root flood leaves a real Plant unrooted and an orthogonal opening exists.
 grass-real-diagonal-soil-root = ["physical-quarter-bank-runtime"]
+# Actual isolated unrooted live grass can fall one empty cell onto real moist Soil.
+grass-gravity-isolated-root-seat = ["grass-real-diagonal-soil-root"]
 
 [dependencies]
 cfg-if = "0.1.7"

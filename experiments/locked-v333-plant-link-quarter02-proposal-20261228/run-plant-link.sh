@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = e49f0a0baf26b796530f3f63ed7e7350f0f69559
+test "$(git hash-object "$manifest")" = d6894fedf871fcd896e370bf16de26c2a43257be
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -398,9 +398,56 @@ PY_SOIL_BROOD
     /usr/bin/time -v -o "$P/actual-soil-direct-brood-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,mite-paid-soil-direct-brood" --lib >"$P/actual-soil-direct-brood-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-soil-direct-brood-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_GRAVITY_ROOT_SEAT_CONTROLS="$P/actual-gravity-root-seat-controls-off.json"
+    export SAND_GRAVITY_ROOT_REAL_FINE_CONTROLS="$P/actual-gravity-root-real-fine-off.json"
+    /usr/bin/time -v -o "$P/actual-gravity-root-seat-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_gravity_ -- --nocapture --test-threads=1 >"$P/actual-gravity-root-seat-off.log" 2>&1 || rc=$?
+    printf 'actual-gravity-root-seat-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_GRAVITY_ISOLATED_ROOT_SEAT enabled=false cases=1104 actualMoved=0 actualNextDirectPayments=0 exactBodyAndSoil=true' "$P/actual-gravity-root-seat-off.log";grep -Fq 'ACTUAL_GRAVITY_ROOT_REAL_FINE_BLOCK 48' "$P/actual-gravity-root-seat-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_GRAVITY_ROOT_SEAT_CONTROLS="$P/actual-gravity-root-seat-controls-on.json"
+    export SAND_GRAVITY_ROOT_REAL_FINE_CONTROLS="$P/actual-gravity-root-real-fine-on.json"
+    /usr/bin/time -v -o "$P/actual-gravity-root-seat-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-gravity-isolated-root-seat" --lib actual_gravity_ -- --nocapture --test-threads=1 >"$P/actual-gravity-root-seat-on.log" 2>&1 || rc=$?
+    printf 'actual-gravity-root-seat-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_GRAVITY_ISOLATED_ROOT_SEAT enabled=true cases=1104 actualMoved=240 actualNextDirectPayments=192 exactBodyAndSoil=true' "$P/actual-gravity-root-seat-on.log";grep -Fq 'ACTUAL_GRAVITY_ROOT_REAL_FINE_BLOCK 48' "$P/actual-gravity-root-seat-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-gravity-root-seat-paired-review.json" <<'PY_GRAVITY_ROOT' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-gravity-root-seat-controls-off.json').read_text());b=json.loads((p/'actual-gravity-root-seat-controls-on.json').read_text());assert len(a)==len(b)==1104
+moved=paid=neutral=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'],x['source'],x['landing'],x['soil'],x['eligible'])==(y['seed'],y['mode'],y['before'],y['source'],y['landing'],y['soil'],y['eligible'])and not x['moved']
+ if y['mode']<=4:
+  assert y['moved'] and y['eligible'];i,j,k=y['source'],y['landing'],y['soil'];A,B,C=y['before'],y['after'],y['afterNext']
+  assert x['after']['cells'][i]['species']=='Organic'and B['cells'][i]['species']=='Empty'and B['cells'][j]['species']=='Plant'
+  assert (A['cells'][i]['ra'],A['cells'][i]['rb'])==(B['cells'][j]['ra'],B['cells'][j]['rb'])and A['cells'][k]==B['cells'][k]
+  assert A['birth'][i]==B['birth'][j]==C['birth'][j]and A['heat'][i]==B['heat'][j]
+  assert A['trial']['positions'][i]==B['trial']['positions'][j]==C['trial']['positions'][j]and B['trial']['positions'][i]is None
+  assert A['stock']==B['stock']==C['stock']==x['after']['stock']and A['rng']==B['rng']==C['rng']==x['after']['rng']
+  assert len(y['witness']['actualGravitySeats'])==1
+  v=y['witness']['actualGravitySeats'][0];assert v['soilBefore']==v['soilAfter'] and v['sourceStamp']==v['landingStamp'] and v['rngBefore']==v['rngAfter']
+  w=int(B['cells'][j]['rb']%16<6);n=int(B['cells'][j]['rb']//16<4 and B['cells'][j]['rb']%16+w>0)
+  assert C['cells'][j]['rb']==B['cells'][j]['rb']+w+16*n and C['cells'][k]['ra']==B['cells'][k]['ra']-n and C['cells'][k]['rb']==B['cells'][k]['rb']-w
+  z=y['witness']['actualNextNativeDirectPayments'];assert len(z)==int(w+n>0)
+  if z:assert z[0]['tick']==v['tick']+8 and z[0]['owner']==v['owner']and (z[0]['waterPaid'],z[0]['mineralPaid'])==(w,n);paid+=1
+  moved+=1
+ else:assert x==y;neutral+=1
+assert (moved,paid,neutral)==(240,192,864)
+f=json.loads((p/'actual-gravity-root-real-fine-off.json').read_text());g=json.loads((p/'actual-gravity-root-real-fine-on.json').read_text());assert len(f)==48 and f==g
+print(json.dumps(dict(actualPaired=1104,actualSameLivingGravitySeats=moved,actualNextNativeDirectSoilPayments=paid,actualOtherFullExact=neutral,actualRealPaidFineBlockedFullExact=len(f))))
+PY_GRAVITY_ROOT
+    printf 'actual-gravity-root-seat-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-gravity-root-seat-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-gravity-isolated-root-seat" --lib >"$P/actual-gravity-root-seat-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-gravity-root-seat-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,mite-paid-soil-direct-brood"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-gravity-isolated-root-seat"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -418,7 +465,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 7bbb4619ea431adef67cfbf1c9b0c39b4033ae77
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 79b9fb8241072ed6cd0a0036caf5d3f52537e46a
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

@@ -209,11 +209,122 @@ fn draw_diagonal_soil_contact(u:&mut Universe,i:usize,k:usize,path:usize){
     }
     #[cfg(test)] observe_diagonal_root(u,i,k,path,a,b,dw,dn,witness.0,witness.1);
 }
+
+// Only an otherwise unrooted isolated living Plant can fall one actual
+// vertical cell onto a real warm, moist and mineral-bearing Soil bed.
+// This is material transport, not a new root edge, free water, new
+// tissue, lifetime reset or a claim that every detached fragment survives.
+// Existing true face and diagonal roots have already been considered.
+#[cfg(feature="grass-gravity-isolated-root-seat")]
+fn isolated_gravity_root_site(u:&Universe,i:usize,w:usize,h:usize)->Option<usize>{
+    let(x,y)=(i/h,i%h);
+    if y+2>=h{return None;}
+    let j=i+1;let k=i+2;let a=u.cells[i];let bed=u.cells[k];let t=u.temperatures[i];
+    if a.species!=Species::Plant||a.ra==0||u.birth[i]==0||
+        !(TEMP_MIN..=TEMP_MAX).contains(&t)||
+        matches!(lifecycle::stage(Species::Plant,u.simulation_ticks,u.birth[i]),Stage::Expired)||
+        u.cells[j].species!=Species::Empty||bed.species!=Species::Soil||
+        bed.ra==0||bed.rb==0||u.temperatures[k]<=0{return None;}
+    if [i,j,k].iter().any(|&q|u.shared_bed.has_claim(q)||quarter_bridge::blocks_whole(u,q)){return None;}
+    let source=near(x,y,w,h);let landing=near(x,y+1,w,h);
+    if source.iter().flatten().any(|&q|u.cells[q].species==Species::Plant)||
+        landing.iter().flatten().any(|&q|q!=i&&u.cells[q].species==Species::Plant)||
+        tissue_hazard(u,&source,t).is_some()||tissue_hazard(u,&landing,t).is_some()||
+        source.iter().chain(landing.iter()).flatten().any(|&q|u.cells[q].species==Species::Acid){return None;}
+    Some(j)
+}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+#[derive(Default)]
+struct GravityRootSeatWitness{
+    moves:Vec<serde_json::Value>,payments:Vec<serde_json::Value>,
+    pending:std::collections::BTreeMap<(usize,usize),(usize,u32,u16)>,
+}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+thread_local!{
+    static GRAVITY_ROOT_SEAT_WITNESS:std::cell::RefCell<Option<GravityRootSeatWitness>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+pub(crate) fn begin_gravity_root_seat_witness(){GRAVITY_ROOT_SEAT_WITNESS.with(|v|assert!(v.borrow_mut().replace(GravityRootSeatWitness::default()).is_none()));}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+pub(crate) fn take_gravity_root_seat_witness()->serde_json::Value{GRAVITY_ROOT_SEAT_WITNESS.with(|v|{
+    let a=v.borrow_mut().take().unwrap();
+    serde_json::json!({"actualGravitySeats":a.moves,"actualNextNativeDirectPayments":a.payments})
+})}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+fn gravity_seat_retire_pending(tick:u32){
+    GRAVITY_ROOT_SEAT_WITNESS.with(|v|if let Some(a)=v.borrow_mut().as_mut(){a.pending.retain(|_,v|v.1.saturating_add(8)>=tick);});
+}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+fn gravity_seat_next_before(u:&Universe,i:usize,k:usize)->Option<(usize,u32,Cell,Cell,u16)>{
+    GRAVITY_ROOT_SEAT_WITNESS.with(|v|{
+        let g=v.borrow();let a=g.as_ref()?;let &(owner,t,stamp)=a.pending.get(&(i,k))?;
+        if u.simulation_ticks!=t+8||u.cells[k].rb==0||u.birth[i]!=stamp||
+            u.life_trial.as_ref()?.positions[i]!=Some(owner){return None;}
+        Some((owner,t,u.cells[i],u.cells[k],u.birth[i]))
+    })
+}
+#[cfg(all(test,feature="grass-gravity-isolated-root-seat"))]
+fn gravity_seat_next_after(u:&Universe,i:usize,k:usize,v:(usize,u32,Cell,Cell,u16)){
+    let(owner,t,a,b,stamp)=v;let c=u.cells[i];let d=u.cells[k];
+    let dw=b.rb-d.rb;let dn=b.ra-d.ra;
+    assert!(dw<=1&&dn<=1);assert_eq!(c.ra,a.ra);assert_eq!(c.rb,pack(water(a.rb)+dw,nutrient(a.rb)+dn));
+    assert_eq!(u.birth[i],stamp);assert_eq!(u.life_trial.as_ref().unwrap().positions[i],Some(owner));
+    GRAVITY_ROOT_SEAT_WITNESS.with(|r|if let Some(q)=r.borrow_mut().as_mut(){
+        q.pending.remove(&(i,k));
+        if dw!=0||dn!=0{q.payments.push(serde_json::json!({
+            "owner":owner,"seatTick":t,"tick":u.simulation_ticks,"landing":i,"soil":k,
+            "rootBefore":a,"rootAfter":c,"soilBefore":b,"soilAfter":d,
+            "soilTemperature":u.temperatures[k],"rootStamp":stamp,"waterPaid":dw,"mineralPaid":dn
+        }));}
+    });
+}
+#[cfg(feature="grass-gravity-isolated-root-seat")]
+fn fall_isolated_gravity_root(u:&mut Universe,i:usize,w:usize,h:usize)->Option<usize>{
+    let j=isolated_gravity_root_site(u,i,w,h)?;let k=j+1;let(x,y)=(i/h,i%h);
+    let a=u.cells[i];
+    #[cfg(test)]
+    let before=(u.cells[j],u.cells[k],u.birth[i],u.temperatures[i],u.temperatures[j],u.temperatures[k],u.simulation_random_state(),
+        near(x,y,w,h).iter().map(|q|q.map(|p|u.cells[p].species)).collect::<Vec<_>>(),
+        near(x,y+1,w,h).iter().map(|q|q.map(|p|u.cells[p].species)).collect::<Vec<_>>(),
+        u.life_trial.as_ref().and_then(|t|t.positions[i]));
+    #[cfg(test)] assert!(actual_diagonal_soil_contact(u,i,w,h).is_none());
+    super::SandApi{x:x as i32,y:y as i32,universe:u}.move_to(0,1,a,false);
+    #[cfg(test)]{
+        assert_eq!((u.cells[j].species,u.cells[j].ra,u.cells[j].rb),(a.species,a.ra,a.rb));
+        assert_eq!((u.cells[i].species,u.birth[i],u.cells[k],u.birth[j]),(Species::Empty,0,before.1,before.2));
+        assert_eq!((u.temperatures[i],u.temperatures[j],u.temperatures[k]),(before.4,before.3,before.5));
+        assert_eq!(u.simulation_random_state(),before.6);
+        if u.life_trial.is_some(){assert!(before.9.is_some(),"actual gravity Plant identity");}
+        if let Some(owner)=before.9{
+            let t=u.life_trial.as_ref().unwrap();
+            assert_eq!((t.positions[i],t.positions[j]),(None,Some(owner)));
+            assert_eq!(t.records[owner].species,Species::Plant);assert!(t.records[owner].finish.is_none());
+            GRAVITY_ROOT_SEAT_WITNESS.with(|r|if let Some(g)=r.borrow_mut().as_mut(){
+                g.pending.insert((j,k),(owner,u.simulation_ticks,before.2));
+                g.moves.push(serde_json::json!({
+                    "tick":u.simulation_ticks,"owner":owner,"ownerBirth":t.records[owner].birth_tick(),
+                    "source":i,"landing":j,"soil":k,"sourceStamp":before.2,"landingStamp":u.birth[j],
+                    "sourceBefore":a,"sourceAfter":u.cells[i],"landingBefore":before.0,"landingAfter":u.cells[j],
+                    "soilBefore":before.1,"soilAfter":u.cells[k],"sourceTemperature":before.3,
+                    "landingTemperatureBefore":before.4,"sourceTemperatureAfter":u.temperatures[i],
+                    "landingTemperatureAfter":u.temperatures[j],"soilTemperature":before.5,
+                    "sourceCardinalSpecies":before.7,"landingCardinalSpecies":before.8,
+                    "actualOldRootFloodUnrooted":true,"actualNoDiagonalContact":true,
+                    "actualNoSharedClaimsOrFineOccupancy":true,"rngBefore":before.6,"rngAfter":u.simulation_random_state()
+                }));
+            });
+        }
+    }
+    #[cfg(not(test))] let _=k;
+    Some(j)
+}
+
 pub fn transport(u:&mut Universe) {
     let plants:Vec<_>=(0..u.cells.len()).filter(|&i|u.cells[i].species==Species::Plant).collect();
     transport_at(u,&plants);
 }
 pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
+    #[cfg(all(test,feature="grass-gravity-isolated-root-seat"))] gravity_seat_retire_pending(u.simulation_ticks);
     let (w,h)=(u.width as usize,u.height as usize);
     // Seed the flood fill with real substrate contacts. Explore only living
     // tissue reachable through face connections; a floating loop cannot keep
@@ -263,11 +374,22 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
             }
         }
     }
+    #[cfg(feature="grass-gravity-isolated-root-seat")]
+    if queue.len()!=plants.len(){
+        for &i in plants{
+            if !rooted[i]&&u.cells[i].species==Species::Plant{
+                if let Some(j)=fall_isolated_gravity_root(u,i,w,h){
+                    rooted[j]=true;queue.push(j);
+                }
+            }
+        }
+    }
     if queue.len()!=plants.len() {
         // Detachment precedes resource delivery and growth. All severed
         // tissue becomes litter together, retaining its water and minerals.
         // New litter cannot support a different fragment in the same step.
         for &i in plants {
+            #[cfg(feature="grass-gravity-isolated-root-seat")] if u.cells[i].species!=Species::Plant{continue;}
             if !rooted[i] {die(u,i,Outcome::Detached);}
         }
     }
@@ -282,6 +404,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
         if x+1<w {move_reserves(u,i,i+h,false);}
         for j in near(x,y,w,h).iter().flatten().copied() {
             if u.cells[j].species!=Species::Soil||u.temperatures[j]<=0 {continue;}
+            #[cfg(all(test,feature="grass-gravity-isolated-root-seat"))] let gravity_before=gravity_seat_next_before(u,i,j);
             let (mut a,mut b)=(water(u.cells[i].rb),nutrient(u.cells[i].rb));
             if a<MAX_WATER && u.cells[j].rb>0 {u.cells[j].rb-=1;a+=1;}
             else if a<=1&&u.cells[j].rb==0 {
@@ -306,6 +429,7 @@ pub(super) fn transport_at(u:&mut Universe,plants:&[usize]) {
                 u.grass_mineral_flow.record(super::grass_mineral_flow::Event::SoilToReserve);
             }
             u.cells[i].rb=pack(a,b);
+            #[cfg(all(test,feature="grass-gravity-isolated-root-seat"))] if let Some(v)=gravity_before{gravity_seat_next_after(u,i,j,v);}
         }
         #[cfg(feature="established-root-secondary-mineral")] established_secondary_root_mineral(u,i,x,y,w,h); #[cfg(feature="grass-root-organic-mineral")] root_organic_mineral::draw(u,i,x,y,w,h);
     }
@@ -2001,4 +2125,107 @@ fn actual_diagonal_soil_root_finegrain_blocked_negative(){
         u.life_trial.as_ref().unwrap().audit(&u);
     }
     println!("ACTUAL_DIAGONAL_REAL_QUARTER_BLOCK 48 genuine paid grain occupations prevent fabricated rooting");
+}
+
+
+#[cfg(test)]
+#[test]
+fn actual_gravity_isolated_root_seat_native_boundaries(){
+    use crate::{lifetime::Trial,EMPTY_CELL,SandApi};
+    let enabled=cfg!(feature="grass-gravity-isolated-root-seat");
+    let mut rows=Vec::new();let(mut saved,mut paid)=(0usize,0usize);
+    for seed in 1..=48u32{for mode in 0..23usize{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let y=if mode==20{7}else{4};let i=u.get_index(4,y);let j=i+1;let k=i+2;
+        let(w,n,e)=match mode{0=>(0,0,70),1=>(2,1,75),2=>(6,4,80),3=>(0,0,60),4=>(1,0,65),16=>(2,0,0),_=>(2,1,70)};
+        u.cells[i]=new_cell(Species::Plant,e,pack(w,n),0);u.cells[j]=EMPTY_CELL;
+        if mode!=20{u.cells[k]=new_cell(Species::Soil,if mode==6{0}else{3},if mode==5{0}else{3},0);}
+        match mode{
+            7=>u.temperatures[k]=0,
+            8=>u.cells[j]=new_cell(Species::Water,110,0,0),
+            9=>u.cells[j]=new_cell(Species::Wall,0,0,0),
+            10=>u.cells[k]=EMPTY_CELL,
+            11=>u.cells[i-9]=new_cell(Species::Plant,60,pack(1,1),0),
+            12=>u.cells[i-9]=new_cell(Species::Soil,4,3,0),
+            13=>u.cells[j+9]=new_cell(Species::Soil,4,3,0),
+            14=>{u.cells[j+9]=new_cell(Species::Plant,60,pack(1,1),0);u.cells[k+9]=new_cell(Species::Soil,4,3,0);},
+            17=>u.temperatures[i]=2,
+            18=>u.cells[j-9]=new_cell(Species::Fire,100,0,0),
+            19=>{u.cells[i-1]=new_cell(Species::Seed,30,pack(1,1),0);u.cells[i-2]=EMPTY_CELL;u.cells[j]=new_cell(Species::Soil,4,3,0);u.cells[k+9]=EMPTY_CELL;u.test_shared_bed=true;},
+            21=>u.cells[j]=new_cell(Species::Steam,110,crate::climate::HUMID_VAPOR,0),
+            22=>u.cells[k]=new_cell(Species::Organic,pack(3,3),0,0),
+            _=>{}
+        }
+        Trial::start(&mut u,false);
+        for q in 0..u.cells.len(){if matches!(u.cells[q].species,Species::Plant|Species::Seed){lifecycle::born(&mut u,q);}}
+        if mode==19{
+            assert!(crate::shared_bed::try_park(&mut u,i-1));assert!(u.shared_bed.has_claim(i));
+            let bed=u.cells[j];SandApi{x:4,y:y+1,universe:&mut u}.move_to(1,1,bed,false);
+            assert_eq!(u.cells[j].species,Species::Empty);assert!(u.shared_bed.has_claim(i));assert_eq!(u.cells[k].species,Species::Soil);
+        }
+        let limit=lifecycle::assigned_limit_ticks(Species::Plant,0);
+        let tick=match mode{3=>1200,4=>limit-1200,15=>limit,_=>9600};
+        u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
+        if mode==3{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Young));}
+        if mode==4{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Old));}
+        if mode==15{assert!(matches!(lifecycle::stage_at(&u,i),Stage::Expired));}
+        #[cfg(feature="grass-gravity-isolated-root-seat")] begin_gravity_root_seat_witness();
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"rooted":u.rooted_plants,"queue":u.root_queue,"shared":u.shared_bed.checkpoint(),"stock":quarter_bridge::stock_plus_quarters(u)});
+        let before=snap(&u);let owner=u.life_trial.as_ref().unwrap().positions[i].unwrap();
+        let body=u.cells[i];let bed=u.cells[k.min(u.cells.len()-1)];let source_stamp=u.birth[i];let source_heat=u.temperatures[i];
+        transport(&mut u);let after=snap(&u);u.life_trial.as_ref().unwrap().audit(&u);
+        assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);
+        let allowed=mode<=4;
+        if enabled&&allowed{
+            saved+=1;
+            assert_eq!((u.cells[i].species,u.cells[j].species,u.cells[j].ra,u.cells[j].rb,u.cells[k]),(Species::Empty,Species::Plant,body.ra,body.rb,bed));
+            assert_eq!((u.birth[i],u.birth[j],u.temperatures[j]),(0,source_stamp,source_heat));assert!(u.rooted_plants[j]&&!u.rooted_plants[i]);
+            assert_eq!(u.life_trial.as_ref().unwrap().positions[j],Some(owner));
+        }
+        u.restore_simulation_ticks(tick+8);u.marks.clear();transport(&mut u);let after_next=snap(&u);u.life_trial.as_ref().unwrap().audit(&u);
+        assert_eq!(before["stock"],after_next["stock"]);assert_eq!(before["rng"],after_next["rng"]);
+        #[cfg(feature="grass-gravity-isolated-root-seat")] let witness=take_gravity_root_seat_witness();
+        #[cfg(not(feature="grass-gravity-isolated-root-seat"))] let witness=serde_json::json!({"actualGravitySeats":[],"actualNextNativeDirectPayments":[]});
+        let mv=witness["actualGravitySeats"].as_array().unwrap();let py=witness["actualNextNativeDirectPayments"].as_array().unwrap();
+        assert_eq!(mv.len(),usize::from(enabled&&allowed));
+        if enabled&&allowed{
+            let dw=u8::from(w<MAX_WATER);let dn=u8::from(n<4&&w+dw>0);
+            assert_eq!(u.cells[j].rb,pack(w+dw,n+dn));assert_eq!((u.cells[k].ra,u.cells[k].rb),(bed.ra-dn,bed.rb-dw));
+            assert_eq!(py.len(),usize::from(dw+dn>0));paid+=py.len();
+            assert_eq!(u.life_trial.as_ref().unwrap().positions[j],Some(owner));assert_eq!(u.birth[j],source_stamp);
+        }else{assert!(py.is_empty());}
+        rows.push(serde_json::json!({"seed":seed,"mode":mode,"source":i,"landing":j,"soil":k,"eligible":allowed,"moved":enabled&&allowed,"before":before,"after":after,"afterNext":after_next,"witness":witness}));
+    }}
+    assert_eq!(rows.len(),1104);assert_eq!(saved,if enabled{240}else{0});assert_eq!(paid,if enabled{192}else{0});
+    if let Ok(path)=std::env::var("SAND_GRAVITY_ROOT_SEAT_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_GRAVITY_ISOLATED_ROOT_SEAT enabled={} cases=1104 actualMoved={} actualNextDirectPayments={} exactBodyAndSoil=true",enabled,saved,paid);
+}
+
+#[cfg(all(test,feature="physical-quarter-self-funded-native-branch"))]
+#[test]
+fn actual_gravity_root_real_paid_finegrain_block(){
+    use crate::{lifetime::Trial,EMPTY_CELL,SandApi};
+    let mut rows=Vec::new();
+    for seed in 1..=48u32{
+        let mut u=Universe::new(9,9);u.seed_initial_simulation(seed);u.cells.fill(new_cell(Species::Wall,0,0,0));u.temperatures.fill(20);
+        let i=u.get_index(4,4);let j=i+1;let k=j+1;let donor=u.get_index(3,5);let away=u.get_index(2,5);
+        u.cells[i]=new_cell(Species::Plant,70,pack(2,1),0);u.cells[j]=EMPTY_CELL;u.cells[k]=new_cell(Species::Soil,3,3,0);
+        u.cells[donor]=new_cell(Species::Plant,95,pack(3,1),0);u.cells[donor+1]=new_cell(Species::Soil,5,3,0);
+        u.cells[away]=EMPTY_CELL;u.cells[away+1]=new_cell(Species::Soil,5,3,0);
+        Trial::start(&mut u,false);lifecycle::born(&mut u,i);lifecycle::born(&mut u,donor);
+        let t=u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(9);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+        u.restore_simulation_ticks(9600);u.generation=2;u.marks.clear();
+        u.test_quarters.mode=1;u.test_quarters.r374_require_operation_edge=true;u.test_quarters.r374_prefer_wet_upper_one=true;u.test_quarters.independent_runtime_link_decisions=true;
+        assert!(quarter_bridge::offer_reserve_branch(&mut u,donor,j,3,1,95));assert!(quarter_bridge::blocks_whole(&u,j));
+        let c=u.cells[donor];SandApi{x:3,y:5,universe:&mut u}.move_to(-1,0,c,false);u.marks.clear();
+        assert_eq!(u.cells[donor].species,Species::Empty);assert_eq!(u.cells[j].species,Species::Empty);assert_eq!(u.cells[k].species,Species::Soil);
+        let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,"rooted":u.rooted_plants,"queue":u.root_queue,"bank":quarter_bridge::physical_snapshot(u),"stock":quarter_bridge::stock_plus_quarters(u)});
+        let before=snap(&u);transport(&mut u);let after=snap(&u);
+        assert_eq!(u.cells[i].species,Species::Organic);assert_eq!(u.cells[away].species,Species::Plant);
+        assert!(quarter_bridge::blocks_whole(&u,j));assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);
+        assert_eq!(before["bank"],after["bank"]);u.life_trial.as_ref().unwrap().audit(&u);
+        rows.push(serde_json::json!({"seed":seed,"source":i,"landing":j,"soil":k,"before":before,"after":after}));
+    }
+    if let Ok(path)=std::env::var("SAND_GRAVITY_ROOT_REAL_FINE_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+    println!("ACTUAL_GRAVITY_ROOT_REAL_FINE_BLOCK 48 exact genuine paid quarter occupations stop gravity");
 }
