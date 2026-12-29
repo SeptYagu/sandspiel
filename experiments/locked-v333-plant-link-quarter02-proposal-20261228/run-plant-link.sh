@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = d6894fedf871fcd896e370bf16de26c2a43257be
+test "$(git hash-object "$manifest")" = 323f009b00a997c22d98bf87748e51ad5d271c1a
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -445,9 +445,50 @@ PY_GRAVITY_ROOT
     /usr/bin/time -v -o "$P/actual-gravity-root-seat-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-gravity-isolated-root-seat" --lib >"$P/actual-gravity-root-seat-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-gravity-root-seat-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_NEEDED_CROWDED_FINE_PRODUCER_CONTROLS="$P/actual-needed-crowded-fine-producer-controls-off.json"
+    /usr/bin/time -v -o "$P/actual-needed-crowded-fine-producer-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_needed_crowded_fine_seed_instead_plant_native -- --nocapture --test-threads=1 >"$P/actual-needed-crowded-fine-producer-off.log" 2>&1 || rc=$?
+    printf 'actual-needed-crowded-fine-producer-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_NEEDED_CROWDED_FINE_PRODUCER enabled=false cases=1008 actualPaid=0 originalSingleGrainAndLivingProducer=true' "$P/actual-needed-crowded-fine-producer-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_NEEDED_CROWDED_FINE_PRODUCER_CONTROLS="$P/actual-needed-crowded-fine-producer-controls-on.json"
+    /usr/bin/time -v -o "$P/actual-needed-crowded-fine-producer-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-mite-needed-crowded-grain-instead-plant" --lib actual_needed_crowded_fine_seed_instead_plant_native -- --nocapture --test-threads=1 >"$P/actual-needed-crowded-fine-producer-on.log" 2>&1 || rc=$?
+    printf 'actual-needed-crowded-fine-producer-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_NEEDED_CROWDED_FINE_PRODUCER enabled=true cases=1008 actualPaid=336 originalSingleGrainAndLivingProducer=true' "$P/actual-needed-crowded-fine-producer-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-needed-crowded-fine-producer-paired-review.json" <<'PY_NEEDED_CROWDED' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-needed-crowded-fine-producer-controls-off.json').read_text());b=json.loads((p/'actual-needed-crowded-fine-producer-controls-on.json').read_text());assert len(a)==len(b)==1008
+paid=neutral=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'],x['miteSite'],x['ordinaryPlant'],x['fineSite'],x['eligible'])==(y['seed'],y['mode'],y['before'],y['miteSite'],y['ordinaryPlant'],y['fineSite'],y['eligible']) and not x['applied']
+ if y['mode']<=6:
+  assert y['applied'] and y['eligible'] and len(y['witness'])==1;v=y['witness'][0];i,j,k=y['miteSite'],v['producerSite'],y['fineSite'];A,B,Z=y['before'],y['after'],x['after'];assert v['fineCell']==k
+  assert A['cells'][j]==B['cells'][j] and A['cells'][j]!=Z['cells'][j] and A['birth'][j]==B['birth'][j]
+  assert A['cells'][i]==v['miteBefore'] and B['cells'][i]==v['miteAfter']
+  assert v['waterPaid'] in (0,1) and v['energyPaid']==7 and v['storedMineralPaid']==0 and B['cells'][i]['rb']//16==A['cells'][i]['rb']//16
+  assert len(v['remainingGenuineGrains'])==3 and len(A['owners'])==len(B['owners'])+1 and len(A['owners'])==4
+  assert v['seed'] in {int(q[1])for q in A['owners']} and v['seed'] not in {int(q[1])for q in B['owners']}
+  assert B['trial']['records'][v['seed']]['finish']==[v['tick'],'Eaten']
+  assert A['stock']==B['stock']==Z['stock'] and B['rng']==Z['rng']==v['rngBefore']==v['rngAfter']
+  assert B['counters'][3]==A['counters'][3]+1 and A['bankStock'][1]==B['bankStock'][1] and A['bankStock'][0]-B['bankStock'][0]==v['waterPaid']
+  paid+=1
+ else:assert x==y;neutral+=1
+assert (paid,neutral)==(336,672)
+print(json.dumps(dict(actualPaired=1008,actualSelectedPlantPreservedAndSinglePaidGrain=paid,actualOtherFullExact=neutral)))
+PY_NEEDED_CROWDED
+    printf 'actual-needed-crowded-fine-producer-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-needed-crowded-fine-producer-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-mite-needed-crowded-grain-instead-plant" --lib >"$P/actual-needed-crowded-fine-producer-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-needed-crowded-fine-producer-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-gravity-isolated-root-seat"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-mite-needed-crowded-grain-instead-plant"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -465,7 +506,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 79b9fb8241072ed6cd0a0036caf5d3f52537e46a
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 585ce5ed028d9031d57548e2554688872d056150
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"

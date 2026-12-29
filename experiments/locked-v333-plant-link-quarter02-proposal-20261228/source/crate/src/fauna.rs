@@ -849,6 +849,18 @@ fn update(u:&mut Universe,x:i32,y:i32) {
         for (dx,dy) in adjacent() {
             if let Some(j)=index(u,x+dx,y+dy) {
                 if food(c.species,u.cells[j].species) {
+                    // Only the already selected actual living Plant bite can be
+                    // substituted by a truly adjacent surplus fine grain. The
+                    // ordinary other foods, hunger, native scan and RNG stay.
+                    #[cfg(feature="physical-quarter-mite-needed-crowded-grain-instead-plant")]
+                    if c.species==Species::Mite&&u.cells[j].species==Species::Plant&&!u.shared_bed.has_claim(j)&&nutrient(u.cells[i].rb)>0&&
+                        (u.cells[i].ra<72||water(u.cells[i].rb)==0)&&u.test_quarters.mode==1{
+                        for(dx,dy)in adjacent().filter(|&(dx,dy)|dx.abs()+dy.abs()==1){
+                            if let Some(k)=index(u,x+dx,y+dy){
+                                if super::botany::quarter_bridge::paid_needed_crowded_grain_instead_plant(u,i,j,k,mature){return;}
+                            }
+                        }
+                    }
                     #[cfg(feature="physical-quarter-mite-spare-litter-instead-producer")]
                     if paid_litter_instead_producer(u,i,j,x,y,offset,mature,false){return;}
                     // The existing quarter-meal readiness guard does not

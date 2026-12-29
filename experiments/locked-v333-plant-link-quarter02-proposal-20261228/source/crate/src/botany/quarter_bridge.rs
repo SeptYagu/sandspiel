@@ -632,6 +632,87 @@ pub(crate) fn autonomous_bite(u:&mut Universe,i:usize,j:usize)->bool{
     let Some(p)=slots(j,u.height as usize).iter().copied().find(|p|u.test_quarters.bank.grains.contains_key(p))else{return false;};
     let mut k=mem::take(&mut u.test_quarters);let paid=k.bite(u,i,p);u.test_quarters=k;paid
 }
+
+// Redirect only an actually selected, unclaimed coarse Plant bite to an
+// already orthogonally reachable crowded paid fine grain, when the same
+// animal has real stored mineral but lacks E or hydrated reserve. One
+// ordinary individual grain pays its original E/W, never N. At least one
+// other genuine living grain in that very cell remains; density cannot yet
+// admit the native single-grain root settlement. No extra action/scent/RNG.
+#[cfg(all(test,feature="physical-quarter-mite-needed-crowded-grain-instead-plant"))]
+thread_local!{
+    static NEEDED_FINE_PRODUCER_WITNESS:std::cell::RefCell<Option<Vec<serde_json::Value>>>=std::cell::RefCell::new(None);
+}
+#[cfg(all(test,feature="physical-quarter-mite-needed-crowded-grain-instead-plant"))]
+pub(crate) fn begin_needed_fine_producer_witness(){NEEDED_FINE_PRODUCER_WITNESS.with(|r|assert!(r.borrow_mut().replace(Vec::new()).is_none()));}
+#[cfg(all(test,feature="physical-quarter-mite-needed-crowded-grain-instead-plant"))]
+pub(crate) fn take_needed_fine_producer_witness()->Vec<serde_json::Value>{NEEDED_FINE_PRODUCER_WITNESS.with(|r|r.borrow_mut().take().unwrap())}
+#[cfg(feature="physical-quarter-mite-needed-crowded-grain-instead-plant")]
+pub(crate) fn paid_needed_crowded_grain_instead_plant(u:&mut Universe,i:usize,j:usize,k:usize,mature:bool)->bool{
+    let a=u.cells[i];let producer=u.cells[j];let target=u.cells[k];let h=u.height as usize;
+    let (x,y)=(i/h,i%h);
+    if u.test_quarters.mode!=1||!u.generous_ecology()||a.species!=Species::Mite||a.ra==0||a.ra>79||nutrient(a.rb)==0||
+        !(TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[i])||matches!(lifecycle::stage(Species::Mite,u.simulation_ticks,u.birth[i]),Stage::Expired)||
+        producer.species!=Species::Plant||u.shared_bed.has_claim(j)||u.shared_bed.has_claim(k)||
+        (x.abs_diff(j/h).max(y.abs_diff(j%h)))!=1||x.abs_diff(k/h)+y.abs_diff(k%h)!=1||
+        !matches!(target.species,Species::Empty|Species::Steam|Species::Cloud|Species::Gas){return false;}
+    let slots=slots(k,h);
+    let mut live=slots.iter().copied().filter_map(|p|u.test_quarters.bank.grains.get(&p).copied().map(|g|(p,g)));
+    let Some((p,g))=live.next()else{return false;};drop(live);
+    let density=u.test_quarters.density(k,h);if density<2{return false;}
+    let dw=g.water.min(MAX_WATER-water(a.rb));let de=g.energy.min(7);
+    if !(a.ra<72&&de>0||water(a.rb)==0&&dw>0){return false;}
+    #[cfg(test)]
+    let witness=(
+        u.birth[i],u.birth[j],u.temperatures[i],u.simulation_random_state(),u.test_quarters.bank.totals(),u.test_quarters.genuine_eaten,
+        u.life_trial.as_ref().map(|t|{
+            let actor=t.positions[i].expect("actual hungry Mite");let owner=t.positions[j].expect("actual selected living producer");
+            assert!(t.records[actor].finish.is_none()&&t.records[owner].finish.is_none());
+            let id=u.test_quarters.ids[&p];
+            let remaining=slots.iter().copied().filter(|&q|q!=p&&u.test_quarters.bank.grains.contains_key(&q)).map(|q|{
+                let g=u.test_quarters.bank.grains[&q];let seed=u.test_quarters.ids[&q];
+                (q,seed,[g.born,u32::from(g.water),u32::from(g.energy)])
+            }).collect::<Vec<_>>();
+            (actor,owner,id,remaining)
+        })
+    );
+    // The actual first fine slot and ordinary individual native debit.
+    // Existing special husk/group diets require N0, so cannot intercept.
+    if !autonomous_bite(u,i,k){return false;}
+    #[cfg(test)]{
+        let b=u.cells[i];
+        assert_eq!((b.ra,b.rb,b.clock),(a.ra.saturating_add(de).min(100),pack(water(a.rb)+dw,nutrient(a.rb)),a.clock));
+        assert_eq!((u.cells[j],u.cells[k],u.birth[i],u.birth[j]),(producer,target,witness.0,witness.1));
+        assert_eq!(u.simulation_random_state(),witness.3);assert_eq!(u.test_quarters.genuine_eaten,witness.5+1);
+        assert_eq!(u.test_quarters.bank.totals(),(witness.4.0-u64::from(dw),witness.4.1));
+        assert_eq!(u.test_quarters.density(k,h),density-1);assert!(!u.test_quarters.bank.grains.contains_key(&p));
+        if let Some((actor,owner,id,remaining))=witness.6{
+            let t=u.life_trial.as_ref().unwrap();
+            assert_eq!((t.positions[i],t.positions[j]),(Some(actor),Some(owner)));
+            assert!(t.records[owner].finish.is_none()&&t.records[actor].finish.is_none());
+            assert_eq!(t.records[id.id].finish,Some((u.simulation_ticks,Outcome::Eaten)));
+            let mut kept=Vec::new();for(q,s,g0)in remaining{
+                assert_eq!(u.test_quarters.ids.get(&q),Some(&s));let g1=u.test_quarters.bank.grains[&q];
+                assert_eq!([g1.born,u32::from(g1.water),u32::from(g1.energy)],g0);
+                assert!(t.records[s.id].finish.is_none());
+                kept.push(serde_json::json!({"slot":q,"seed":s.id,"parent":s.parent,"grain":g0}));
+            }
+            assert_eq!(kept.len(),density-1);
+            NEEDED_FINE_PRODUCER_WITNESS.with(|r|if let Some(rows)=r.borrow_mut().as_mut(){rows.push(serde_json::json!({
+                "tick":u.simulation_ticks,"mite":actor,"producer":owner,"seed":id.id,"seedParent":id.parent,
+                "miteSite":i,"producerSite":j,"fineCell":k,"slot":p,"grain":[g.born,u32::from(g.water),u32::from(g.energy)],
+                "miteBefore":a,"miteAfter":b,"producerBefore":producer,"producerAfter":u.cells[j],"fineCoarseBefore":target,
+                "miteStamp":witness.0,"producerStamp":witness.1,"miteTemperature":witness.2,"matureAtUpdate":mature,
+                "densityBefore":density,"densityAfter":u.test_quarters.density(k,h),"remainingGenuineGrains":kept,
+                "waterPaid":dw,"energyPaid":de,"storedMineralPaid":0,"bankStockBefore":witness.4,"bankStockAfter":u.test_quarters.bank.totals(),
+                "rngBefore":witness.3,"rngAfter":u.simulation_random_state()
+            }));});
+        }
+    }
+    #[cfg(not(test))] let _=(p,mature,producer,target);
+    true
+}
+
 // Existing exact selected fine-grain identity, exposed only to the
 // independent test observer. Runtime admission never uses an ID.
 #[cfg(all(test,feature="physical-quarter-mite-spare-litter-instead-producer"))]
@@ -1574,6 +1655,79 @@ mod tests{
         assert_eq!(rows.len(),672);assert_eq!(paid,if enabled{96}else{0});
         if let Ok(path)=std::env::var("SAND_COMPLETE_PAID_GRAIN_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
         println!("ACTUAL_COMPLETE_PAID_GRAIN_MINERAL enabled={} cases=672 actualPaid={} trueStructuralMineralConserved=true",enabled,paid);
+    }
+
+    #[cfg(feature="physical-quarter-self-funded-native-branch")]
+    #[test]
+    fn actual_needed_crowded_fine_seed_instead_plant_native(){
+        use crate::{SandApi,EMPTY_CELL};
+        let enabled=cfg!(feature="physical-quarter-mite-needed-crowded-grain-instead-plant");
+        let mut rows=Vec::new();let mut paid=0usize;
+        for seed in 1..=48u32{for mode in 0..21usize{
+            let mut s=Scenario::new(12,10);s.u.seed_initial_simulation(seed);
+            s.u.cells.fill(Cell{species:Wall,ra:0,rb:0,clock:0});s.u.temperatures.fill(20);
+            let i=s.idx(5,4);let plant=s.idx(4,4);let j=s.idx(6,4);let host=j+1;let away=s.idx(7,6);let extra=s.idx(5,3);
+            let(e,w,n)=match mode{0=>(60,2,1),1=>(71,5,2),2=>(75,0,1),3=>(44,0,1),4=>(60,2,1),5=>(60,2,1),6=>(63,2,1),7=>(60,2,0),8=>(72,2,1),9=>(75,0,1),17=>(80,2,1),_=>(60,2,1)};
+            let actor=if mode==20{Predator}else{Mite};
+            if mode==4{s.u.cells[i]=EMPTY_CELL;}else{s.set_with(5,4,actor,e,pack(w,n));}
+            if mode==19{s.u.cells[plant]=EMPTY_CELL;}else if mode==13{s.set_with(4,4,Fungus,60,pack(2,1));}else{s.set_with(4,4,Plant,60,pack(2,1));}
+            s.set_with(4,5,Soil,4,3);s.set_with(6,5,Plant,55,pack(1,0));s.set_with(6,6,Soil,5,4);
+            s.u.cells[away]=EMPTY_CELL;let far=s.idx(9,2);let diagonal=s.idx(6,3);s.u.cells[far]=EMPTY_CELL;s.u.cells[diagonal]=EMPTY_CELL;
+            if mode==6{s.set_with(5,3,Plant,64,pack(2,1));}
+            if mode==14{s.set_with(4,3,Seed,30,pack(1,1));let vent=s.idx(3,3);s.u.cells[vent]=EMPTY_CELL;s.u.test_shared_bed=true;}
+            s.u.test_generous_ecology=mode!=16;
+            Trial::start(&mut s.u,false);
+            for q in 0..s.u.cells.len(){if matches!(s.u.cells[q].species,Plant|Seed|Mite|Predator|Fungus){lifecycle::born(&mut s.u,q);}}
+            lifetime::grow(&mut s.u,host,j,Plant,false);
+            let fw=if mode==9{2}else{4};s.set_with(6,4,Plant,95,pack(fw,0));s.u.birth[j]=s.u.birth[host];
+            let tick=if mode==5{lifecycle::assigned_limit_ticks(Mite,0)-1200+8}else{2*DAY};
+            s.u.restore_simulation_ticks(tick);
+            if mode==4{s.u.paint(5,4,1,Mite);assert_eq!(s.u.cells[i].species,Mite);let clock=s.u.cells[i].clock;s.u.cells[i]=Cell{species:Mite,ra:e,rb:pack(w,n),clock};assert!(matches!(lifecycle::stage_at(&s.u,i),Stage::Young));}
+            if mode==5{assert!(matches!(lifecycle::stage_at(&s.u,i),Stage::Old));}
+            if mode==14{assert!(crate::shared_bed::try_park(&mut s.u,plant-1));assert!(s.u.shared_bed.has_claim(plant));}
+            s.u.test_quarters.mode=1;
+            let stock=stock_plus_quarters(&s.u);assert!(offer(&mut s.u,j,fw,0,95));assert_eq!(stock_plus_quarters(&s.u),stock);
+            // Real paid terminal parent remains the same identity, outside
+            // the actor's local coarse food set after one native movement.
+            let parent=s.u.cells[host];SandApi{x:6,y:5,universe:&mut s.u}.move_to(1,1,parent,false);
+            assert_eq!(s.u.cells[host].species,Empty);
+            let ps=slots(j,s.h);let distant=slots(s.idx(9,2),s.h);let diag=slots(s.idx(6,3),s.h);
+            let mut k=mem::take(&mut s.u.test_quarters);
+            match mode{
+                9=>{let wet=ps.iter().copied().filter(|p|k.bank.grains[p].water>0).collect::<Vec<_>>();
+                    assert!(!wet.is_empty());for(a,b)in wet.iter().copied().zip(distant.iter().copied()){k.move_one(&s.u,a,b);}
+                    assert!(k.density(j,s.h)>=2);assert!(ps.iter().filter_map(|p|k.bank.grains.get(p)).all(|g|g.water==0));},
+                10=>for(a,b)in ps[1..].iter().copied().zip(distant.iter().copied()){k.move_one(&s.u,a,b);},
+                11=>for(a,b)in ps.iter().copied().zip(diag.iter().copied()){k.move_one(&s.u,a,b);},
+                12=>s.set_with(6,4,Wall,0,0),
+                15=>for(a,b)in ps.iter().copied().zip(distant.iter().copied()){k.move_one(&s.u,a,b);},
+                _=>{}
+            }
+            if mode==2{assert!(k.bank.grains[&ps[0]].water>0);}
+            if mode==18{s.u.temperatures[i]=2;}
+            s.u.test_quarters=k;s.u.restore_simulation_ticks(tick+8);s.u.generation=2;s.u.marks.clear();
+            s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            #[cfg(feature="physical-quarter-mite-needed-crowded-grain-instead-plant")] begin_needed_fine_producer_witness();
+            let snap=|u:&Universe|{let k=&u.test_quarters;serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),"trial":u.life_trial,
+                "stock":stock_plus_quarters(u),"bank":k.bank.checkpoint(u.width as usize,u.height as usize).unwrap(),"bankStock":k.bank.totals(),
+                "owners":k.ids.iter().map(|(&p,id)|(p,id.id,id.parent)).collect::<Vec<_>>(),"counters":physical_counters(u),"shared":u.shared_bed.checkpoint()})};
+            let before=snap(&s.u);crate::fauna::step(&mut s.u);let after=snap(&s.u);
+            assert_eq!(before["stock"],after["stock"]);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            #[cfg(feature="physical-quarter-mite-needed-crowded-grain-instead-plant")] let witness=take_needed_fine_producer_witness();
+            #[cfg(not(feature="physical-quarter-mite-needed-crowded-grain-instead-plant"))] let witness:Vec<serde_json::Value>=Vec::new();
+            let expected=enabled&&mode<=6;assert_eq!(witness.len(),usize::from(expected),"true native selected Plant mode {} seed {}",mode,seed);
+            if expected{
+                let v=&witness[0];let p=v["producerSite"].as_u64().unwrap()as usize;
+                assert!(p==plant||mode==6&&p==extra);assert_eq!(before["cells"][p],after["cells"][p]);
+                assert_eq!(before["birth"][p],after["birth"][p]);assert_eq!(s.u.test_quarters.bank.grains.len(),3);
+                assert_eq!(after["counters"][3].as_u64().unwrap(),before["counters"][3].as_u64().unwrap()+1);
+                assert_eq!(nutrient(s.u.cells[i].rb),n);paid+=1;
+            }
+            rows.push(serde_json::json!({"seed":seed,"mode":mode,"miteSite":i,"ordinaryPlant":plant,"fineSite":j,"eligible":mode<=6,"applied":expected,"before":before,"after":after,"witness":witness}));
+        }}
+        assert_eq!(rows.len(),1008);assert_eq!(paid,if enabled{336}else{0});
+        if let Ok(path)=std::env::var("SAND_NEEDED_CROWDED_FINE_PRODUCER_CONTROLS"){std::fs::write(path,serde_json::to_vec(&rows).unwrap()).unwrap();}
+        println!("ACTUAL_NEEDED_CROWDED_FINE_PRODUCER enabled={} cases=1008 actualPaid={} originalSingleGrainAndLivingProducer=true",enabled,paid);
     }
 
     #[test]

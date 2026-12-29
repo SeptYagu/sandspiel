@@ -127,6 +127,8 @@ grass-root-organic-second-reserve = ["grass-root-organic-mineral"]
 grass-real-diagonal-soil-root = ["physical-quarter-bank-runtime"]
 # Actual isolated unrooted live grass can fall one empty cell onto real moist Soil.
 grass-gravity-isolated-root-seat = ["grass-real-diagonal-soil-root"]
+# Actual existing orthogonal crowded fine grain can replace a selected coarse Plant bite for a minerally supplied E/W-needy mite.
+physical-quarter-mite-needed-crowded-grain-instead-plant = ["physical-quarter-bank-runtime"]
 
 [dependencies]
 cfg-if = "0.1.7"
