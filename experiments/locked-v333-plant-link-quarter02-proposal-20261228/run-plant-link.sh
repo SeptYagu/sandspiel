@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 05fe7487bd9c40f8f6833d808ad67ee11c60d0ab
+test "$(git hash-object "$manifest")" = 584cb2e8cabd8f9b7ac8a1da7a2d98d88a0504aa
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -486,9 +486,53 @@ PY_NEEDED_CROWDED
     /usr/bin/time -v -o "$P/actual-needed-crowded-fine-producer-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-mite-needed-crowded-grain-instead-plant" --lib >"$P/actual-needed-crowded-fine-producer-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-needed-crowded-fine-producer-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_THIRD_CONTIGUOUS_ROOT_MINERAL_CONTROLS="$P/actual-third-contiguous-root-mineral-controls-off.json"
+    export SAND_THIRD_CONTIGUOUS_ROOT_REAL_FINE_CONTROLS="$P/actual-third-root-real-fine-off.json"
+    /usr/bin/time -v -o "$P/actual-third-contiguous-root-mineral-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_third_ -- --nocapture --test-threads=1 >"$P/actual-third-contiguous-root-mineral-off.log" 2>&1 || rc=$?
+    printf 'actual-third-contiguous-root-mineral-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_THIRD_CONTIGUOUS_ROOT_MINERAL enabled=false cases=1200 actualPaid=0 exactContiguousSoilMineral=true' "$P/actual-third-contiguous-root-mineral-off.log";grep -Fq 'ACTUAL_THIRD_ROOT_REAL_FINE_BLOCK 48' "$P/actual-third-contiguous-root-mineral-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_THIRD_CONTIGUOUS_ROOT_MINERAL_CONTROLS="$P/actual-third-contiguous-root-mineral-controls-on.json"
+    export SAND_THIRD_CONTIGUOUS_ROOT_REAL_FINE_CONTROLS="$P/actual-third-root-real-fine-on.json"
+    /usr/bin/time -v -o "$P/actual-third-contiguous-root-mineral-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-root-contiguous-third-mineral" --lib actual_third_ -- --nocapture --test-threads=1 >"$P/actual-third-contiguous-root-mineral-on.log" 2>&1 || rc=$?
+    printf 'actual-third-contiguous-root-mineral-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_THIRD_CONTIGUOUS_ROOT_MINERAL enabled=true cases=1200 actualPaid=240 exactContiguousSoilMineral=true' "$P/actual-third-contiguous-root-mineral-on.log";grep -Fq 'ACTUAL_THIRD_ROOT_REAL_FINE_BLOCK 48' "$P/actual-third-contiguous-root-mineral-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-third-contiguous-root-mineral-paired-review.json" <<'PY_THIRD_ROOT' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-third-contiguous-root-mineral-controls-off.json').read_text());b=json.loads((p/'actual-third-contiguous-root-mineral-controls-on.json').read_text());assert len(a)==len(b)==1200
+paid=neutral=contact=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['before'],x['root'],x['first'],x['second'],x['donor'],x['eligible'])==(y['seed'],y['mode'],y['before'],y['root'],y['first'],y['second'],y['donor'],y['eligible']) and not x['applied']
+ if y['mode']<=4:
+  assert y['applied']and y['eligible']and len(y['witness'])==1;v=y['witness'][0];i,j,k,l=y['root'],y['first'],y['second'],y['donor'];A,B=x['after'],y['after']
+  assert (v['root'],v['first'],v['second'],v['donor'])==(i,j,k,l)
+  assert v['rootBefore']==A['cells'][i]and v['rootAfter']==B['cells'][i]and v['donorBefore']==A['cells'][l]and v['donorAfter']==B['cells'][l]
+  assert v['rootBefore']['rb']//16==0 and v['rootBefore']['rb']%16>0 and B['cells'][i]['rb']==A['cells'][i]['rb']+16
+  assert B['cells'][l]['ra']==A['cells'][l]['ra']-1 and B['cells'][l]['rb']==A['cells'][l]['rb'] and A['cells'][i]['ra']==B['cells'][i]['ra']
+  assert all(u==w for q,(u,w)in enumerate(zip(A['cells'],B['cells']))if q not in (i,l))
+  assert v['firstBefore']==v['firstAfter']==B['cells'][j]and v['secondBefore']==v['secondAfter']==B['cells'][k]
+  assert all(A[q]==B[q]for q in A if q!='cells') and v['rngBefore']==v['rngAfter']==B['rng']
+  assert v['actualMineralPaid']==1 and v['actualWaterPaid']==0 and v['rootStamp']==B['birth'][i]and v['owner']==B['trial']['positions'][i]
+  contact+=v['donorContactsLivingProducer'];paid+=1
+ else:assert x==y;neutral+=1
+assert (paid,neutral,contact)==(240,960,48)
+f=json.loads((p/'actual-third-root-real-fine-off.json').read_text());g=json.loads((p/'actual-third-root-real-fine-on.json').read_text());assert len(f)==48 and f==g
+print(json.dumps(dict(actualPaired=1200,actualRealThirdRootMineralDebits=paid,actualProducerContactDonorRows=contact,actualOtherFullExact=neutral,actualRealPaidFineBlockedFullExact=len(f))))
+PY_THIRD_ROOT
+    printf 'actual-third-contiguous-root-mineral-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-third-contiguous-root-mineral-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-root-contiguous-third-mineral" --lib >"$P/actual-third-contiguous-root-mineral-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-third-contiguous-root-mineral-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-mite-needed-crowded-grain-instead-plant"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-root-contiguous-third-mineral"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -506,7 +550,7 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 585ce5ed028d9031d57548e2554688872d056150
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 224706307ffa3700184fee5e1902e448d86623b3
    test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
