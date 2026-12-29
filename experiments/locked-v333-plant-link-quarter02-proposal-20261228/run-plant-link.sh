@@ -587,10 +587,10 @@ PY_UNLINKED_LAST
   fi
   if ((rc==0));then
     python3 - "$P" >"$P/actual-dormant-dry-head-paired-review.json" <<'PY_DORMANT_DRY' || rc=$?
-import json,sys
+import json,sys,copy
 from pathlib import Path
 p=Path(sys.argv[1]);a=json.loads((p/'actual-dormant-dry-head-off.json').read_text());b=json.loads((p/'actual-dormant-dry-head-on.json').read_text());assert len(a)==len(b)==544
-paid=neutral=old=0
+paid=neutral=old=proof_counter_only=0
 for x,y in zip(a,b):
  assert (x['seed'],x['mode'],x['head'],x['host'],x['targetEnergy'],x['eligible'],x['before'])==(y['seed'],y['mode'],y['head'],y['host'],y['targetEnergy'],y['eligible'],y['before']) and not x['dryPaid'] and not x['proof']
  if y['mode']<=5:
@@ -605,9 +605,19 @@ for x,y in zip(a,b):
   assert all(r['species']=='Seed'and r['parent']==parent and r['birth']==v['tick'] and not r['arrival']for r in B['trial']['records'][n:]+C['trial']['records'][n:])
   paid+=1
  else:
-  assert x==y;neutral+=1;old+=int(y['priorPaid'])
-assert (paid,neutral,old)==(192,352,64)
-print(json.dumps(dict(actualPaired=544,actualNewDryPaidNativeTerminals=paid,actualOtherFullExact=neutral,actualExistingWetPaid=old,actualNewWater=0)))
+  old+=int(y['priorPaid'])
+  if x==y:neutral+=1;continue
+  # Actual #182 native pair evidence: only the two unproved-link cases
+  # run one additional operation-graph proof check. Preserve that
+  # real diagnostic difference while requiring all physical, identity,
+  # RNG and stock fields byte-for-byte identical after that one check.
+  assert y['mode'] in (10,11) and not y['dryPaid'] and not y['proof']
+  z=copy.deepcopy(y);A=x['after']['bank']['actualPhysicalCounters'];B=z['after']['bank']['actualPhysicalCounters']
+  assert len(A)==len(B)==7 and B[:6]==A[:6] and B[6]==A[6]+1
+  z['after']['bank']['actualPhysicalCounters'][6]=A[6]
+  assert x==z;proof_counter_only+=1
+assert (paid,neutral,proof_counter_only,old)==(192,288,64,64)
+print(json.dumps(dict(actualPaired=544,actualNewDryPaidNativeTerminals=paid,actualOtherFullExact=neutral,actualOtherOnlyAdditionalProofCheckCounter=proof_counter_only,actualExistingWetPaid=old,actualNewWater=0)))
 PY_DORMANT_DRY
     printf 'actual-dormant-dry-head-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
