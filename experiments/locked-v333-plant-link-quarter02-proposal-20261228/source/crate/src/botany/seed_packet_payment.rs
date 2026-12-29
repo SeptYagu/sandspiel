@@ -56,6 +56,18 @@ pub(super) fn funded_quarter_packet_upper_wet_one_saturated_share(w:u8,n:u8,e:u8
         funded_quarter_packet_allocation(w,n,e,tick,index,PaidEnergy::Even,true)
     })
 }
+// A dry dormant coarse head already has a normal reproductive path.
+// Give it four physically smaller dry bodies ONLY where their full real
+// E48 minimum/whole structural N is present. No water is supplied, no
+// normal wet policy altered; existing individual-grain germination
+// independently pays real soil water/mineral when conditions arrive.
+#[cfg(feature="physical-quarter-paid-dormant-dry-head")]
+pub(super) fn funded_quarter_packet_dormant_dry_head(w:u8,n:u8,e:u8,tick:u32,index:usize)->Option<PacketFunding>{
+    if w!=0||n!=0||e<4*12||e>100{return None;}
+    let turn=(tick/8)as usize%4+index%4;
+    let energy=std::array::from_fn(|j|e/4+u8::from((j+4-turn%4)%4<usize::from(e%4)));
+    Some(PacketFunding{water:[0;4],energy,residual_water:0,unused_energy:0})
+}
 fn funded_quarter_packet_allocation(w:u8,n:u8,e:u8,tick:u32,index:usize,policy:PaidEnergy,wet_min_share:bool)->Option<PacketFunding>{
     // R243's normal partially hydrated head keeps four real E19 starts;
     // R261's W1 head instead divides its actual energy into minimum E12 shares.

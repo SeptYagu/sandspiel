@@ -22,6 +22,8 @@ physical-quarter-bank-runtime = ["physical-plant-operation-links"]
 physical-quarter-paid-wet-min-share = ["physical-quarter-bank-runtime"]
 # Separate fully physically hydrated low-energy share; no dry new slots.
 physical-quarter-paid-saturated-min-share = ["physical-quarter-bank-runtime"]
+# Separate native terminal packet from an actual dry dormant head.
+physical-quarter-paid-dormant-dry-head = ["physical-quarter-paid-saturated-min-share"]
 # Separately observe actual physiological need before spending a real quarter grain.
 physical-quarter-mite-paid-need = ["physical-quarter-bank-runtime"]
 # Separately opt into leaving actual adjacent mature-ready grazer's living producer intact.

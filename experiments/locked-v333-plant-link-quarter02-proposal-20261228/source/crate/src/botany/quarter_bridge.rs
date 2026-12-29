@@ -5,6 +5,7 @@ use super::{quarter_storage::{Bank,Grain,Pos},seed_packet_payment::{funded_quart
 use super::*;
 #[cfg(feature="physical-quarter-paid-wet-min-share")] use super::seed_packet_payment::funded_quarter_packet_upper_wet_one_finite_share;
 #[cfg(feature="physical-quarter-paid-saturated-min-share")] use super::seed_packet_payment::funded_quarter_packet_upper_wet_one_saturated_share;
+#[cfg(feature="physical-quarter-paid-dormant-dry-head")] use super::seed_packet_payment::funded_quarter_packet_dormant_dry_head;
 use crate::{soil,EMPTY_CELL};
 use rand::Rng;
 use std::{collections::BTreeMap,mem};
@@ -36,6 +37,8 @@ pub(crate) struct Kernel {
     pub(crate) quarter_returned:u64,
     pub(crate) water_returned:u64,
     #[cfg(test)] packet_history:Vec<(u32,usize,usize,[usize;4],[u8;4],[u8;4],u8,u8,u8,u8,u8)>,
+    #[cfg(all(test,feature="physical-quarter-paid-dormant-dry-head"))]
+    dry_head_history:Vec<serde_json::Value>,
     #[cfg(all(test,feature="physical-quarter-reserve-branch-packet"))]
     reserve_branch_history:Vec<(u32,usize,usize,usize,[usize;4],Cell,[u8;3],Cell,bool,Option<(u8,[usize;4])>)>,
     #[cfg(all(test,feature="physical-quarter-rooted-reserve-source"))]
@@ -440,7 +443,16 @@ fn has_witness(u:&Universe)->bool{
 }
 pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     let mode=u.test_quarters.mode;let has_witness=has_witness(u);let free=u.test_quarters.observer_free();
-    if mode==0||w<mode||(!has_witness&&!free){return false;}
+    // This optional dry terminal path retains the existing independently
+    // maintained operation proof, normal native stage and actual E/N/W
+    // eligibility; every other prior mode keeps its original refusal.
+    #[cfg(feature="physical-quarter-paid-dormant-dry-head")]
+    let dry=mode==1&&w==0&&n==0&&e>=48&&e<=100&&i<u.cells.len()&&u.cells[i].species==Species::Plant&&u.birth[i]!=0&&
+        u.test_quarters.r374_require_operation_edge&&u.test_quarters.r374_prefer_wet_upper_one&&u.test_quarters.independent_runtime_link_decisions&&
+        (TEMP_MIN..=TEMP_MAX).contains(&u.temperatures[i])&&
+        matches!(lifecycle::stage(Species::Plant,u.simulation_ticks,u.birth[i]),Stage::Mature|Stage::Old);
+    #[cfg(not(feature="physical-quarter-paid-dormant-dry-head"))] let dry=false;
+    if mode==0||(w<mode&&!dry)||(!has_witness&&!free){return false;}
     if free{
         assert!(!has_witness&&mode==1&&u.test_quarters.r374_require_operation_edge&&u.test_quarters.r374_prefer_wet_upper_one);
         #[cfg(feature="physical-plant-operation-links")] assert!(u.test_quarters.independent_runtime_link_decisions);
@@ -456,6 +468,8 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     }else if u.test_quarters.prefer_upper_paid_head_energy{
         funded_quarter_packet_upper_surplus(w,n,e,u.simulation_ticks,i)
     }else{funded_quarter_packet_policy(w,n,e,u.simulation_ticks,i,u.test_quarters.conserve_paid_head_energy)};
+    #[cfg(feature="physical-quarter-paid-dormant-dry-head")]
+    let choice=choice.or_else(||if dry{funded_quarter_packet_dormant_dry_head(w,n,e,u.simulation_ticks,i)}else{None});
     let Some(f)=choice else{return false;};
     #[cfg(test)] let mark=u.life_trial.as_ref().and_then(|t|t.r373_direct_vertical_marked(i));
     #[cfg(test)] let graph=if mark==Some(true){None}else{u.life_trial.as_ref().and_then(|t|t.r377_graph_path(i))};
@@ -485,6 +499,8 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     #[cfg(test)] if has_witness&&parent.is_none(){return false;}
     if !has_witness{assert!(free);}
     let ps=slots(i,h);let g=std::array::from_fn(|j|Grain{born:u.simulation_ticks,water:f.water[j],energy:f.energy[j]});
+    #[cfg(all(test,feature="physical-quarter-paid-dormant-dry-head"))]
+    let dry_before=if dry&&has_witness{Some((u.cells[i],u.cells[i+1],u.birth[i],u.temperatures[i],u.simulation_random_state()))}else{None};
     if !u.test_quarters.bank.insert_paid_packet(i,u.width as usize,h,g){return false;}
     #[cfg(test)] let ids=parent.map(|parent|crate::lifetime::r361_allocate_quarters(u,i,parent));
     #[cfg(test)] if let Some(parent)=parent{
@@ -501,6 +517,22 @@ pub(crate) fn offer(u:&mut Universe,i:usize,w:u8,n:u8,e:u8)->bool{
     u.test_quarters.packets+=1;
     #[cfg(test)] if let (Some(parent),Some(ids))=(parent,ids){
         u.test_quarters.packet_history.push((u.simulation_ticks,i,parent,ids,f.water,f.energy,f.residual_water,f.unused_energy,w,n,e));
+        #[cfg(feature="physical-quarter-paid-dormant-dry-head")]
+        if let Some((head,lower,stamp,temp,rng))=dry_before{
+            let t=u.life_trial.as_ref().unwrap();
+            assert!(t.records[parent].finish.is_none()&&t.positions[i+1]==Some(parent));
+            assert_eq!(u.cells[i+1],lower);
+            let after_rng=u.simulation_random_state();assert_eq!(after_rng,rng);
+            assert_eq!((f.water,f.residual_water,f.unused_energy,w,n),([0;4],0,0,0,0));
+            let lower_after=u.cells[i+1];
+            u.test_quarters.dry_head_history.push(serde_json::json!({
+                "tick":u.simulation_ticks,"site":i,"parent":parent,"children":ids,"physicalSlots":ps,
+                "oldHeadBefore":head,"lowerBefore":lower,"lowerAfter":lower_after,"headStamp":stamp,"temperature":temp,
+                "actualPaidWater":w,"actualPaidReserveMineral":n,"actualPaidEnergy":e,"actualStructuralMineralQuarters":4,
+                "actualEnergy":f.energy,"actualWater":f.water,"actualDirectMark":mark==Some(true),"actualGraphPath":graph,
+                "actualParentSurvivedSameTrueLower":true,"rngBefore":rng,"rngAfter":after_rng
+            }));
+        }
         if u.test_quarters.first_packet.is_none(){u.test_quarters.first_packet=Some(serde_json::json!({"tick":u.simulation_ticks,"head":i,"parent":parent,"actualChildIDs":ids,"realHeadBefore":before,"headAfterMaintenanceEnergy":e,"headWater":w,"actualFourPhysicalSlots":ps,"water":f.water,"energy":f.energy,"unusedEnergy":f.unused_energy,"residualWater":f.residual_water,"wholeStructuralMineralToFourRealQuarters":true}));}
     }
     true
@@ -762,6 +794,7 @@ pub(crate) fn assert_same_physical(a:&Universe,b:&Universe){
     assert_eq!(physical_counters(a),physical_counters(b));
     assert_eq!(x.ids.len(),x.bank.grains.len());
     assert!(y.ids.is_empty()&&y.packet_history.is_empty()&&y.finish_history.is_empty()&&y.rooted_history.is_empty()&&y.meal_history.is_empty()&&y.r377_graph_attempts.is_empty()&&y.r377_graph_paid.is_empty());
+    #[cfg(all(test,feature="physical-quarter-paid-dormant-dry-head"))] assert!(y.dry_head_history.is_empty());
     assert!(y.first_packet.is_none()&&y.first_germination.is_none()&&y.first_meal.is_none());
     #[cfg(feature="physical-quarter-supported-density-roll")]
     assert!(y.supported_roll_history.is_empty());
@@ -808,6 +841,8 @@ fn genuine_observerless_mode(u:&Universe)->bool{
     let witness_empty=witness_empty&&k.rooted_reserve_history.is_empty()&&k.reserve_branch_attempts.is_empty();
     #[cfg(all(test,feature="physical-quarter-self-funded-native-branch"))]
     let witness_empty=witness_empty&&k.self_funded_reserve_history.is_empty();
+    #[cfg(all(test,feature="physical-quarter-paid-dormant-dry-head"))]
+    let witness_empty=witness_empty&&k.dry_head_history.is_empty();
     #[cfg(not(test))] let witness_empty=true;
     witness_empty&&k.observer_free()&&k.mode==1&&k.independent_runtime_link_decisions&&k.r374_require_operation_edge&&k.r374_prefer_wet_upper_one&&!k.conserve_paid_head_energy&&!k.prefer_upper_paid_head_energy
 }
@@ -904,6 +939,8 @@ pub(crate) fn final_evidence(u:&Universe)->serde_json::Value{
     {evidence["actualExposedPaidHuskMineral"]=serde_json::json!(&k.exposed_husk_mineral_history);}
     #[cfg(feature="physical-quarter-complete-paid-grain-mineral")]
     {evidence["actualCompletePaidGrainMineralMeals"]=serde_json::json!(&k.complete_paid_grain_mineral_history);}
+    #[cfg(feature="physical-quarter-paid-dormant-dry-head")]
+    {evidence["actualDormantDryHeadPacketProofRows"]=serde_json::json!(&k.dry_head_history);}
     evidence
 }
 
@@ -1026,6 +1063,103 @@ mod tests{
         }}}
         assert_eq!((new,old,refused),(64,64,128));
         println!("ACTUAL_SAT_MIN_REAL_PAID newly_paid={} previous_paid={} refused={} real_owner=true material_closed=true",new,old,refused);
+    }
+    #[cfg(feature="physical-quarter-paid-saturated-min-share")]
+    #[test]
+    fn actual_dormant_dry_head_original_native_terminal_pairs(){
+        use crate::SandApi;
+        let enabled=cfg!(feature="physical-quarter-paid-dormant-dry-head");
+        let mut rows=Vec::new();let(mut dry_paid,mut prior_paid)=(0,0);
+        for seed in 1..=32u32{for mode in 0..17usize{
+            let mut s=Scenario::new(9,9);s.u.seed_initial_simulation(seed);
+            let(x,y)=(4usize,4usize);let host=s.idx(x,y);let head=host-1;
+            let separate=mode==10;
+            let initial_water:u8=if mode==8{2}else{1};let initial_n:u8=if mode==9{1}else{0};
+            s.set_with(x,y,Plant,if separate{64}else{100},pack(3,1));
+            s.set_with(x,y-1,if separate{Plant}else{Soil},if separate{36}else{initial_n+1},if separate{pack(initial_water,initial_n)}else{initial_water});
+            s.set_with(x,y+1,Soil,4,4);
+            s.set_with(x-1,y-1,Wall,0,0);s.set_with(x+1,y-1,Wall,0,0);
+            if mode==14{s.set_with(x,y-2,Wall,0,0);}
+            s.u.temperatures.fill(18);
+            Trial::start(&mut s.u,false);lifecycle::born(&mut s.u,host);
+            if separate{lifecycle::born(&mut s.u,head);}
+            let h=s.h;let t=s.u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(h);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
+            let starting=stock_plus_quarters(&s.u);
+            if !separate{
+                let(mut a,mut n,mut e)=(3,1,100);assert!(crate::sprout::extend(&mut s.u,host,y,&mut a,&mut n,&mut e));s.u.cells[host].ra=e;s.u.cells[host].rb=pack(a,n);
+                assert!(s.u.plant_links.direct(head));assert_eq!((s.u.cells[head].ra,s.u.cells[head].rb),(36,pack(initial_water,initial_n)));
+            }
+            assert_eq!(stock_plus_quarters(&s.u),starting);
+            if mode==11{
+                // Actual moving the vegetative head invalidates proof and
+                // retains the independent true owner. No save reset or
+                // invented identity/link.
+                s.set_with(x-1,y-1,Empty,0,0);
+                let owner=s.u.life_trial.as_ref().unwrap().positions[head];
+                let c=s.u.cells[head];SandApi{x:x as i32,y:(y-1)as i32,universe:&mut s.u}.move_to(-1,0,c,false);
+                let c=s.u.cells[head-h];SandApi{x:(x-1)as i32,y:(y-1)as i32,universe:&mut s.u}.move_to(1,0,c,false);
+                assert_eq!(s.u.life_trial.as_ref().unwrap().positions[head],owner);
+                assert!(!s.u.plant_links.direct(head)&&s.u.plant_links.graph_path(head).is_none());
+            }
+            // Establish actual dry tissue by the original native
+            // photosynthetic vapor payment, while holding n and E real.
+            if mode!=7&&mode!=8{
+                let range=if mode==12{0..4*crate::lifecycle::TICKS_PER_PHASE}else{4*DAY..5*DAY};
+                let prep=range.filter(|t|t%8==0).find(|t|{
+                    let phase=(*t/8)as usize;
+                    crate::botany::transpiration_window(head,phase)&&(phase+x*13)%96!=0
+                }).expect("real pre-terminal vapor window");
+                // Isolated age/energy fixture, not full-field time or
+                // a save restore that would erase real operation links.
+                s.u.simulation_ticks=prep;s.u.generation=2;s.u.marks.clear();
+                let before=stock_plus_quarters(&s.u);let steam=s.u.cells.iter().filter(|c|c.species==Steam).count();
+                crate::botany::step_cell(&mut s.u,x,y-1,100);
+                assert_eq!((s.u.cells[head].species,water(s.u.cells[head].rb)),(Plant,0));
+                assert_eq!(s.u.cells.iter().filter(|c|c.species==Steam).count(),steam+1);
+                assert_eq!(stock_plus_quarters(&s.u),before);
+            }
+            let day:u32=if mode==5{28}else if mode==12{0}else{8};
+            let first=if mode==12{s.u.simulation_ticks+8}else{day*DAY};
+            let tick=if mode==13{lifecycle::assigned_limit_ticks(Plant,0)}else{(first..(day+1)*DAY).find(|t|t%8==0&&((*t/8)as usize+x*13)%192==0).unwrap()};
+            assert!(tick>=s.u.simulation_ticks);s.u.simulation_ticks=tick;s.u.marks.clear();s.u.generation=2;
+            if mode==5{assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Old));}
+            if mode==12{assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Young));}
+            if mode==13{assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Expired));}
+            if !matches!(mode,5|12|13){assert!(matches!(lifecycle::stage_at(&s.u,head),Stage::Mature));}
+            let target:u8=match mode{0|5=>48,1=>49,2=>60,3=>76,4=>97,6=>47,_=>80};
+            let pre=target+if mode==5{2}else{1};
+            let total=u16::from(s.u.cells[head].ra)+u16::from(s.u.cells[host].ra);
+            assert!(total>=u16::from(pre)&&total-u16::from(pre)<=100);
+            // Explicit finite test-only energy distribution, conserved
+            // across the two real fixture bodies before native action.
+            s.u.cells[head].ra=pre;s.u.cells[host].ra=(total-u16::from(pre))as u8;
+            assert_eq!(stock_plus_quarters(&s.u),starting);
+            s.u.test_quarters.mode=if mode==15{2}else{1};
+            s.u.test_quarters.r374_prefer_wet_upper_one=true;s.u.test_quarters.r374_require_operation_edge=true;
+            s.u.test_quarters.independent_runtime_link_decisions=mode!=16;
+            let snap=|u:&Universe|serde_json::json!({"cells":u.cells,"birth":u.birth,"heat":u.temperatures,"rng":u.simulation_random_state(),
+                "trial":u.life_trial,"graph":crate::plant_links::audit(u),"bank":physical_snapshot(u),"stock":stock_plus_quarters(u),"owners":u.test_quarters.ids.iter().map(|(p,v)|(p,v.id,v.parent)).collect::<Vec<_>>()});
+            let before=snap(&s.u);
+            crate::botany::step_cell(&mut s.u,x,y-1,100);
+            let after=snap(&s.u);s.u.life_trial.as_ref().unwrap().audit(&s.u);
+            let old=mode==7||mode==8;let yes=enabled&&mode<=5;
+            let admitted=old||yes;assert_eq!(s.u.test_quarters.packets,u64::from(admitted),"mode {} seed {}",mode,seed);
+            if admitted{
+                assert_eq!(s.u.cells[head],EMPTY_CELL);assert_eq!(s.u.test_quarters.ids.len(),4);
+                let g=slots(head,h).map(|p|s.u.test_quarters.bank.grains[&p]);assert_eq!(g.iter().map(|v|u16::from(v.energy)).sum::<u16>(),u16::from(target));
+                if yes{assert_eq!(g.map(|v|v.water),[0;4]);assert!(g.iter().all(|z|z.energy>=12));dry_paid+=1;}else{prior_paid+=1;}
+            }else{
+                assert_eq!(s.u.cells[head].species,if mode==13{Organic}else if mode==12||mode==14{Plant}else{Seed});
+            }
+            assert_eq!(before["stock"],after["stock"]);assert_eq!(before["rng"],after["rng"]);
+            #[cfg(feature="physical-quarter-paid-dormant-dry-head")] let proof=s.u.test_quarters.dry_head_history.clone();
+            #[cfg(not(feature="physical-quarter-paid-dormant-dry-head"))] let proof:Vec<serde_json::Value>=Vec::new();
+            assert_eq!(proof.len(),usize::from(yes));
+            rows.push(serde_json::json!({"seed":seed,"mode":mode,"head":head,"host":host,"targetEnergy":target,"eligible":mode<=5,"dryPaid":yes,"priorPaid":old,"before":before,"after":after,"proof":proof}));
+        }}
+        assert_eq!(rows.len(),544);assert_eq!((dry_paid,prior_paid),(if enabled{192}else{0},64));
+        if let Ok(f)=std::env::var("SAND_DORMANT_DRY_HEAD_CONTROLS"){std::fs::write(f,serde_json::to_vec(&rows).unwrap()).unwrap();}
+        println!("ACTUAL_DORMANT_DRY_HEAD enabled={} cases=544 newPaid={} priorPaid=64 nativeTerminal=true",enabled,dry_paid);
     }
     #[cfg(feature="physical-quarter-mite-paid-need")]
     #[test]

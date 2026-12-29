@@ -6,9 +6,30 @@ def audit_payments(q,R,height,deadline,end,expected_packets,actual_side_count):
     assert len(ps)==expected_packets
     assert 'actualRealPaidNeedRefusals' not in q and 'actualReadyPlantRefusalRows' not in q
     ids={};fund={};low_saturated=[]
+    dry_rows=q.get('actualDormantDryHeadPacketProofRows',[])
+    dry_proof={tuple(v['children']):v for v in dry_rows};assert len(dry_proof)==len(dry_rows)
+    dry_seen=set();dry_ids=set()
     for tick,site,parent,new,water,energy,residual,unused,W,N,E in ps:
         assert len(new)==len(water)==len(energy)==4 and len(set(new))==4
-        assert W>=1 and N==0 and E>=48 and sum(water)+residual==W and sum(energy)+unused==E and unused==0
+        key=tuple(new)
+        if W==0:
+            assert key in dry_proof and key not in dry_seen;v=dry_proof[key];dry_seen.add(key);dry_ids.update(new)
+            assert (v['tick'],v['site'],v['parent'],v['children'])==(tick,site,parent,new)
+            assert (v['actualPaidWater'],v['actualPaidReserveMineral'],v['actualPaidEnergy'],v['actualStructuralMineralQuarters'])==(0,0,E,4)
+            assert v['actualWater']==water==[0]*4 and v['actualEnergy']==energy and residual==unused==0 and max(energy)-min(energy)<=1
+            assert v['oldHeadBefore']['species']=='Plant'and v['oldHeadBefore']['rb']//16==0 and v['lowerBefore']==v['lowerAfter']and v['lowerBefore']['species']=='Plant'
+            assert v['actualParentSurvivedSameTrueLower'] and v['rngBefore']==v['rngAfter'] and 3<=v['temperature']<=42
+            assert bool(v['actualDirectMark'])!=bool(v['actualGraphPath'])
+            h=v['headStamp'];jit=(((h*0x97f4a7c1)&0xffffffff)>>16)%32
+            assert h>0 and 4<=(tick//1200+1-h)%65535<256+jit
+            x,y=divmod(site,height);assert v['physicalSlots']==[[2*x,2*y],[2*x+1,2*y],[2*x,2*y+1],[2*x+1,2*y+1]]
+            if v['actualGraphPath']:
+                k,path=v['actualGraphPath'];assert k in (1,2,3) and path[0]==site and path[-1]==site+1 and len(path)==4
+                if k==1:assert path==[site,site+1,site,site+1]
+                assert all(abs(a//height-b//height)+abs(a%height-b%height)==1 for a,b in zip(path,path[1:]))
+        else:
+            assert W>=1 and key not in dry_proof
+        assert N==0 and E>=48 and sum(water)+residual==W and sum(energy)+unused==E and unused==0
         assert all(v in (0,1) for v in water) and all(e>=12 for e in energy)
         if W>=2 and E<76:
             assert W>=4 and water==[1,1,1,1] and max(energy)-min(energy)<=1 and all(12<=v<=19 for v in energy)
@@ -19,7 +40,7 @@ def audit_payments(q,R,height,deadline,end,expected_packets,actual_side_count):
         for i,w,e in zip(new,water,energy):
             r=R[i];assert i not in ids and r['species']=='Seed'and r['parent']==parent and r['birth']==tick and not r['arrival']
             ids[i]=(parent,tick,w,e)
-    assert len(ids)==4*len(ps)
+    assert len(ids)==4*len(ps) and dry_seen==set(dry_proof) and len(dry_ids)==4*len(dry_proof)
     death={}
     for i,parent,tick,cause,pos,left in fin:
         assert i in ids and i not in death and ids[i][0]==parent and R[i]['finish']==[tick,cause]and 0<=left<=ids[i][2]and len(pos)==2
@@ -74,7 +95,8 @@ def audit_payments(q,R,height,deadline,end,expected_packets,actual_side_count):
     seed_f0={i for i,v in enumerate(R)if v['species']=='Seed'and v['parent']in range(100)and not v['arrival']and v['birth']<=deadline}
     assert qf0<=seed_f0
     fate=lambda i:death.get(i,'AliveD42')
-    return dict(actualPaidQuarterPackets=len(ps),actualQuarterGrains=len(ids),actualQuarterF0NormalGrains=len(qf0),
+    dry_summary=dict(actualFullyPaidDryHeadPackets=len(dry_proof),actualFullyPaidDryGrains=len(dry_ids),actualDryF0NormalGrains=len(dry_ids&qf0),actualDryFates=dict(Counter(fate(i)for i in dry_ids)),actualDryGerminated=len(dry_ids&set(germ)),actualDryMeals=len(dry_ids&meals),actualDryFirstPaymentTick=min((v['tick']for v in dry_rows),default=None),actualDryPaidWater=0,actualDryPaidEnergy=sum(v['actualPaidEnergy']for v in dry_rows),actualDryStructuralMineralQuarters=sum(v['actualStructuralMineralQuarters']for v in dry_rows))
+    return dict(actualDormantDryHeadProof=dry_summary,actualPaidQuarterPackets=len(ps),actualQuarterGrains=len(ids),actualQuarterF0NormalGrains=len(qf0),
                 actualQuarterGerminations=len(germ),actualQuarterMiteMeals=len(meals),actualQuarterLiving=len(liveids),
                 actualQuarterFates=dict(Counter(death.values())),actualRealF0DirectNormal=len(seed_f0),
                 actualSaturatedLowEnergyPackets=len(low_saturated),actualReservePackets=len(reserve),actualReserveF0NormalGrains=len(res_ids&qf0),

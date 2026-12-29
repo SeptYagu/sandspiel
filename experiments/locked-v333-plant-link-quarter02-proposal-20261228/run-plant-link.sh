@@ -71,7 +71,7 @@ CAND="$R/experiments/locked-v333-plant-link-quarter02-proposal-20261228"
 test -z "$(git diff --name-only)"
 test -z "$(git ls-files --others --exclude-standard)"
 manifest="$CAND/candidate-game-source.tsv"
-test "$(git hash-object "$manifest")" = 11ea73c99e24eda81c58f31ef33fe3ae7224e337
+test "$(git hash-object "$manifest")" = 94da0652855d115b685549a9cb393ebe456858b3
 while IFS=$'\t' read -r file original candidate; do
   case "$file" in crate/Cargo.toml|crate/src/botany.rs|crate/src/botany/quarter_bridge.rs|crate/src/botany/seed_packet_payment.rs|crate/src/fauna.rs|crate/src/lib.rs|crate/src/lifecycle.rs|crate/src/lifetime.rs|crate/src/plant_links.rs|crate/src/root_organic_mineral_field_research.rs|crate/src/shared_bed.rs|crate/src/sprout.rs):;;*) exit 3;;esac
   if [[ "$original" == absent ]]; then test ! -e "$file"; else test "$(git hash-object "$file")" = "$original"; fi
@@ -573,9 +573,51 @@ PY_UNLINKED_LAST
     /usr/bin/time -v -o "$P/actual-unlinked-last-root-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-unlinked-root-last-mineral" --lib >"$P/actual-unlinked-last-root-non-test-check.log" 2>&1 || rc=$?
     printf 'actual-unlinked-last-root-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
+  if ((rc==0));then
+    export SAND_DORMANT_DRY_HEAD_CONTROLS="$P/actual-dormant-dry-head-off.json"
+    /usr/bin/time -v -o "$P/actual-dormant-dry-head-off.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze" --lib actual_dormant_dry_head_original_native_terminal_pairs -- --nocapture --test-threads=1 >"$P/actual-dormant-dry-head-off.log" 2>&1 || rc=$?
+    printf 'actual-dormant-dry-head-off-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_DORMANT_DRY_HEAD enabled=false cases=544 newPaid=0 priorPaid=64 nativeTerminal=true' "$P/actual-dormant-dry-head-off.log";fi
+  fi
+  if ((rc==0));then
+    export SAND_DORMANT_DRY_HEAD_CONTROLS="$P/actual-dormant-dry-head-on.json"
+    /usr/bin/time -v -o "$P/actual-dormant-dry-head-on.time" cargo test --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-paid-dormant-dry-head" --lib actual_dormant_dry_head_original_native_terminal_pairs -- --nocapture --test-threads=1 >"$P/actual-dormant-dry-head-on.log" 2>&1 || rc=$?
+    printf 'actual-dormant-dry-head-on-exit=%s\n' "$rc" >>"$P/status.txt"
+    if ((rc==0));then grep -Fq 'ACTUAL_DORMANT_DRY_HEAD enabled=true cases=544 newPaid=192 priorPaid=64 nativeTerminal=true' "$P/actual-dormant-dry-head-on.log";fi
+  fi
+  if ((rc==0));then
+    python3 - "$P" >"$P/actual-dormant-dry-head-paired-review.json" <<'PY_DORMANT_DRY' || rc=$?
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1]);a=json.loads((p/'actual-dormant-dry-head-off.json').read_text());b=json.loads((p/'actual-dormant-dry-head-on.json').read_text());assert len(a)==len(b)==544
+paid=neutral=old=0
+for x,y in zip(a,b):
+ assert (x['seed'],x['mode'],x['head'],x['host'],x['targetEnergy'],x['eligible'],x['before'])==(y['seed'],y['mode'],y['head'],y['host'],y['targetEnergy'],y['eligible'],y['before']) and not x['dryPaid'] and not x['proof']
+ if y['mode']<=5:
+  assert y['dryPaid'] and len(y['proof'])==1;v=y['proof'][0];A,B=y['before'],y['after'];C=x['after'];i,j=y['head'],y['host'];assert j==i+1
+  parent=A['trial']['positions'][i];assert parent==A['trial']['positions'][j]==v['parent'] and v['actualParentSurvivedSameTrueLower']
+  assert v['actualPaidWater']==v['actualPaidReserveMineral']==0 and v['actualPaidEnergy']==y['targetEnergy'] and sum(v['actualEnergy'])==y['targetEnergy'] and min(v['actualEnergy'])>=12 and v['actualWater']==[0]*4
+  assert v['actualStructuralMineralQuarters']==4 and v['actualDirectMark']and v['actualGraphPath']is None and v['lowerBefore']==v['lowerAfter']==A['cells'][j]==B['cells'][j]==C['cells'][j]
+  assert C['cells'][i]['species']=='Seed' and C['cells'][i]['rb']==0 and B['cells'][i]['species']=='Empty' and all(u==w for k,(u,w)in enumerate(zip(B['cells'],C['cells']))if k!=i)
+  assert B['stock']==C['stock']==A['stock'] and B['rng']==C['rng']==A['rng']==v['rngBefore']==v['rngAfter']
+  assert len(B['owners'])==4 and {o[1]for o in B['owners']}==set(v['children']) and all(o[2]==parent for o in B['owners'])
+  rr=A['trial']['records'];n=len(rr);assert len(C['trial']['records'])==n+1 and len(B['trial']['records'])==n+4
+  assert all(r['species']=='Seed'and r['parent']==parent and r['birth']==v['tick'] and not r['arrival']for r in B['trial']['records'][n:]+C['trial']['records'][n:])
+  paid+=1
+ else:
+  assert x==y;neutral+=1;old+=int(y['priorPaid'])
+assert (paid,neutral,old)==(192,352,64)
+print(json.dumps(dict(actualPaired=544,actualNewDryPaidNativeTerminals=paid,actualOtherFullExact=neutral,actualExistingWetPaid=old,actualNewWater=0)))
+PY_DORMANT_DRY
+    printf 'actual-dormant-dry-head-pair-review-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
+  if ((rc==0));then
+    /usr/bin/time -v -o "$P/actual-dormant-dry-head-non-test-check.time" cargo check --release --locked --manifest-path crate/Cargo.toml --features "$feature,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-paid-dormant-dry-head" --lib >"$P/actual-dormant-dry-head-non-test-check.log" 2>&1 || rc=$?
+    printf 'actual-dormant-dry-head-non-test-check-exit=%s\n' "$rc" >>"$P/status.txt"
+  fi
   snap "$P/after-controls.txt"
 elif [[ "$scene" == *-450 ]]; then
-  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,grass-unlinked-root-last-mineral"
+  feature="$feature,physical-quarter-paid-saturated-min-share,physical-quarter-reserve-branch-packet,physical-quarter-rooted-reserve-source,physical-quarter-reserve-native-energy,physical-quarter-self-funded-native-branch,grass-real-diagonal-soil-root,mite-paid-young-plant-minimum-graze,physical-quarter-supported-density-roll,mite-paid-direct-root-reserve-graze,physical-quarter-paid-dormant-dry-head"
   terrain="$RUNNER_TEMP/original-terrain"
   case "$scene" in
    grass-450) old_seal=5a03d69334ebf96546e73f9af1ca4dbcad51f3a272fba4c3ed9d618d606e0fd0; terrain_sha=7abe1d3fb4799186012e0f4421f0b21a755d38584c6bcd3fabdfc2ece1bc2beb; old_id=17944390656;;
@@ -593,8 +635,8 @@ elif [[ "$scene" == *-450 ]]; then
   snap "$P/after-actual-field.txt"
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
-   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 0b00c17478d8bf58641ea82b4eb36a5050303966
-   test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
+   test "$(git hash-object "$CAND/review-real100-family-current.py")" = 4288da7f1d6657164fb7174456f7ea106b2869e5
+   test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 66c3501697699e0c515a71d30b5860840a03349c
    python3 "$CAND/review-real100-family-current.py" "$P/actual-field" >"$P/actual-450-self-funded-family-review.json" || rc=$?
    printf 'actual-450-original-family-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
@@ -614,7 +656,7 @@ else
   if ((rc==0));then
    grep -q '1 passed; 0 failed' "$P/actual-field.log"
    test "$(git hash-object "$CAND/review-observerless-current.py")" = d130890faa9b43881ee84b04096bd4948cfb88d9
-   test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 887499c7e2057b844945006aed5a6f510a503880
+   test "$(git hash-object "$CAND/audit_self_funded_quarter_payments.py")" = 66c3501697699e0c515a71d30b5860840a03349c
    python3 "$CAND/review-observerless-current.py" "$P/actual-field" >"$P/actual-self-funded-observerless-review.json" || rc=$?
    printf 'actual-native-observerless-self-funded-review-exit=%s\n' "$rc" >>"$P/status.txt"
   fi
