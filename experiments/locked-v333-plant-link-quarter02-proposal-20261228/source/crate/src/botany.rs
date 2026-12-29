@@ -2486,7 +2486,13 @@ fn actual_unlinked_last_root_native_boundaries(){
         Trial::start(&mut u,false);
         for j in 0..u.cells.len(){if matches!(u.cells[j].species,Species::Plant|Species::Seed){lifecycle::born(&mut u,j);}}
         let tr=u.life_trial.as_mut().unwrap();tr.r373_enable_direct_vertical_proof(11);tr.r376_enable_atomic_host_restore();tr.r377_enable_operation_graph();
+        let limit=lifecycle::assigned_limit_ticks(Species::Plant,0);
+        // The genuine restore resets physical operation links. Do this
+        // first; create the real native links at an actual Young time.
+        let tick=match mode{3|16|17=>1200,4=>limit-1200,15=>limit,_=>9600};
+        u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
         if mode==16||mode==17{
+            assert!(matches!(lifecycle::stage_at(&u,b),Stage::Young));
             if mode==17{assert!(crate::shared_bed::try_park(&mut u,a));assert_eq!(u.cells[a],EMPTY_CELL);u.cells[a]=new_cell(Species::Soil,1,2,0);}
             let(mut w,mut nr,mut e)=(3,1,88);
             assert!(crate::sprout::extend(&mut u,b,b%11,&mut w,&mut nr,&mut e));u.cells[b].ra=e;u.cells[b].rb=pack(w,nr);
@@ -2498,9 +2504,7 @@ fn actual_unlinked_last_root_native_boundaries(){
             }else{linked+=1;}
         }
         if mode==18{assert!(crate::shared_bed::try_park(&mut u,a-1));assert!(u.shared_bed.has_claim(a));}
-        let limit=lifecycle::assigned_limit_ticks(Species::Plant,0);
-        let tick=match mode{3=>1200,4=>limit-1200,15=>limit,_=>9600};
-        u.restore_simulation_ticks(tick);u.generation=2;u.marks.clear();
+        u.marks.clear();
         assert_eq!(u.cells[a].species,Species::Plant);assert_eq!(u.cells[b].species,Species::Plant);
         let t=u.life_trial.as_ref().unwrap();
         if mode==16||mode==17{assert_eq!(t.positions[a],t.positions[b]);}else{assert_ne!(t.positions[a],t.positions[b]);}
@@ -2530,13 +2534,18 @@ fn actual_unlinked_last_root_real_paid_fine(){
         u.cells[b]=new_cell(Species::Plant,88,pack(3,1),0);u.cells[bed]=new_cell(Species::Soil,0,3,0);u.cells[a]=EMPTY_CELL;
         u.cells[giver]=new_cell(Species::Plant,95,pack(3,1),0);u.cells[giver+1]=new_cell(Species::Soil,5,3,0);
         u.cells[moving]=new_cell(Species::Plant,40,pack(1,0),0);u.cells[moving+1]=new_cell(Species::Soil,0,3,0);
-        u.cells[away]=EMPTY_CELL;u.cells[away+1]=new_cell(Species::Soil,5,3,0);
+        u.cells[away]=EMPTY_CELL;u.cells[away+1]=EMPTY_CELL;
         Trial::start(&mut u,false);for j in (0..u.cells.len()).filter(|&j|u.cells[j].species==Species::Plant).collect::<Vec<_>>(){lifecycle::born(&mut u,j);}
         let t=u.life_trial.as_mut().unwrap();t.r373_enable_direct_vertical_proof(11);t.r376_enable_atomic_host_restore();t.r377_enable_operation_graph();
         u.restore_simulation_ticks(9600);u.generation=2;u.marks.clear();
         u.test_quarters.mode=1;u.test_quarters.r374_require_operation_edge=true;u.test_quarters.r374_prefer_wet_upper_one=true;u.test_quarters.independent_runtime_link_decisions=true;
         assert!(quarter_bridge::offer_reserve_branch(&mut u,giver,a,3,1,95));
         let c=u.cells[giver];SandApi{x:4,y:4,universe:&mut u}.move_to(-1,0,c,false);
+        // Move the same actual fertile bed with its original payer;
+        // otherwise the lower independent root would refill naturally
+        // from the previous adjacent bed after its genuine N transfer.
+        let rich=u.cells[giver+1];SandApi{x:4,y:5,universe:&mut u}.move_to(-1,0,rich,false);
+        assert_eq!(u.cells[away+1],rich);assert_eq!(u.cells[giver+1],EMPTY_CELL);
         let c=u.cells[moving];SandApi{x:6,y:4,universe:&mut u}.move_to(-1,0,c,false);u.marks.clear();
         assert_eq!(u.cells[a].species,Species::Plant);assert!(quarter_bridge::blocks_whole(&u,a));
         #[cfg(feature="grass-unlinked-root-last-mineral")] begin_unlinked_last_witness();
