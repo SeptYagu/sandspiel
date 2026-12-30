@@ -1,5 +1,5 @@
-name: Sandspiel actual dormant dry proof-counter audit
-# Exact actual finite allocation and true F0 field comparisons.
+name: Sandspiel passive crowded seed bed diagnostic of exact 170
+# One manually approved diagnostic only. No gameplay, release or deployment changes.
 on:
   push:
     branches: [dot/test-visible-seed-own-water-r292]
@@ -11,35 +11,7 @@ concurrency:
   group: visible-seed-own-water-r292
   cancel-in-progress: false
 jobs:
-  actual-native-physical-link-controls:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        mode: [controls-off, controls-on]
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: b3c50469510db35da72c80f4edbbe55bfe9caf03, path: source, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
-      - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
-      - uses: dtolnay/rust-toolchain@stable
-        with: {toolchain: '1.101.0'}
-      - name: Original producer and dietary controls, actual fully paid dormant dry native seed head
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.mode }}"
-      - name: Seal complete or partial native research evidence
-        if: always()
-        run: |
-          mkdir -p proof
-          (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: 'plant-link02-${{ matrix.mode }}', path: proof, if-no-files-found: error, retention-days: 30}
-  actual-real100-family-450:
-    needs: actual-native-physical-link-controls
+  actual-passive-crowded-seed-450:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -53,18 +25,155 @@ jobs:
       - uses: actions/checkout@v4
         with: {ref: fadef47b0c03b9b46d7700dc1a710326a6f34d2a, path: formal-dist, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.sha }}", path: research, persist-credentials: false}
+        with: {ref: b42d10c7aac5a9aa264234e2a28f624d0b7355e1, path: research, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: '1.101.0'}
       - uses: actions/download-artifact@v4
         with: {name: 'r391-field-upper-operation-graph-cold-reserve-young-settle-organic-water-preserve-last-${{ matrix.profile }}', path: "${{ runner.temp }}/original-terrain", run-id: 52029639011, github-token: "${{ github.token }}"}
-      - name: Exact 170 producer root profile plus actual fully paid dormant dry seed head, original 450 paid100 grass and mite
-        run: bash research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh "${{ matrix.profile }}-450"
-      - name: Seal complete or partial native research evidence
+      - uses: actions/download-artifact@v4
+        with: {name: 'plant-link02-actual-${{ matrix.profile }}-450', path: baseline, run-id: 52388874106, github-token: "${{ github.token }}"}
+      - name: Verify original evidence manifest and prepare only passive test observation
+        run: |
+          set -euo pipefail
+          (cd baseline && sha256sum --strict -c evidence.sha256 >/dev/null)
+          cat > "$RUNNER_TEMP/crowd_diagnostic.py" <<'PY_INJECT'
+          from pathlib import Path
+          import sys,subprocess
+          P=Path(sys.argv[1])
+          def gh(path):
+              return subprocess.check_output(["git","hash-object",str(path)],text=True).strip()
+          def exactly(s,old,new):
+              assert s.count(old)==1,repr(old[:100])
+              return s.replace(old,new)
+          def write(path,old_sha,transform):
+              p=Path(path)
+              assert gh(p)==old_sha,(path,gh(p))
+              raw=p.read_text()
+              modified=transform(raw)
+              assert modified!=raw
+              p.write_text(modified)
+              return (path,old_sha,gh(p))
+          qhead="impl Kernel{\n"
+          qold="        let h=u.height as usize;let i=grid(p,h);let y=i%h;\n        if u.cells[i].species!=Species::Empty||y+1>=h||self.density(i,h)!=1{return false;}"
+          hook="\n#[cfg(test)]\n#[derive(serde::Serialize)]\nstruct CrowdedSettleRow {\n    seed: usize,\n    parent: usize,\n    birth: u32,\n    blocked_attempts: u64,\n    all_other_native_gates_ready: u64,\n    ready_with_clear_upper_half_lane: u64,\n    first_blocked_tick: u32,\n    last_blocked_tick: u32,\n    first_ready: Option<serde_json::Value>,\n    first_lane: Option<serde_json::Value>,\n    rejection_masks: BTreeMap<u8,u64>,\n}\n#[cfg(test)]\nstd::thread_local! {\n    static CROWDED_SETTLE_AUDIT: std::cell::RefCell<Option<BTreeMap<usize,CrowdedSettleRow>>> =\n        std::cell::RefCell::new(if std::env::var(\"SAND_CROWD_PASSIVE_REPORT\").ok().as_deref()==Some(\"1\") {\n            Some(BTreeMap::new())\n        } else {None});\n}\n#[cfg(test)]\npub(crate) fn take_crowded_settle_audit()->Option<serde_json::Value>{\n    CROWDED_SETTLE_AUDIT.with(|x|x.borrow_mut().take().map(|m|serde_json::to_value(m.into_values().collect::<Vec<_>>()).unwrap()))\n}\n#[cfg(test)]\nfn observe_crowded_settle(k:&Kernel,u:&Universe,p:Pos,g:Grain,i:usize,y:usize){\n    // The original phase already rejected hazards, expired grains,\n    // and free downward motion. We are only observing settle attempts.\n    CROWDED_SETTLE_AUDIT.with(|a|{\n        let mut a=a.borrow_mut();let Some(a)=a.as_mut()else{return;};\n        let h=u.height as usize;let density=k.density(i,h);\n        if density<=1{return;}\n        assert_eq!(p.1%2,1);assert_eq!(k.bank.grains.get(&p),Some(&g));\n        let id=k.ids[&p];\n        let mut mask=0u8;\n        if u.cells[i].species!=Species::Empty{mask|=1;}\n        if y+1>=h{mask|=64;}else{\n            let j=i+1;let bed=u.cells[j];let t=u.temperatures[i];\n            let soil_bed=bed.species==Species::Soil&&bed.ra>0&&bed.rb>0;\n            #[cfg(feature=\"physical-quarter-firm-organic-germination\")]\n            let organic_bed=bed.species==Species::Organic&&water(bed.ra)>0&&nutrient(bed.ra)>1&&\n                y+2<h&&u.cells[j+1].species==Species::Soil&&u.temperatures[j+1]>0&&!u.shared_bed.has_claim(j+1);\n            #[cfg(not(feature=\"physical-quarter-firm-organic-germination\"))]\n            let organic_bed=false;\n            if !(soil_bed||organic_bed){mask|=2;}\n            if u.temperatures[j]<=0{mask|=4;}\n            if !(TEMP_MIN..=TEMP_MAX).contains(&t){mask|=8;}\n            if crate::sprout::cover_blocker(u,i,y)!=0{mask|=16;}\n            if u.shared_bed.has_claim(i)||u.shared_bed.has_claim(j){mask|=32;}\n        }\n        let upper=(p.0,p.1-1);\n        // This is a physical two-quarter vertical lane with the selected\n        // grain at its bottom and no live grain above it. Coarse Plant\n        // conversion is NOT possible while another grain remains in the\n        // coarse cell. No shared-half implementation is proposed or tested.\n        let lane=mask==0&&air(u,upper)&&!k.bank.grains.contains_key(&upper);\n        let tick=u.simulation_ticks;\n        let row=a.entry(id.id).or_insert_with(||CrowdedSettleRow{\n            seed:id.id,parent:id.parent,birth:g.born,blocked_attempts:0,\n            all_other_native_gates_ready:0,ready_with_clear_upper_half_lane:0,\n            first_blocked_tick:tick,last_blocked_tick:tick,first_ready:None,first_lane:None,\n            rejection_masks:BTreeMap::new(),\n        });\n        assert_eq!((row.parent,row.birth),(id.parent,g.born));\n        row.blocked_attempts+=1;row.last_blocked_tick=tick;\n        *row.rejection_masks.entry(mask).or_default()+=1;\n        if mask==0{\n            row.all_other_native_gates_ready+=1;\n            if lane{row.ready_with_clear_upper_half_lane+=1;}\n            if row.first_ready.is_none()||(lane&&row.first_lane.is_none()){\n                let witness=serde_json::json!({\n                    \"tick\":tick,\"slot\":p,\"upperSlot\":upper,\"density\":density,\n                    \"actualRootBed\":u.cells[i+1],\"actualBedTemperature\":u.temperatures[i+1],\n                    \"actualHost\":u.cells[i],\"actualHostTemperature\":u.temperatures[i],\n                    \"actualCoverBlocker\":crate::sprout::cover_blocker(u,i,y),\n                    \"actualHostClaim\":u.shared_bed.has_claim(i),\"actualBedClaim\":u.shared_bed.has_claim(i+1),\n                    \"actualSlots\":slots(i,h).map(|s|(s,k.bank.grains.get(&s).map(|v|(v.born,v.water,v.energy)),k.ids.get(&s).map(|v|(v.id,v.parent)))),\n                    \"selectedWaterEnergy\":[g.water,g.energy],\"actualUpperLaneClear\":lane\n                });\n                if row.first_ready.is_none(){row.first_ready=Some(witness.clone());}\n                if lane&&row.first_lane.is_none(){row.first_lane=Some(witness);}\n            }\n        }\n    });\n}\n"
+          fo="    serde_json::to_writer(File::create(out.join(\"actual-quarter-receipts.json\")).unwrap(),&quarter_bridge::final_evidence(&u)).unwrap();"
+          rows=[]
+          rows.append(write("crate/src/botany/quarter_bridge.rs","06bb5bf1917515ef95b7966eb3d8f0bcd208295a",
+              lambda s:exactly(exactly(s,qhead,hook+"\n"+qhead),qold,qold.replace("\n", "\n        #[cfg(test)] observe_crowded_settle(self,u,p,g,i,y);\n",1))))
+          rows.append(write("crate/src/root_organic_mineral_field_research.rs","ea561412109ae266640d527e59c1492ea27f5056",
+              lambda s:exactly(s,fo,fo+'\n    if let Some(rows)=quarter_bridge::take_crowded_settle_audit(){serde_json::to_writer(File::create(out.join("actual-crowded-settle-audit.json")).unwrap(),&rows).unwrap();}')))
+          expected={r[0] for r in rows}
+          assert set(subprocess.check_output(["git","diff","--name-only"],text=True).splitlines())==expected
+          (P/"crowded-diagnostic-changed-blobs.tsv").write_text("\n".join("\t".join(r) for r in rows)+"\n")
+          (P/"crowded-test-only-diagnostic.patch").write_bytes(subprocess.check_output(["git","diff","--",*sorted(expected)]))
+          PY_INJECT
+          python3 - <<'PY_PREP'
+          from pathlib import Path
+          import hashlib,os
+          p=Path("research/experiments/locked-v333-plant-link-quarter02-proposal-20261228/run-plant-link.sh")
+          raw=p.read_bytes()
+          # git blob sha is for the exact previously approved #170 script.
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="2546e28b95b4a91bbfe9d7e7550c68e52a7f9761"
+          s=raw.decode()
+          def once(s,a,b):
+              assert s.count(a)==1
+              return s.replace(a,b)
+          s=once(s,'test "$(git -C "$R" rev-parse HEAD)" = "$GITHUB_SHA"','test "$(git -C "$R" rev-parse HEAD)" = b42d10c7aac5a9aa264234e2a28f624d0b7355e1')
+          a='  export SAND_NATIVE_450_TERRAIN="$terrain/opening.json" SAND_NATIVE_450_SCENE="$scene" SAND_NATIVE_FIELD_OUT="$P/actual-field"'
+          s=once(s,a,a+'\n  # Test-only observer injected into already independently verified #170 source.\n  python3 "$RUNNER_TEMP/crowd_diagnostic.py" "$P"\n  printf "exactReplaySource=b42d10c7aac5a9aa264234e2a28f624d0b7355e1\\nactualDiagnosticWorkflowCommit=%s\\n" "$GITHUB_SHA" > "$P/crowd-provenance.txt"')
+          Path(os.environ["RUNNER_TEMP"],"crowd-run.sh").write_text(s)
+          PY_PREP
+          bash -n "$RUNNER_TEMP/crowd-run.sh"
+      - name: Replay exact original field and leave native decisions unchanged
+        env:
+          SAND_CROWD_PASSIVE_REPORT: "1"
+        run: bash "$RUNNER_TEMP/crowd-run.sh" "${{ matrix.profile }}-450"
+      - name: Verify all original physical and identity data byte for byte and summarize passive counts
+        run: |
+          python3 - <<'PY_VERIFY'
+          from pathlib import Path
+          from collections import Counter
+          import json,hashlib
+          old=Path("baseline")
+          new=Path("proof")
+          def h(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def read(p):return json.loads(p.read_text())
+          baseprov=(old/"provenance.txt").read_text()
+          assert "research=b42d10c7aac5a9aa264234e2a28f624d0b7355e1" in baseprov
+          original_paths={p.relative_to(old) for p in (old/"actual-field").rglob("*") if p.is_file()}
+          new_paths={p.relative_to(new) for p in (new/"actual-field").rglob("*") if p.is_file()}
+          report_path=Path("actual-field/actual-crowded-settle-audit.json")
+          assert original_paths==new_paths-{report_path}
+          original_paths|={Path("actual-450-self-funded-family-review.json"),Path("actual-input-terrain-provenance.txt"),Path("actual-candidate-game-source.tsv")}
+          matched={}
+          for p in sorted(original_paths):
+              assert (old/p).read_bytes()==(new/p).read_bytes(),f"Actual baseline mismatch: {p}"
+              matched[str(p)]=h(new/p)
+          lines=[json.loads(x) for x in (old/"actual-field/actual-450-lineage.ndjson").read_text().splitlines()]
+          days=[x for x in lines if x["kind"]=="actual-day"]
+          assert len(days)==47 and lines[-1]["lastTick"]==404399
+          assert lines[0]["actual200RealPaidOpening"] and not lines[-1]["noExpiry"]
+          R=read(new/"actual-field/actual-terminal-trial.json")["records"]
+          q=read(new/"actual-field/actual-quarter-receipts.json")
+          seed_receipts={i:(r[2],r[0],w,e) for r in q["actualAllPacketFundingRows"] for i,w,e in zip(r[3],r[4],r[5])}
+          rows=read(new/report_path)
+          assert len({r["seed"] for r in rows})==len(rows)
+          def check_witness(w,r,lane):
+              if w is None:return
+              slot=tuple(w["slot"]);upper=tuple(w["upperSlot"])
+              assert slot[1]%2==1 and upper==(slot[0],slot[1]-1)
+              assert w["actualHost"]["species"]=="Empty"
+              bed=w["actualRootBed"];assert bed["species"]=="Soil" and bed["ra"]>0 and bed["rb"]>0
+              assert w["actualBedTemperature"]>0 and 3<=w["actualHostTemperature"]<=42
+              assert w["actualCoverBlocker"]==0 and not w["actualHostClaim"] and not w["actualBedClaim"]
+              cells={tuple(p):(g,i) for p,g,i in w["actualSlots"]}
+              assert len(cells)==4 and sum(g is not None for g,i in cells.values())==w["density"]>=2
+              assert cells[slot][1]==[r["seed"],r["parent"]]
+              assert cells[slot][0]==[r["birth"],*w["selectedWaterEnergy"]]
+              assert w["actualUpperLaneClear"]==(cells[upper][0] is None)
+              if lane:assert w["actualUpperLaneClear"]
+              assert r["first_blocked_tick"]<=w["tick"]<=r["last_blocked_tick"]
+          for r in rows:
+              i=r["seed"];p,b,w,e=seed_receipts[i];x=R[i]
+              assert r["parent"]==p==x["parent"] and p<i and R[p]["species"]=="Plant"
+              assert r["birth"]==b==x["birth"] and x["species"]=="Seed"
+              assert b<=r["first_blocked_tick"]<=r["last_blocked_tick"]<=(x["finish"][0] if x["finish"] else 404399)
+              counts=r["rejection_masks"]
+              assert sum(counts.values())==r["blocked_attempts"]>0
+              assert counts.get("0",0)==r["all_other_native_gates_ready"]>=r["ready_with_clear_upper_half_lane"]
+              assert (r["first_ready"] is not None)==bool(r["all_other_native_gates_ready"])
+              assert (r["first_lane"] is not None)==bool(r["ready_with_clear_upper_half_lane"])
+              check_witness(r["first_ready"],r,False);check_witness(r["first_lane"],r,True)
+          def fate(r):
+              x=R[r["seed"]]
+              return x["finish"][1] if x["finish"] else "StillAlive"
+          def scope(ss):
+              ready=[r for r in ss if r["all_other_native_gates_ready"]]
+              lane=[r for r in ready if r["ready_with_clear_upper_half_lane"]]
+              def summary(a,k):
+                  return dict(uniqueSeeds=len(a),uniqueParents=len({r["parent"] for r in a}),attempts=sum(r[k] for r in a),
+                              originalTerminalFate=dict(sorted(Counter(fate(r) for r in a).items())))
+              mask=Counter()
+              for r in ss:mask.update(r["rejection_masks"])
+              return dict(crowded=summary(ss,"blocked_attempts"),
+                          allOtherNativeGatesPassed=summary(ready,"all_other_native_gates_ready"),
+                          additionallyClearPhysicalHalfLane=summary(lane,"ready_with_clear_upper_half_lane"),
+                          rejectionMaskAttemptCounts=dict(sorted(mask.items())),
+                          importantCaveat="No RNG drawn, no germination predicted; existing whole-cell Plant still cannot legally replace remaining grains.")
+          f0=[r for r in rows if 0<=r["parent"]<100 and r["birth"]<=lines[0]["actualNormalPlantDeadline"]]
+          result=dict(scene=lines[0]["scene"],exactOriginalReplay=True,originalRun=52388874106,originalDataBytesAndSHA256=matched,
+                      exact47DailyStateRows=True,lastTick=404399,originalAllIdentities=len(R),
+                      originalF0DirectSeedsByNormalDeadline=sum(x["species"]=="Seed" and x["parent"] is not None and x["parent"]<100 and x["birth"]<=lines[0]["actualNormalPlantDeadline"] for x in R),
+                      allActualQuarterSeeds=scope(rows),original100GrassDirectSeedCohort=scope(f0),
+                      defaultGameplayChanged=False,onlyPassiveObservation=True,productionChanged=False)
+          (new/"crowded-seed-diagnostic-review.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(result,sort_keys=True))
+          PY_VERIFY
+      - name: Seal complete or partial native diagnostic evidence
         if: always()
         run: |
           mkdir -p proof
           (cd proof && find . -type f ! -name evidence.sha256 -print0 | LC_ALL=C sort -z | xargs -0r sha256sum >evidence.sha256)
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'plant-link02-actual-${{ matrix.profile }}-450', path: proof, if-no-files-found: error, retention-days: 30}
+        with: {name: 'crowded-settle-diagnostic-${{ matrix.profile }}-450', path: proof, if-no-files-found: error, retention-days: 30}
